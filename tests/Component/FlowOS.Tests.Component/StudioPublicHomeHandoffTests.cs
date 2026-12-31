@@ -37,10 +37,43 @@ public sealed class StudioPublicHomeHandoffTests
         Assert.Equal(2, home.Reads);
     }
 
+    // A circuit that reconnects sets the page's parameters again: the page stays on screen while it reads.
+    [Fact]
+    public async Task ParametersSetAgainForTheSameStudio_ThePageStaysWhileItReads()
+    {
+        var home = new CountingStudioHomeClient();
+        await using var visitor = new Visitor(new PrerenderHandoff<StudioHomeSnapshot>(TimeProvider.System), home);
+        var page = visitor.Connect();
+        var pending = home.Hold();
+
+        visitor.SetAgain(page, "demo");
+
+        Assert.Equal(2, home.Reads);
+        Assert.Empty(page.FindAll(".sh-loading"));
+        Assert.NotEmpty(page.FindAll(".pub-desk-name"));
+        pending.SetResult();
+    }
+
+    // Another studio is another page: the one on screen is not it.
+    [Fact]
+    public async Task ParametersSetForAnotherStudio_ThePageSaysItIsLoading()
+    {
+        var home = new CountingStudioHomeClient();
+        await using var visitor = new Visitor(new PrerenderHandoff<StudioHomeSnapshot>(TimeProvider.System), home);
+        var page = visitor.Connect();
+        var pending = home.Hold();
+
+        visitor.SetAgain(page, "other");
+
+        Assert.NotEmpty(page.FindAll(".sh-loading"));
+        pending.SetResult();
+    }
+
     // One browser: its own page state, the server's one handoff.
     private sealed class Visitor : FlowOSTestContext
     {
         private readonly BunitPersistentComponentState _state;
+        private readonly Task<AuthenticationState> _anonymous = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
 
         public Visitor(PrerenderHandoff<StudioHomeSnapshot> handoff, IStudioPublicHomeClient home)
         {
@@ -64,20 +97,32 @@ public sealed class StudioPublicHomeHandoffTests
             return RenderStudio();
         }
 
+        public void SetAgain(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> page, string slug)
+            => page.Render(ps => ps
+                .Add(p => p.Value, _anonymous)
+                .AddChildContent<StudioPublicHomePage>(cps => cps.Add(p => p.Slug, slug)));
+
         private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudio()
             => Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-                .Add(p => p.Value, Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()))))
+                .Add(p => p.Value, _anonymous)
                 .AddChildContent<StudioPublicHomePage>(cps => cps.Add(p => p.Slug, "demo")));
     }
 
     private sealed class CountingStudioHomeClient : IStudioPublicHomeClient
     {
+        private TaskCompletionSource? _gate;
+
         public int Reads { get; private set; }
 
-        public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
+        // The next reads wait until the test lets them go.
+        public TaskCompletionSource Hold() => _gate = new TaskCompletionSource();
+
+        public async Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
         {
             Reads++;
-            return Task.FromResult<StudioPublicHome?>(new StudioPublicHome("Demo Studio", tenantSlug, null, null, null, null, [], [], [], TenantId: Guid.NewGuid()));
+            if (_gate is { } gate)
+                await gate.Task;
+            return new StudioPublicHome("Demo Studio", tenantSlug, null, null, null, null, [], [], [], TenantId: Guid.NewGuid());
         }
     }
 
