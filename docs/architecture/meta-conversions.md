@@ -111,4 +111,4 @@ The last row is an assumption, not yet seen with a real token: the test event of
 4. The sender on a confirmed booking and a settled membership purchase; tests of rules 1, 3, 5 and 6 and of tenant isolation.
 5. The policy in uk and en, a help article, a test event on staging.
 
-Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsDisconnect`, `TeachAds`, `AdConsent`, and the row in `IntegrationsMore`.
+Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `AdConsent`, and the row in `IntegrationsMore`.
