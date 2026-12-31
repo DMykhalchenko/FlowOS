@@ -287,6 +287,22 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         });
     }
 
+    // #13917 — the head with «‹» is a loaded chat's: without a link a phone has no way back to the list.
+    [Fact]
+    public void AFailedLoad_KeepsAWayBackToTheList_BesideTheRetry()
+    {
+        _client.OpenThrows = true;
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Equal("/me/messages", cut.Find(".tc-back-link--phone").GetAttribute("href")));
+
+        _client.OpenThrows = false;
+        _client.Threads[Chat] = Thread(Chat, 5, [], Msg("Привіт"));
+        cut.Find("button").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-text")));
+        Assert.Empty(cut.FindAll(".tc-back-link"));
+    }
+
     [Fact]
     public void ASpaceBeforeItsFirstMessage_OpensEmpty_AndTheFirstSendGoesIntoIt()
     {

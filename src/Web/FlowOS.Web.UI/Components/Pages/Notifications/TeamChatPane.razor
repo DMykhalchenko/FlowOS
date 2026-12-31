@@ -30,6 +30,8 @@
         <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
                         Body="@Localizer["Inbox.Convo.LoadFailed"]"
                         OnRetry="LoadAsync" />
+        @* The head with «‹» belongs to a loaded conversation, and a phone draws no dock here: without this link an installed app has no way out (#13917). *@
+        <a class="tc-back-link tc-back-link--phone" href="/me/messages">@Localizer["Inbox.Convo.Back"]</a>
     }
     else if (_state == PaneState.NotFound)
     {
