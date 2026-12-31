@@ -43,9 +43,9 @@
             }
         </header>
     }
-    @* The calendar and the messages fill their page and pin their head by the rules the library keeps for `.flow-content` (app.css), so their page carries that name here too. *@
-    <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") || ShellTarget.IsMessages(Here) ? "flow-content" : null)">
-        <CascadingValue Value="_onFailure" IsFixed="true">@Body</CascadingValue>
+    @* The calendar, the messages and the memberships fill their page and pin their head by the rules the library keeps for `.flow-content` (app.css), so their page carries that name here too. *@
+    <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") || OnPage("/me/memberships") || ShellTarget.IsMessages(Here) ? "flow-content" : null)">
+        <CascadingValue Value="_onFailure" IsFixed="true"><CascadingValue Value="_return" IsFixed="true">@Body</CascadingValue></CascadingValue>
     </main>
     @if (_actor is not null && !Back.CoversDock)
     {
@@ -68,6 +68,7 @@
     private bool _columnOpen;
     private bool _signingOut;
     private ScreenFailure _onFailure = _ => false;
+    private readonly ScreenReturn _return = new();
 
     // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
     private bool HeadShown => _actor is not null || Session.RestoreUnanswered || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
@@ -112,7 +113,12 @@
         }
     }
 
-    private void Follow(string href) => Navigation.NavigateTo(href);
+    // The card is a part of «Меню» on a wide screen: a page that opens on the web leaves the address as it was, so the menu is closed here.
+    private void Follow(string href)
+    {
+        _dock?.StepBack();
+        Navigation.NavigateTo(href);
+    }
 
     private async Task SignOutAsync()
     {
@@ -130,6 +136,7 @@
     {
         if (_actor is { } person)
             _ = InvokeAsync(() => Person.ReadAsync(person, CancellationToken.None));
+        _return.Tell();
     }
 
     // The head stays while the pages change: every step of the person is a moment to ask what is new, and it marks the key of the open page.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -47,6 +48,8 @@ public sealed class StudentMembershipsClientTests
     private readonly ISlotOriginReader _origins = Substitute.For<ISlotOriginReader>();
     private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
 
+    private bool _shared = true;
+
     private StudentMembershipsClient Sut()
     {
         _memberships.GetByClientsAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<MembershipClientId>>(), Arg.Any<CancellationToken>())
@@ -77,7 +80,8 @@ public sealed class StudentMembershipsClientTests
             .AddScoped<GetSlotsByIdsQueryHandler>()
             .AddScoped<CreateClientHandler>()
             .AddScoped<AddMembershipChildHandler>()
-            .AddScoped<RemoveMembershipMemberHandler>();
+            .AddScoped<RemoveMembershipMemberHandler>()
+            .AddSingleton<IReleaseFlagGate>(_shared ? new OnlyReleaseFlagGate(ReleaseFlags.MembershipsShared) : new OffReleaseFlagGate());
         return new StudentMembershipsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -265,6 +269,31 @@ public sealed class StudentMembershipsClientTests
         Assert.Equal(Person, child.GuardianActorId);
         Assert.Null(adult.GuardianActorId);
         await _clients.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // #13905 — the flag is the server's to read: the app has no configuration of its own, so it is told, and an address called without the screen is refused too.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvitingIsTold_AndRefusedWhileItIsNotReleased(bool released)
+    {
+        _shared = released;
+        var space = TenantId.New();
+        var family = Family(space, LinkedClient(space, "Лотос"));
+
+        var detail = await Sut().GetDetailAsync(Person, family.Id.Value, CancellationToken.None);
+
+        Assert.Equal(released, detail.Shared!.TakesInvites);
+        if (released)
+            return;
+
+        foreach (var act in new Func<Task>[]
+        {
+            () => Sut().CreateInviteAsync(Person, family.Id.Value, CancellationToken.None),
+            () => Sut().AddChildAsync(Person, family.Id.Value, "Марко", CancellationToken.None),
+        })
+            Assert.Equal("membership.not_shared", (await Assert.ThrowsAsync<InvalidOperationException>(act)).Message);
+        Assert.Single(family.Members.Select(m => m.ClientId).Append(family.ClientId));
     }
 
     private Membership Family(TenantId tenant, Client owner)

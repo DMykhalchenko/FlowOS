@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Scheduling;
@@ -292,17 +293,16 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
     [InlineData(false)]
     public void AChildIsAddedFromTheInviteStep(bool allowsChildren)
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsShared));
         var row = Held("Family · 8", "Синтез", 5, 8) with { IsShared = true, IsOwner = true };
         Holds(row);
         _client.GetDetailAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new StudentMembershipDetail([], null, new SharedMembershipView(true, 4, string.Empty, [], allowsChildren))));
+            .Returns(Task.FromResult(new StudentMembershipDetail([], null, new SharedMembershipView(true, 4, string.Empty, [], allowsChildren, TakesInvites: true))));
         _client.CreateInviteAsync(Arg.Any<PlatformActorId>(), row.MembershipId, Arg.Any<CancellationToken>()).Returns(Task.FromResult("Q7KD92PX"));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
         var cut = RenderPage();
         cut.WaitForElement("[data-action=invite] button").Click();
         cut.WaitForElement("[data-action=copy-invite]");
+        Assert.EndsWith("/m/Q7KD92PX", cut.Find("[data-field=invite-link]").TextContent.Trim());
 
         Assert.Equal(allowsChildren, cut.FindAll("[data-action=add-child]").Count == 1);
         if (!allowsChildren)
@@ -317,5 +317,117 @@ public sealed class MyMembershipsPageTests : FlowOSTestContext
         cut.Find("input[name=child-name]").Change("Марко Коваль");
         cut.Find("[data-action=confirm-child] button").Click();
         cut.WaitForAssertion(() => _client.Received(1).AddChildAsync(Arg.Any<PlatformActorId>(), row.MembershipId, "Марко Коваль", Arg.Any<CancellationToken>()));
+    }
+
+    // #13905 — what the app's shell tells the page, and the page the shell.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderIn(ScreenReturn? back = null, ScreenFailure? failure = null)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Student"), new Claim("platform_actor_id", Guid.NewGuid().ToString())], "test"));
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CascadingValue<ScreenReturn?>>(a => a
+                .Add(p => p.Value, back)
+                .AddChildContent<CascadingValue<ScreenFailure?>>(b => b.Add(p => p.Value, failure).AddChildContent<MyMembershipsPage>())));
+    }
+
+    [Fact]
+    public void ClosingAPanelOpenedFromTheList_TakesThatStepBack()
+    {
+        var row = Held("Абонемент", "Простір", 5, 8);
+        Holds(row);
+        _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(StudentMembershipDetail.Empty);
+        JSInterop.SetupVoid("history.back").SetVoidResult();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/memberships");
+        var cut = RenderPage();
+        var opened = cut.WaitForElement("[data-membership]");
+
+        opened.Click();
+        nav.NavigateTo(opened.GetAttribute("href")!);
+        cut.WaitForElement(".fsh-sheet").KeyDown("Escape");
+
+        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("history.back"));
+        Assert.Contains("?membership=", nav.Uri);
+    }
+
+    [Fact]
+    public void ClosingAPanelOpenedByALink_GivesItsPlaceToTheList()
+    {
+        var cut = Picked(Held("Абонемент", "Простір", 5, 8), StudentMembershipDetail.Empty);
+
+        cut.WaitForElement(".fsh-sheet").KeyDown("Escape");
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/me/memberships", Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Empty(JSInterop.Invocations["history.back"]);
+    }
+
+    [Fact]
+    public void OnTheReturnFromTheBrowser_TheListIsReadAgain_AndAFailureLeavesItAsItWas()
+    {
+        var back = new ScreenReturn();
+        Holds(Held("Абонемент", "Простір", 1, 8));
+        var cut = RenderIn(back);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mm-row")));
+
+        Holds(Held("Абонемент", "Простір", 1, 8), Held("Новий", "Простір", 8, 8));
+        back.Tell();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".mm-row").Count));
+
+        _client.GetMineAsync(default, default).ReturnsForAnyArgs(Task.FromException<IReadOnlyList<StudentMembershipView>>(new HttpRequestException("offline")));
+        back.Tell();
+        cut.WaitForAssertion(() => _client.ReceivedWithAnyArgs(3).GetMineAsync(default, default));
+        Assert.Equal(2, cut.FindAll(".mm-row").Count);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public void AChildsNameBeingTyped_StaysOnTheReturnFromThePolicy()
+    {
+        var back = new ScreenReturn();
+        var row = Held("Family · 8", "Синтез", 5, 8) with { IsShared = true };
+        Holds(row);
+        _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(new StudentMembershipDetail([], null, new SharedMembershipView(true, 4, string.Empty, [], true, TakesInvites: true)));
+        _client.CreateInviteAsync(default, default, default).ReturnsForAnyArgs("Q7KD92PX");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
+        var cut = RenderIn(back);
+        cut.WaitForElement("[data-action=invite] button").Click();
+        cut.WaitForElement("[data-action=add-child]").Click();
+        cut.WaitForElement("input[name=child-name]").Change("Марко");
+
+        back.Tell();
+
+        cut.WaitForAssertion(() => _client.ReceivedWithAnyArgs(2).GetMineAsync(default, default));
+        Assert.Equal("Марко", cut.Find("input[name=child-name]").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedRead_IsTheShellsFirst(bool dealtWith)
+    {
+        _client.GetMineAsync(default, default).ReturnsForAnyArgs(Task.FromException<IReadOnlyList<StudentMembershipView>>(new HttpRequestException("offline")));
+
+        var cut = RenderIn(failure: _ => dealtWith);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[aria-busy=true]")));
+        Assert.Equal(dealtWith ? 0 : 1, cut.FindAll("[data-action=retry]").Count);
+    }
+
+    [Fact]
+    public void ASharedMembershipWhosePeopleWereNotRead_SaysSo_AndAsksAgain()
+    {
+        var row = Held("Family · 8", "Синтез", 5, 8) with { IsShared = true, IsOwner = false };
+        Holds(row);
+        _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(Task.FromException<StudentMembershipDetail>(new HttpRequestException("offline")));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/memberships?membership={row.MembershipId}");
+        var cut = RenderPage();
+        var again = cut.WaitForElement("[data-action=retry-detail]");
+        Assert.Empty(cut.FindAll("[data-sheet] [aria-busy=true]"));
+
+        _client.GetDetailAsync(default, default, default).ReturnsForAnyArgs(new StudentMembershipDetail([], null, new SharedMembershipView(false, 4, "Olena Koval", [])));
+        again.Click();
+
+        cut.WaitForElement("[data-action=leave]");
+        Assert.Empty(cut.FindAll("[data-action=retry-detail]"));
     }
 }

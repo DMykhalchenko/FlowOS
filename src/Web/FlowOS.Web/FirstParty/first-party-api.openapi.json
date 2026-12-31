@@ -1220,6 +1220,440 @@
         }
       }
     },
+    "/api/me/memberships": {
+      "get": {
+        "summary": "«Мої абонементи»: every membership the caller holds, in any space or from a teacher. What can be used today first, the finished last.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The memberships.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Membership"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/memberships/{id}": {
+      "get": {
+        "summary": "The classes one membership of the caller was spent on, its purchase, and the people of a shared one.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The detail. Empty for a membership that is not the caller's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/memberships/{id}/invites": {
+      "post": {
+        "summary": "The owner's link for one person into a shared membership: /m/{code} of the site.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The code of the link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such membership of the caller's, or not theirs to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: membership.members_full, membership.not_shared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/memberships/{id}/children": {
+      "post": {
+        "summary": "The owner adds a child who has no account, by name.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Added."
+          },
+          "400": {
+            "description": "No name, more than 200 characters, or not JSON of this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such membership of the caller's, or not theirs to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: membership.members_full, membership.children_not_allowed, membership.not_shared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/memberships/{id}/members/{memberId}": {
+      "delete": {
+        "summary": "The owner takes a person off a shared membership.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "404": {
+            "description": "not_found: no such membership of the caller's, or not theirs to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: membership.member_not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "clientId of MembershipMember."
+          }
+        ]
+      }
+    },
+    "/api/me/memberships/{id}/leave": {
+      "post": {
+        "summary": "The caller leaves a shared membership they are a member of.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Left."
+          },
+          "404": {
+            "description": "not_found: no such membership of the caller's, or not theirs to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: membership.member_not_found, when the caller is its owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/conversations": {
       "get": {
         "summary": "The caller's conversations, those of their space, and with «Підтримка FlowOS». The last line and the names are in the language Accept-Language asks for.",
@@ -6242,6 +6676,255 @@
           },
           "hasTime": {
             "type": "boolean"
+          }
+        }
+      },
+      "Membership": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts StudentMembershipView as FirstPartyJson writes it.",
+        "required": [
+          "membershipId",
+          "tenantId",
+          "spaceName",
+          "planName",
+          "remainingVisits",
+          "totalVisits",
+          "isUnlimited",
+          "status",
+          "validFrom",
+          "validUntil",
+          "isCurrent",
+          "isExpiring",
+          "hasLapsed",
+          "notStarted",
+          "isPaused",
+          "isFinished",
+          "spaceSlug",
+          "scope",
+          "isShared",
+          "isOwner"
+        ],
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "All zeros for a teacher's membership."
+          },
+          "spaceName": {
+            "type": "string",
+            "description": "The space, or the teacher whose membership it is."
+          },
+          "planName": {
+            "type": "string"
+          },
+          "remainingVisits": {
+            "type": "integer"
+          },
+          "totalVisits": {
+            "type": "integer"
+          },
+          "isUnlimited": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          },
+          "isExpiring": {
+            "type": "boolean"
+          },
+          "hasLapsed": {
+            "type": "boolean"
+          },
+          "notStarted": {
+            "type": "boolean"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "spaceSlug": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "description": "PlanScope: what the plan covers, the names of its flags after commas."
+          },
+          "teacherId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "isShared": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MembershipVisit": {
+        "type": "object",
+        "required": [
+          "startUtc",
+          "title"
+        ],
+        "properties": {
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "MembershipDetail": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts StudentMembershipDetail as FirstPartyJson writes it.",
+        "required": [
+          "visits"
+        ],
+        "properties": {
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipVisit"
+            }
+          },
+          "purchase": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "at",
+                  "priceKopecks"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "priceKopecks": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shared": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SharedMembership"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SharedMembership": {
+        "type": "object",
+        "required": [
+          "isOwner",
+          "seats",
+          "ownerName",
+          "members",
+          "allowsChildren",
+          "takesInvites"
+        ],
+        "properties": {
+          "isOwner": {
+            "type": "boolean"
+          },
+          "seats": {
+            "type": "integer"
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "Empty for the owner."
+          },
+          "members": {
+            "type": "array",
+            "description": "Empty for a member, who sees their own classes only.",
+            "items": {
+              "$ref": "#/components/schemas/MembershipMember"
+            }
+          },
+          "allowsChildren": {
+            "type": "boolean"
+          },
+          "takesInvites": {
+            "type": "boolean",
+            "description": "Inviting is released."
+          }
+        }
+      },
+      "MembershipMember": {
+        "type": "object",
+        "required": [
+          "clientId",
+          "name",
+          "isChild",
+          "isOwner",
+          "visits"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isChild": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "visits": {
+            "type": "integer"
+          },
+          "last": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MembershipVisit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only of the owner and of a child."
           }
         }
       }

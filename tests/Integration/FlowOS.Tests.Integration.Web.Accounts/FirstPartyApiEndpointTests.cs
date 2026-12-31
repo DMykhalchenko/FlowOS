@@ -57,6 +57,12 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
         { "GET", "/api/me/support" },
         { "POST", "/api/me/support/messages" },
+        { "GET", "/api/me/memberships" },
+        { "GET", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "POST", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/invites" },
+        { "POST", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/children" },
+        { "DELETE", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/members/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "POST", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/leave" },
         { "GET", "/api/me/team-chats" },
         { "POST", "/api/me/team-chats/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
         { "GET", "/api/me/message-templates" },
@@ -504,6 +510,95 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13874 — a class a person books stands in their own calendar and in nobody else's; who leads and hosts classes is told apart from who only comes to them.
+    // #13905 — a membership is read and changed by the people on it, each within their part; for anybody else it does not exist.
+    [Fact]
+    public async Task ASharedMembership_IsTheOwnersToChange_AMembersToLeave_AndNobodyElses()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Shared", "true"));
+        var client = factory.CreateClient();
+        var owner = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var member = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        var (id, memberCard) = await ShareAMembershipAsync(factory, owner.UserId, member.UserId);
+        var path = $"/api/me/memberships/{id}";
+
+        using var ownersRow = await Json(await SendAsync(client, "GET", "/api/me/memberships", owner.Access));
+        using var membersRow = await Json(await SendAsync(client, "GET", "/api/me/memberships", member.Access));
+        using var strangersRow = await Json(await SendAsync(client, "GET", "/api/me/memberships", stranger.Access));
+        Assert.True(Row(ownersRow).GetProperty("isOwner").GetBoolean());
+        Assert.False(Row(membersRow).GetProperty("isOwner").GetBoolean());
+        Assert.Empty(strangersRow.RootElement.EnumerateArray());
+
+        using var people = await Json(await SendAsync(client, "GET", path, owner.Access));
+        Assert.Equal(2, people.RootElement.GetProperty("shared").GetProperty("members").GetArrayLength());
+        Assert.True(people.RootElement.GetProperty("shared").GetProperty("takesInvites").GetBoolean());
+        using var own = await Json(await SendAsync(client, "GET", path, member.Access));
+        Assert.Empty(own.RootElement.GetProperty("shared").GetProperty("members").EnumerateArray());
+        using var nothing = await Json(await SendAsync(client, "GET", path, stranger.Access));
+        Assert.Equal(JsonValueKind.Null, nothing.RootElement.GetProperty("shared").ValueKind);
+
+        // Neither a member nor a stranger gives the membership to others, and a stranger does not touch who is on it.
+        foreach (var other in new[] { member.Access, stranger.Access })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", path + "/invites", other)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/children", other, "{\"name\":\"Марко\"}")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/members/{memberCard}", stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", path + "/leave", stranger.Access)).StatusCode);
+
+        using (var invite = await Json(await SendAsync(client, "POST", path + "/invites", owner.Access)))
+            Assert.NotEmpty(invite.RootElement.GetProperty("code").GetString()!);
+        foreach (var refused in new[] { "{}", "{\"name\":\" \"}", JsonSerializer.Serialize(new { name = new string('a', 201) }) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/children", owner.Access, refused)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/children", owner.Access, "{\"name\":\"Марко\"}")).StatusCode);
+
+        // Three seats, three people: the next one is refused with the code of the domain.
+        var full = await SendAsync(client, "POST", path + "/invites", owner.Access);
+        Assert.Equal((HttpStatusCode.Conflict, "membership.members_full"), (full.StatusCode, (await Json(full)).RootElement.GetProperty("error").GetString()));
+
+        using var withChild = await Json(await SendAsync(client, "GET", path, owner.Access));
+        var child = withChild.RootElement.GetProperty("shared").GetProperty("members").EnumerateArray().Single(m => m.GetProperty("isChild").GetBoolean()).GetProperty("clientId").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/members/{child}", member.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", $"{path}/members/{child}", owner.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "POST", path + "/leave", member.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", path + "/leave", member.Access)).StatusCode);
+        using var alone = await Json(await SendAsync(client, "GET", path, owner.Access));
+        Assert.Single(alone.RootElement.GetProperty("shared").GetProperty("members").EnumerateArray());
+
+        JsonElement Row(JsonDocument rows) => rows.RootElement.EnumerateArray().Single(r => r.GetProperty("membershipId").GetGuid() == id);
+    }
+
+    private static async Task<(Guid Membership, Guid MemberCard)> ShareAMembershipAsync(FirstPartyHost factory, Guid owner, Guid member)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var principal = await sp.GetRequiredService<FlowOS.Web.Shell.IPersonPrincipalReader>().ReadAsync(new PlatformActorId(owner));
+        var space = new TenantId(Guid.Parse(principal!.FindFirst("tenant_id")!.Value));
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var family = FlowOS.Modules.Memberships.Domain.Aggregates.Membership.Create(space, await CardAsync(owner), "Сімейний", 8, now.AddDays(-1), now.AddDays(30), purchasedAt: now, seats: 3, allowsChildren: true);
+        var memberCard = await CardAsync(member);
+        family.AddMember(memberCard, isChild: false, now);
+        var memberships = sp.GetRequiredService<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
+        await memberships.AddAsync(family, CancellationToken.None);
+        await memberships.SaveChangesAsync(CancellationToken.None);
+        return (family.Id.Value, memberCard.Value);
+
+        async Task<FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId> CardAsync(Guid actor)
+        {
+            var clients = sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.IClientRepository>();
+            var card = (await clients.GetByLinkedActorAcrossTenantsAsync(new PlatformActorId(actor), CancellationToken.None)).FirstOrDefault(c => c.TenantId == space);
+            if (card is null)
+            {
+                card = FlowOS.Modules.CRM.Domain.Aggregates.Client.CreateLinked(space, new PlatformActorId(actor), $"{actor:N}@example.com");
+                await clients.AddAsync(card, CancellationToken.None);
+                await clients.SaveChangesAsync(CancellationToken.None);
+            }
+
+            return new(card.Id.Value);
+        }
+    }
+
     // #13900 — the places are those of the token's person: a student has no space, and a stranger sees nothing of the studio's.
     [Fact]
     public async Task TheMenu_IsTheTokensOwn_InTheAskedLanguage()

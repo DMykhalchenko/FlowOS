@@ -637,6 +637,16 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **«Назад».** `FlowDock.OnColumn` speaks of the menu too, and `StepBack` closes an opened tile, then the menu.
 - **What is kept.** `LauncherMenuCache` holds the last menu, so the next opening has it at once; the layout drops it when the person changes.
 
+## The person's memberships in the app (net11 3.9l, #13905)
+
+- **What the app draws.** The library's `MyMembershipsPage` on `/me/memberships`: the same component as the web, with the list, the panel of one membership and the steps of a shared one.
+- **The client.** `HttpStudentMembershipsClient` over `GET /api/me/memberships`, `GET /api/me/memberships/{id}`, `POST …/invites`, `POST …/children`, `DELETE …/members/{memberId}` and `POST …/leave`. The person is the one of the token; the detail of a membership that is not theirs is empty, a change to it is 404. A refusal of the domain is 409 with its code.
+- **The release flag.** Inviting is behind `Release.Memberships.Shared`, and the app has no configuration of its own. The server answers it with the detail (`SharedMembershipView.TakesInvites`), and refuses an invite or a child while it is off.
+- **The invite link.** It is an address of the site, so the page asks `IPublicOrigin`; the app answers with the server's address (`ShellPublicOrigin`), not with its own `https://0.0.0.1`.
+- **«Назад».** A panel opened from the list is closed by a step back in the history, so «back» on the list leaves the page. A panel opened by a link gives its place to the list, as before. This is so on the web too.
+- **The return from the web.** Renewal, payments and the profile of a teacher open over the app. On the return the layout tells the page (`ScreenReturn`), and it reads again without losing what the person was in the middle of.
+- **What failed.** The page asks the shell first (`ScreenFailure`): no network and a stopped session are the shell's screens. A shared membership whose people were not read says so and has «retry»; before, it said «loading» for good.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

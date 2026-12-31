@@ -38,6 +38,8 @@ public sealed class ShellTargetTests
     [InlineData("/settings")]
     [InlineData("/settings?active=profile")]
     [InlineData("/settings?active=notifications")]
+    [InlineData("/me/memberships")]
+    [InlineData("/me/memberships?membership=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]

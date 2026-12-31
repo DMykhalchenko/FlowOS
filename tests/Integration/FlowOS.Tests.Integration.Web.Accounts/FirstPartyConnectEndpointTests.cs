@@ -189,9 +189,9 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
 
     // A host with EVERY module's schema (the application's own startup applies them, as on a deployed stand) and the bookable stand seeded: a studio that is open for booking, a published class
     // and a student who can book it.
-    public static async Task<FirstPartyHost> StartWithBookableStandAsync()
+    public static async Task<FirstPartyHost> StartWithBookableStandAsync(params (string Key, string Value)[] settings)
     {
-        var host = new FirstPartyHost();
+        var host = new FirstPartyHost { _settings = settings };
         await host._postgres.InitializeAsync();
         var database = "flowos_first_party_" + Guid.NewGuid().ToString("N");
         await host._postgres.EnsureDatabaseAsync(database);

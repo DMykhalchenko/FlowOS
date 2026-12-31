@@ -7,15 +7,14 @@
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Feed
-@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.Presentation
 @implements IAsyncDisposable
-@inject IReleaseFlagGate ReleaseGate
 @inject IJSRuntime JS
 @inject ILogger<MyMembershipsPage> Logger
 @inject IStudentMembershipsClient Memberships
 @inject StudioTime Studio
 @inject NavigationManager Nav
+@inject IPublicOrigin PublicSite
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -122,7 +121,7 @@
                 <p class="mm-note">
                     @if (_detail.Purchase is { } purchase)
                     {
-                        <span data-field="purchase">@Localizer["MyMemberships.Detail.Bought", PurchaseDay(purchase.At), ClassMoneyText.Sum(purchase.PriceKopecks, CultureInfo.CurrentCulture)]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>. </span>
+                        <span data-field="purchase">@Localizer["MyMemberships.Detail.Bought", PurchaseDay(purchase.At), ClassMoneyText.Sum(purchase.PriceKopecks, CultureInfo.CurrentUICulture)]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>. </span>
                     }
                     @Localizer[selected.TeacherId is null ? "MyMemberships.Detail.Ask.Space" : "MyMemberships.Detail.Ask.Teacher"]
                     <a class="mm-link" data-testid="membership-write" href="@WriteHref(selected)">@Localizer["MyMemberships.Detail.Write"]</a>
@@ -151,16 +150,38 @@
     private Guid? _detailOf;
     private bool _allVisits;
     private PlatformActorId? _person;
+    private bool _detailFailed;
+
+    // The open panel was opened from the list, so the list is one step back in the history.
+    private bool _openedHere;
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+    [CascadingParameter] private ScreenReturn? Return { get; set; }
 
     [SupplyParameterFromQuery(Name = "membership")]
     private Guid? MembershipParam { get; set; }
 
     private StudentMembershipView? Selected => MembershipParam is { } id ? _rows.FirstOrDefault(r => r.MembershipId == id) : null;
 
-    private Task CloseAsync()
+    // Closing takes back the step that opened the panel, so «back» on the list leaves the page; a panel opened by a link gives its place to the list.
+    private async Task CloseAsync()
     {
+        var stepBack = _openedHere;
+        _openedHere = false;
+        if (stepBack)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+            catch (JSException)
+            {
+                // The list is still reached by its own address, below.
+            }
+        }
+
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("membership", (Guid?)null), new NavigationOptions { ReplaceHistoryEntry = true });
-        return Task.CompletedTask;
     }
 
     private string Covers(PlanScope scope)
@@ -181,23 +202,66 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (Return is not null)
+            Return.Happened += ReadAgain;
+
         await LoadAsync();
         await LoadDetailAsync();
     }
 
     protected override Task OnParametersSetAsync() => LoadDetailAsync();
 
+    private void ReadAgain() => _ = InvokeAsync(ReadAgainAsync);
+
+    // What was bought or renewed elsewhere shows on the return; what the person was in the middle of (a name being typed, a link just made) stays.
+    private async Task ReadAgainAsync()
+    {
+        if (_loading || _busy)
+            return;
+
+        if (_failed)
+        {
+            await LoadAsync();
+        }
+        else if (_person is { } person)
+        {
+            try
+            {
+                Show(await Memberships.GetMineAsync(person, CancellationToken.None));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The rows already on the screen stay.
+                OnFailure?.Invoke(ex);
+                return;
+            }
+        }
+
+        if (_step == SharedStep.Detail)
+        {
+            _detailOf = null;
+            await LoadDetailAsync(keep: true);
+        }
+
+        StateHasChanged();
+    }
+
     // The visits and the purchase are read for the picked membership only, once per pick.
-    private async Task LoadDetailAsync()
+    private async Task LoadDetailAsync(bool keep = false)
     {
         if (_person is not { } person || Selected is not { } selected || _detailOf == selected.MembershipId)
             return;
 
         var picked = selected.MembershipId;
         _detailOf = picked;
-        _detail = StudentMembershipDetail.Empty;
-        _allVisits = false;
-        ResetPanel();
+        _detailFailed = false;
+        if (!keep)
+        {
+            _detail = StudentMembershipDetail.Empty;
+            _allVisits = false;
+            ResetPanel();
+        }
+
         try
         {
             var detail = await Memberships.GetDetailAsync(person, picked, CancellationToken.None);
@@ -206,8 +270,12 @@
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // The sheet stands without them: what is left, what it covers and the term come from the row.
+            // The sheet stands without them: what is left, what it covers and the term come from the row. A shared one has nothing to show without its people, and says so.
+            if (_detailOf != picked)
+                return;
+
             _detailOf = null;
+            _detailFailed = OnFailure?.Invoke(ex) != true;
         }
     }
 
@@ -229,9 +297,9 @@
 
     private string VisitLine(MembershipVisitView visit) => $"{ShortDay(Studio.ToDisplay(visit.StartUtc))} · {visit.Title}";
 
-    private string PurchaseDay(DateTimeOffset at) => Studio.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentCulture);
+    private string PurchaseDay(DateTimeOffset at) => Studio.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentUICulture);
 
-    private static string ShortDay(DateTimeOffset value) => value.ToString("d MMM", CultureInfo.CurrentCulture);
+    private static string ShortDay(DateTimeOffset value) => value.ToString("d MMM", CultureInfo.CurrentUICulture);
 
     // «Продовжити» is buying the same plan again (owner 19.12, #13219); what has no plan to buy has no key.
     private static string? RenewHref(StudentMembershipView row) =>
@@ -250,17 +318,22 @@
             {
                 _person = person;
                 // The client answers in the order the page wants: what is still theirs first, then the finished.
-                _rows = await Memberships.GetMineAsync(person, CancellationToken.None);
-                _active = [.. _rows.Where(r => !r.IsFinished)];
-                _finished = [.. _rows.Where(r => r.IsFinished)];
+                Show(await Memberships.GetMineAsync(person, CancellationToken.None));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _failed = true;
+            _failed = OnFailure?.Invoke(ex) != true;
         }
 
         _loading = false;
+    }
+
+    private void Show(IReadOnlyList<StudentMembershipView> rows)
+    {
+        _rows = rows;
+        _active = [.. rows.Where(r => !r.IsFinished)];
+        _finished = [.. rows.Where(r => r.IsFinished)];
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
@@ -272,16 +345,16 @@
     }
 
     // A validity window is a DATE (StudioTime): its day is read from the label, never converted to a wall-clock instant.
-    private static string Day(DateTimeOffset value) => value.UtcDateTime.ToString("d MMMM", CultureInfo.CurrentCulture);
+    private static string Day(DateTimeOffset value) => value.UtcDateTime.ToString("d MMMM", CultureInfo.CurrentUICulture);
 
     private string Meta(StudentMembershipView row) =>
-        string.Format(CultureInfo.CurrentCulture, Localizer[row.IsShared ? "MyMemberships.Shared.Meta" : "MyMemberships.Meta"].Value, row.SpaceName, Day(row.ValidUntil));
+        string.Format(CultureInfo.CurrentUICulture, Localizer[row.IsShared ? "MyMemberships.Shared.Meta" : "MyMemberships.Meta"].Value, row.SpaceName, Day(row.ValidUntil));
 
     // «5 з 8» for a count, «безліміт» for an unlimited one.
     private string Main(StudentMembershipView row) =>
         row.IsUnlimited
             ? Localizer["MyMemberships.Unlimited"].Value
-            : string.Format(CultureInfo.CurrentCulture, Localizer["MyMemberships.Progress"].Value, row.RemainingVisits, row.TotalVisits);
+            : string.Format(CultureInfo.CurrentUICulture, Localizer["MyMemberships.Progress"].Value, row.RemainingVisits, row.TotalVisits);
 
     private (string Text, bool Alert) Sub(StudentMembershipView row)
     {
@@ -292,7 +365,7 @@
             return (Localizer["MyMemberships.Paused"].Value, false);
 
         if (row.NotStarted)
-            return (string.Format(CultureInfo.CurrentCulture, Localizer["MyMemberships.StartsOn"].Value, Day(row.ValidFrom)), false);
+            return (string.Format(CultureInfo.CurrentUICulture, Localizer["MyMemberships.StartsOn"].Value, Day(row.ValidFrom)), false);
 
         if (row.IsExpiring)
             return (Localizer["MyMemberships.Ending"].Value, true);
@@ -307,7 +380,7 @@
     }
 
     private RenderFragment MembershipRow(StudentMembershipView row) =>
-        @<a class="mm-row @(row.IsFinished ? "mm-row--finished" : null)" role="listitem" data-membership="@row.MembershipId" href="@Nav.GetUriWithQueryParameter("membership", row.MembershipId)">
+        @<a class="mm-row @(row.IsFinished ? "mm-row--finished" : null)" role="listitem" data-membership="@row.MembershipId" href="@Nav.GetUriWithQueryParameter("membership", row.MembershipId)" @onclick="() => _openedHere = MembershipParam is null">
             <span class="mm-main">
                 <span class="mm-what">@row.PlanName</span>
                 <span class="mm-where">@Meta(row)</span>
@@ -341,8 +414,8 @@
         _actionFailed = false;
     }
 
-    private bool CanInvite(StudentMembershipView row, SharedMembershipView shared) =>
-        ReleaseGate.IsEnabled(ReleaseFlags.MembershipsShared) && !row.IsFinished && shared.Members.Count < shared.Seats;
+    private static bool CanInvite(StudentMembershipView row, SharedMembershipView shared) =>
+        shared.TakesInvites && !row.IsFinished && shared.Members.Count < shared.Seats;
 
     private async Task RunAsync(Func<PlatformActorId, Task> act)
     {
@@ -358,7 +431,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "A shared membership action failed for actor {ActorId}", person.Value);
-            _actionFailed = true;
+            _actionFailed = OnFailure?.Invoke(ex) != true;
         }
         finally
         {
@@ -369,7 +442,7 @@
     private Task InviteAsync(Guid membershipId) => RunAsync(async person =>
     {
         var code = await Memberships.CreateInviteAsync(person, membershipId, CancellationToken.None);
-        _inviteLink = $"{Nav.BaseUri}m/{code}";
+        _inviteLink = $"{PublicSite.BaseUri(Nav.BaseUri)}m/{code}";
         _copied = false;
         _step = SharedStep.Invite;
     });
@@ -414,6 +487,9 @@
 
     public async ValueTask DisposeAsync()
     {
+        if (Return is not null)
+            Return.Happened -= ReadAgain;
+
         if (_share is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _share.DisposeAsync());
     }
@@ -430,7 +506,15 @@
             @if (shared is null)
             {
                 <h2 class="mm-sheet-title">@row.PlanName</h2>
-                <p class="mm-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+                if (_detailFailed)
+                {
+                    <p class="mm-muted" role="alert">@Localizer["MyMemberships.LoadFailed"]</p>
+                    <button type="button" class="mm-text-key" data-action="retry-detail" @onclick="() => LoadDetailAsync()">@Localizer["MyMemberships.Retry"]</button>
+                }
+                else
+                {
+                    <p class="mm-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+                }
             }
             else if (_step == SharedStep.Invite)
             {
