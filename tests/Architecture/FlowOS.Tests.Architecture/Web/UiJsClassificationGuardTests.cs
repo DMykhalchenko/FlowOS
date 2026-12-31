@@ -114,6 +114,32 @@ public sealed class UiJsClassificationGuardTests
         }
     }
 
+    // #13923: a module of the library that the app does not carry answers 404 there, and the import is optional, so the key it serves is simply dead («Ще» of a teacher's card opened nothing).
+    private static readonly Dictionary<string, string> NotInTheApp = new(StringComparer.Ordinal)
+    {
+        ["address-map-picker"] = "the map of an address: its Leaflet files are the host's, and no page of the app has it",
+        ["schedule-days"] = "the public schedule of a teacher: the web's page",
+        ["submit-form"] = "posts the bank's checkout form from the document: the app opens the payment in the browser",
+    };
+
+    [Fact]
+    public void EveryModuleTheLibraryImportsIsInTheApp()
+    {
+        var project = File.ReadAllText(Path.Combine(RepoRoot, "src/App/FlowOS.App/FlowOS.App.csproj"));
+        var library = Path.Combine(RepoRoot, "src/Web/FlowOS.Web.UI");
+        var sources = Directory.EnumerateFiles(library, "*.*", SearchOption.AllDirectories)
+            .Where(p => p.EndsWith(".razor", StringComparison.Ordinal) || p.EndsWith(".cs", StringComparison.Ordinal))
+            .Where(p => !Path.GetRelativePath(library, p).Replace('\\', '/').Split('/').Any(d => d is "obj" or "bin"))
+            .Select(File.ReadAllText).ToList();
+
+        var imported = ReadManifest().Where(e => e.Value is { Class: "module", Shell: "yes" }).Select(e => e.Key)
+            .Where(name => sources.Any(t => ModuleReference(name).IsMatch(t))).ToList();
+        var carried = imported.Where(name => project.Contains($@"js\{name}.js", StringComparison.Ordinal)).ToList();
+
+        Assert.Contains("sheet-swipe", carried);
+        Assert.Equal(NotInTheApp.Keys.Order(StringComparer.Ordinal), imported.Except(carried, StringComparer.Ordinal).Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void TheDetectorTellsAScriptTagFromAModuleImport()
     {

@@ -7,7 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Web.Relationships;
 
 // #6667 — who a student may address a session proposal to from the calendar: the practitioners they follow.
-public sealed record FollowedPractitionerRow(PlatformActorId ActorId, string DisplayName, string? Slug = null, IReadOnlyList<string>? Disciplines = null);
+/// <param name="PhotoUrl">The address of the photo; only «Викладачі» reads it (#13923).</param>
+public sealed record FollowedPractitionerRow(PlatformActorId ActorId, string DisplayName, string? Slug = null, IReadOnlyList<string>? Disciplines = null, string? PhotoUrl = null);
 
 public interface IFollowedPractitionersClient
 {

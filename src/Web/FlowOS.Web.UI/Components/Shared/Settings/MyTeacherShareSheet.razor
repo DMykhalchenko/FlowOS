@@ -9,6 +9,7 @@
 @using FlowOS.Web.Components
 @inject IMyTeachersClient Client
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<MyTeacherShareSheet> Logger
 
 @if (Removing)
 {
@@ -59,6 +60,8 @@ else
     /// <summary>The contact was closed for good: the parent re-reads the list and leaves the teacher.</summary>
     [Parameter] public EventCallback OnRemoved { get; set; }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
     private bool _busy;
     private string? _error;
 
@@ -69,12 +72,8 @@ else
         _error = null;
 
         // The switch stores an override only; turning it back on returns the channel to the global setting (null), not a forced «yes».
-        var rejection = await DomainAction.TryAsync(() =>
-            Client.SetDisclosureAsync(student, Teacher.ActorId, channel, currentlyVisible ? false : null, CancellationToken.None));
-        if (rejection is null)
+        if (await WriteAsync(() => Client.SetDisclosureAsync(student, Teacher.ActorId, channel, currentlyVisible ? false : null, CancellationToken.None)))
             await OnChanged.InvokeAsync();
-        else
-            _error = RejectionText(rejection);
 
         _busy = false;
     }
@@ -85,13 +84,28 @@ else
         _busy = true;
         _error = null;
 
-        var rejection = await DomainAction.TryAsync(() => Client.RemoveAsync(student, Teacher.ActorId, CancellationToken.None));
-        if (rejection is null)
+        if (await WriteAsync(() => Client.RemoveAsync(student, Teacher.ActorId, CancellationToken.None)))
             await OnRemoved.InvokeAsync();
-        else
-            _error = RejectionText(rejection);
 
         _busy = false;
+    }
+
+    // In the app a write crosses the network, so it fails for more reasons than a refusal of the domain; the sheet stays and says so.
+    private async Task<bool> WriteAsync(Func<Task> write)
+    {
+        try
+        {
+            var rejection = await DomainAction.TryAsync(write);
+            _error = rejection is null ? null : RejectionText(rejection);
+            return rejection is null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "What a teacher sees of the person could not be changed");
+            if (OnFailure?.Invoke(ex) != true)
+                _error = Localizer["MyTeachers.WriteFailed"];
+            return false;
+        }
     }
 
     // A code with no translated sentence is never shown: the surface says it in its own words.

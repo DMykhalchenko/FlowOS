@@ -1,35 +1,32 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Викладачі» of a student (D52-X93, #12907; boards MyTeachers, MyTeachersEmpty, MyTeacherCard, DeskMyTeachers): the teachers and spaces the person is with, soonest class first, and the card of one teacher.
-   Layer 2 of the stack: «Мої» and the card. The card is a sheet at 390 and the panel on the right from 1024 (FlowSheet does that). Its places are URLs (R5): ?teacher=<id> the card, &sees=1 «Що бачить», &remove=1 the closing. *@
+   The card is a sheet at 390 and the panel on the right from 768. Its places are URLs (R5): ?teacher=<id> the card, &sees=1 «Що бачить», &remove=1 the closing. The web and the app draw the same view (#13923). *@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Feed
 @using FlowOS.Web.People
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Relationships
-@using FlowOS.Web.Practitioner
-@using FlowOS.Web.Platform
+@using FlowOS.Web.Media
 @using FlowOS.Web.Scheduling
-@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.BuildingBlocks.Domain.Media
 @implements IDisposable
 @inject IMyTeachersClient Client
-@inject IPersonAvatarClient PersonAvatar
-@inject IFollowedPractitionersClient Followed
+@inject IMyTeachersPageReader Page
 @inject ShellActionsState DockActions
-@inject FlowOS.Web.Student.IFollowClient FollowClient
 @inject IJSRuntime JS
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
-@inject IDiscoverClient Discover
-@inject IPublicStudioDirectoryClient Studios
-@inject IPublicScheduleClient Schedule
-@inject FlowOS.Web.Geo.IViewerProfileCityClient CityClient
 @inject NavigationManager Nav
-@inject TimeProvider Clock
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<MyTeachersView> Logger
+
+@if (_settingsOnly)
+{
+    <MyTeachersSettingsBody />
+    return;
+}
 
 <div class="mtv-page flow-list-page">
 <FlowMasterDetail Sheet="true" DetailOpen="CardOpen" OnDismiss="CloseCardAsync">
@@ -157,7 +154,7 @@
                 <ul class="mtv-list flow-list-scroll">
                     @foreach (var person in followed)
                     {
-                        <li>@PublicRow(person.DisplayName, person.Slug, person.Disciplines, person.ActorId.Value)</li>
+                        <li>@PublicRow(person)</li>
                     }
                 </ul>
             }
@@ -214,7 +211,7 @@
         <div class="mtv-card" data-sheet="plain-card" data-kind="@(plain.IsSpace ? "space" : "person")">
             <p class="mtv-kicker">@Localizer[plain.IsSpace ? "Teachers.Card.KickerSpace" : "Teachers.Card.KickerPerson"]</p>
             <div class="mtv-card-head">
-                @Face(plain.Name, plain.IsSpace ? LogoUrlOf(plain.LogoRef) : FaceOf(plain.Id), true, plain.IsSpace)
+                @Face(plain.Name, plain.PictureUrl, true, plain.IsSpace)
                 <div class="mtv-card-who">
                     <h2 class="mtv-card-name">@plain.Name</h2>
                     @if (plain.IsSpace)
@@ -298,7 +295,7 @@
                     {
                         @if (_card.AttendedCount > 0)
                         {
-                            @Fact("attended", Localizer["Teachers.Card.Attended"], null, ProfileMetaFormatter.Plural(Shared, "Wizard.When.Count", _card.AttendedCount),
+                            @Fact("attended", Localizer["Teachers.Card.Attended"], null, UkrainianPlurals.Plural(Shared, "Wizard.When.Count", _card.AttendedCount),
                                 _card.LastAttendedAt is { } last ? string.Format(Localizer["Teachers.Card.AttendedLast"].Value, DayOf(last)) : null)
                         }
                         else
@@ -344,6 +341,9 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+    [CascadingParameter] private ScreenReturn? Return { get; set; }
+
     [SupplyParameterFromQuery(Name = "teacher")]
     private Guid? TeacherParam { get; set; }
 
@@ -367,13 +367,12 @@
     private MyTeacherCardDto? _card;
     private Guid? _cardOf;
     private IReadOnlyList<FollowedPractitionerRow> _followed = [];
-    private IReadOnlyList<PractitionerSearchResultReadModel>? _nearby;
-    private IReadOnlyList<StudioDirectoryListItemDto> _nearbySpaces = [];
-    private CatalogSchedule? _nearbySchedule;
+    private IReadOnlyDictionary<Guid, DateTimeOffset> _spaceNext = new Dictionary<Guid, DateTimeOffset>();
+    private IReadOnlyList<TeacherNearbyDto>? _nearby;
+    private bool _settingsOnly;
     private bool _nearbyFailed;
     private bool _favoriteBusy;
     private bool _nearbyRequested;
-    private bool _cityRead;
     private string? _city;
     private bool _whereAll;
     private IReadOnlyList<string> _directions = [];
@@ -395,25 +394,26 @@
     private bool Removing => Sees && RemoveParam == "1";
 
     // Every row that is not a teacher of «Мої» opens the plain card: a space of «Мої» (?space=), a favourite or a row of «Поруч» (?person=).
-    private sealed record PlainSubject(Guid Id, string Name, bool IsSpace, bool Mine, string? Href, IReadOnlyList<string> Disciplines, string? LogoRef = null);
+    private sealed record PlainSubject(Guid Id, string Name, bool IsSpace, bool Mine, string? Href, IReadOnlyList<string> Disciplines, string? PictureUrl);
 
     private PlainSubject? Plain
     {
         get
         {
             if (SpaceParam is { } spaceId)
-                return _data?.Spaces.Where(x => x.TenantId == spaceId).Select(x => new PlainSubject(x.TenantId, x.Name, true, true, x.Slug is null ? null : $"/s/{x.Slug}", [], x.LogoRef)).FirstOrDefault();
+                return _data?.Spaces.Where(x => x.TenantId == spaceId).Select(x => new PlainSubject(x.TenantId, x.Name, true, true, x.Slug is null ? null : $"/s/{x.Slug}", [], LogoUrlOf(x.LogoRef))).FirstOrDefault();
 
             if (PersonParam is not { } id)
                 return null;
 
             if (_followed.FirstOrDefault(f => f.ActorId.Value == id) is { } fav)
-                return new PlainSubject(fav.ActorId.Value, fav.DisplayName, false, false, fav.Slug is null ? null : $"/p/{fav.Slug}", fav.Disciplines ?? []);
+                return new PlainSubject(fav.ActorId.Value, fav.DisplayName, false, false, fav.Slug is null ? null : $"/p/{fav.Slug}", fav.Disciplines ?? [], fav.PhotoUrl);
 
             if (_data?.Teachers.FirstOrDefault(t => t.ViaSpace is not null && t.ActorId.Value == id) is { } viaSpace)
-                return new PlainSubject(id, viaSpace.DisplayName, false, false, viaSpace.Slug is null ? null : $"/p/{viaSpace.Slug}", viaSpace.Disciplines ?? []);
+                return new PlainSubject(id, viaSpace.DisplayName, false, false, viaSpace.Slug is null ? null : $"/p/{viaSpace.Slug}", viaSpace.Disciplines ?? [], viaSpace.AvatarUrl);
 
-            return AllNearby().Where(r => r.Id == id).Select(r => new PlainSubject(r.Id, r.Name, r.IsSpace, false, r.Href, r.Disciplines, r.LogoRef)).FirstOrDefault();
+            // Read from the whole list: the card of a row stays open when a filter would hide the row.
+            return (_nearby ?? []).Where(r => r.Id == id).Select(r => new PlainSubject(r.Id, r.Name, r.IsSpace, false, r.Href, r.Disciplines, r.PictureUrl)).FirstOrDefault();
         }
     }
 
@@ -433,6 +433,10 @@
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
+        if (Return is not null)
+            Return.Happened += ReadAgain;
+
+        _trail.Add(Nav.Uri);
         _studentId = await GetActorIdAsync();
         await LoadAsync();
     }
@@ -447,6 +451,12 @@
 
         await LoadPlainScheduleAsync();
 
+        await LoadCardAsync();
+    }
+
+    // The card's facts are read when the card opens, not for every row of the list.
+    private async Task LoadCardAsync(bool again = false)
+    {
         if (TeacherParam is not { } id || _studentId is not { } student)
         {
             _card = null;
@@ -454,12 +464,12 @@
             return;
         }
 
-        if (_cardOf == id)
+        if (_cardOf == id && !again)
             return;
 
-        // The card's facts are read when the card opens, not for every row of the list.
+        if (_cardOf != id)
+            _card = null;
         _cardOf = id;
-        _card = null;
         try
         {
             var card = await Client.GetCardAsync(student, new PlatformActorId(id), CancellationToken.None);
@@ -469,8 +479,9 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "The card of a teacher could not be read");
+            OnFailure?.Invoke(ex);
             if (_cardOf == id)
-                _card = new MyTeacherCardDto(0, null, null);
+                _card ??= new MyTeacherCardDto(0, null, null);
         }
     }
 
@@ -485,7 +496,7 @@
     private string ScheduleSub(IReadOnlyList<string> disciplines) => string.Join(" · ", disciplines.Concat(_plainSchedule is { HasOnline: true } ? [Localizer["Teachers.Online"].Value] : []));
 
     private RenderFragment ScheduleFact(string href, string sub) => Fact("schedule", Localizer["Teachers.Card.Schedule"], href,
-        _plainSchedule is { ThisWeek: > 0 } week ? ProfileMetaFormatter.Plural(Localizer, "Teachers.Card.Week", week.ThisWeek) : Localizer["Teachers.Card.ScheduleOpen"].Value, sub);
+        _plainSchedule is { ThisWeek: > 0 } week ? UkrainianPlurals.Plural(Localizer, "Teachers.Card.Week", week.ThisWeek) : Localizer["Teachers.Card.ScheduleOpen"].Value, sub);
 
     // A row of the card (boards MyTeacherCard, MyTeacherCardSpace): a link with a chevron when there is a page behind it, plain text when not.
     private RenderFragment Fact(string key, string label, string? href, string main, string? sub = null, bool none = false) => __builder =>
@@ -520,7 +531,7 @@
     }
 
     // The next class of the subject of the plain card, read when it opens (the catalogue's own batch read, one subject).
-    private async Task LoadPlainScheduleAsync()
+    private async Task LoadPlainScheduleAsync(bool again = false)
     {
         if (ScheduleSubject is not { } subject)
         {
@@ -529,28 +540,120 @@
             return;
         }
 
-        if (_plainScheduleOf == subject.Id)
+        if (_plainScheduleOf == subject.Id && !again)
             return;
 
+        if (_plainScheduleOf != subject.Id)
+            _plainSchedule = null;
         _plainScheduleOf = subject.Id;
-        _plainSchedule = null;
         try
         {
-            var request = new CatalogScheduleRequest(subject.IsSpace ? [] : [subject.Id], subject.IsSpace ? [subject.Id] : [], Clock.GetUtcNow(), WithHallNames: subject.IsSpace);
-            var schedule = await Schedule.GetCatalogScheduleAsync(request, CancellationToken.None);
+            var schedule = await Page.ReadScheduleAsync(subject.Id, subject.IsSpace, CancellationToken.None);
             if (_plainScheduleOf == subject.Id)
-                _plainSchedule = (subject.IsSpace ? schedule.ByTenant : schedule.ByActor).GetValueOrDefault(subject.Id) ?? CatalogSubjectSchedule.Empty;
+                _plainSchedule = schedule;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "The next class of a row could not be read");
             if (_plainScheduleOf == subject.Id)
-                _plainSchedule = CatalogSubjectSchedule.Empty;
+                _plainSchedule ??= CatalogSubjectSchedule.Empty;
         }
     }
 
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+    // The addresses this page put into the history, the one on the screen last. Closing a card goes back to the one it was opened from, so «back» on the list leaves the page and does not open the card again.
+    private readonly List<string> _trail = [];
+    private bool _opening;
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!_opening)
+        {
+            var known = _trail.LastIndexOf(e.Location);
+            _trail.RemoveRange(known + 1, _trail.Count - known - 1);
+            if (known >= 0)
+            {
+                _ = InvokeAsync(StateHasChanged);
+                return;
+            }
+        }
+
+        _opening = false;
+        _trail.Add(e.Location);
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OpenAt(Dictionary<string, object?> places)
+    {
+        var address = Nav.GetUriWithQueryParameters(places);
+        if (address == Nav.Uri)
+            return;
+
+        _opening = true;
+        Nav.NavigateTo(address);
+    }
+
+    // A place opened by a link has nothing of this page behind it, so it gives its place in the history to the one it is closed to.
+    private async Task CloseToAsync(Dictionary<string, object?> places)
+    {
+        var address = Nav.GetUriWithQueryParameters(places);
+        var steps = _trail.Count - 1 - _trail.LastIndexOf(address);
+        if (steps > 0 && steps < _trail.Count)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.go", -steps);
+                return;
+            }
+            catch (JSException)
+            {
+                // The place is still reached by its own address, below.
+            }
+        }
+
+        _trail.RemoveAt(_trail.Count - 1);
+        Nav.NavigateTo(address, new NavigationOptions { ReplaceHistoryEntry = true });
+    }
+
+    private void ReadAgain() => _ = InvokeAsync(ReadAgainAsync);
+
+    // What was booked, bought or written elsewhere shows on the return; a read that fails leaves the screen as it was.
+    private async Task ReadAgainAsync()
+    {
+        if (_loading || _studentId is not { } student)
+            return;
+
+        if (_failed)
+        {
+            await LoadAsync();
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            Show(await Page.ReadAsync(student, CancellationToken.None));
+            if (_nearby is not null)
+                _nearby = (await Page.ReadNearbyAsync(student, _whereAll, CancellationToken.None)).Rows;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The student teachers page could not be read again");
+            OnFailure?.Invoke(ex);
+            return;
+        }
+
+        await LoadCardAsync(again: true);
+        await LoadPlainScheduleAsync(again: true);
+        StateHasChanged();
+    }
+
+    private void Show(MyTeachersPageDto page)
+    {
+        _settingsOnly = page.SettingsOnly;
+        _data = page.Mine;
+        _followed = page.Followed;
+        _spaceNext = page.SpaceNext;
+    }
 
     private async Task LoadAsync()
     {
@@ -559,44 +662,24 @@
         _failed = false;
         try
         {
-            _data = _studentId is { } id ? await Client.GetAsync(id, CancellationToken.None) : new MyTeachersDto([], []);
-            _followed = _studentId is { } who ? await Followed.GetAsync(who, CancellationToken.None) : [];
-            await LoadFacesAsync();
-            await LoadSpaceScheduleAsync();
+            Show(_studentId is { } id ? await Page.ReadAsync(id, CancellationToken.None) : new MyTeachersPageDto(new MyTeachersDto([], []), [], new Dictionary<Guid, DateTimeOffset>()));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "The student teachers page could not be read");
-            _failed = true;
+            _failed = OnFailure?.Invoke(ex) != true;
         }
 
         _loading = false;
     }
 
-    // «Наступне» of the spaces of «Мої», one batch; without it the rows stand with the cell empty.
-    private CatalogSchedule? _mineSchedule;
-
-    private DateTimeOffset? NextOfSpace(Guid tenantId) => _mineSchedule?.ByTenant.GetValueOrDefault(tenantId)?.Nearest.FirstOrDefault()?.StartUtc;
-
-    private async Task LoadSpaceScheduleAsync()
-    {
-        _mineSchedule = null;
-        if (_data is not { Spaces.Count: > 0 })
-            return;
-
-        try
-        {
-            _mineSchedule = await Schedule.GetCatalogScheduleAsync(new CatalogScheduleRequest([], [.. _data.Spaces.Select(s => s.TenantId)], Clock.GetUtcNow()), CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogWarning(ex, "The schedule of the person's spaces could not be read");
-        }
-    }
+    private DateTimeOffset? NextOfSpace(Guid tenantId) => _spaceNext.TryGetValue(tenantId, out var next) ? next : null;
 
     private bool IsFavorite(MyTeacherRowDto row) => _followed.Any(f => f.ActorId == row.ActorId);
 
-    private async Task ToggleFavoriteAsync(MyTeacherRowDto row)
+    private Task ToggleFavoriteAsync(MyTeacherRowDto row) => SetFavoriteAsync(row.ActorId, !IsFavorite(row));
+
+    private async Task SetFavoriteAsync(PlatformActorId teacher, bool favorite)
     {
         if (_favoriteBusy || _studentId is not { } me)
             return;
@@ -604,14 +687,14 @@
         _favoriteBusy = true;
         try
         {
-            var target = !IsFavorite(row);
-            var rejection = await FlowOS.Web.Errors.DomainAction.TryAsync(() => FollowClient.SetFollowingActorAsync(me, row.ActorId, target, CancellationToken.None));
-            if (rejection is null)
-                _followed = await Followed.GetAsync(me, CancellationToken.None);
+            var (followed, rejection) = await FlowOS.Web.Errors.DomainAction.TryAsync(() => Page.SetFavoriteAsync(me, teacher, favorite, CancellationToken.None));
+            if (rejection is null && followed is not null)
+                _followed = followed;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "The favorite mark of a teacher could not be changed");
+            OnFailure?.Invoke(ex);
         }
         finally
         {
@@ -628,7 +711,7 @@
             new DockMenuItem(Localizer["Teachers.More.Page"], "person_add", EventCallback.Factory.Create(this, () => Go($"/p/{slug}")), "teacher-more-page"),
             new DockMenuItem(Localizer["Teachers.More.Abonements"], "card", EventCallback.Factory.Create(this, () => Go("/me/memberships")), "teacher-more-abonements"),
             new DockMenuItem(Localizer["Teachers.More.Share"], "share", EventCallback.Factory.Create(this, () => ShareAsync(row, slug)), "teacher-more-share"),
-            new DockMenuItem(Localizer["Teachers.More.Close"], "person_off", EventCallback.Factory.Create(this, () => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = "1" }))), "teacher-more-close"),
+            new DockMenuItem(Localizer["Teachers.More.Close"], "person_off", EventCallback.Factory.Create(this, () => OpenAt(new() { ["sees"] = "1", ["remove"] = "1" })), "teacher-more-close"),
         ];
         // With no public page there is neither a page to open nor an address to share.
         if (slug is null)
@@ -690,28 +773,7 @@
         await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + plain.Href, plain.Name);
     }
 
-    private async Task TogglePlainFavoriteAsync(PlainSubject plain)
-    {
-        if (_favoriteBusy || _studentId is not { } me)
-            return;
-
-        _favoriteBusy = true;
-        try
-        {
-            var target = !_followed.Any(f => f.ActorId.Value == plain.Id);
-            var rejection = await FlowOS.Web.Errors.DomainAction.TryAsync(() => FollowClient.SetFollowingActorAsync(me, new PlatformActorId(plain.Id), target, CancellationToken.None));
-            if (rejection is null)
-                _followed = await Followed.GetAsync(me, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogError(ex, "The favorite mark of a row could not be changed");
-        }
-        finally
-        {
-            _favoriteBusy = false;
-        }
-    }
+    private Task TogglePlainFavoriteAsync(PlainSubject plain) => SetFavoriteAsync(new PlatformActorId(plain.Id), !_followed.Any(f => f.ActorId.Value == plain.Id));
 
     private async Task InviteAsync()
     {
@@ -741,39 +803,20 @@
         _nearby = null;
         try
         {
-            if (!_cityRead)
+            if (_studentId is not { } student)
             {
-                _city = await CityClient.GetOwnCityAsync(CancellationToken.None);
-                _cityRead = true;
+                _nearby = [];
+                return;
             }
 
-            var locality = _whereAll || string.IsNullOrWhiteSpace(_city) ? null : _city;
-            _nearby = await Discover.SearchPractitionersAsync(null, null, locality, null, 60, CancellationToken.None);
-            await LoadNearbyFactsAsync(locality);
-            await LoadFacesAsync();
+            var nearby = await Page.ReadNearbyAsync(student, _whereAll, CancellationToken.None);
+            _city = nearby.City;
+            _nearby = nearby.Rows;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "The teachers nearby could not be read");
-            _nearbyFailed = true;
-        }
-    }
-
-    // The spaces of the city and the nearest class of every row, in one batch (the catalogue's own read). Either failing leaves the people listed without them: the rows need neither to be shown.
-    private async Task LoadNearbyFactsAsync(string? locality)
-    {
-        _nearbySpaces = [];
-        _nearbySchedule = null;
-        try
-        {
-            _nearbySpaces = (await Studios.GetListableStudiosAsync(60, CancellationToken.None, locality)).Items;
-            var actors = (_nearby ?? []).Select(p => p.ActorId).Distinct().ToList();
-            var tenants = _nearbySpaces.Where(x => x.TenantId != Guid.Empty).Select(x => x.TenantId).Distinct().ToList();
-            _nearbySchedule = await Schedule.GetCatalogScheduleAsync(new CatalogScheduleRequest(actors, tenants, Clock.GetUtcNow()), CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogWarning(ex, "The spaces or the schedule of the nearby tab could not be read");
+            _nearbyFailed = OnFailure?.Invoke(ex) != true;
         }
     }
 
@@ -792,7 +835,7 @@
             var search = new FilterCategory("search", Localizer["Teachers.Filter.Search"], "search", FilterCategoryKind.Search, [], _query.Length == 0 ? [] : [_query]);
             IEnumerable<string> names = Tab switch
             {
-                TabNearby => (_nearby ?? []).SelectMany(p => p.Disciplines).Select(d => d.Name),
+                TabNearby => (_nearby ?? []).SelectMany(p => p.Disciplines),
                 TabFollowed => _followed.SelectMany(f => f.Disciplines ?? []),
                 _ => (_data?.Teachers ?? []).SelectMany(t => t.Disciplines ?? []),
             };
@@ -893,47 +936,28 @@
     private string? PlaceOf(MyTeacherRowDto t) => t.ViaSpace ?? (t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace);
 
     // A space has no direction, so a narrowing on one leaves it out; a teacher is online when any class in the schedule is, and the place is the nearest class's own space.
-    private IEnumerable<NearbyRow> NearbyRows()
-    {
-        var teachers = (_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value)
-            .Where(p => _who != WhoSpaces)
-            .Where(p => _directions.Count == 0 || p.Disciplines.Any(d => _directions.Contains(d.Name, StringComparer.OrdinalIgnoreCase)))
-            .Select(NearbyTeacherRow);
-        var spaces = _who == WhoTeachers || _directions.Count > 0 || _online == OnlineOnly
-            ? []
-            : _nearbySpaces.Select(NearbySpaceRow);
-        return Matching(teachers.Where(r => _online switch { OnlineOnly => r.Online, OnlineOffline => !r.Online, _ => true }).Concat(spaces)
+    private IEnumerable<TeacherNearbyDto> NearbyRows() =>
+        Matching((_nearby ?? [])
+                .Where(r => _who switch { WhoSpaces => r.IsSpace, WhoTeachers => !r.IsSpace, _ => true })
+                .Where(r => _directions.Count == 0 || r.Disciplines.Any(d => _directions.Contains(d, StringComparer.OrdinalIgnoreCase)))
+                .Where(r => _online switch { OnlineOnly => r.Online, OnlineOffline => !r.Online, _ => true })
                 .OrderBy(r => r.Next ?? DateTimeOffset.MaxValue).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase), r => r.Name);
-    }
-
-    // The same rows with no narrowing: the card of a row stays open when a filter would hide the row.
-    private IEnumerable<NearbyRow> AllNearby() =>
-        (_nearby ?? []).Where(p => _studentId is not { } me || p.ActorId != me.Value).Select(NearbyTeacherRow).Concat(_nearbySpaces.Select(NearbySpaceRow));
-
-    private NearbyRow NearbyTeacherRow(PractitionerSearchResultReadModel p)
-    {
-        var facts = _nearbySchedule?.ByActor.GetValueOrDefault(p.ActorId);
-        var next = facts?.Nearest.FirstOrDefault();
-        return new NearbyRow(p.ActorId, p.DisplayName, $"/p/{p.ProfileSlug}", false, [.. p.Disciplines.Select(d => d.Name)], next?.StudioName, facts?.HasOnline ?? false, next?.StartUtc);
-    }
-
-    private NearbyRow NearbySpaceRow(StudioDirectoryListItemDto x) =>
-        new(x.TenantId, x.Name, $"/s/{x.Slug}", true, [], x.AddressLocality, false, _nearbySchedule?.ByTenant.GetValueOrDefault(x.TenantId)?.Nearest.FirstOrDefault()?.StartUtc, x.LogoRef);
 
     private Task SelectTab(int index)
     {
         var tab = index switch { 1 => TabFollowed, 2 => TabNearby, _ => TabMine };
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["tab"] = tab, ["teacher"] = null, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
+        OpenAt(new() { ["tab"] = tab, ["teacher"] = null, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null });
         return Task.CompletedTask;
     }
 
-    private RenderFragment PublicRow(string name, string? slug, IReadOnlyList<string>? disciplines, Guid id) => __builder =>
+    private RenderFragment PublicRow(FollowedPractitionerRow row) => __builder =>
     {
+        var id = row.ActorId.Value;
         <button type="button" class="mtv-row @(PersonParam == id ? "mtv-row--on" : null)" data-person="@id" aria-current="@(PersonParam == id ? "true" : null)" @onclick="() => OpenPerson(id)">
-            @Face(name, FaceOf(id), false, false)
+            @Face(row.DisplayName, row.PhotoUrl, false, false)
             <span class="mtv-main">
-                <span class="mtv-name">@name</span>
-                @if (disciplines is { Count: > 0 })
+                <span class="mtv-name">@row.DisplayName</span>
+                @if (row.Disciplines is { Count: > 0 } disciplines)
                 {
                     <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
                 }
@@ -941,16 +965,13 @@
         </button>
     };
 
-    // One row of «Поруч» (boards MyTeachersNearby, MyTeachersNearbyFilter): a public teacher or a space of the city, with the nearest class they hold in the public schedule.
-    private sealed record NearbyRow(Guid Id, string Name, string Href, bool IsSpace, IReadOnlyList<string> Disciplines, string? Place, bool Online, DateTimeOffset? Next, string? LogoRef = null);
-
-    private RenderFragment NearbyRowView(NearbyRow row) => __builder =>
+    private RenderFragment NearbyRowView(TeacherNearbyDto row) => __builder =>
     {
         var direction = row.IsSpace ? Localizer["Teachers.SpaceKind"].Value : string.Join(" · ", row.Disciplines);
         var place = row.Online && string.IsNullOrWhiteSpace(row.Place) ? Localizer["Teachers.Online"].Value : row.Place;
         var sub = string.Join(" · ", new[] { direction, place }.Where(x => !string.IsNullOrEmpty(x)));
         <button type="button" class="mtv-row @(PersonParam == row.Id ? "mtv-row--on" : null)" data-person="@row.Id" aria-current="@(PersonParam == row.Id ? "true" : null)" @onclick="() => OpenPerson(row.Id)">
-            @Face(row.Name, row.IsSpace ? LogoUrlOf(row.LogoRef) : FaceOf(row.Id), false, row.IsSpace)
+            @Face(row.Name, row.PictureUrl, false, row.IsSpace)
             <span class="mtv-main">
                 <span class="mtv-name">@row.Name</span>
                 @if (sub.Length > 0)
@@ -974,36 +995,28 @@
     private static DateTimeOffset NextSort(MyTeacherRowDto t) => t.NextClassUtc ?? DateTimeOffset.MaxValue;
 
     private void Open(PlatformActorId teacher) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
+        OpenAt(new() { ["teacher"] = teacher.Value, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null });
 
     private void OpenSpace(Guid tenantId) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["space"] = tenantId, ["teacher"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
+        OpenAt(new() { ["space"] = tenantId, ["teacher"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null });
 
     private void OpenPerson(Guid id) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["person"] = id, ["teacher"] = null, ["space"] = null, ["sees"] = null, ["remove"] = null }));
+        OpenAt(new() { ["person"] = id, ["teacher"] = null, ["space"] = null, ["sees"] = null, ["remove"] = null });
 
     private void OpenSees() =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = "1", ["remove"] = null }));
+        OpenAt(new() { ["sees"] = "1", ["remove"] = null });
 
     // D39-S5 (board SwipeTeachers): «Прибрати» on the row lands on the same one-way confirmation the card opens (W14-04).
     private IReadOnlyList<FlowSwipeKey> SwipeKeysOf(PlatformActorId teacher) =>
         [new FlowSwipeKey(Shared["Swipe.Remove"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () =>
-            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["space"] = null, ["person"] = null, ["sees"] = "1", ["remove"] = "1" }))))];
+            OpenAt(new() { ["teacher"] = teacher.Value, ["space"] = null, ["person"] = null, ["sees"] = "1", ["remove"] = "1" })))];
 
     private void OpenRemove() =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("remove", "1"));
+        OpenAt(new() { ["remove"] = "1" });
 
-    private Task CloseSeesAsync()
-    {
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sees"] = null, ["remove"] = null }));
-        return Task.CompletedTask;
-    }
+    private Task CloseSeesAsync() => CloseToAsync(new() { ["sees"] = null, ["remove"] = null });
 
-    private Task CloseCardAsync()
-    {
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = null, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null }));
-        return Task.CompletedTask;
-    }
+    private Task CloseCardAsync() => CloseToAsync(new() { ["teacher"] = null, ["space"] = null, ["person"] = null, ["sees"] = null, ["remove"] = null });
 
     private async Task RemovedAsync()
     {
@@ -1015,7 +1028,7 @@
     private string When(DateTimeOffset utc)
     {
         var local = StudioTime.ToDisplay(utc);
-        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture);
+        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture);
         return $"{day} {local:HH:mm}";
     }
 
@@ -1023,11 +1036,11 @@
     private string WhenLong(DateTimeOffset utc)
     {
         var local = StudioTime.ToDisplay(utc);
-        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+        var day = local.Date == StudioTime.Today ? Localizer["Teachers.Today"].Value : local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture);
         return $"{day}, {local:HH:mm}";
     }
 
-    private string DayOf(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture);
+    private string DayOf(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture);
 
     private string Visibility(MyTeacherRowDto t) => Visibility(t.PhoneVisible, t.EmailVisible);
 
@@ -1039,30 +1052,7 @@
         _ => Localizer["MyTeachers.Row.MessagesOnly"],
     };
 
-    // The faces of the people listed under «Обрані» and «Поруч» — «Мої» carries its own on the row. A person with no photo is simply absent: the initials disc stays.
-    private IReadOnlyDictionary<Guid, string> _faces = new Dictionary<Guid, string>();
-
-    private string? FaceOf(Guid actorId) => _faces.TryGetValue(actorId, out var mediaRef) && !string.IsNullOrEmpty(mediaRef) ? $"/media/{mediaRef}" : null;
-
-    // A logo is an opaque media key, never an address; an empty one draws the initials.
-    private static string? LogoUrlOf(string? logoRef) => string.IsNullOrEmpty(logoRef) ? null : $"/media/{logoRef}";
-
-    private async Task LoadFacesAsync()
-    {
-        try
-        {
-            var ids = _followed.Select(f => f.ActorId)
-                .Concat((_nearby ?? []).Select(p => new PlatformActorId(p.ActorId)))
-                .Concat((_data?.Teachers ?? []).Where(t => t.ViaSpace is not null).Select(t => t.ActorId))
-                .DistinctBy(a => a.Value)
-                .ToList();
-            _faces = await PersonAvatar.GetManyAsync(ids, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogWarning(ex, "The faces of the listed teachers could not be read");
-        }
-    }
+    private static string? LogoUrlOf(string? logoRef) => string.IsNullOrEmpty(logoRef) ? null : MediaAddress.Of(logoRef);
 
     private RenderFragment Face(string name, string? photo, bool big, bool space) => __builder =>
     {
@@ -1094,7 +1084,7 @@
     // The page's keys «Запросити» and «Знайти» (D52-K5: the dock's «Дії» column, the head from 1024 px), and below 1024 px the filter of «Поруч» (boards DockActionsFilter).
     protected override void OnAfterRender(bool firstRender)
     {
-        if (_data is null)
+        if (_data is null || _settingsOnly)
         {
             DockActions.Clear(this);
             return;
@@ -1115,6 +1105,8 @@
     public void Dispose()
     {
         Nav.LocationChanged -= OnLocationChanged;
+        if (Return is not null)
+            Return.Happened -= ReadAgain;
         DockActions.Clear(this);
     }
 }

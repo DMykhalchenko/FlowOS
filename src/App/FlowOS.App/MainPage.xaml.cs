@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Globalization;
 using FlowOS.App.Auth;
 using FlowOS.App.DeepLinks;
 using FlowOS.App.PlatformServices;
@@ -54,7 +53,7 @@ public partial class MainPage : ContentPage
     // returns, so the language is applied from the thread's own queue and by a method that is not async: from the handler of the key the page came back in the old one (#13842).
     private void OnReloadRequested() => Dispatcher.Dispatch(() =>
     {
-        Services().GetRequiredService<ShellCulture>().Apply(CultureInfo.CurrentCulture);
+        Services().GetRequiredService<ShellCulture>().Apply();
         _ = ReloadAsync();
     });
 

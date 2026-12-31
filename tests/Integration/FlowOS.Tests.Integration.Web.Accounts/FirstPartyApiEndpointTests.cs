@@ -60,6 +60,14 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
         { "GET", "/api/me/support" },
         { "POST", "/api/me/support/messages" },
+        { "GET", "/api/me/teachers" },
+        { "GET", "/api/me/teachers/nearby" },
+        { "GET", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "DELETE", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "PUT", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/contacts/phone" },
+        { "PUT", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/favorite" },
+        { "GET", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/schedule" },
+        { "GET", "/api/me/teachers/spaces/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/schedule" },
         { "GET", "/api/me/memberships" },
         { "GET", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/memberships/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/invites" },
@@ -585,6 +593,77 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13874 — a class a person books stands in their own calendar and in nobody else's; who leads and hosts classes is told apart from who only comes to them.
+    // #13923 — what a person has with a teacher is read and changed by that person alone: for anybody else the teacher is not theirs, and nothing they send touches the first one's contact.
+    [Fact]
+    public async Task ATeacher_IsReadAndChangedByTheirOwnStudentOnly()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Relationships:TeachersPage", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var stranger = await SignInAsync(factory, client);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Commands.EstablishTeacherEdgeHandler>()
+                .HandleAsync(new(new PlatformActorId(teacher.UserId), new PlatformActorId(student.UserId)), CancellationToken.None);
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Commands.ProvisionStudentProfileHandler>()
+                .HandleAsync(new(new PlatformActorId(student.UserId), "Учень"), CancellationToken.None);
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Commands.SetStudentContactSharingHandler>()
+                .HandleAsync(new(new PlatformActorId(student.UserId), FlowOS.Modules.Relationships.Domain.ValueObjects.TeacherContactDisclosureKind.Email, true), CancellationToken.None);
+        }
+
+        var path = $"/api/me/teachers/{teacher.UserId}";
+        using var mine = await Json(await SendAsync(client, "GET", "/api/me/teachers", student.Access));
+        Assert.False(mine.RootElement.GetProperty("settingsOnly").GetBoolean());
+        Assert.True(Row(mine).GetProperty("emailVisible").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+
+        // The stranger has nothing with the teacher, so there is nothing for them to change.
+        using var theirs = await Json(await SendAsync(client, "GET", "/api/me/teachers", stranger.Access));
+        Assert.Empty(theirs.RootElement.GetProperty("mine").GetProperty("teachers").EnumerateArray());
+        await RefusedAsync(await PutJsonAsync(client, path + "/contacts/email", stranger.Access, "{\"show\":false}"), "relationships.edge_not_found");
+        await RefusedAsync(await SendAsync(client, "DELETE", path, stranger.Access), "relationships.edge_not_found");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await PutJsonAsync(client, path + "/contacts/telegram", student.Access, "{\"show\":false}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/contacts/email", student.Access, "no")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, path + "/contacts/email", student.Access, "{\"show\":false}")).StatusCode);
+        using (var hidden = await Json(await SendAsync(client, "GET", "/api/me/teachers", student.Access)))
+            Assert.False(Row(hidden).GetProperty("emailVisible").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/favorite", student.Access, "{}")).StatusCode);
+        using (var marked = await Json(await PutJsonAsync(client, path + "/favorite", student.Access, "{\"favorite\":true}")))
+            Assert.Equal(teacher.UserId, Assert.Single(marked.RootElement.EnumerateArray()).GetProperty("actorId").GetProperty("value").GetGuid());
+        using (var others = await Json(await SendAsync(client, "GET", "/api/me/teachers", stranger.Access)))
+            Assert.Empty(others.RootElement.GetProperty("followed").EnumerateArray());
+
+        // «Поруч» and the schedules are the public ones: the teacher finds everybody but themself.
+        using (var nearby = await Json(await SendAsync(client, "GET", "/api/me/teachers/nearby?everywhere=true", teacher.Access)))
+            Assert.DoesNotContain(nearby.RootElement.GetProperty("rows").EnumerateArray(), r => r.GetProperty("id").GetGuid() == teacher.UserId);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", path + "/schedule", stranger.Access)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", path, student.Access)).StatusCode);
+        using var closed = await Json(await SendAsync(client, "GET", "/api/me/teachers", student.Access));
+        Assert.DoesNotContain(closed.RootElement.GetProperty("mine").GetProperty("teachers").EnumerateArray(), Is);
+
+        JsonElement Row(JsonDocument page) => page.RootElement.GetProperty("mine").GetProperty("teachers").EnumerateArray().Single(Is);
+        bool Is(JsonElement row) => row.GetProperty("actorId").GetProperty("value").GetGuid() == teacher.UserId && row.GetProperty("viaSpace").ValueKind == JsonValueKind.Null;
+        static async Task RefusedAsync(HttpResponseMessage response, string code) =>
+            Assert.Equal((HttpStatusCode.Conflict, code), (response.StatusCode, (await Json(response)).RootElement.GetProperty("error").GetString()));
+    }
+
+    // Until the page is released the app shows the older list, as the web does.
+    [Fact]
+    public async Task TheTeachersPage_SaysWhenItIsNotReleased()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        using var page = await Json(await SendAsync(client, "GET", "/api/me/teachers", ann.Access));
+
+        Assert.True(page.RootElement.GetProperty("settingsOnly").GetBoolean());
+    }
+
     // #13921 — a plan is its student's alone: for another person, its teacher included, it does not exist here.
     [Fact]
     public async Task APlan_IsReadAndChangedByItsStudent_AndByNobodyElse()
