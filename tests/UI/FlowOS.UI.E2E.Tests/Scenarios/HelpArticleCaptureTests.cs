@@ -50,6 +50,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         var taken = new List<HelpShot>();
         var findings = new List<string>();
         var outages = new List<string>();
+        var window = Environment.GetEnvironmentVariable("FLOWOS_HELP_WINDOW") ?? HelpCaptureWindow.Label(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
 
         // One state at a time: an agent holds at most two, and a state is released as soon as its articles are done. With states, an article is walked on the state its front matter names (`state:`), else on the default of its role;
         // without them (the explicit override), the person is the suite's own, one group per role.
@@ -96,18 +97,17 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                 }
             }
 
+            // After every group: a run that stops at a later one keeps the pictures it has taken on the record.
+            HelpManifestWriter.Write(shotsDir, HelpManifestWriter.Merge(
+                HelpManifestWriter.Read(shotsDir),
+                window,
+                Environment.GetEnvironmentVariable("FLOWOS_E2E_BUILD_SHA"),
+                TimeProvider.System.GetUtcNow(),
+                taken));
+
             if (useStates)
                 await stand.ReleaseAsync(stateName);
         }
-
-        var window = Environment.GetEnvironmentVariable("FLOWOS_HELP_WINDOW") ?? HelpCaptureWindow.Label(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-        var manifest = HelpManifestWriter.Merge(
-            HelpManifestWriter.Read(shotsDir),
-            window,
-            Environment.GetEnvironmentVariable("FLOWOS_E2E_BUILD_SHA"),
-            TimeProvider.System.GetUtcNow(),
-            taken);
-        HelpManifestWriter.Write(shotsDir, manifest);
 
         var report = new List<string>();
         if (findings.Count > 0)
@@ -265,6 +265,10 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         await SettledAsync(page);
         await MaskStandHostAsync(page, new Uri(_pw.BaseUrl).Authority);
         await target.ScrollIntoViewIfNeededAsync();
+        // A control under the fixed dock counts as visible, so it is not scrolled and the picture shows the dock over it.
+        await target.EvaluateAsync(
+            "e => { const r = e.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); "
+            + "if (!hit || !e.contains(hit)) e.scrollIntoView({ block: 'center', inline: 'nearest' }); }");
         var rect = await target.BoundingBoxAsync();
         if (rect is null)
             return Missed($"{label}: selector {step.Selector} has no box on {path}");

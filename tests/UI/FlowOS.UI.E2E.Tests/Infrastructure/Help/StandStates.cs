@@ -202,7 +202,9 @@ public sealed partial class StandStates : IAsyncDisposable
     private static bool DoorTrouble(string message) =>
         message.Contains("the door", StringComparison.OrdinalIgnoreCase) || message.Contains("unavailable", StringComparison.OrdinalIgnoreCase)
         // The edge or a restarting container answered an HTML page where the door answers JSON.
-        || message.Contains("invalid start of a value", StringComparison.OrdinalIgnoreCase);
+        || message.Contains("invalid start of a value", StringComparison.OrdinalIgnoreCase)
+        // The daemon could not tell which session asks: it has just restarted, or the CLI did not reach it within its start-up budget on a loaded host.
+        || message.Contains("cannot be attributed to a session", StringComparison.OrdinalIgnoreCase);
 
     private static string? ReadSecret(string variable, string file)
     {
