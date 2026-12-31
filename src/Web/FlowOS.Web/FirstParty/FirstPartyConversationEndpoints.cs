@@ -95,7 +95,7 @@ internal static class FirstPartyConversationEndpoints
             : InvalidRequest();
     }
 
-    // The row of a space's conversation is marked from the list too: the person's own side is tried first, then the space's.
+    // The row of a space's conversation is marked from the list too. The list has every space of the person's account and the sign-in names one, so the side is the one the conversation opens for.
     private static async Task<IResult> MarkReadAsync(
         Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, IPersonPrincipalReader principals, PublicApiLimits ipLimits, FirstPartyLimits limits)
     {
@@ -106,14 +106,11 @@ internal static class FirstPartyConversationEndpoints
             return InvalidRequest();
 
         var actor = caller.ActorId.Value;
-        var marked = await conversations.MarkReadAsync(actor, null, id, upTo, http.RequestAborted);
-        if (marked.Kind == ConversationsResultKind.NotFound)
-        {
-            foreach (var space in await SpacesOfAsync(principals, caller))
-                marked = await conversations.MarkReadAsync(actor, space, id, upTo, http.RequestAborted);
-        }
+        var thread = await conversations.OpenAsync(actor, await SpacesOfAsync(principals, caller), id, null, http.RequestAborted);
+        if (thread is not { Kind: ConversationsResultKind.Success, Value: { } opened })
+            return Answer(thread);
 
-        return AnswerNothing(marked);
+        return AnswerNothing(await conversations.MarkReadAsync(actor, opened.Header.ActingForSpaceId, id, upTo, http.RequestAborted));
     }
 
     private static async Task<IResult> PrepareSupportAsync(
