@@ -134,7 +134,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Settings/PosterPage.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Student/MyMembershipsPage.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Student/MyPlansPage.razor` | 1 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Pages/Student/MyTeachersView.razor` | 7 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Pages/Student/MyTeachersView.razor` | 7 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` | 5 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/ActionRow.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/ActualAlarmBanner.razor` | 1 | 0 | 0 | — | FlowButton |

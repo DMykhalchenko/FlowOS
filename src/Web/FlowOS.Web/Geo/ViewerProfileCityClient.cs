@@ -13,6 +13,9 @@ public interface IViewerProfileCityClient
 {
     // The city of the signed-in person's practitioner profile, else of their student profile; null for a guest or a person who set none.
     Task<string?> GetOwnCityAsync(CancellationToken cancellationToken);
+
+    // The same city of a person the caller already knows: a request of the app has no circuit to ask (#13923).
+    Task<string?> GetCityAsync(PlatformActorId person, CancellationToken cancellationToken);
 }
 
 // ADR-0014: every operation resolves its handlers from a fresh DI child scope; only the viewer's identity comes from the circuit.
@@ -26,15 +29,19 @@ public sealed class ViewerProfileCityClient(IServiceProvider circuit, IServiceSc
             || !Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var id))
             return null;
 
-        var actor = new PlatformActorId(id);
+        return await GetCityAsync(new PlatformActorId(id), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<string?> GetCityAsync(PlatformActorId person, CancellationToken cancellationToken)
+    {
         await using var scope = scopeFactory.CreateAsyncScope();
         var practitioner = await scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>()
-            .HandleAsync(new GetOwnPractitionerProfileQuery(actor), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetOwnPractitionerProfileQuery(person), cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(practitioner?.Location))
             return practitioner.Location;
 
         var student = await scope.ServiceProvider.GetRequiredService<GetStudentProfileHandler>()
-            .HandleAsync(new GetStudentProfileQuery(actor), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetStudentProfileQuery(person), cancellationToken).ConfigureAwait(false);
         return string.IsNullOrWhiteSpace(student?.Location) ? null : student.Location;
     }
 }

@@ -44,7 +44,7 @@ public sealed class RedirectRouteLinkRatchetGuardTests
         "Components/Pages/Settings/LegacySettingsRoutes.razor",
         "Middleware/TenantSuspensionMiddleware.cs",
         "SEO/SitemapPolicy.cs",
-        "Feed/DockPageActionTargets.cs",
+        "../FlowOS.Web.UI/Feed/DockPageActionTargets.cs",
         "../FlowOS.Web.UI/Settings/SettingsRouteTable.cs",
     };
 

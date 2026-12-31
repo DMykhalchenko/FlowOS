@@ -46,6 +46,7 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Services.AddSingleton(_studios);
         Services.AddSingleton(_schedule);
         Services.AddSingleton(_faces);
+        Services.AddSingleton<IMyTeachersPageReader, MyTeachersPageReader>();
         _faces.GetManyAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string>());
         _studios.GetListableStudiosAsync(default, default, default, default, default).ReturnsForAnyArgs(([], false));
         _schedule.GetCatalogScheduleAsync(default!, default).ReturnsForAnyArgs(new CatalogSchedule(new Dictionary<Guid, CatalogSubjectSchedule>(), new Dictionary<Guid, CatalogSubjectSchedule>()));
@@ -882,6 +883,106 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         });
     }
 
+    // #13923 — «back» on the list leaves the page, so a card that is closed must not stay behind it in the history.
+    [Fact]
+    public void ClosingACardOpenedFromTheList_TakesThatStepBack()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        JSInterop.SetupVoid("history.go", _ => true).SetVoidResult();
+        JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/teachers");
+        var cut = RenderView();
+
+        cut.WaitForElement("button.mtv-row").Click();
+        cut.WaitForElement("[data-action=open-sees]").Click();
+        cut.WaitForElement("[data-action=open-remove]").Click();
+        cut.WaitForElement("[data-action=cancel-remove]").Click();
+
+        // From the question of the removal to the card it was asked on.
+        cut.WaitForAssertion(() => Assert.Equal(-2, JSInterop.VerifyInvoke("history.go").Arguments[0]));
+        nav.NavigateTo("/me/teachers?teacher=" + Maria.Value);
+        cut.WaitForElement(".fmd-detail-open .fmd-detail").KeyDown("Escape");
+
+        cut.WaitForAssertion(() => Assert.Equal(-1, JSInterop.VerifyInvoke("history.go", 2)[^1].Arguments[0]));
+    }
+
+    [Fact]
+    public void ClosingACardOpenedByALink_GivesItsPlaceToTheList()
+    {
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/teachers?teacher=" + Maria.Value);
+        var cut = RenderView();
+
+        cut.WaitForElement(".fmd-detail-open .fmd-detail").KeyDown("Escape");
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/me/teachers", nav.Uri));
+        Assert.True(((Bunit.TestDoubles.BunitNavigationManager)nav).History.First().Options.ReplaceHistoryEntry);
+        Assert.Empty(JSInterop.Invocations["history.go"]);
+    }
+
+    [Fact]
+    public void OnTheReturnFromTheBrowser_ThePageIsReadAgain_AndAFailureLeavesItAsItWas()
+    {
+        var back = new ScreenReturn();
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар")], []);
+        var cut = RenderIn(back);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.mtv-row")));
+
+        _client.Data = new MyTeachersDto([Teacher(Maria, "Марія Бондар"), Teacher(Olena, "Олена Коваль")], []);
+        back.Tell();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.mtv-row").Count));
+
+        _client.FailReads = true;
+        back.Tell();
+        Assert.Equal(2, cut.FindAll("button.mtv-row").Count);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedRead_IsTheShellsFirst(bool dealtWith)
+    {
+        _client.FailReads = true;
+        var asked = 0;
+
+        var cut = RenderIn(failure: _ =>
+        {
+            asked++;
+            return dealtWith;
+        });
+
+        cut.WaitForAssertion(() => Assert.Equal(1, asked));
+        Assert.Equal(dealtWith ? 0 : 1, cut.FindAll("[role=alert]").Count);
+    }
+
+    [Fact]
+    public void WhereThePageIsNotReleased_TheOlderListStandsInItsPlace()
+    {
+        ComponentFactories.AddStub<FlowOS.Web.Components.Shared.Settings.MyTeachersSettingsBody>();
+        var page = Substitute.For<IMyTeachersPageReader>();
+        page.ReadAsync(default, default).ReturnsForAnyArgs(new MyTeachersPageDto(new MyTeachersDto([], []), [], new Dictionary<Guid, DateTimeOffset>(), SettingsOnly: true));
+        Services.AddSingleton(page);
+
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<Bunit.TestDoubles.Stub<FlowOS.Web.Components.Shared.Settings.MyTeachersSettingsBody>>()));
+        Assert.Empty(cut.FindAll(".mtv-page"));
+        Assert.Null(Services.GetRequiredService<ShellActionsState>().Current);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderIn(ScreenReturn? back = null, ScreenFailure? failure = null)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", _me.ToString())], "test"));
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CascadingValue<ScreenReturn?>>(a => a
+                .Add(p => p.Value, back)
+                .AddChildContent<CascadingValue<ScreenFailure?>>(b => b.Add(p => p.Value, failure).AddChildContent<MyTeachersView>())));
+    }
+
     private sealed class FakeFollow : IFollowClient
     {
         public List<(PlatformActorId Teacher, bool Follow)> Calls { get; } = [];
@@ -916,6 +1017,8 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         public string? City { get; set; }
 
         public Task<string?> GetOwnCityAsync(CancellationToken cancellationToken) => Task.FromResult(City);
+
+        public Task<string?> GetCityAsync(PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult(City);
     }
 
     private sealed class FakeDiscover : IDiscoverClient

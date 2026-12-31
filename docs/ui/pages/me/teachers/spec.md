@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/teachers` (the old `/settings?active=student-people` leads here) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyTeachersPage.razor` → `MyTeachersView.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyTeachersPage.razor` → `src/Web/FlowOS.Web.UI/Components/Pages/Student/MyTeachersView.razor`; in the app `src/App/FlowOS.App/Components/Pages/TeachersPage.razor` over `/api/me/teachers` (#13923) |
 | **Auth** | auth (a student) |
 | **Board** | `MyTeachers`, `MyTeachersNearby`, `MyTeachersNearbyFilter`, `MyTeacherCard`, `MyTeachersEmpty`, `DeskMyTeachers` — via [`board-index.md`](../../../redesign/board-index.md) |
 | **Decisions** | D52-X93 (the page), D52-X96 (what the keys do) |
@@ -35,3 +35,9 @@ file does not load (D52-P7, #13789).
 «Де» is the space's district (in the reader's language), else its city; «Наступне» the nearest class of its schedule,
 read in one batch for all the spaces of «Мої» and left empty when the read fails or there is no class. On the phone the
 place stands after «простір» in the second line and the class on the right.
+
+## In the app (#13923)
+
+The app draws the same view at the same address. The person is the token's, and the page is read by `/api/me/teachers` in one request; while the release flag is off the answer says so
+(`settingsOnly`) and the app shows the older list, as the web does. Closing a card or a sheet goes back to the place it was opened from, so «Назад» on the list leaves the page; a card opened by a
+link gives its place in the history to the list. On the return from the browser the page is read again. A key whose page the app does not have opens the web.
