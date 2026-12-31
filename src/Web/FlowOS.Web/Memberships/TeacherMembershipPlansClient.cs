@@ -49,4 +49,22 @@ public sealed class TeacherMembershipPlansClient : ITeacherMembershipPlansClient
         return await scope.ServiceProvider.GetRequiredService<GetTeacherMembershipsForStudentsHandler>()
             .HandleAsync(new GetTeacherMembershipsForStudentsQuery(teacherId, [studentId]), cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<SoldAbonementDetail?> GetSoldDetailAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var id = new MembershipId(membershipId);
+        var repository = sp.GetRequiredService<ITeacherMembershipRepository>();
+        var membership = await repository.FindAsync(id, teacherId, cancellationToken).ConfigureAwait(false);
+        if (membership is null || membership.StudentId != studentId)
+            return null;
+
+        var sale = (await repository.GetSalesInvolvingAsync(teacherId, cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(s => s.MembershipId == id && s.ActorId == teacherId && s.StudentId == studentId);
+        return new SoldAbonementDetail(
+            membership.IsUnlimited ? 0 : membership.RemainingVisits + membership.ConsumedVisits.Count,
+            await MembershipVisits.ReadAsync(sp, membership.ConsumedVisits, cancellationToken).ConfigureAwait(false),
+            sale is { PriceKopecks: > 0 } ? new MembershipPurchaseView(sale.SoldAt, sale.PriceKopecks) : null);
+    }
 }

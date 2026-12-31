@@ -1,0 +1,103 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+@inject ITeacherMembershipPlansClient MembershipPlans
+@inject ILogger<StudentAbonementSheet> Logger
+
+@* «Абонемент» (board MyStudentAbonement, #13873): the abonement this teacher sold to this student — what is left, what it covers, its dates, the classes it was spent on and the sale. To read: no keys.
+   From 768 px a sub-step of the card's panel with «‹ Name» on top (D52-D1). *@
+<FlowSheet CssClass="sas" HidesDock="true" Label="@Shared["MyStudentCard.Abonement"].Value" OnClose="OnClose">
+    <div class="sas-back">
+        <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@($"‹ {StudentName}")" Click="_ => OnClose.InvokeAsync()" />
+    </div>
+    <h2 class="sas-title">@Abonement.PlanName</h2>
+    <p class="sas-sub" data-testid="student-abonement-sub">@Localizer["MyMemberships.Detail.Sub", StudentName, Day(Abonement.ValidUntil)]</p>
+    <div class="sas-amount">
+        <span class="sas-count" data-testid="student-abonement-left">@(Abonement.IsUnlimited ? Localizer["MyMemberships.Unlimited"].Value : Abonement.RemainingVisits.ToString(CultureInfo.CurrentCulture))</span>
+        <span class="sas-of" data-testid="student-abonement-of">@(_detail is { TotalVisits: > 0 } known ? UkrainianPlurals.Plural(Shared, "MyStudentAbonement.OfTotal", known.TotalVisits) : string.Empty)</span>
+        <span class="sas-pill">@Localizer["MyMemberships.Detail.State.Active"]</span>
+    </div>
+    <dl class="sas-rows">
+        <div class="sas-row"><dt>@Localizer["MyMemberships.Detail.Covers"]</dt><dd data-testid="student-abonement-covers">@Covers(Abonement.Scope)</dd></div>
+        <div class="sas-row"><dt>@Localizer["MyMemberships.Detail.Term"]</dt><dd data-testid="student-abonement-term">@Shared["MyStudentAbonement.Term", Day(Abonement.ValidFrom), Day(Abonement.ValidUntil)]</dd></div>
+        @if (_detail is { Visits.Count: > 0 } spent)
+        {
+            <div class="sas-row">
+                <dt>@Localizer["MyMemberships.Detail.WrittenOff"]</dt>
+                <dd data-testid="student-abonement-visits">
+                    @foreach (var visit in _allVisits ? spent.Visits : spent.Visits.Take(VisitsShown))
+                    {
+                        <span class="sas-visit">@($"{StudioTime.ToDisplay(visit.StartUtc).ToString("d MMM", CultureInfo.CurrentCulture)} · {visit.Title}")</span>
+                    }
+                    @if (!_allVisits && spent.Visits.Count > VisitsShown)
+                    {
+                        <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Localizer["MyMemberships.Detail.More", spent.Visits.Count - VisitsShown]" Click="@(() => _allVisits = true)" />
+                    }
+                </dd>
+            </div>
+        }
+    </dl>
+    @if (_failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="student-abonement-error">@Shared["Common.UnexpectedError"]</p>
+    }
+    else if (_detail?.Sale is { } sale)
+    {
+        <p class="sas-note" data-testid="student-abonement-sale">@Shared["MyStudentAbonement.Sold", SaleDay(sale.At), ClassMoneyText.Sum(sale.PriceKopecks, CultureInfo.CurrentCulture)]<a class="sas-link" href="@($"/me/feed?group={FeedGroupPolicy.PaymentsId}&payer={StudentId.Value}")">@Shared["MyStudentAbonement.SoldLink"]</a>.</p>
+    }
+</FlowSheet>
+
+@code {
+    private const int VisitsShown = 3;
+
+    [Parameter, EditorRequired] public TeacherMembershipDto Abonement { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string StudentName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public PlatformActorId TeacherId { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId StudentId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private SoldAbonementDetail? _detail;
+    private bool _allVisits;
+    private bool _failed;
+
+    // What is left, what it covers and the term are the card's own; the classes and the sale are read when the sheet is opened.
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _detail = await MembershipPlans.GetSoldDetailAsync(TeacherId, StudentId, Abonement.Id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the student's abonement failed");
+            _failed = true;
+        }
+    }
+
+    private string Covers(PlanScope scope) => string.Join(" · ", new[]
+        {
+            (PlanScope.Group, "MyMemberships.Scope.Group"), (PlanScope.Individual, "MyMemberships.Scope.Individual"), (PlanScope.Online, "MyMemberships.Scope.Online"),
+            (PlanScope.EventsAndWorkshops, "MyMemberships.Scope.Events"), (PlanScope.Offsite, "MyMemberships.Scope.Offsite"),
+        }
+        .Where(s => scope.HasFlag(s.Item1))
+        .Select(s => Localizer[s.Item2].Value));
+
+    // A validity window is a DATE (StudioTime): its day is read from the label, never converted to a wall-clock instant.
+    private static string Day(DateTimeOffset value) => value.UtcDateTime.ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    private string SaleDay(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentCulture);
+}
