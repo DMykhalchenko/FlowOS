@@ -73,7 +73,7 @@ Visual source: `ChatTeacher.html` (phone), `DeskChatTeacher.html` (desktop), `Co
 |---|---|---|
 | loading | skeleton rows with the final row height (no layout shift) | skeleton bubbles; the input row is already there but disabled |
 | empty | the three-ways text above, no action | a thread with no messages cannot exist (the first message creates it); a new conversation from a card opens with an empty stream and the field focused |
-| error (load) | `FlowErrorState` — crest, title, body, **Retry** that re-runs the load; the body names what did not load: «Не вдалося завантажити розмови. Спробуйте ще раз.» (a new chat: «…список людей…», templates: «…шаблони…») | the same, «Не вдалося завантажити повідомлення. Спробуйте ще раз.» (#13895) |
+| error (load) | `FlowErrorState` — crest, title, body, **Retry** that re-runs the load; the body names what did not load: «Не вдалося завантажити розмови. Спробуйте ще раз.» (a new chat: «…список людей…», templates: «…шаблони…») | the same, «Не вдалося завантажити повідомлення. Спробуйте ще раз.» (#13895); below 768 px the link back to the list of the «not found» state stands under it, since the head with «‹» is a loaded conversation's and no dock is drawn there (#13917) |
 | error (send) | — | `FlowGeneralError` above the input, text kept, retry (see above) |
 | read-only | — | the one-line notice replaces the input |
 | not a participant | — | `conversations.not_a_participant`: the screen answers «not found» exactly as a thread that does not exist — **not found and not yours are the same answer** (INV-PRIV-003) |

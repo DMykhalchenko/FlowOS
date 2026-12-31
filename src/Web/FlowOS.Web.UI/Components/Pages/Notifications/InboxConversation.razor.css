@@ -180,7 +180,8 @@
 
 .ic-refusal { margin: 0 14px 6px; font: 400 13px/1.4 var(--sans); color: var(--sumi); }
 .ic-readonly { padding: 14px; text-align: center; font: 400 13px/1.4 var(--sans); color: var(--sumi-3); border-top: 1px solid var(--line); }
-.ic-back-link { align-self: center; padding: 12px; font: 600 14px var(--sans); color: var(--take-ink); }
+.ic-back-link { align-self: center; padding: 14px 12px; font: 600 14px var(--sans); color: var(--take-ink); }
+@media (min-width: 768px) { .ic-back-link--phone { display: none; } }
 
 /* Wide screens (DeskChatTeacher): the stream and the input row keep a side padding so a line does not run across the pane. */
 @media (min-width: 1024px) {

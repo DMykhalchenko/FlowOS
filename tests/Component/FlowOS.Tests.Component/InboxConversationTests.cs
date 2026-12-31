@@ -1026,12 +1026,15 @@ public sealed class InboxConversationTests : FlowOSTestContext
         _client.OpenThrows = true;
         var cut = RenderPane();
         cut.WaitForAssertion(() => Assert.Contains("Retry", cut.Markup, StringComparison.OrdinalIgnoreCase));
+        // #13917 — the head with «‹» is a loaded conversation's: without a link a phone has no way back to the list.
+        Assert.Equal("/me/messages", cut.Find(".ic-back-link--phone").GetAttribute("href"));
 
         _client.OpenThrows = false;
         Thread(Header(), Msg("a"));
         cut.Find("button").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        Assert.Empty(cut.FindAll(".ic-back-link"));
     }
 
     [Fact]

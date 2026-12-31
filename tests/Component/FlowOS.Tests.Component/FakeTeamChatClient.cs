@@ -44,8 +44,13 @@ public sealed class FakeTeamChatClient : ITeamChatClient
 
     public TaskCompletionSource<ConversationsResult<TeamChatThread>>? OlderGate { get; set; }
 
+    public bool OpenThrows { get; set; }
+
     public async Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken)
     {
+        if (OpenThrows)
+            throw new HttpRequestException("offline");
+
         if (olderThanToken is not null)
         {
             OlderRequested.Add(olderThanToken);
