@@ -30,7 +30,7 @@
     }
     else if (_state == PickerState.Error)
     {
-        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" Body="@Localizer["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" Body="@Localizer["People.LoadFailed"]" OnRetry="LoadAsync" />
     }
     else
     {

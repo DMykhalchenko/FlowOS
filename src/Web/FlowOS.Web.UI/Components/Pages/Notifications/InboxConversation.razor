@@ -30,7 +30,7 @@
     else if (_state == PaneState.Error)
     {
         <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
-                        Body="@Localizer["MyNotifications.ErrorBody"]"
+                        Body="@Localizer["Inbox.Convo.LoadFailed"]"
                         OnRetry="LoadAsync" />
     }
     else if (_state == PaneState.NotFound)
