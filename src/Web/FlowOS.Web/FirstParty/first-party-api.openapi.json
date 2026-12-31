@@ -7864,6 +7864,13 @@
               "string",
               "null"
             ]
+          },
+          "counterpartAvatarRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of the person's photo or the space's logo: /media/{key}."
           }
         }
       },
