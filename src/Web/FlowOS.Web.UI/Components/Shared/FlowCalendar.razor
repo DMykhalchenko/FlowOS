@@ -421,7 +421,7 @@
                     }
                     @foreach (var item in pickedDay.Items)
                     {
-                        @while (nextRequest < pickedRequests.Count && pickedRequests[nextRequest].StartUtc <= item.FeedTime)
+                        @while (nextRequest < pickedRequests.Count && pickedRequests[nextRequest].StartUtc <= item.StartUtc)
                         {
                             @RequestRowOf(pickedRequests[nextRequest++], false)
                         }
@@ -1872,8 +1872,8 @@
         var (gridStart, totalCells) = ComputeMonthGrid(_year, _month);
 
         var grouped = items
-            .GroupBy(i => DateOnly.FromDateTime(StudioTime.ToDisplay(i.FeedTime).Date))
-            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.FeedTime).ThenBy(i => i.Id).ToList()); // #11449
+            .GroupBy(i => DateOnly.FromDateTime(StudioTime.ToDisplay(i.StartUtc).Date))
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.StartUtc).ThenBy(i => i.Id).ToList()); // #11449
 
         return Enumerable.Range(0, totalCells)
             .Select(i =>
@@ -1896,7 +1896,7 @@
         // has a row to mark as the focus when the drum's own animation cannot run.
         _weekNowItemId = items.Count == 0
             ? null
-            : items.MinBy(i => Math.Abs((i.FeedTime - StudioTime.UtcNow).Ticks))!.Id;
+            : items.MinBy(i => Math.Abs((i.StartUtc - StudioTime.UtcNow).Ticks))!.Id;
         return Enumerable.Range(0, 7)
             .Select(d =>
             {
@@ -1907,8 +1907,8 @@
                     // #3058's conversion — the window moved to studio time, this line stayed in UTC — and
                     // the two agree only outside 00:00-03:00 Kyiv. Inside that band a 00:30 class has a
                     // UTC date of the previous day, matches no cell in the week, and vanishes silently.
-                    .Where(i => StudioTime.ToDisplay(i.FeedTime).Date == day)
-                    .OrderBy(i => i.FeedTime).ThenBy(i => i.Id) // #11449
+                    .Where(i => StudioTime.ToDisplay(i.StartUtc).Date == day)
+                    .OrderBy(i => i.StartUtc).ThenBy(i => i.Id) // #11449
                     .ToList();
                 return new WeekDay(
                     day.ToString("ddd", CultureInfo.CurrentUICulture),

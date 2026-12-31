@@ -24,8 +24,13 @@ public sealed record TrustReflectionFeedItem(
     DateTimeOffset SealedAt,
     string? FaceRef = null,
     // D20-T1 (#12046): the row in «Потребує дії» names the class by the time it STARTED («вчора 19:00»); null when the class could not be read.
-    DateTimeOffset? ClassStartsAt = null) : IEventFeedItem
+    DateTimeOffset? ClassStartsAt = null,
+    DateTimeOffset? ClassEndsAt = null) : IEventFeedItem
 {
+    // The viewer's role in the class whose row this one replaced (DefaultActiveFeedStore.MergeReflections): without it the calendar has no dot for the day (#13889).
+    public CalendarEventRole? Role { get; init; }
+    CalendarEventRole? IEventFeedItem.CalendarRole => Role;
+
     Guid IFeedItem.Id => OccurrenceId;
     string IFeedItem.Title => ClassTitle;
     DateTimeOffset IFeedItem.FeedTime => SealedAt;
@@ -33,8 +38,9 @@ public sealed record TrustReflectionFeedItem(
     bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Trust;
 
-    DateTimeOffset IEventFeedItem.StartUtc => SealedAt;
-    DateTimeOffset IEventFeedItem.EndUtc => SealedAt;
+    // #13889 — the row is the class, and the calendar places it by these: its own hours, not the moment it was closed (hours later, or the next day). Only the feed's order is FeedTime.
+    DateTimeOffset IEventFeedItem.StartUtc => ClassStartsAt ?? SealedAt;
+    DateTimeOffset IEventFeedItem.EndUtc => ClassEndsAt ?? SealedAt;
     string? IEventFeedItem.InstructorName => null;
 
     // #5698 — the trust question this row is a door to is about the person who TAUGHT the class; their

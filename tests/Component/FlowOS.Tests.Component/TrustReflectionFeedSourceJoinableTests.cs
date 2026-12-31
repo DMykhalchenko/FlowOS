@@ -144,6 +144,29 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         Assert.Contains(items.OfType<TrustReflectionFeedItem>(), i => i.OccurrenceId == occ.Id.Value);
     }
 
+    // #13889 — a class of the last evening of a month, closed when the next month had begun: the calendar of the month it was held in shows it, the next month's does not,
+    // and the feed, whose axis is the moment of closing, reads it the other way round.
+    [Fact]
+    public async Task AWindowOfTheCalendar_IsReadByTheClassesOwnHour_AndTheFeedsByTheMomentOfClosing()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, new DateTimeOffset(2099, 1, 7, 9, 0, 0, TimeSpan.Zero), TrustSubjectRef.From(PlatformActorId.New()));
+        var closed = occ.SealedAt!.Value;
+        var (start, end, monthEnd) = (closed.AddHours(-3), closed.AddHours(-2), closed.AddHours(-1));
+        var recap = Recap(slot, "Hatha", "Studio", tenant.Value, instructorActorId: null) with { StartUtc = start, EndUtc = end };
+        var source = Build(client, booking, occ, recap);
+
+        var item = Assert.IsAssignableFrom<IEventFeedItem>(Assert.Single(await source.GetByClassTimeAsync(actor, monthEnd.AddDays(-30), monthEnd)));
+        Assert.Equal((start, end, closed), (item.StartUtc, item.EndUtc, item.FeedTime));
+        Assert.Empty(await source.GetByClassTimeAsync(actor, monthEnd, monthEnd.AddDays(30)));
+
+        Assert.Empty(await source.GetAsync(actor, monthEnd.AddDays(-30), monthEnd));
+        Assert.Single(await source.GetAsync(actor, monthEnd, monthEnd.AddDays(30)));
+    }
+
     // #5698 — the trust question is about the person who TAUGHT the class; their face resolves alongside
     // the recap.
     [Fact]

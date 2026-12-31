@@ -29,6 +29,18 @@ public sealed class DefaultActiveFeedStoreMergeTests
         var item = Assert.Single(merged);
         Assert.Equal(FeedItemKind.Trust, item.Kind);
         Assert.Equal(reflection.OccurrenceId, item.Id);
+        Assert.Equal(CalendarEventRole.Attending, item.CalendarRole);
+    }
+
+    // #13889 — in the calendar the question stands at the hour of its class, so whoever runs the class would see it twice there.
+    [Fact]
+    public void InTheCalendar_AClassWithItsOwnRow_IsNotShownAgainAsAQuestion()
+    {
+        var run = Item(Guid.NewGuid(), "Pilates", Now.AddHours(-2), instructor: "Olena", capacity: 10, bookingId: null);
+        var ofIt = new TrustReflectionFeedItem(Guid.NewGuid(), run.Id, "Pilates", "Demo S5", Now.AddHours(-1));
+        var attended = new TrustReflectionFeedItem(Guid.NewGuid(), Guid.NewGuid(), "Yoga", "Demo S5", Now.AddHours(-1));
+
+        Assert.Equal([run.Id, attended.OccurrenceId], DefaultActiveFeedStore.OneRowPerClass([run, ofIt, attended]).Select(i => i.Id));
     }
 
     // A class with nothing pending is ordinary history again — the row comes straight back.
