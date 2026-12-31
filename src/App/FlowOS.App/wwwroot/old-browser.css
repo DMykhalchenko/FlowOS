@@ -1,0 +1,114 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The page of OldBrowserPage (#13981, boards AppOldBrowser and AppOldBrowserDark). It is read by a web view of 2016-2022: plain values only, no color-mix, no :has, no inset.
+   The paper behind it is the native page's. */
+@font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('fonts/cormorant-garamond-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('fonts/cormorant-garamond-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+    font-family: 'Golos Text';
+    font-weight: 400 900;
+    src: url('fonts/golos-text-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Golos Text';
+    font-weight: 400 900;
+    src: url('fonts/golos-text-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+:root {
+    --ink: rgb(42, 38, 32);
+    --ink-2: rgb(84, 75, 63);
+    --key-ink: rgb(73, 94, 48);
+    --key-line: rgba(88, 115, 58, 0.6);
+    --key-ground: rgba(110, 140, 74, 0.24);
+}
+
+[data-theme="dark"] {
+    --ink: rgb(236, 228, 212);
+    --ink-2: rgb(194, 183, 164);
+    --key-ink: rgb(179, 205, 145);
+    --key-line: rgba(159, 187, 124, 0.62);
+    --key-ground: rgba(159, 187, 124, 0.24);
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    background: transparent;
+}
+
+.ob-page {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 0 24px 36px;
+    font-family: 'Golos Text', sans-serif;
+    color: var(--ink);
+}
+
+.ob-brand {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.ob-brand svg {
+    display: block;
+    width: 190px;
+    height: 68px;
+}
+
+.ob-title {
+    margin: 18px 0 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.ob-lede {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-2);
+}
+
+.ob-key {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 52px;
+    border: 1px solid var(--key-line);
+    border-radius: 26px;
+    background: var(--key-ground);
+    color: var(--key-ink);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.ob-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--ink-2);
+}

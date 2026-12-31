@@ -5,11 +5,13 @@ namespace FlowOS.App;
 
 public partial class App : Application
 {
+    private readonly IServiceProvider _services;
     private readonly ShellBrowser _browser;
     private readonly ShellLiveSignals _live;
 
     public App(IServiceProvider services)
     {
+        _services = services;
         _browser = services.GetRequiredService<ShellBrowser>();
         _live = services.GetRequiredService<ShellLiveSignals>();
         InitializeComponent();
@@ -18,6 +20,16 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
+#if ANDROID
+        if (Platforms.Android.InstalledWebView.TooOldPackage() is { } package)
+        {
+            var old = new OldBrowserPage(_services, package);
+            var only = new Window(old) { Title = "FlowOS" };
+            only.Destroying += (_, _) => old.Leave();
+            return only;
+        }
+#endif
+
         var page = new MainPage();
         var window = new Window(page) { Title = "FlowOS" };
         window.Destroying += (_, _) => page.Leave();
