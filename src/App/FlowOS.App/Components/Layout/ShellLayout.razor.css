@@ -77,3 +77,19 @@
         height: calc(100dvh - env(safe-area-inset-top));
     }
 }
+
+/* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944). */
+@media (max-width: 599px) {
+    .sh:has(.sh-main .fsh-sheet) ::deep .dock-wrap,
+    .sh:has(.sh-main .fsh-sheet) ::deep .dock-fade {
+        display: none;
+    }
+}
+
+/* The panel of a membership or a payment stands beside its list on a wide screen (`fsh-sheet--beside-list`), so the list ends before it. The web counts its rail in (`.flow-shell--rail`); the app has none. */
+@media (min-width: 1024px) {
+    .sh:has(.fsh-sheet--beside-list) ::deep .mm,
+    .sh:has(.fsh-sheet--beside-list) ::deep .mp {
+        max-width: min(760px, calc(100vw - 476px));
+    }
+}
