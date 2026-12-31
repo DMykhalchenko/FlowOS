@@ -7,9 +7,10 @@ public static class ShellTarget
     private const string Messages = "/me/messages";
     private const string Conversation = Messages + "/c/";
     private const string Settings = "/settings";
+    private const string Plans = "/me/plans";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» (#13892) and «Мої абонементи» (#13905) of the shared library, which have no layout of their own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", "/me/teachers", Messages, "/me/memberships", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", Plans, "/me/teachers", Messages, "/me/memberships", "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications" };
@@ -50,15 +51,30 @@ public static class ShellTarget
 
     private static string PathOf(string address) => address.Split('?', '#')[0].TrimEnd('/');
 
-    /// <summary>The address inside the app, or null when the page is the web's.</summary>
+    /// <summary>The address inside the app of a page the web has at another one, or null.</summary>
     public static string? InApp(string href)
     {
+        var page = PathOf(href);
         foreach (var (path, sheet) in s_sheets)
         {
-            if (href.StartsWith(path, StringComparison.OrdinalIgnoreCase) && Guid.TryParse(href[path.Length..].TrimEnd('/'), out var id))
+            if (page.StartsWith(path, StringComparison.OrdinalIgnoreCase) && Guid.TryParse(page[path.Length..], out var id))
                 return $"/me/feed?{sheet}={id}";
         }
 
-        return null;
+        return PlanOf(href);
+    }
+
+    // The web opens a plan in the cell «Навчання» of the feed; the app has the cell's plans as a page of their own (#13921).
+    private static string? PlanOf(string href)
+    {
+        if (!PathOf(href).Equals("/me/feed", StringComparison.OrdinalIgnoreCase) || href.Split('#')[0].Split('?', 2) is not [_, var query])
+            return null;
+
+        var asked = query.Split('&');
+        if (!asked.Contains("group=enrollments", StringComparer.OrdinalIgnoreCase) || asked.Any(p => p.StartsWith("q=", StringComparison.OrdinalIgnoreCase)))
+            return null;
+
+        var item = asked.FirstOrDefault(p => p.StartsWith("item=", StringComparison.OrdinalIgnoreCase));
+        return Guid.TryParse(item?[5..], out var plan) ? $"{Plans}?plan={plan}" : Plans;
     }
 }

@@ -447,6 +447,7 @@ public static class HostWebExtensions
 
         // #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.
         services.AddScoped<ILearningPathClient, LearningPathClient>();
+        services.AddScoped<IPlanStepsReader>(sp => sp.GetRequiredService<ILearningPathClient>());
 
         // #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.
         services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();

@@ -1738,6 +1738,9 @@
   <data name="Enrollment.RowKind" xml:space="preserve">
     <value>План навчання</value>
   </data>
+  <data name="Enrollment.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити план.</value>
+  </data>
   <data name="Enrollment.StepOptional" xml:space="preserve">
     <value>необов'язковий</value>
   </data>

@@ -31,8 +31,8 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Measure | Count |
 |---|---|
 | Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 285 |
-| Injections in total | 1525 |
-| a · framework-neutral (Razor class library has them) | 4 types, 628 injections |
+| Injections in total | 1526 |
+| a · framework-neutral (Razor class library has them) | 4 types, 629 injections |
 | a · UI service declared in Web | 66 types, 293 injections |
 | b · platform / host | 13 types, 122 injections |
 | c · data (`I*Client` or a module / shared-kernel type) | 202 types, 482 injections |
@@ -66,7 +66,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 359 | framework |
+| `IStringLocalizer` | 360 | framework |
 | `ILogger` | 134 | framework |
 | `NavigationManager` | 93 | framework |
 | `TimeProvider` | 42 | framework |
@@ -195,11 +195,11 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Relationships | 3 |
 | Platform | 3 |
 | Practitioner | 3 |
-| Booking | 1 |
-| Scheduling | 1 |
 | Notifications | 1 |
-| Attendance | 1 |
 | Payments | 1 |
+| Scheduling | 1 |
+| Booking | 1 |
+| Attendance | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
@@ -490,6 +490,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **A link to a new tab.** On Android the web view hands it straight to the browser with the view's own address, which leads nowhere. `own-links.js` takes the `target` off a link of the app's own origin, so the router decides where it opens.
 - **From «Актуальне».** A row that leads to a page the app has (a membership that is ending) opens it in the app; the rest opens on the web.
 - **What failed.** The page asks the shell first (`ScreenFailure`): no network and a stopped session are the shell's screens. A shared membership whose people were not read says so and has «retry»; before, it said «loading» for good.
+
+## The person's learning plans in the app (net11 3.9m, #13921)
+
+- **What both draw.** The list is `MyPlansBody` of the library and the sheet is `EnrollmentDetail`. The web's page `/me/plans` moved to the web project and holds the body; the app has a page of its own at the same address.
+- **Where a plan opens.** The web opens it in the feed's cell «Навчання» (`/me/feed?group=enrollments&item=…`), and the app has no such cell. The app opens the same sheet over the list, `/me/plans?plan=…`, so «back» closes it. A link to the web's place, from a tile of «Меню» or from outside, leads there: `ShellTarget.InApp` reads the query too.
+- **The client.** `HttpEnrollmentClient` over `GET /api/me/plans`, `GET /api/me/plans/{id}`, `POST …/steps/{stepId}/complete`, `POST …/withdraw` and `GET /api/me/plan-paths/{pathId}/steps`. The handlers check the owner of a plan, not its student, so the server first finds the plan in the list of the token's person and takes the owner from there; any other plan is 404. A refusal of the domain is 409 with its code, and the sheet says it in words.
+- **What the sheet needs of a plan.** Its steps only, so `EnrollmentDetail` asks `IPlanStepsReader` and not the author's `ILearningPathClient`, which the app does not have.
+- **What failed.** The list and the sheet ask the shell first (`ScreenFailure`). A sheet that was not read says so and has «retry», on the web too; before, it stood with no steps.
 
 ## The person's teachers in the app (net11 3.9n, #13923)
 

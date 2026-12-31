@@ -29,7 +29,7 @@ public sealed record LearningPathEnrollmentView(
     int? LevelIndex = null,
     int HoursMinutes = 0);
 
-public interface ILearningPathClient
+public interface ILearningPathClient : IPlanStepsReader
 {
     Task<PublishedLearningPathDto?> GetPublishedAsync(TenantId tenantId, string slug, CancellationToken cancellationToken);
 
@@ -114,9 +114,4 @@ public interface ILearningPathClient
     Task<LearningPathDetailDto> PublishAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> UnpublishAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> ArchiveAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
-
-    // EnrollmentDetail's step list (#5246) — steps BY ID, any status, so an archived path's existing
-    // enrollments keep their progress view. Null when the path itself no longer exists. Widened from
-    // TenantId to PlanOwner (#6306): a teacher-plan enrollment has no tenant.
-    Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(PlanOwner owner, Guid learningPathId, CancellationToken cancellationToken);
 }

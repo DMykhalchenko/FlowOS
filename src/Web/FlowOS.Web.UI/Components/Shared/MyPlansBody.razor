@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@page "/me/plans"
-@attribute [Authorize]
+@* «Мої плани» of a student (D52-X44, #11633; boards MyPlans, MyPlansEmpty, DeskMyPlans, DeskMyPlansEmpty). The web and the app draw it (#13921). On the web a row leads to the plan's sheet in the cell «Навчання» of
+   «Актуальне»; the app says how a row is opened (OnOpen) and takes the plans that were read (OnRead) for the sheet it draws beside. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Feed
@@ -8,11 +8,8 @@
 @inject IEnrollmentClient Enrollments
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
 
-@* «Мої плани» of a student — a page of its own (D52-X44, #11633, owner 28.11; boards MyPlans, MyPlansEmpty, DeskMyPlans, DeskMyPlansEmpty, merged in #11632). The tiles «Мої плани · N» and «Ще N ›» of
-   «Меню → Навчання» lead here; a row opens the plan's sheet in the cell «Навчання» of «Актуальне», as before (`?item=`). No release flag: the page is the place the tiles already promised. *@
-
-<PageTitle>@Localizer["MyPlans.Title"] — FlowOS</PageTitle>
 <section class="mpl flow-list-page" aria-labelledby="mpl-title">
 <header class="mpl-head flow-list-head">
     <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
@@ -61,11 +58,32 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    [CascadingParameter] private ScreenReturn? Return { get; set; }
+
+    /// <summary>Opens a plan in place of the row's own link.</summary>
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<StudentEnrollmentSummary>> OnRead { get; set; }
+
     private MyPlansView _view = new([], []);
     private bool _loading = true;
     private bool _failed;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override Task OnInitializedAsync()
+    {
+        if (Return is not null)
+            Return.Happened += ReadAgain;
+
+        return LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        if (Return is not null)
+            Return.Happened -= ReadAgain;
+    }
 
     private async Task LoadAsync()
     {
@@ -73,16 +91,54 @@ else
         _failed = false;
         try
         {
-            if (await GetActorIdAsync() is { } person)
-                _view = MyPlansRows.Build(await Enrollments.GetEnrollmentsForActorAsync(person, CancellationToken.None));
+            await ReadAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _failed = true;
+            _failed = OnFailure?.Invoke(ex) != true;
         }
 
         _loading = false;
     }
+
+    /// <summary>Reads the plans again under the rows that are shown; a read that fails leaves them.</summary>
+    public async Task ReloadAsync()
+    {
+        if (_loading)
+            return;
+
+        if (_failed)
+        {
+            await LoadAsync();
+        }
+        else
+        {
+            try
+            {
+                await ReadAsync();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                OnFailure?.Invoke(ex);
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private void ReadAgain() => _ = InvokeAsync(ReloadAsync);
+
+    private async Task ReadAsync()
+    {
+        if (await GetActorIdAsync() is not { } person)
+            return;
+
+        var plans = await Enrollments.GetEnrollmentsForActorAsync(person, CancellationToken.None);
+        _view = MyPlansRows.Build(plans);
+        await OnRead.InvokeAsync(plans);
+    }
+
+    private Task OpenAsync(MyPlanRow row) => OnOpen.InvokeAsync(row.EnrollmentId);
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
@@ -121,7 +177,7 @@ else
     private static string Hours(int minutes) => (minutes / 60).ToString(CultureInfo.CurrentCulture);
 
     private RenderFragment PlanRow(MyPlanRow row) =>
-        @<a class="mpl-row" role="listitem" href="@RowHref(row)" data-plan="@row.EnrollmentId">
+        @<a class="mpl-row" role="listitem" href="@RowHref(row)" data-plan="@row.EnrollmentId" @onclick="() => OpenAsync(row)" @onclick:preventDefault="OnOpen.HasDelegate">
             <span class="mpl-top">
                 <span class="mpl-main">
                     <span class="mpl-what">@row.Title</span>

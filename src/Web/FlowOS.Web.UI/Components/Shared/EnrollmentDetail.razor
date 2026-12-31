@@ -24,7 +24,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using System.Globalization
 @using FlowOS.Web.Scheduling
-@inject ILearningPathClient LearningPaths
+@inject IPlanStepsReader Plans
 @inject IEnrollmentClient Enrollments
 @inject ShellDockState Dock
 @inject StudioTime StudioTime
@@ -69,6 +69,11 @@
     {
         <div class="end-rows" aria-busy="true"></div>
     }
+    else if (_failed)
+    {
+        <p class="end-failed" role="alert">@Localizer["Enrollment.LoadFailed"]</p>
+        <FlowButton Style="FlowButtonStyle.Ghost" Class="end-retry" Click="LoadAsync" Text="@Localizer["MyPlans.Retry"].Value" />
+    }
     else
     {
         <div class="end-rows">
@@ -104,7 +109,7 @@
         @if (CurrentStatus == "Completed" && CurrentCompletedAt is { } completedAt)
         {
             <p class="end-outcome">
-                @string.Format(Localizer["Enrollment.CompletedOn"], StudioTime.ToDisplay(completedAt).ToString("d MMMM", CultureInfo.CurrentCulture))
+                @string.Format(Localizer["Enrollment.CompletedOn"], StudioTime.ToDisplay(completedAt).ToString("d MMMM", CultureInfo.CurrentUICulture))
             </p>
         }
     }
@@ -122,6 +127,7 @@
     private int _dockToken;
     private Guid _loadedId;
     private bool _loading;
+    private bool _failed;
     private IReadOnlyList<PublishedStepDto> _steps = [];
     private EnrollmentProgressView? _progress;
     private Guid? _completingStepId;
@@ -148,6 +154,8 @@
     [Parameter] public EventCallback<EnrollmentProgressView> OnResolved { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
 
     // The hero's status pill and the completion line must read the FRESHLY re-fetched enrollment after a
     // step tap, not the value held from before it (spec's own reasoning — the last required step silently
@@ -192,35 +200,46 @@
         _stepError = null;
         _withdrawError = null;
         _confirming = false;
+        _completingStepId = null;
+        _steps = [];
+        _progress = null;
         RefreshDock();
         await LoadAsync();
     }
 
     private async Task LoadAsync()
     {
+        // The answer may come after the sheet was given another plan (beside its list) or closed; it is then nobody's, and must not take the dock back.
+        var asked = _loadedId;
         _loading = true;
-        StateHasChanged();
+        _failed = false;
 
         try
         {
             var owner = Enrollment.Summary.PlanOwner;
-            var stepsTask = LearningPaths.GetStepsAsync(owner, Enrollment.Summary.LearningPathId, CancellationToken.None);
+            var stepsTask = Plans.GetStepsAsync(owner, Enrollment.Summary.LearningPathId, CancellationToken.None);
             var progressTask = Enrollments.GetProgressAsync(owner, Enrollment.Summary.EnrollmentId, CancellationToken.None);
             await Task.WhenAll(stepsTask, progressTask);
+
+            if (asked != _loadedId)
+                return;
 
             _steps = (await stepsTask) ?? [];
             _progress = await progressTask;
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Loading enrollment {EnrollmentId} failed", Enrollment.Summary.EnrollmentId);
+            Logger.LogError(ex, "Loading enrollment {EnrollmentId} failed", asked);
+            if (asked != _loadedId)
+                return;
+
+            _failed = OnFailure?.Invoke(ex) != true;
             _steps = [];
             _progress = null;
         }
 
         _loading = false;
         RefreshDock();
-        StateHasChanged();
     }
 
     private async Task MarkCompleteAsync(Guid stepId)
@@ -228,14 +247,17 @@
         if (_completingStepId is not null || CurrentStatus != "Active")
             return;
 
+        var asked = _loadedId;
         _completingStepId = stepId;
         _stepError = null;
         StateHasChanged();
 
         try
         {
-            _progress = await Enrollments.MarkStepCompleteAsync(Enrollment.Summary.PlanOwner, Enrollment.Summary.EnrollmentId, stepId, CancellationToken.None);
-            await OnStepCompleted.InvokeAsync(_progress);
+            var progress = await Enrollments.MarkStepCompleteAsync(Enrollment.Summary.PlanOwner, Enrollment.Summary.EnrollmentId, stepId, CancellationToken.None);
+            if (asked == _loadedId)
+                _progress = progress;
+            await OnStepCompleted.InvokeAsync(progress);
         }
         catch (InvalidOperationException ex)
         {
@@ -244,8 +266,12 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Marking step {StepId} complete on enrollment {EnrollmentId} failed", stepId, Enrollment.Summary.EnrollmentId);
-            _stepError = (stepId, Shared["Common.UnexpectedError"]);
+            if (OnFailure?.Invoke(ex) != true)
+                _stepError = (stepId, Shared["Common.UnexpectedError"]);
         }
+
+        if (asked != _loadedId)
+            return;
 
         _completingStepId = null;
         RefreshDock();
@@ -327,7 +353,8 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Withdrawing enrollment {EnrollmentId} failed", Enrollment.Summary.EnrollmentId);
-            _withdrawError = Shared["Common.UnexpectedError"];
+            if (OnFailure?.Invoke(ex) != true)
+                _withdrawError = Shared["Common.UnexpectedError"];
         }
 
         _withdrawing = false;
@@ -336,5 +363,9 @@
     }
 
     // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
-    public void Dispose() => Dock.Exit(_dockToken);
+    public void Dispose()
+    {
+        _loadedId = Guid.Empty;
+        Dock.Exit(_dockToken);
+    }
 }

@@ -15,6 +15,7 @@ namespace FlowOS.Tests.Component;
 public sealed class EnrollmentDetailTests : FlowOSTestContext
 {
     private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset s_enrolledAt = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
     private static readonly Guid EnrollmentId = Guid.NewGuid();
     private static readonly Guid LearningPathId = Guid.NewGuid();
     private static readonly Guid RequiredStepId = Guid.NewGuid();
@@ -272,6 +273,57 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         Assert.True(Keys.Single(k => k.Role == DockRoles.Confirm).Enabled);
     }
 
+    // #13921 — a sheet that could not be read said nothing: it stood with no steps, as a plan that has none.
+    [Fact]
+    public async Task AFailedRead_SaysSo_AndIsAskedForAgain()
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active", s_enrolledAt, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
+        var enrollments = new FakeEnrollmentClient(progress) { ReadFails = true };
+        RegisterClients(new FakeLearningPathClient(Steps()), enrollments);
+
+        var cut = Render<EnrollmentDetail>(p => p.Add(c => c.Enrollment, Item()));
+
+        cut.WaitForAssertion(() => Assert.Contains("The plan could not be loaded.", cut.Find("[role='alert']").TextContent));
+        Assert.Empty(cut.FindAll(".end-row"));
+
+        enrollments.ReadFails = false;
+        await cut.InvokeAsync(() => cut.Find(".end-retry").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".end-row").Count));
+        Assert.Empty(cut.FindAll("[role='alert']"));
+    }
+
+    // Over the network the sheet may be closed before it was read: the late answer must not put its keys back into the dock.
+    [Fact]
+    public async Task ASheetClosedWhileItIsRead_LeavesTheDockAlone()
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active", s_enrolledAt, null, []);
+        var answer = new TaskCompletionSource<EnrollmentProgressView>();
+        RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(progress) { Reading = answer.Task });
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = Render<EnrollmentDetail>(p => p.Add(c => c.Enrollment, Item()));
+        Assert.NotNull(dock.Current);
+
+        await DisposeComponentsAsync();
+        Assert.Null(dock.Current);
+        answer.SetResult(progress);
+        await Task.Yield();
+
+        Assert.Null(dock.Current);
+    }
+
+    [Fact]
+    public void AFailedReadTheHostShows_IsNotSaidTwice()
+    {
+        RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active", s_enrolledAt, null, [])) { ReadFails = true });
+        ScreenFailure host = _ => true;
+
+        var cut = Render<EnrollmentDetail>(p => p.Add(c => c.Enrollment, Item()).AddCascadingValue(host));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[aria-busy='true']")));
+        Assert.Empty(cut.FindAll("[role='alert']"));
+    }
+
     private void RegisterClients(FakeLearningPathClient paths, FakeEnrollmentClient enrollments)
     {
         Services.AddSingleton<ILearningPathClient>(paths);
@@ -319,6 +371,8 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
 
     private sealed class FakeEnrollmentClient(EnrollmentProgressView progress) : IEnrollmentClient
     {
+        public bool ReadFails { get; set; }
+        public Task<EnrollmentProgressView>? Reading { get; init; }
         public int MarkCallCount { get; private set; }
         public Guid? LastMarkedStepId { get; private set; }
         public EnrollmentProgressView? NextMarkResult { get; set; }
@@ -359,7 +413,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<StudentEnrollmentView>>([]);
 
         public Task<EnrollmentProgressView> GetProgressAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken ct)
-            => Task.FromResult(progress);
+            => ReadFails ? Task.FromException<EnrollmentProgressView>(new HttpRequestException("off")) : Reading ?? Task.FromResult(progress);
 
         public Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken ct)

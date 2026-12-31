@@ -2191,6 +2191,350 @@
         ]
       }
     },
+    "/api/me/plans": {
+      "get": {
+        "summary": "«Мої плани»: every learning plan the caller is or was enrolled in, of any space or teacher.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The plans.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Plan"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/plans/{id}": {
+      "get": {
+        "summary": "How far the caller is in one of their plans, step by step.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProgress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such plan of the caller's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/plans/{id}/steps/{stepId}/complete": {
+      "post": {
+        "summary": "The caller marks a step as done; the last required one completes the plan. A step that is already done stays so.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The progress after it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProgress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such plan of the caller's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: enrollment.not_active, enrollment.step_not_in_path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/plans/{id}/withdraw": {
+      "post": {
+        "summary": "The caller leaves the plan. It cannot be taken up again.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The progress after it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProgress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such plan of the caller's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: enrollment.not_active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/plan-paths/{pathId}/steps": {
+      "get": {
+        "summary": "The steps of a plan the caller is enrolled in, archived or not, in order.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The steps.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanStep"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: the caller is not enrolled in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pathId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/conversations": {
       "get": {
         "summary": "The caller's conversations, those of their space, and with «Підтримка FlowOS». The last line and the names are in the language Accept-Language asks for.",
@@ -8450,6 +8794,286 @@
           "paidKopecks": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "Plan": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts StudentEnrollmentSummary as FirstPartyJson writes it.",
+        "required": [
+          "tenantId",
+          "tenantName",
+          "planOwner",
+          "enrollmentId",
+          "learningPathId",
+          "learningPathTitle",
+          "status",
+          "enrolledAt",
+          "completedAt",
+          "requiredTotal",
+          "requiredComplete",
+          "ownerName",
+          "form",
+          "levelName",
+          "levelIndex",
+          "levelCount",
+          "hoursMinutes",
+          "hoursGoalMinutes",
+          "levels"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Null for a teacher's own plan."
+          },
+          "tenantName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "planOwner": {
+            "type": "object",
+            "description": "PlanOwner: the space or the person whose plan it is.",
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "Studio",
+                  "Practitioner"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learningPathId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learningPathTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Completed",
+              "Withdrawn"
+            ]
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "requiredTotal": {
+            "type": "integer"
+          },
+          "requiredComplete": {
+            "type": "integer"
+          },
+          "ownerName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The space, or the short name of the teacher whose plan it is."
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "Steps",
+              "Levels",
+              "Hours"
+            ]
+          },
+          "levelName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "levelIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "levelCount": {
+            "type": "integer"
+          },
+          "hoursMinutes": {
+            "type": "integer"
+          },
+          "hoursGoalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "levels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PlanProgress": {
+        "type": "object",
+        "description": "EnrollmentProgressView as FirstPartyJson writes it.",
+        "required": [
+          "enrollmentId",
+          "learningPathId",
+          "subjectId",
+          "status",
+          "enrolledAt",
+          "completedAt",
+          "progress",
+          "subjectKind",
+          "form",
+          "levelIndex",
+          "levelCount",
+          "hoursMinutes"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learningPathId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Completed",
+              "Withdrawn"
+            ]
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "progress": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "stepId",
+                "isRequired",
+                "isComplete",
+                "completedAt"
+              ],
+              "properties": {
+                "stepId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "isRequired": {
+                  "type": "boolean"
+                },
+                "isComplete": {
+                  "type": "boolean"
+                },
+                "completedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "subjectKind": {
+            "type": "string",
+            "enum": [
+              "Client",
+              "PlatformActor"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "Steps",
+              "Levels",
+              "Hours"
+            ]
+          },
+          "levelIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "levelCount": {
+            "type": "integer"
+          },
+          "hoursMinutes": {
+            "type": "integer"
+          }
+        }
+      },
+      "PlanStep": {
+        "type": "object",
+        "description": "PublishedStepDto as FirstPartyJson writes it.",
+        "required": [
+          "stepId",
+          "order",
+          "title",
+          "isRequired"
+        ],
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
           }
         }
       }
