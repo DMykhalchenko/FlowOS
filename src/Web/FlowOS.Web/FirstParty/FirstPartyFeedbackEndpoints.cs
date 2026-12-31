@@ -11,7 +11,8 @@ namespace FlowOS.Web.FirstParty;
 internal static class FirstPartyFeedbackEndpoints
 {
     public static void Map(WebApplication app) =>
-        app.MapPost("/api/me/feedback", SendAsync).AllowAnonymous().DisableAntiforgery();
+        // The same throttle as the web form (#4153): a report writes a row for the operator and a message to support, so the limit of a person is too wide for it.
+        app.MapPost("/api/me/feedback", SendAsync).AllowAnonymous().DisableAntiforgery().RequireRateLimiting("feedback");
 
     private static async Task<IResult> SendAsync(
         HttpContext http, ResolveFirstPartyCallerHandler callers, FeedbackIntake intake, PublicApiLimits ipLimits, FirstPartyLimits limits)

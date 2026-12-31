@@ -846,6 +846,23 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(firstMessage, conversation.RootElement.GetProperty("messages").EnumerateArray().Single().GetProperty("text").GetString());
     }
 
+    // The app's door has the throttle of the web's form (#4153), narrower than the limit of a person.
+    [Fact]
+    public async Task ReportsAboutFlowOS_OverTheLimitOfTheForm_AreRefused_AndNotStored()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var sender = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        const int PermitLimit = 5; // the default of the "feedback" policy
+
+        for (var i = 0; i < PermitLimit; i++)
+            Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, "/api/me/feedback", sender.Access, """{"kind":"Bug","message":"Words"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await PostJsonAsync(client, "/api/me/feedback", sender.Access, """{"kind":"Bug","message":"Words"}""")).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        Assert.Equal(PermitLimit, await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().FeedbackSubmissions.CountAsync());
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{"kind":"Bug","message":"   "}""")]

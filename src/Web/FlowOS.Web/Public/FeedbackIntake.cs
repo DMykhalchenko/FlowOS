@@ -79,7 +79,7 @@ public sealed class FeedbackIntake(
         return text.Length <= ThreadTextMax ? text : text[..(ThreadTextMax - 1)].TrimEnd() + "…";
     }
 
-    // The build the sender was on, read on the server: a value the browser posts about itself is not evidence of the version.
+    // The build of the host that took the report, for the app's reports too: a value the sender posts about itself is not evidence of the version.
     internal static readonly string AppVersion = typeof(FeedbackIntake).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
         .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
