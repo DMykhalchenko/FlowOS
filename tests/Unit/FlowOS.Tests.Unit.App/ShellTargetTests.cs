@@ -29,6 +29,8 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed/")]
     [InlineData("/Me/Notifications")]
     [InlineData("/calendar")]
+    [InlineData("/me/payments")]
+    [InlineData("/me/payments?payment=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages")]
     [InlineData("/me/messages/c/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages/c/new?support=1")]

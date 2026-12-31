@@ -8,7 +8,7 @@
 .mp-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
 
 /* A debt: what is still owed for a class they are booked on, first, and the way to pay it. */
-.mp-debt { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 14px; padding: 0 14px; border-radius: 16px; background: var(--rose-lo); border: 1px solid var(--rose-line); color: var(--sumi); text-decoration: none; }
+.mp-debt { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 14px; padding: 8px 14px; border-radius: 16px; background: var(--rose-lo); border: 1px solid var(--rose-line); color: var(--sumi); text-decoration: none; }
 .mp-debt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .mp-debt-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .mp-debt-sum { font-size: 15px; font-weight: 600; color: var(--rose-ink); }
