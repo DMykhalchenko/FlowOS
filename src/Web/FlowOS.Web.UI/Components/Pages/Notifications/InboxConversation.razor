@@ -86,11 +86,11 @@
 
             @foreach (var day in Days(thread.Messages))
             {
-                <div class="ic-day">@day.Label</div>
+                <div class="ic-day" @key="day.Date">@day.Label</div>
                 @foreach (var m in day.Items)
                 {
                     @* Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome is a letter, not an operator's reply — wider, and without the «Данило · » prefix, since it signs itself. *@
-                    <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)">
+                    <div @key="m.Id" class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)">
                         @if (m.Card is { Kind: ConversationCardKinds.Teacher } teacherCard)
                         {
                             <TeacherQuote Card="teacherCard.Teacher" />
@@ -467,6 +467,10 @@
             if (asked == ConversationId && _thread is { } now && now.Header.ConversationId == asked
                 && result is { Kind: ConversationsResultKind.Success, Value: { } older })
             {
+                // The key and the search can ask for one page at the same time; the second answer is the page already shown.
+                if (now.OlderBeforeToken != token)
+                    return true;
+
                 _thread = now with { Messages = [.. older.Messages, .. now.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
                 return true;
             }
@@ -798,7 +802,7 @@
                 1 => Localizer["MyNotifications.Yesterday"].Value,
                 _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture),
             };
-            yield return new DayGroup(label, [.. group]);
+            yield return new DayGroup(group.Key, label, [.. group]);
         }
     }
 
@@ -810,7 +814,7 @@
         return state.User;
     }
 
-    private sealed record DayGroup(string Label, IReadOnlyList<ConversationMessage> Items);
+    private sealed record DayGroup(DateTime Date, string Label, IReadOnlyList<ConversationMessage> Items);
 
     private enum PaneState { Loading, Ready, NotFound, Error }
 }
