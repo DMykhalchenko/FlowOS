@@ -9,6 +9,7 @@ using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
+using FlowOS.Web.Public;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Http;
@@ -97,6 +98,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Services.AddSingleton<IDiscoverClient>(_discover);
         Services.AddSingleton<IPublicStudioDirectoryClient>(_studios);
         Services.AddSingleton<IPersonAvatarClient>(_avatars);
+        Services.AddScoped<IDirectoryReader, DirectoryReader>();
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(AmenityCatalogue));
     }

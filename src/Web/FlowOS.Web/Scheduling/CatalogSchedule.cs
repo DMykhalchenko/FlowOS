@@ -13,7 +13,7 @@ namespace FlowOS.Web.Scheduling;
 /// scopes and repositories so a test can state it.</summary>
 public static class CatalogScheduleComposer
 {
-    public const int NearestLimit = 2;
+    public const int NearestLimit = CatalogSubjectSchedule.NearestLimit;
     public const int WindowLimit = 2;
 
     public static int FreePlaces(int capacity, int confirmed) => Math.Max(0, capacity - confirmed);

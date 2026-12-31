@@ -51,6 +51,8 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed?group=actual")]
     [InlineData("/Me/Notifications")]
     [InlineData("/calendar")]
+    [InlineData("/practitioners")]
+    [InlineData("/practitioners?feed=teachers&locality=%D0%9A%D0%B8%D1%97%D0%B2&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/payments")]
     [InlineData("/me/payments?payment=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages")]

@@ -30,14 +30,14 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Measure | Count |
 |---|---|
-| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 283 |
-| Injections in total | 1511 |
-| a · framework-neutral (Razor class library has them) | 4 types, 623 injections |
-| a · UI service declared in Web | 65 types, 289 injections |
-| b · platform / host | 13 types, 122 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 477 injections |
+| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 280 |
+| Injections in total | 1495 |
+| a · framework-neutral (Razor class library has them) | 4 types, 620 injections |
+| a · UI service declared in Web | 64 types, 285 injections |
+| b · platform / host | 13 types, 121 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 199 types, 469 injections |
 | `I*Client` interfaces declared in Web | 62 |
-| `I*Client` injected at least once | 48 |
+| `I*Client` injected at least once | 47 |
 | `I*Client` whose interface body names a module type | 15 |
 | `I*Client` whose interface body names only Web and shared-kernel types | 2 |
 | `I*Client` whose interface body names neither | 45 |
@@ -55,7 +55,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | … of those, an aggregate or tenant-owned type (`ActOccurrence, Client, StudioInstructor`) | 3 |
 | `I*Client` interfaces whose body names one of those aggregate types | 2 (IAttendanceAdminClient, IInstructorInvitationClient)  |
 | Module or shared-kernel Domain/Application projects with a `FrameworkReference` (``) | 0 |
-| Files using the JS runtime: razor / other C# | 37 / 5 |
+| Files using the JS runtime: razor / other C# | 36 / 5 |
 | `wwwroot/js/*.js` files | 78 |
 | … loaded by a `<script src>` in a razor file (host shell, not the component) | 39 |
 | … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 19 |
@@ -66,8 +66,8 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 356 | framework |
-| `ILogger` | 133 | framework |
+| `IStringLocalizer` | 354 | framework |
+| `ILogger` | 132 | framework |
 | `NavigationManager` | 92 | framework |
 | `TimeProvider` | 42 | framework |
 
@@ -75,7 +75,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `StudioTime` | 81 | web |
+| `StudioTime` | 79 | web |
 | `ShellDockState` | 54 | web |
 | `ShellNotices` | 16 | web |
 | `IPlatformAdminGate` | 13 | web |
@@ -86,13 +86,13 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IOfflineSnapshotStore` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
-| `IClassCatalogueLinks` | 3 | web |
 | `IGuideCatalogue` | 3 | web |
 | `IViewportProbe` | 3 | web |
 | `ShellGateState` | 3 | web |
 | `ConsentClient` | 2 | web |
 | `GiftLinkRateLimiter` | 2 | web |
 | `IActiveFeedStore` | 2 | web |
+| `IClassCatalogueLinks` | 2 | web |
 | `IDraftStore` | 2 | web |
 | `IFeedReadState` | 2 | web |
 | `ISignInProviderAvailability` | 2 | web |
@@ -139,13 +139,12 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `TeacherInvitationRateLimiter` | 1 | web |
 | `TrialEligibilityLookup` | 1 | web |
 | `UsableMembershipLookup` | 1 | web |
-| `VisitorCityHint` | 1 | web |
 
 ### b-platform (generated)
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IJSRuntime` | 36 | framework |
+| `IJSRuntime` | 35 | framework |
 | `IPublicOrigin` | 33 | web |
 | `IOptions` | 13 | framework |
 | `IServiceProvider` | 9 | framework |
@@ -163,9 +162,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IReleaseFlagGate` | 50 | buildingblocks |
-| `IDisciplineTaxonomyReader` | 17 | buildingblocks |
-| `ICatalogueReader` | 13 | buildingblocks |
+| `IReleaseFlagGate` | 49 | buildingblocks |
+| `IDisciplineTaxonomyReader` | 16 | buildingblocks |
+| `ICatalogueReader` | 12 | buildingblocks |
 | `ICityReference` | 12 | buildingblocks |
 | `SendPhoneVerificationCodeHandler` | 2 | module:Platform |
 | `CreateBookingHandler` | 1 | module:Booking |
@@ -225,7 +224,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IClientMembershipsClient` | CRM/ClientMembershipsClient.cs | 0 | CRM | 0 |
 | `IWidgetBookingClient` | Embed/WidgetBookingClient.cs | 1 | — | 0 |
 | `IWaiterHintClient` | Feed/WaiterHintClient.cs | 1 | — | 0 |
-| `IViewerProfileCityClient` | Geo/ViewerProfileCityClient.cs | 1 | — | 0 |
+| `IViewerProfileCityClient` | Geo/ViewerProfileCityClient.cs | 0 | — | 0 |
 | `IPlanSeriesClient` | LearningPaths/PlanSeriesClient.cs | 1 | — | 0 |
 | `IFindHallClient` | Leasing/FindHallClient.cs | 1 | — | 0 |
 | `IHallRentClient` | Leasing/HallRentClient.cs | 1 | — | 0 |
@@ -549,6 +548,16 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What stays on the web.** The cookie choice, the file with the data, and the deletion of the account: their rows open the same section in the browser, and the app reads again on return. `/api/me/privacy` has no route for the file or the deletion, because the token of the app lives for weeks.
 - **The client.** `IMyPrivacyClient`: `MyPrivacyClient` in the host over `IPrivacyRequestClient`, and `HttpMyPrivacyClient` over `GET /api/me/privacy`, `POST /api/me/privacy/copy` and `POST /api/me/privacy/correction`. The correction carries `Accept-Language`, because its first words in the conversation are the server's.
 - **«Назад»** returns to «Безпека» when it led here, to the page the section was opened from otherwise, or to the list when the app began with it.
+
+## The catalogue «Знайти» in the app (net11 3.9v, #13973)
+
+- **What both draw.** `CatalogueView` and `CatalogCard` (host → library, `Components/Pages/Public/`). The web's `PractitionerDirectoryPage` keeps what only a site has: the title, the tags for sharing and search, and the hand-off of the prerender (`Kept` and `OnRead` of the view). The app's `CataloguePage` stands at the same address, `/practitioners`; the filters are the query in both.
+- **One reader.** The view asked seven services of the server; it asks `IDirectoryReader` now: what the filters offer, the teachers, the spaces, the totals, the schedule of the cards. The host's `DirectoryReader` is made of the same clients as before. The lists and the totals are read together, not one after another, and an answer for filters that are no longer chosen is dropped.
+- **The client.** `HttpDirectoryReader` over `/api/me/catalogue`. The lists are asked with a body: every discipline chosen at once is longer than an address may be. A list is at most 480 rows. The catalogue is public, so the token's person changes one thing: their own city stands first.
+- **The amenities and the directions** come with the filters, so the app carries no copy of the catalogue file.
+- **«Записатися»** opens the class over the list in the app (`?event=`), as over the calendar; closed, the list stands with its filters, and after a booking the free places are counted anew. On a phone the open sheet folds the list into a band, so the page has nothing left to scroll and forgets the place; `list-place.js` of the app keeps it, for every page of the app that opens a sheet over its list (`SheetPage`). The key of a space that lets halls by the hour leads to the page of the space.
+- **What stays on the web.** The page of a teacher, the page of a space and the tab «Заняття» (`/classes`). The closing line «become a teacher» is for a visitor without an account and is not drawn in the app. The city chosen before is kept on the phone, as the site keeps it in the browser (`visitor-city.js`); the raised pill of the switch is placed by `segmented.js`. Both were a part of the site's `app.js` and are files of their own now, for the app loads them too.
+- **The photos.** `MediaImage` takes the server's address (`MediaHost`), so the app asks for the same small copies as the site, not for the originals.
 
 ## Localization (net11 Л0, #11850)
 

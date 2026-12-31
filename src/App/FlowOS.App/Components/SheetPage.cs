@@ -18,6 +18,10 @@ public abstract class SheetPage : ComponentBase, IDisposable
 
     [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
 
+    private enum Place { None, Kept, Shown }
+
+    private Place _place;
+
     protected Guid? Actor { get; private set; }
 
     /// <summary>The open sheet was opened from this page, so the page is one step back in the history.</summary>
@@ -41,7 +45,36 @@ public abstract class SheetPage : ComponentBase, IDisposable
     protected void OpenSheet(string sheet, Guid id)
     {
         OpenedHere = true;
-        Navigation.NavigateTo($"{Address}?{sheet}={id}");
+        _place = Place.Kept;
+        _ = TellListAsync("keep");
+        Navigation.NavigateTo($"{Address}{(Address.Contains('?') ? '&' : '?')}{sheet}={id}");
+    }
+
+    // The list under the sheet stands where the person left it (list-place.js).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_place is Place.Kept && SheetOpen)
+        {
+            _place = Place.Shown;
+            await TellListAsync("show");
+        }
+        else if (_place is Place.Shown && !SheetOpen)
+        {
+            _place = Place.None;
+            await TellListAsync("giveBack");
+        }
+    }
+
+    private async Task TellListAsync(string what)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("flowosListPlace." + what);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException)
+        {
+            // Only the place in the list is lost.
+        }
     }
 
     // A sheet opened from the page is one step of the history, so closing it takes that step back; one opened by a link has no page behind it and is replaced by it.

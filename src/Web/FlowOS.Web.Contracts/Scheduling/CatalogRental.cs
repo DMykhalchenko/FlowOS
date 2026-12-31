@@ -54,6 +54,9 @@ public sealed record CatalogSubjectSchedule(
     bool HasPlacesToday,
     CatalogRental? Rental)
 {
+    /// <summary>How many of the nearest classes a card holds.</summary>
+    public const int NearestLimit = 2;
+
     /// <summary>How many of the subject's classes are still ahead before the week ends; 0 when the caller gave no week end.</summary>
     public int ThisWeek { get; init; }
 

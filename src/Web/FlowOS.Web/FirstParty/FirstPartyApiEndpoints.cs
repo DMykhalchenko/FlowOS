@@ -68,6 +68,7 @@ public static class FirstPartyApiEndpoints
         FirstPartyMembershipEndpoints.Map(app);
         FirstPartyPlanEndpoints.Map(app);
         FirstPartyTeacherEndpoints.Map(app);
+        FirstPartyCatalogueEndpoints.Map(app);
         FirstPartyDisciplineEndpoints.Map(app);
         FirstPartySeekEndpoints.Map(app);
         FirstPartyFeedbackEndpoints.Map(app);

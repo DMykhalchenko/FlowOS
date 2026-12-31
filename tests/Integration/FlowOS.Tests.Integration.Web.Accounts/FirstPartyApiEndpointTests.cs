@@ -75,6 +75,11 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/support/messages" },
         { "GET", "/api/me/disciplines" },
         { "PUT", "/api/me/disciplines" },
+        { "GET", "/api/me/catalogue" },
+        { "GET", "/api/me/catalogue/totals" },
+        { "POST", "/api/me/catalogue/teachers" },
+        { "POST", "/api/me/catalogue/spaces" },
+        { "POST", "/api/me/catalogue/schedule" },
         { "GET", "/api/me/teachers" },
         { "GET", "/api/me/teachers/nearby" },
         { "GET", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -694,6 +699,57 @@ public sealed class FirstPartyApiEndpointTests
         bool Is(JsonElement row) => row.GetProperty("actorId").GetProperty("value").GetGuid() == teacher.UserId && row.GetProperty("viaSpace").ValueKind == JsonValueKind.Null;
         static async Task RefusedAsync(HttpResponseMessage response, string code) =>
             Assert.Equal((HttpStatusCode.Conflict, code), (response.StatusCode, (await Json(response)).RootElement.GetProperty("error").GetString()));
+    }
+
+    // #13973 — «Знайти» is the site's catalogue: the same teachers and spaces, read by the reader the public page uses, and only the order of the cities is the person's own.
+    [Fact]
+    public async Task TheCatalogue_IsThePublicOne_AndTheCityIsTheTokensPersonsOwn()
+    {
+        const string path = "/api/me/catalogue";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        await using (var scope = factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Commands.ProvisionStudentProfileHandler>()
+                .HandleAsync(new(new PlatformActorId(student.UserId), "Учень"), CancellationToken.None);
+
+        using (var options = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            Assert.NotEmpty(options.RootElement.GetProperty("amenities").EnumerateArray());
+            Assert.NotEmpty(options.RootElement.GetProperty("directions").EnumerateArray());
+            Assert.False(options.RootElement.GetProperty("seekOn").GetBoolean());
+        }
+
+        const string everybody = "{\"disciplines\":[],\"take\":24}";
+        const string everywhere = "{\"amenities\":[],\"disciplines\":[],\"take\":24}";
+        using var teachers = await Json(await PostJsonAsync(client, path + "/teachers", student.Access, everybody));
+        using var spaces = await Json(await PostJsonAsync(client, path + "/spaces", student.Access, everywhere));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var site = scope.ServiceProvider.GetRequiredService<FlowOS.Web.Public.IDirectoryReader>();
+            Assert.Equal((await site.ReadTeachersAsync(new([], null, null, 24), CancellationToken.None)).Rows.Select(r => r.ProfileSlug), Slugs(teachers, "profileSlug"));
+            Assert.Equal((await site.ReadSpacesAsync(new([], [], null, 24), CancellationToken.None)).Rows.Select(r => r.Slug), Slugs(spaces, "slug"));
+        }
+
+        Assert.NotEmpty(Slugs(spaces, "slug"));
+        using (var others = await Json(await PostJsonAsync(client, path + "/spaces", stranger.Access, everywhere)))
+            Assert.Equal(Slugs(spaces, "slug"), Slugs(others, "slug"));
+
+        using (var totals = await Json(await SendAsync(client, "GET", path + "/totals", student.Access)))
+            Assert.Equal(Slugs(spaces, "slug").Count, totals.RootElement.GetProperty("spaces").GetInt32());
+
+        var space = spaces.RootElement.GetProperty("rows")[0].GetProperty("tenantId").GetGuid();
+        using (var schedule = await Json(await PostJsonAsync(client, path + "/schedule", student.Access, $"{{\"teachers\":[],\"spaces\":[\"{space}\"]}}")))
+            Assert.True(schedule.RootElement.GetProperty("byTenant").TryGetProperty(space.ToString(), out _));
+
+        // What is not a request is refused, and a window is never wider than the limit.
+        foreach (var list in new[] { "/teachers", "/spaces", "/schedule" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + list, student.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/teachers", student.Access, "{\"disciplines\":[],\"take\":0}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, path + "/teachers", student.Access, "{\"disciplines\":[],\"take\":1000000}")).StatusCode);
+
+        static List<string?> Slugs(JsonDocument page, string name) => [.. page.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty(name).GetString())];
     }
 
     // Until the page is released the app shows the older list, as the web does.

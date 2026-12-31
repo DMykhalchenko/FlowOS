@@ -25,7 +25,7 @@ public sealed class DisciplineMultiSelectPanelWidthGuardTests
     // that hosts it from gaining a horizontal scroll at 390px belongs to the page, and a guard that
     // read only the component would stay green while the public directory regressed.
     private static readonly string DirectoryPageCss = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "PractitionerDirectoryPage.razor.css");
+        FindRepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Pages", "Public", "CatalogueView.razor.css");
 
     private static readonly Regex CssRulePattern =
         new(@"([^{}]+)\{([^}]*)\}", RegexOptions.Singleline | RegexOptions.Compiled);
@@ -95,7 +95,7 @@ public sealed class DisciplineMultiSelectPanelWidthGuardTests
         // just lost. This half lives in the page's own CSS, which is why the guard reads two files.
         Assert.True(
             Regex.IsMatch(body, @"flex-wrap\s*:\s*wrap\b"),
-            "PractitionerDirectoryPage's `.pd-filter` is a flex row holding a control with a 280px floor " +
+            "CatalogueView's `.pd-filter` is a flex row holding a control with a 280px floor " +
             "width plus `.pd-clear`. At 390px they do not fit on one line, so it must declare " +
             "`flex-wrap: wrap` or the page regains a horizontal scrollbar (FlowOS#5475, " +
             $"docs/ui/pages/practitioners/spec.md). Rule body was:{Environment.NewLine}{body}");

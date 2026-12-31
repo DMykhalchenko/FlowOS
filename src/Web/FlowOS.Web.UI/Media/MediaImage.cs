@@ -7,7 +7,8 @@ namespace FlowOS.Web.Media;
 /// The responsive sources of a stored photo. A page holds the plain <c>/media/{ref}</c> URL; the
 /// browser should be handed the resized renditions (MediaRenditions), not the upload as
 /// it came. A URL that is not a bare <c>/media/{ref}</c> (an external image, one already carrying a
-/// query) is returned unchanged and gets no <c>srcset</c>.
+/// query) is returned unchanged and gets no <c>srcset</c>. A page that is not the server's (the app)
+/// names the server in <c>host</c>, and a stored photo is then asked from there.
 /// </summary>
 public static class MediaImage
 {
@@ -26,12 +27,12 @@ public static class MediaImage
     // were the original bytes.
     internal const int RenditionRevision = 2;
 
-    public static string? Src(string? url, MediaVariant variant = MediaVariant.Medium) =>
-        IsBareMedia(url) ? Rendition(url!, variant) : url;
+    public static string? Src(string? url, MediaVariant variant = MediaVariant.Medium, string? host = null) =>
+        IsBareMedia(url) ? host + Rendition(url!, variant) : url;
 
-    public static string? SrcSet(string? url) =>
+    public static string? SrcSet(string? url, string? host = null) =>
         IsBareMedia(url)
-            ? string.Join(", ", Ladder.Select(r => $"{Rendition(url!, r.Variant)} {r.Width}w"))
+            ? string.Join(", ", Ladder.Select(r => $"{host}{Rendition(url!, r.Variant)} {r.Width}w"))
             : null;
 
     private static string Rendition(string url, MediaVariant variant) =>

@@ -7,7 +7,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioners` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerDirectoryPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/CatalogueView.razor` (the page, drawn by the site and by the app); the head and the prerender are `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerDirectoryPage.razor`; the app's page is `src/App/FlowOS.App/Components/Pages/CataloguePage.razor` (#13973) |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile (public discovery surface) — the same stance as [`../s/[Slug]/classes/spec.md`](../s/[Slug]/classes/spec.md): no `FlowDock`, no admin chrome, no Radzen |
@@ -15,6 +15,10 @@
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
 | **Status** | catalog cards + «Усі» switcher for #7574 (D36); spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab; **collapsible filter bar on phones, per-feed centred epilogue, «Навчальні простори» for #6720** |
+
+## In the app (#13973)
+
+The Android app draws the same page at the same address, for the signed-in person. Three things differ: «Записатися» opens the class as a sheet over the list and «back» returns to the list with its filters; «Залишити запит» opens the person's own form (`/me/requests?new=1`); the closing line *Supply-side entry* is not drawn, because the person has an account. A read that fails says so in place of the cards, with «Спробувати ще раз».
 
 ## Purpose
 

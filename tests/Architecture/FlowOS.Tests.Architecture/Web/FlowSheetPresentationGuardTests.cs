@@ -43,7 +43,7 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Pages/Practitioner/InviteClassSheet.razor"] = (1, Kind.ShortChoice),
         ["Components/Pages/Practitioner/PremisesQueueSheet.razor"] = (1, Kind.ShortChoice),
         ["Components/Pages/Practitioner/PremisesUnderNameSheet.razor"] = (1, Kind.ShortChoice),
-        ["Components/Pages/Public/PractitionerDirectoryPage.razor"] = (1, Kind.ShortChoice),
+        ["Components/Pages/Public/CatalogueView.razor"] = (1, Kind.ShortChoice),
         ["Components/Pages/Scheduling/CreateSlotPage.razor"] = (1, Kind.ShortChoice),
         ["Components/Pages/Scheduling/EventWizardAudienceRow.razor"] = (1, Kind.ShortChoice),
         ["Components/Pages/Scheduling/EventWizardChoiceSheet.razor"] = (1, Kind.ShortChoice),
