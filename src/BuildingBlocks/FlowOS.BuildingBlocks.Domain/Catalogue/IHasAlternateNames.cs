@@ -20,7 +20,7 @@ public static class PlaceNames
     public static string? CyrillicAlternate(this IHasAlternateNames place) =>
         place.AlternateNames.FirstOrDefault(n => n.Any(c => c is >= '\u0400' and <= '\u04FF') && !string.Equals(n, place.NameUk, StringComparison.Ordinal));
 
-    /// <summary>«Поділ (Подол)» for a place with a Cyrillic other name, the plain name for one without. For the first natural mention in a text only.</summary>
+    /// <summary>«Поділ (Подол)» for a place with a Cyrillic other name (a Ukrainian spoken one when the table writes it first: «Лівобережна (Лівий берег)»), the plain name for one without. For the first natural mention in a text only.</summary>
     public static string WithRussianInParentheses(this IHasAlternateNames place) =>
         place.CyrillicAlternate() is { } other ? $"{place.NameUk} ({other})" : place.NameUk;
 }
