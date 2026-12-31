@@ -1,7 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Мої оплати» (#11061, owner 20.11, D52) — the student's own history of what they paid. Boards: MyPayments / MyPaymentsEmpty (list), MyPaymentDetail / MyPaymentDetailRefund (the sheet),
    DeskMyPayments (1440: the sheet is the panel on the right, FlowSheet does that from 1024 px).
-   A shop order that waits for money (#9392): MyPaymentsOrder / MyPaymentsOrderNoCard / MyPaymentsOrderCancel and their Desk boards. Based on «Мої викладачі» (MyTeachersSettingsBody). The sheet is a URL place: ?payment=<id>. *@
+   A shop order that waits for money (#9392): MyPaymentsOrder / MyPaymentsOrderNoCard / MyPaymentsOrderCancel and their Desk boards. Based on «Мої викладачі» (MyTeachersSettingsBody). The sheet is a URL place: ?payment=<id>.
+   The web and the app draw it (#13903). The app says how a row is opened and closed (its «back» closes the sheet) and takes what only the web does, the card payment and the receipt, to the browser. *@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -10,14 +11,13 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Payments
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.Web.Profile
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @implements IDisposable
 @inject IStudentPaymentHistoryClient Client
 @inject IStudentShopOrderClient ShopOrders
 @inject IJSRuntime JS
 @inject ILogger<MyPaymentsBody> Logger
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Releases
 @inject NavigationManager Nav
 @inject StudioTime Studio
 @inject TimeProvider Clock
@@ -61,7 +61,7 @@
                     }
                     else if (order.CanPayOnline)
                     {
-                        <FlowButton Class="mp-order-paybtn mp-act-pay" Disabled="_orderBusy" Click="() => PayOrderAsync(order)" Text="@Localizer["MyPayments.Debt.Pay"].Value" />
+                        <FlowButton Class="mp-order-paybtn mp-act-pay" Disabled="_orderBusy" Click="() => PayAsync(order)" Text="@Localizer["MyPayments.Debt.Pay"].Value" />
                     }
                     <FlowButton Style="FlowButtonStyle.Ghost" Class="mp-order-drop mp-act-cancel" Disabled="_orderBusy" Click="() => AskCancel(order)" Text="@Localizer["MyPayments.Order.Cancel"].Value" />
                 </span>
@@ -158,11 +158,12 @@
             {
                 <div class="mp-line"><span class="mp-line-label">@label</span><span class="mp-line-value">@value</span></div>
             }
-            @if (ReceiptHref(selected) is { } receipt)
+            @if (selected.ReceiptHref is { } receipt)
             {
                 <div class="mp-line">
                     <span class="mp-line-label">@Localizer["MyPayments.Sheet.Receipt"]</span>
-                    <span class="mp-line-value"><a class="mp-link" data-action="receipt" href="@receipt" target="_blank" rel="noopener">@Localizer["MyPayments.Sheet.ReceiptOpen"]</a></span>
+                    <span class="mp-line-value"><a class="mp-link" data-action="receipt" href="@receipt" target="_blank" rel="noopener"
+                                                   @onclick="() => OnWeb.InvokeAsync(receipt)" @onclick:preventDefault="OnWeb.HasDelegate">@Localizer["MyPayments.Sheet.ReceiptOpen"]</a></span>
                 </div>
             }
             <p class="mp-sheet-foot">
@@ -180,9 +181,24 @@
     [SupplyParameterFromQuery(Name = "payment")]
     private Guid? PaymentParam { get; set; }
 
+    /// <summary>A row was pressed. Without it the body puts the sheet into the address itself.</summary>
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>A sheet that is not in the address, the question before an order is cancelled, was opened or closed.</summary>
+    [Parameter] public EventCallback<bool> OnSheet { get; set; }
+
+    /// <summary>The host has no checkout and no receipt of its own: the page of the web to open.</summary>
+    [Parameter] public EventCallback<string> OnWeb { get; set; }
+
+    /// <summary>A failure the host answers itself, such as a session that has ended.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
     private PlatformActorId? _person;
     private readonly List<StudentPaymentMonth> _months = [];
     private IReadOnlyList<StudentDebtRowDto> _debts = [];
+    private const string Address = "/me/payments";
     private const string CheckoutFormId = "mp-order-checkout";
     private IReadOnlyList<StudentShopOrderDto> _orders = [];
     private StudentShopOrderDto? _cancelling;
@@ -226,10 +242,43 @@
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _failed = true;
+            _failed = OnFailure?.Invoke(ex) != true;
         }
 
         _loading = false;
+    }
+
+    /// <summary>Reads again behind what is on screen: something may have been paid on the web. The earlier months already shown stay, and so does everything when the read fails.</summary>
+    public async Task ReloadAsync()
+    {
+        if (_person is not { } person || _loading)
+            return;
+        if (_failed)
+        {
+            await LoadAsync();
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            var page = await Client.GetAsync(person, null, CancellationToken.None);
+            var orders = await ShopOrders.GetWaitingAsync(person, CancellationToken.None);
+            var older = _months.Where(m => m.Month < page.EarlierBefore).ToList();
+            _months.Clear();
+            _months.AddRange(page.Months);
+            _months.AddRange(older);
+            if (older.Count == 0)
+                _earlierBefore = page.EarlierBefore;
+            _debts = page.Debts;
+            _orders = orders;
+            StateHasChanged();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (OnFailure?.Invoke(ex) != true)
+                Logger.LogWarning(ex, "The payments could not be read again");
+        }
     }
 
     private async Task LoadEarlierAsync()
@@ -246,7 +295,7 @@
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _failed = true;
+            _failed = OnFailure?.Invoke(ex) != true;
         }
 
         _moreBusy = false;
@@ -256,6 +305,8 @@
     private LocalizedString OrderLine(StudentShopOrderDto order) => order.PaidKopecks > 0
         ? Localizer[order.CanPayOnline ? "MyPayments.Order.PartPaid" : "MyPayments.Order.PartPaidAtSpace", Sum(order.PaidKopecks), Sum(order.PaidKopecks + order.DueKopecks)]
         : Localizer[order.CanPayOnline ? "MyPayments.Order.PayBy" : "MyPayments.Order.PayAtSpaceBy", Studio.ToDisplay(order.PayByUtc).ToString("d MMMM", Culture)];
+
+    private Task PayAsync(StudentShopOrderDto order) => OnWeb.HasDelegate ? OnWeb.InvokeAsync(Address) : PayOrderAsync(order);
 
     private async Task PayOrderAsync(StudentShopOrderDto order)
     {
@@ -300,13 +351,18 @@
         await OptionalJsModule.InvokeVoidAsync(module, Logger, "submit", CheckoutFormId);
     }
 
-    private void AskCancel(StudentShopOrderDto order)
+    private Task AskCancel(StudentShopOrderDto order)
     {
         _orderError = null;
         _cancelling = order;
+        return OnSheet.InvokeAsync(true);
     }
 
-    private void KeepOrder() => _cancelling = null;
+    private Task KeepOrder()
+    {
+        _cancelling = null;
+        return OnSheet.InvokeAsync(false);
+    }
 
     private async Task CancelOrderAsync()
     {
@@ -317,7 +373,6 @@
         try
         {
             var refused = await ShopOrders.CancelAsync(person, order.TenantId, order.OrderId, CancellationToken.None);
-            _cancelling = null;
             if (refused is not null)
                 _orderError = (order.OrderId, DomainErrorLocalizer.Localize(refused));
             else
@@ -325,18 +380,31 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Cancelling order {OrderId} failed", order.OrderId);
-            _cancelling = null;
-            _orderError = (order.OrderId, Localizer["MyPayments.LoadFailed"].Value);
+            if (OnFailure?.Invoke(ex) != true)
+            {
+                Logger.LogError(ex, "Cancelling order {OrderId} failed", order.OrderId);
+                _orderError = (order.OrderId, Localizer["MyPayments.LoadFailed"].Value);
+            }
         }
 
         _orderBusy = false;
+        await KeepOrder();
     }
 
-    private void Open(StudentPaymentRowDto row) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("payment", row.Id));
+    private Task Open(StudentPaymentRowDto row)
+    {
+        if (OnOpen.HasDelegate)
+            return OnOpen.InvokeAsync(row.Id);
+
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("payment", row.Id));
+        return Task.CompletedTask;
+    }
 
     private Task CloseAsync()
     {
+        if (OnClose.HasDelegate)
+            return OnClose.InvokeAsync();
+
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("payment", (Guid?)null));
         return Task.CompletedTask;
     }
@@ -383,7 +451,7 @@
 
     // «Подарунок · 8 занять» — a gift is named by what it gives, not by the receipt's wording.
     private string Title(StudentPaymentRowDto row) => row.Gift is { } gift
-        ? Localizer["MyPayments.Gift", gift.IsUnlimited || gift.VisitCount <= 0 ? gift.PlanName : ProfileMetaFormatter.Plural(Public, "StudioHome.PlanVisits", gift.VisitCount)]
+        ? Localizer["MyPayments.Gift", gift.IsUnlimited || gift.VisitCount <= 0 ? gift.PlanName : UkrainianPlurals.Plural(Public, "StudioHome.PlanVisits", gift.VisitCount)]
         : row.What;
 
     private string When(StudentPaymentRowDto row) => Studio.ToDisplay(row.AtUtc).ToString("d MMMM, HH:mm", Culture);
@@ -435,14 +503,6 @@
         _ => "mp-status",
     };
 
-    // #11064 (D52-X1, boards MyPaymentDetail, …RefundReceipt) — only a card payment settled through monobank acquiring has a receipt, a refunded one too.
-    private string? ReceiptHref(StudentPaymentRowDto row) =>
-        row is { Kind: StudentPaymentRowKind.Payment, Status: PersonPaymentStatus.Paid or PersonPaymentStatus.BeingRefunded or PersonPaymentStatus.Refunded, AcceptedMethod: null, TenantId: { } space }
-        && row.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
-        && Releases.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PaymentsProviderReceipt)
-            ? PaymentReceiptEndpoints.PathOf(space, row.Id)
-            : null;
-
     // The rows under the amount, as the boards show them: a payment says the way; a refund adds when and why; a membership class says what it was.
     private IEnumerable<(string Label, string Value)> SheetRows(StudentPaymentRowDto row)
     {
@@ -458,7 +518,7 @@
 
         if (row is { Status: PersonPaymentStatus.Paid, Purchase: { } bought })
         {
-            var what = bought.IsUnlimited ? bought.PlanName : ProfileMetaFormatter.Plural(Public, "StudioHome.PlanVisits", bought.VisitCount);
+            var what = bought.IsUnlimited ? bought.PlanName : UkrainianPlurals.Plural(Public, "StudioHome.PlanVisits", bought.VisitCount);
             yield return (Localizer["MyPayments.Sheet.For"].Value, Localizer["MyPayments.Sheet.ForBought", what, bought.ValidUntil.ToString("d MMM", Culture)].Value);
         }
 
