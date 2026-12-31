@@ -12,7 +12,7 @@ public sealed class CatalogCardRangeRowCssGuardTests
     [Fact]
     public void ACardWithARange_GivesEveryRowAnEightyFourPixelTimeColumn()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "CatalogCard.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Pages", "Public", "CatalogCard.razor.css");
 
         Assert.Contains("grid-template-columns: 84px 1fr auto", Rule(css, @"\.cc-rows--range\s+\.cc-row\s*\{"));
     }
@@ -20,7 +20,7 @@ public sealed class CatalogCardRangeRowCssGuardTests
     [Fact]
     public void TheRange_IsFourteenPixels_AndASingleTimeKeepsItsSixteen()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "CatalogCard.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web.UI", "Components", "Pages", "Public", "CatalogCard.razor.css");
 
         Assert.Contains("font-size: 14px", Rule(css, @"\.cc-time--range\s*\{"));
         Assert.Contains("16px", Rule(css, @"\n\.cc-time\s*\{"));
