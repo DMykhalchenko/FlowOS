@@ -705,7 +705,7 @@ else
                     }
                 </p>
                 @* #10476 (board ClassCatalogue / DeskClassCatalogue): the published guides of those districts — the guide is reached from the catalogue, not only from the guide index. *@
-                var guided = _districts.Select(d => (d, Guides.ForDistrict(city, d.Target.District!))).Where(x => x.Item2 is not null).ToList();
+                var guided = _districts.Select(d => (d, Guides.ForDistrict(city, d.Target.District!, group))).Where(x => x.Item2 is not null).ToList();
                 @if (guided.Count > 0)
                 {
                     <p class="cc-also">
@@ -719,7 +719,7 @@ else
             }
             else if (target.District is not null)
             {
-                @if (Guides.ForDistrict(city, target.District) is { } guide)
+                @if (Guides.ForDistrict(city, target.District, group) is { } guide)
                 {
                     <p class="cc-also">@Localizer["Catalogue.Guide"] <a href="/guides/@guide.Slug">@_text!.Heading(target)</a></p>
                 }

@@ -142,6 +142,25 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("yak-zapysatysya-na-zanyattya"));
     }
 
+    // #13906 — the second guide about one district: published by the owner on 31.12; the spoken name of the district stands in its text, never in its title.
+    [Fact]
+    public void ThePilatesGuide_IsPublished_WithItsClassesItsClipFiveQuestionsAndTheLearnersCard()
+    {
+        var assembly = typeof(EmbeddedGuideCatalogue).Assembly;
+        using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "pilates-na-podoli.md")!;
+        using var reader = new StreamReader(stream);
+
+        var guide = GuideParser.Parse("pilates-na-podoli", reader.ReadToEnd(), (_, _) => "Поділ (Подол)");
+
+        Assert.True(guide.Published);
+        Assert.Equal([("kyiv", "pilates-barre", "podil")], guide.Blocks.OfType<GuideClassesBlock>().Select(b => (b.City, b.Group, b.District!)));
+        Assert.Equal(["g1-guest-books"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
+        Assert.Equal(5, guide.Faq.Count);
+        Assert.Equal(GuideAudience.Learners, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
+        Assert.DoesNotContain("Подол)", guide.Title, StringComparison.Ordinal);
+        Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("pilates-na-podoli"));
+    }
+
     [Fact]
     public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {
