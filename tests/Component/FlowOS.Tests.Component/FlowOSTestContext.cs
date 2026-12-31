@@ -1147,6 +1147,10 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyDictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>> GetSummariesAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, IReadOnlyCollection<FlowOS.Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>>(new Dictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>());
+
+        public Task<IReadOnlyList<FlowOS.Web.People.StudentVisit>> GetVisitsAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.CRM.Application.Queries.ClientDto client, DateTimeOffset now, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.People.StudentVisit>>([]);
     }
 
     private sealed class NullCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient

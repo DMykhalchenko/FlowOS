@@ -60,7 +60,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             var sale = (await sp.GetRequiredService<ITeacherMembershipRepository>().GetSalesInvolvingAsync(actorId, cancellationToken).ConfigureAwait(false))
                 .FirstOrDefault(s => s.MembershipId == id && s.StudentId == actorId);
             return new StudentMembershipDetail(
-                await VisitsAsync(sp, teachers.ConsumedVisits, cancellationToken).ConfigureAwait(false),
+                await MembershipVisits.ReadAsync(sp, teachers.ConsumedVisits, cancellationToken).ConfigureAwait(false),
                 sale is { PriceKopecks: > 0 } ? new MembershipPurchaseView(sale.SoldAt, sale.PriceKopecks) : null);
         }
 
@@ -81,7 +81,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             var price = await sp.GetRequiredService<IMembershipPurchaseRepository>()
                 .FindSalePriceKopecksAsync(client.TenantId, id, cancellationToken).ConfigureAwait(false);
             return new StudentMembershipDetail(
-                await VisitsAsync(sp, membership.ConsumedVisits, cancellationToken).ConfigureAwait(false),
+                await MembershipVisits.ReadAsync(sp, membership.ConsumedVisits, cancellationToken).ConfigureAwait(false),
                 price is > 0 ? new MembershipPurchaseView(membership.PurchasedAt, price.Value) : null);
         }
 
@@ -111,14 +111,14 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             {
                 var drawn = Of(id);
                 var last = id == membership.ClientId || isChild
-                    ? (await VisitsAsync(sp, drawn, cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+                    ? (await MembershipVisits.ReadAsync(sp, drawn, cancellationToken).ConfigureAwait(false)).FirstOrDefault()
                     : null;
                 members.Add(new SharedMemberView(id.Value, await NameAsync(id).ConfigureAwait(false), isChild, id == membership.ClientId, drawn.Count, last));
             }
         }
 
         return new StudentMembershipDetail(
-            owner ? [] : await VisitsAsync(sp, Of(mine), cancellationToken).ConfigureAwait(false),
+            owner ? [] : await MembershipVisits.ReadAsync(sp, Of(mine), cancellationToken).ConfigureAwait(false),
             price is > 0 ? new MembershipPurchaseView(membership.PurchasedAt, price.Value) : null,
             new SharedMembershipView(owner, membership.Seats, owner ? string.Empty : await NameAsync(membership.ClientId).ConfigureAwait(false), members, membership.AllowsChildren));
     }
@@ -234,28 +234,6 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         }
 
         return ahead;
-    }
-
-    // A visit is an attendance id; its class is read through the occurrence it belongs to, in whichever space that class was held. A visit whose class cannot be read is left out of the list.
-    private static async Task<IReadOnlyList<MembershipVisitView>> VisitsAsync(IServiceProvider sp, IReadOnlyCollection<ConsumedVisit> consumed, CancellationToken cancellationToken)
-    {
-        if (consumed.Count == 0)
-            return [];
-
-        var slotOf = await sp.GetRequiredService<GetVisitSlotsQueryHandler>()
-            .HandleAsync(new GetVisitSlotsQuery([.. consumed.Select(v => v.AttendanceId)]), cancellationToken).ConfigureAwait(false);
-        var origins = await sp.GetRequiredService<ISlotOriginReader>()
-            .GetOriginsAsync([.. slotOf.Values.Distinct()], cancellationToken).ConfigureAwait(false);
-
-        var visits = new List<MembershipVisitView>();
-        foreach (var space in origins.Where(o => o.Value.TenantId is not null).GroupBy(o => o.Value.TenantId!.Value))
-        {
-            var slots = await sp.GetRequiredService<GetSlotsByIdsQueryHandler>()
-                .HandleAsync(new GetSlotsByIdsQuery(new TenantId(space.Key), [.. space.Select(o => o.Key)]), cancellationToken).ConfigureAwait(false);
-            visits.AddRange(slots.Select(s => new MembershipVisitView(s.StartUtc, string.IsNullOrWhiteSpace(s.Title) ? s.Discipline ?? string.Empty : s.Title)));
-        }
-
-        return [.. visits.OrderByDescending(v => v.StartUtc)];
     }
 
     private static async Task<IReadOnlyList<StudentMembershipView>> OfSpacesAsync(IServiceProvider sp, PlatformActorId actorId, DateOnly today, CancellationToken cancellationToken)

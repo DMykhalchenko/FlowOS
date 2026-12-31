@@ -140,7 +140,7 @@ public sealed class PeopleClient : IPeopleClient
     }
 
     // What the student's own cancel writes: «student_cancelled» from the class sheet and the cancel link, «client_request» from Telegram. Anything else is the space's, the teacher's or the system's doing.
-    private static readonly string[] OwnCancellationCodes = ["student_cancelled", "client_request"];
+    internal static readonly string[] OwnCancellationCodes = ["student_cancelled", "client_request"];
 
     public async Task<IReadOnlyList<StudentVisit>> GetTeacherStudentVisitsAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken)
     {

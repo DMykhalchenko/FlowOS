@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.People;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.CRM;
@@ -16,4 +17,7 @@ public interface IClientVisitsClient
     // were Present at as a Student. A client who never came is ABSENT from the result (no zero is invented).
     Task<IReadOnlyDictionary<Guid, ClientVisitSummary>> GetSummariesAsync(
         TenantId tenantId, IReadOnlyCollection<ClientDto> clients, CancellationToken cancellationToken);
+
+    // #13873 (board StudentCardVisits) — the classes of this studio one client had a seat in, newest first, and how each went. The «came» rows are the ones the summary counts.
+    Task<IReadOnlyList<StudentVisit>> GetVisitsAsync(TenantId tenantId, ClientDto client, DateTimeOffset now, CancellationToken cancellationToken);
 }

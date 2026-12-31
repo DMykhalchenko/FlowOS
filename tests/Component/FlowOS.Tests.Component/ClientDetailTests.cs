@@ -52,6 +52,46 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cc-note"));
     }
 
+    // #13873 (board StudentCardVisits) — «Відвідування ›» opens the list of this person's classes in the space, over the card; closing it leaves the card.
+    [Fact]
+    public void TheVisitsRow_OpensTheListOfTheClassesInTheSpace()
+    {
+        var clientId = Guid.NewGuid();
+        var tenant = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: null, phone: "+380501234567");
+        _crmClient.Client = new ClientDto(clientId, "Олена", "К.", null, null, "Active", true, false);
+        var visits = new ListedVisits(new(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 24), [new(slot, DateTimeOffset.UnixEpoch, "Evening flow", "Bright hall", false, FlowOS.Web.People.StudentVisitOutcome.Came)]);
+        Services.AddScoped<IClientVisitsClient>(_ => visits);
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, tenant));
+        Assert.Empty(cut.FindAll("[data-testid=student-visits-sub]"));
+
+        cut.Find("button[data-row=visits]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/event/{slot}", cut.Find("[data-testid=student-visit]").GetAttribute("href")));
+        Assert.Equal("Олена К. · 24 classes in the space", cut.Find("[data-testid=student-visits-sub]").TextContent);
+        Assert.Equal((new TenantId(tenant), clientId), visits.Asked);
+
+        cut.Find(".svs-back button").Click();
+
+        Assert.Empty(cut.FindAll("[data-testid=student-visits-sub]"));
+        Assert.NotEmpty(cut.FindAll("[data-row=visits]"));
+    }
+
+    private sealed class ListedVisits(ClientVisitSummary summary, IReadOnlyList<FlowOS.Web.People.StudentVisit> visits) : IClientVisitsClient
+    {
+        public (TenantId Tenant, Guid Client)? Asked { get; private set; }
+
+        public Task<IReadOnlyDictionary<Guid, ClientVisitSummary>> GetSummariesAsync(TenantId tenantId, IReadOnlyCollection<ClientDto> clients, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<Guid, ClientVisitSummary>>(clients.ToDictionary(c => c.Id, _ => summary));
+
+        public Task<IReadOnlyList<FlowOS.Web.People.StudentVisit>> GetVisitsAsync(TenantId tenantId, ClientDto client, DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            Asked = (tenantId, client.Id);
+            return Task.FromResult(visits);
+        }
+    }
+
     private sealed class DenyingNoteAccess : IClientNoteAccess
     {
         public Task<bool> CanAccessAsync(TenantId space, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? viewer, CancellationToken cancellationToken)

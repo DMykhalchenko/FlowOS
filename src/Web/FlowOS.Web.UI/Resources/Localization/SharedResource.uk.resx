@@ -6644,6 +6644,33 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="MyStudentCard.AbonementLeft" xml:space="preserve">
     <value>{0} · лишилось {1}</value>
   </data>
+  <data name="MyStudentAbonement.OfTotal.One" xml:space="preserve">
+    <value>з {0} заняття лишилось</value>
+  </data>
+  <data name="MyStudentAbonement.OfTotal.Few" xml:space="preserve">
+    <value>з {0} занять лишилось</value>
+  </data>
+  <data name="MyStudentAbonement.OfTotal.Many" xml:space="preserve">
+    <value>з {0} занять лишилось</value>
+  </data>
+  <data name="MyStudentAbonement.Term" xml:space="preserve">
+    <value>з {0} до {1}</value>
+  </data>
+  <data name="MyStudentAbonement.Sold" xml:space="preserve">
+    <value>Продано {0} за {1} ₴ — </value>
+  </data>
+  <data name="MyStudentAbonement.SoldLink" xml:space="preserve">
+    <value>в оплатах учня</value>
+  </data>
+  <data name="ClientVisits.InSpace.One" xml:space="preserve">
+    <value>{0} заняття у просторі</value>
+  </data>
+  <data name="ClientVisits.InSpace.Few" xml:space="preserve">
+    <value>{0} заняття у просторі</value>
+  </data>
+  <data name="ClientVisits.InSpace.Many" xml:space="preserve">
+    <value>{0} занять у просторі</value>
+  </data>
   <data name="MyStudentCard.AbonementUnlimited" xml:space="preserve">
     <value>{0} · без ліміту</value>
   </data>
