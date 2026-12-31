@@ -118,6 +118,7 @@ public sealed class AdClickPermissionTests
         public Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public void Add(AdsConversionConnection connection) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakePermissions : IAdClickPermissionRepository
