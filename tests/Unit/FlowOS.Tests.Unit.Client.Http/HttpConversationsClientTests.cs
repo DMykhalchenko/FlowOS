@@ -89,6 +89,18 @@ public sealed class HttpConversationsClientTests
             asked);
     }
 
+    // #13950 — the app has no /media of its own, so the picture is addressed at the server.
+    [Theory]
+    [InlineData("\"faces/a.webp\"", "https://flowos.in.ua/media/faces/a.webp")]
+    [InlineData("null", null)]
+    public async Task ThePictureOfANewConversation_IsReadFromTheServer(string sent, string? drawn)
+    {
+        var client = Build(new ScriptedServer(_ => ScriptedServer.Json(HttpStatusCode.OK, $"{{\"counterpartName\":\"Марія\",\"counterpartAvatarRef\":{sent}}}")));
+
+        Assert.Equal(drawn, (await client.PrepareNewAsync(Me, null, Id, CancellationToken.None)).Value!.CounterpartAvatarRef);
+        Assert.Equal(drawn, (await client.PrepareNewWithSpaceAsync(Me, Id, CancellationToken.None)).Value!.CounterpartAvatarRef);
+    }
+
     [Fact]
     public async Task WhatTheWebDraws_HasNoRoute()
     {

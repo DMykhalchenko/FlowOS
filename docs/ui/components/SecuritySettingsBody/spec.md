@@ -747,3 +747,7 @@ Two rules the table encodes rather than leaves to inference:
 ## «На цьому пристрої» — the offline snapshot switch (#11319, ADR-0031, board `SecurityFullDevice`)
 
 Between the methods list and the «Приватність» row, one block: the section label «На цьому пристрої», one row of the title «Зберігати розклад на цьому пристрої» with its state line («вимкнено» / «увімкнено») and a `FlowSwitch`, and one 13 px muted rule («Ваші заняття на найближчі 14 днів відкриваються без інтернету. Вони лежать лише на цьому пристрої, без оплат і даних інших людей, не довше 7 днів, і зникають, щойно ви виходите з облікового запису.»). It is the component `OfflineSnapshotSetting`, drawn only behind `Release.Pwa.OfflineSnapshot` and only once the actor is known; off until the person turns it on, per device and per account; turning it off deletes the snapshot on the spot. Switching on writes nothing by itself: the schedule is written on its next live load (the feed's `OfflineSnapshotWriter`).
+
+## The section in the app (#13952)
+
+The app draws `MySecurityBody` (boards `Security`, `SecurityFull`, `SecurityFullShareOff`, `SecurityTelegramKey`): the same rows, states, «основний», rule and «Приватність ›». Two differences: a key of a row opens this section on the web, where the change is made, and «Інші пристрої» is not drawn (pressed there it would sign out the app itself). The switches are one component for both, `ContactShareRows`: in the app a switch moves at once and goes back when it is not saved, and the reason stands under its own channel.
