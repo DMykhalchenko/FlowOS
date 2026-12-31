@@ -76,7 +76,8 @@
 .tc-members ::deep .tc-member-names { display: none; }
 @media (min-width: 768px) { .tc-members ::deep .tc-member-names { display: inline; } }
 
-/* column-reverse: a scroller whose origin is its END opens on the newest message and keeps the reader's place when older ones are added above. */
+/* column-reverse: a scroller whose origin is its END opens on the newest message and keeps the reader's place when older ones are added above.
+   The key above the messages and the days are never what the browser holds in place (#13898). */
 .tc-stream {
     flex: 1;
     display: flex;
@@ -93,6 +94,7 @@
 @media (min-width: 1024px) { .tc-stream { padding-inline: clamp(12px, 8vw, 120px); } }
 
 .tc-older {
+    overflow-anchor: none;
     align-self: center;
     min-height: 44px;
     padding: 0 16px;
@@ -106,7 +108,7 @@
 .tc-older:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .tc-older:disabled { border-style: dashed; color: var(--sumi-3); background: transparent; cursor: default; }
 
-.tc-day { display: flex; justify-content: center; margin: 12px 0; }
+.tc-day { overflow-anchor: none; display: flex; justify-content: center; margin: 12px 0; }
 .tc-day > span {
     padding: 4px 12px;
     border-radius: 12px;
