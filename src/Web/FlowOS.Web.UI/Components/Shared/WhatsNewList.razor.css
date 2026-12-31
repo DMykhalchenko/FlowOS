@@ -11,11 +11,6 @@
         padding-left: 0;
         padding-right: 0;
     }
-
-    /* The back link is the shared one (its own 16 of side padding): with the column at x = 16 its text would stay at 32 and no longer share the title's edge. */
-    .wn-back ::deep .sbl {
-        padding-inline: 0;
-    }
 }
 
 .wn-title {
@@ -75,6 +70,9 @@
     align-items: center;
     gap: 10px;
     min-height: 60px;
+    /* What the 60 px of the board leave around one line, kept for a sentence of several. */
+    padding-block: 10px;
+    box-sizing: border-box;
     border-bottom: 1px solid var(--line);
     color: var(--sumi);
     text-decoration: none;
@@ -163,4 +161,8 @@
     margin: 8px 0 0;
     font-size: 13px;
     color: var(--sumi-2);
+}
+
+.wn-load {
+    margin-top: 26px;
 }

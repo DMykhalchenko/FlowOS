@@ -1,0 +1,62 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Що нового» for a screen with no server behind it (#13970): reads the changelog of the person, then marks the visit, as the web's page does. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.WhatsNew
+@inject IMyWhatsNewClient Client
+@inject ILogger<MyWhatsNewBody> Logger
+@implements IDisposable
+
+<WhatsNewList Content="_content" Failed="_failed" OnRetry="LoadAsync" />
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and the page says nothing about it.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private MyWhatsNew? _content;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            var read = await Client.GetAsync(new PlatformActorId(ActorId), _gone.Token);
+            // A week read again must not take the dots of this visit away.
+            _content = _content is { } shown ? read with { ViewedOn = shown.ViewedOn } : read;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The changelog could not be read.");
+            _failed = _content is null;
+            return;
+        }
+
+        try
+        {
+            await Client.MarkViewedAsync(new PlatformActorId(ActorId), _gone.Token);
+        }
+        catch (Exception e)
+        {
+            // The visit counts again next time; the page is read all the same.
+            Logger.LogInformation(e, "The visit of the changelog was not marked.");
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}
