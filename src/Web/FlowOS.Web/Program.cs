@@ -11,6 +11,7 @@ using FlowOS.Web.Relationships;
 using FlowOS.Web.Seeding;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Legal;
 using FlowOS.Web.Privacy;
 using Microsoft.Extensions.FileProviders;
 using FlowOS.Web;
@@ -459,22 +460,8 @@ if (applyMigrations)
     }
 }
 
-// #9975, DEC-139 item 7 — seed the hiding projection by replaying the outbox log. OUTSIDE the applyMigrations block for the same reason as the platform-administrator grant below: that switch is
-// false on a restart outside the deploy path, and «the projection was never seeded» is exactly the state that empties the public catalogue. A failure is logged and leaves it not ready (fail
-// closed, visible in the «hiding-projections» health check); the next start tries again.
-{
-    await using var hidingScope = app.Services.CreateAsyncScope();
-    try
-    {
-        // #10012 — an account locked before the lock drove the hiding layer is mirrored first, so its SubjectHidingChanged is in the log the seeding replays.
-        await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Identity.AccountLockHidingBackfill>().RunAsync(CancellationToken.None);
-        await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Web.Hiding.HidingProjectionSeeder>().SeedAsync(CancellationToken.None);
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogError(ex, "Hiding projections could not be seeded; the public reads that use them stay empty until they are (DEC-139 item 8)");
-    }
-}
+// #9975, DEC-139 item 7 — outside the applyMigrations block, like the platform-administrator grant below.
+await app.SeedHidingProjectionsAsync();
 
 // Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the
 // legal-document seed below and the one the review of this PR caught: `applyMigrations` defaults to
@@ -514,15 +501,8 @@ if (applyMigrations)
     }
 }
 
-// Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that
-// applies its migrations by some other route would otherwise serve a consent line linking to a policy
-// that was never seeded: the sentence would look remediated while the document stayed unreadable,
-// which is the original defect wearing a fix. Never throws — a failure here degrades /privacy to its
-// "not available yet" state rather than stopping the application.
-{
-    await using var legalScope = app.Services.CreateAsyncScope();
-    await FlowOS.Web.Legal.LegalDocumentSeeder.SeedAsync(legalScope.ServiceProvider);
-}
+// Legal documents (#3540) — deliberately outside the applyMigrations block.
+await app.SeedLegalDocumentsAsync();
 
 // #3345 — must be the FIRST middleware: everything after it (auth challenges, redirects, absolute
 // URL generation, the `secure` cookie decision) reads Request.Scheme, and this is what makes that
