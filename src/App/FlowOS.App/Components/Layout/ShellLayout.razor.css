@@ -78,6 +78,17 @@
     }
 }
 
+/* The sent screen of a report draws «‹ Актуальне» and the wordmark itself on a phone (board FeedbackSent), by the rule of MainLayout. */
+@media (max-width: 767.98px) {
+    .sh--sent .sh-head {
+        display: none;
+    }
+
+    .sh--sent .sh-main {
+        padding-top: env(safe-area-inset-top);
+    }
+}
+
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).
    A sheet that brought keys of its own keeps the dock, which holds them (#13932); a picker over such a sheet says it hides the dock, and nobody else here listens to that. */
 @media (max-width: 599px) {

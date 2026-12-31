@@ -31,11 +31,11 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Measure | Count |
 |---|---|
 | Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 284 |
-| Injections in total | 1513 |
-| a · framework-neutral (Razor class library has them) | 4 types, 623 injections |
-| a · UI service declared in Web | 66 types, 290 injections |
-| b · platform / host | 13 types, 122 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 478 injections |
+| Injections in total | 1506 |
+| a · framework-neutral (Razor class library has them) | 4 types, 621 injections |
+| a · UI service declared in Web | 66 types, 288 injections |
+| b · platform / host | 13 types, 121 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 476 injections |
 | `I*Client` interfaces declared in Web | 62 |
 | `I*Client` injected at least once | 48 |
 | `I*Client` whose interface body names a module type | 15 |
@@ -55,7 +55,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | … of those, an aggregate or tenant-owned type (`ActOccurrence, Client, StudioInstructor`) | 3 |
 | `I*Client` interfaces whose body names one of those aggregate types | 2 (IAttendanceAdminClient, IInstructorInvitationClient)  |
 | Module or shared-kernel Domain/Application projects with a `FrameworkReference` (``) | 0 |
-| Files using the JS runtime: razor / other C# | 38 / 5 |
+| Files using the JS runtime: razor / other C# | 37 / 5 |
 | `wwwroot/js/*.js` files | 78 |
 | … loaded by a `<script src>` in a razor file (host shell, not the component) | 39 |
 | … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 19 |
@@ -66,9 +66,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 356 | framework |
+| `IStringLocalizer` | 355 | framework |
 | `ILogger` | 133 | framework |
-| `NavigationManager` | 92 | framework |
+| `NavigationManager` | 91 | framework |
 | `TimeProvider` | 42 | framework |
 
 ### a-ui (generated)
@@ -76,13 +76,13 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Type | Injections | Declared in |
 |---|---|---|
 | `StudioTime` | 81 | web |
-| `ShellDockState` | 55 | web |
+| `ShellDockState` | 54 | web |
 | `ShellNotices` | 16 | web |
 | `IRequestContext` | 13 | web |
 | `IPlatformAdminGate` | 13 | web |
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
-| `IAccountIdentityReader` | 6 | web |
+| `IAccountIdentityReader` | 5 | web |
 | `IOfflineSnapshotStore` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
@@ -146,7 +146,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IJSRuntime` | 37 | framework |
+| `IJSRuntime` | 36 | framework |
 | `IPublicOrigin` | 33 | web |
 | `IOptions` | 13 | framework |
 | `IServiceProvider` | 9 | framework |
@@ -192,14 +192,14 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Module | Clients naming it |
 |---|---|
 | CRM | 4 |
+| Relationships | 3 |
 | Platform | 3 |
 | Practitioner | 3 |
-| Relationships | 3 |
+| Payments | 1 |
+| Scheduling | 1 |
 | Notifications | 1 |
 | Booking | 1 |
 | Attendance | 1 |
-| Scheduling | 1 |
-| Payments | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
@@ -515,6 +515,12 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The form's one write.** `SeekRequestSheet` sends a `SeekRequestDraft` through `ISeekRequestSender`. The public form `/шукаю` keeps `ISeekFormClient`, which also knows the links of a space and of a teacher; on the web one class is both, so there is one rule of what is complete.
 - **The release flag.** It is the server's: while «Шукаю» is off the API answers `seek_off` and the shell leaves for the feed, as the web's page does.
 - **Two lists inside the app.** The cities (`ShellCities`, the repository's `cities.json`) are new. The disciplines now carry which ones are private: the rule moved to `DisciplinePrivacy`, one for the host and the app, so the form offers the same list on both.
+
+## Feedback about FlowOS in the app (net11 3.9r, #13942)
+
+- **What both draw.** `MeFeedbackBody` holds the form and the sent screen; the state is the address's query on both. The web's page reads who the sender is and still posts the native form to `/public/feedback`, so it works without a circuit. The app gives the body `Send` instead.
+- **The client.** `HttpFeedbackClient` over `POST /api/me/feedback`: a `FeedbackDraft` goes, a `FeedbackReceipt` (the number and the error number) comes back. The person is the token's.
+- **One intake.** `FeedbackIntake` stores the report and writes its text into the conversation «Підтримка FlowOS»; the web's endpoint and the app's both call it. The first word of that message («Помилка», «Ідея») is the server's, so the client names the language of the interface.
 
 ## Localization (net11 Л0, #11850)
 

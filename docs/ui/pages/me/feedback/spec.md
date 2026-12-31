@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/feedback` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Feedback/MeFeedbackPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Feedback/MeFeedbackPage.razor` → `src/Web/FlowOS.Web.UI/Components/Shared/MeFeedbackBody.razor`; in the app `src/App/FlowOS.App/Components/Pages/FeedbackPage.razor` over `/api/me/feedback` (#13942) |
 | **Layout** | `MainLayout` (authenticated shell — header, ShellDock) |
 | **Auth** | `[Authorize]` — any authenticated user, any facet |
 | **Archetype** | Form — [`../../ARCHETYPES.md`](../../ARCHETYPES.md) §4a |
@@ -68,6 +68,16 @@ An opt-in submitter (one who ticked «Сповістити мене») is notifi
 - **The clear is delivery-confirmed and a domain method.** `MarkSubmitterNotified()` nulls `SubmittedBy` and is called by the resolved-without-issue handler *after* the notification is accepted — never an application field-poke (DEC-160, AC4). Because the clear is also the retry guard, a redelivered outbox row finds `SubmittedBy` already null and sends nothing twice.
 - **Released is the terminal note for a linked-issue submission (the #6977 released leg).** A submission *with* a linked issue raises no event at Resolve and keeps `SubmittedBy` — the derived «released» signal is what finally tells the submitter and clears the id. That signal is `ReleaseNotePublished` (#6976, landed via #7002): when a release window is published it carries the window's FlowOS `IssueNumbers`, and `FeedbackReleasedSubmitterNotificationHandler` matches them against `FeedbackSubmission.LinkedIssueNumber`. Each matched submission is sent «За вашим відгуком випущено оновлення» in-app and, once reached, has `SubmittedBy` cleared through the same `MarkSubmitterNotified()` delivery-confirmed path as the resolved-without-issue note. The match is on the linked issue alone, **not** on the submission's queue status — "released" is derived from the issue shipping (#6969), so a fix whose feedback an operator never formally Resolved still reaches the submitter, and released is that submission's terminal note (resolved-without-issue cannot fire once an issue is linked), so clearing the id loses nothing. The opt-in gate stays single-sourced in `FeedbackSubmitterNotifier`: the handler matches by issue number only and the notifier resolves the reach-back actor from the aggregate (DEC-160), so a non-opted-in submission whose issue shipped is a silent no-op.
 - **Classification.** The five keys are `Operational`/`Normal` in `NotificationTaxonomy` — addressed to the submitter and useful, but carrying no legal deadline, so an opted-in person may still mute platform pings (same family as `collaboration.invited`).
+
+## In the app (#13942)
+
+The app draws the same body at the same address. What differs:
+
+- **Sending.** There is no form to post to, so the body gets `Send` and the report goes to `POST /api/me/feedback`. The server reads the name and the confirmed address from the token's person. The state stays in the query, so the sent screen is the same `?done=1&n=…`.
+- **An empty message** is said under the field (`role="alert"`). The field does not take the focus: the keyboard would cover the words.
+- **A failed send** keeps the text and shows the general plate above the keys with «Спробувати ще раз» (D45-V6, V7, `FlowGeneralError`).
+- **«Назад»** steps back to where the form was opened. The sent screen takes the form's place in the history, and its key and «‹ Актуальне» lead to `/me/feed`.
+- **The head of the app** steps aside for the sent screen on a phone, as the web's header does.
 
 ## Required states
 
