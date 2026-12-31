@@ -556,6 +556,14 @@ else if (_warmMenu)
         StateHasChanged();
     }
 
+    /// <summary>Out of the menu or the column at once, whatever is open inside: the host is following a link.</summary>
+    public void CloseColumn()
+    {
+        CloseMenu();
+        CloseActions();
+        StateHasChanged();
+    }
+
     // «‹ Назад» — from the facet column to the actions; a screen with no actions has nowhere to go back to, so it closes.
     private void Back()
     {
