@@ -228,9 +228,12 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
 
     // #6392 — no ✕ on the sheet: the lit dock key directly below it already reads «Закрити» with ✕.
     // #9448 — the menu leaves with a motion: closed, the sheet stays mounted as «leaving» for the length of --dur-panel and answers nothing, then it is removed. A person who asked for no movement gets no wait.
+    // The wait runs on a clock the test owns (#13961): on the real one a loaded host removed the sheet between two reads.
     [Fact]
     public void Closing_TheMenu_KeepsTheSheetMountedAsLeaving_ThenRemovesIt()
     {
+        var clock = new ManualTimeProvider();
+        Services.AddSingleton<TimeProvider>(clock);
         var module = JSInterop.SetupModule($"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
         module.Setup<bool>("prefersReducedMotion").SetResult(false);
         var cut = Render<FlowDock>();
@@ -242,12 +245,19 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         Assert.Contains("ls-sheet--leaving", cut.Find(".ls-sheet").GetAttribute("class"));
         Assert.Contains("ls-scrim--leaving", cut.Find(".ls-scrim").GetAttribute("class"));
         Assert.DoesNotContain("is-on", cut.Find(".dk-key--menu").GetAttribute("class") ?? string.Empty);
+
+        clock.Advance(TimeSpan.FromMilliseconds(219));
+        Assert.Single(cut.FindAll(".ls-sheet"));
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")), TimeSpan.FromSeconds(3));
     }
 
     [Fact]
     public void Closing_TheMenu_WithReducedMotion_RemovesTheSheetAtOnce()
     {
+        // The clock never moves: a sheet that waited for it would stay.
+        Services.AddSingleton<TimeProvider>(new ManualTimeProvider());
         var module = JSInterop.SetupModule($"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
         module.Setup<bool>("prefersReducedMotion").SetResult(true);
         var cut = Render<FlowDock>();
@@ -255,7 +265,7 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
 
         cut.Find(".dk-key--menu").Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")), TimeSpan.FromMilliseconds(150));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")), TimeSpan.FromSeconds(3));
     }
 
     [Fact]

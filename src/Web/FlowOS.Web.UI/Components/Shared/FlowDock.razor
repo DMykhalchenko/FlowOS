@@ -20,6 +20,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<FlowDock> Logger
+@inject TimeProvider Clock
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
 @inject ShellActionsState Actions
@@ -367,7 +368,7 @@ else if (_warmMenu)
             }
 
             if (!calm)
-                await Task.Delay(MenuExitMs);
+                await Task.Delay(TimeSpan.FromMilliseconds(MenuExitMs), Clock);
         }
         finally
         {
