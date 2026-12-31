@@ -10,6 +10,7 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Public
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Student
@@ -23,7 +24,8 @@
 @using FlowOS.Web.Components.Shared
 @using Microsoft.JSInterop
 @inject IStudioPublicHomeClient StudioHome
-@inject StudioHomeHandoff Handoff
+@inject PrerenderHandoff<StudioHomeSnapshot> Handoff
+@inject PersistentComponentState PersistedState
 @inject StudioHomeBeneathCache BeneathCache
 @inject IFollowClient FollowClient
 @inject IPublicContentClient PublicContent
@@ -403,6 +405,10 @@ else
     private IReadOnlyList<StudioContentPageLink> _pages = [];
     private bool _loading = true;
 
+    internal const string HandoffState = "studio-home.handoff";
+    private PersistingComponentStateSubscription _persisting;
+    private string? _handoffKey;
+
     // #6668 — the studio-follow. Same shape as PractitionerPublicProfilePage's: a viewer with a PlatformActorId
     // claim who does not host this tenant; the domain's refusal is caught here and the control snaps back.
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
@@ -556,6 +562,7 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        _persisting.Dispose();
         if (_shareModule is null) return;
         await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
     }
@@ -619,10 +626,12 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // #12499 — the circuit's first pass takes what the prerender read, so the page on screen is not swapped for «Завантаження…» and back.
-        if (!RequestContext.HasRequest && Handoff.TryTake(Slug, out var home, out var off, out var pages, out var plans))
+        // #12499 — the circuit's first pass takes what the prerender of this same page load read, so the page on screen is not swapped for «Завантаження…» and back.
+        if (!RequestContext.HasRequest
+            && PersistedState.TryTakeFromJson<string>(HandoffState, out var key) && key is not null
+            && Handoff.TryTake(key, out var kept))
         {
-            (_home, _off, _pages, _learningPlans) = (home, off, pages, plans);
+            (_home, _off, _pages, _learningPlans) = kept;
             // Before anything is awaited: a render while a read is pending would put «Завантаження…» over the page on screen.
             _loading = false;
             await ResolveFollowStateAsync();
@@ -659,15 +668,29 @@ else
                 : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
 
             await LoadLearningPlansAsync();
-            if (RequestContext.HasRequest)
-                Handoff.Put(Slug, _home, _off, _pages, _learningPlans);
             if (Embedded && _home is not null)
                 BeneathCache.PutExtras(Slug, _pages, _learningPlans);
         }
 
+        if (RequestContext.HasRequest)
+            _handoffKey = Handoff.Put(new StudioHomeSnapshot(_home, _off, _pages, _learningPlans));
+
         await ResolveFollowStateAsync();
 
         _loading = false;
+    }
+
+    protected override void OnInitialized()
+    {
+        if (RequestContext.HasRequest)
+            _persisting = PersistedState.RegisterOnPersisting(PersistHandoffAsync, RenderMode.InteractiveServer);
+    }
+
+    private Task PersistHandoffAsync()
+    {
+        if (_handoffKey is not null)
+            PersistedState.PersistAsJson(HandoffState, _handoffKey);
+        return Task.CompletedTask;
     }
 
     private async Task LoadLearningPlansAsync() =>
