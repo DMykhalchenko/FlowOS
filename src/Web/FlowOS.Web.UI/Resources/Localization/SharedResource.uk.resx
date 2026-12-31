@@ -1302,6 +1302,48 @@ TraceId: {TraceId}</value>
   <data name="Notifications.QuietHours.TimeZone" xml:space="preserve">
     <value>Часовий пояс</value>
   </data>
+  <data name="Notifications.Where" xml:space="preserve">
+    <value>Куди</value>
+  </data>
+  <data name="Notifications.InFlowOS" xml:space="preserve">
+    <value>У FlowOS</value>
+  </data>
+  <data name="Notifications.InFlowOS.Hint" xml:space="preserve">
+    <value>«Події» та «Потребує дії»</value>
+  </data>
+  <data name="Notifications.Always" xml:space="preserve">
+    <value>завжди</value>
+  </data>
+  <data name="Notifications.Email.Hint" xml:space="preserve">
+    <value>вхід, чеки, юридичне</value>
+  </data>
+  <data name="Notifications.Email.Required" xml:space="preserve">
+    <value>лише обовʼязкове</value>
+  </data>
+  <data name="Push.Device.Hint" xml:space="preserve">
+    <value>коли FlowOS закрито</value>
+  </data>
+  <data name="Notifications.QuietHours.Daily" xml:space="preserve">
+    <value>щодня</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.Title" xml:space="preserve">
+    <value>Пропускати в тихі години</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.Line" xml:space="preserve">
+    <value>пропускати: {0}</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.ClassStart" xml:space="preserve">
+    <value>Початок мого заняття</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.ClassChange" xml:space="preserve">
+    <value>Заміна або скасування</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.DeadlineReply" xml:space="preserve">
+    <value>Відповідь до терміну</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.Message" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
   <data name="Notifications.Digest.Title" xml:space="preserve">
     <value>Підсумок</value>
   </data>

@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.qh-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.qh-span {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 14px 0 6px;
+}
+
+.qh-hours {
+    font: 600 32px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.qh-daily {
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.qh-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.qh-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.qh-window {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.qh-cat {
+    margin: 20px 0 2px;
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.qh-refusal {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--rose-ink);
+}

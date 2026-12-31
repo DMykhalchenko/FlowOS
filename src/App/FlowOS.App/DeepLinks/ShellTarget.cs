@@ -6,9 +6,13 @@ public static class ShellTarget
 {
     private const string Messages = "/me/messages";
     private const string Conversation = Messages + "/c/";
+    private const string Settings = "/settings";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» of the shared library (#13892), which has no layout of its own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
     private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", Messages, "/not-found" };
+
+    // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
+    private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications" };
 
     // The page of the web → what holds the same sheet open over the list.
     private static readonly (string Path, string Sheet)[] s_sheets = [("/me/event/", "event"), ("/me/close/", "close")];
@@ -19,6 +23,9 @@ public static class ShellTarget
         var path = PathOf(address);
         if (s_drawn.Contains(path))
             return true;
+
+        if (path.Equals(Settings, StringComparison.OrdinalIgnoreCase))
+            return s_settings.Contains(address[path.Length..].TrimStart('/').Split('#')[0]);
 
         if (!IsConversation(path))
             return false;

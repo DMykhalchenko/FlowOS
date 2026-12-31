@@ -5,6 +5,7 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inherits SheetPage
 @using FlowOS.App.Auth
+@using FlowOS.App.DeepLinks
 @using FlowOS.App.PlatformServices
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.ClientHttp
@@ -41,7 +42,7 @@
     }
     @if (CardOpen)
     {
-        <PersonSheet Person="Person.Current" PublicHost="@Host.BaseAddress.Authority" OnClose="CloseAsync" OnElsewhere="Browser.OpenPageAsync" OnSignOut="SignOutAsync" SigningOut="_signingOut" />
+        <PersonSheet Person="Person.Current" PublicHost="@Host.BaseAddress.Authority" OnClose="CloseAsync" OnElsewhere="FollowAsync" OnSignOut="SignOutAsync" SigningOut="_signingOut" />
     }
 }
 
@@ -99,6 +100,16 @@
 
         _signingOut = true;
         await Session.SignOutAsync(CancellationToken.None);
+    }
+
+    // A key of the card: a page the app has opens here, over the card in the history.
+    private Task FollowAsync(string href)
+    {
+        if (!ShellTarget.Draws(href))
+            return Browser.OpenPageAsync(href);
+
+        Navigation.NavigateTo(href);
+        return Task.CompletedTask;
     }
 
     private void Redraw() => _ = InvokeAsync(StateHasChanged);

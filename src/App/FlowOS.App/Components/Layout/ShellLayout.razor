@@ -45,7 +45,7 @@
     <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") || ShellTarget.IsMessages(Here) ? "flow-content" : null)">
         <CascadingValue Value="_onFailure" IsFixed="true">@Body</CascadingValue>
     </main>
-    @if (_actor is not null && !Back.HasOpen)
+    @if (_actor is not null && !Back.CoversDock)
     {
         <FlowDock @ref="_dock" WithMenu="false" OnColumn="ColumnMoved" />
     }

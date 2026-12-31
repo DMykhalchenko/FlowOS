@@ -1,0 +1,233 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Сповіщення» for a screen with no server behind it (#13890, boards NotifSettings, NotifSettingsPushOn, NotifSettingsPushDenied): where notices go, and the quiet hours, whose sheet is QuietHoursSheet.
+   A channel is connected by writing to its chat, so its key opens the chat and the host reads again when the person is back. The way to disconnect, the types and the team chats are the web's. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.Taxonomy
+@using FlowOS.Web.Settings
+@inject IMySettingsClient Client
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<MyNotices> Logger
+@implements IDisposable
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+}
+else if (_notices is not { } notices)
+{
+    <div class="mn-load" aria-busy="true"><FlowSkeleton Lines="5" /></div>
+}
+else
+{
+    <h2 class="mn-cat">@Shared["Notifications.Where"]</h2>
+    <div class="mn-row">
+        @Text(Shared["Notifications.InFlowOS"], Shared["Notifications.InFlowOS.Hint"])
+        <span class="mn-state">@Shared["Notifications.Always"]</span>
+    </div>
+    @if (Push != DevicePushState.Unsupported)
+    {
+        <div class="mn-row" data-testid="push-device-row" data-push-state="@Push">
+            @Text(Shared["Push.Device.Title"], Push == DevicePushState.Denied ? Shared["Push.Device.Denied"] : Shared["Push.Device.Hint"], off: Push == DevicePushState.Denied)
+            @switch (Push)
+            {
+                case DevicePushState.On:
+                    <span class="mn-state">@Shared["Push.Device.On"]</span>
+                    break;
+                case DevicePushState.Denied:
+                    <button type="button" class="mn-key" data-testid="push-device-how" @onclick="() => ShowAsync(how: true)">@Shared["Push.Device.HowEnable"]</button>
+                    break;
+                default:
+                    <button type="button" class="mn-key" data-testid="push-device-enable" @onclick="OnEnablePush">@Shared["Push.Device.Enable"]</button>
+                    break;
+            }
+        </div>
+    }
+    @foreach (var channel in notices.Channels)
+    {
+        <div class="mn-row" @key="(channel.Kind, channel.SpaceId)" data-channel="@channel.Kind">
+            @Text(NameOf(channel.Kind), channel.Awaiting ? Shared["Notifications.PlatformMessenger.State.Awaiting"] : channel.Detail)
+            @if (channel.Connected)
+            {
+                <span class="mn-state">@Shared["Notifications.PlatformMessenger.State.Connected"]</span>
+            }
+            else
+            {
+                <button type="button" class="mn-key" aria-label="@(Shared["Notifications.PlatformMessenger.Connect"] + ": " + NameOf(channel.Kind) + (channel.Detail is { } of ? ", " + of : null))"
+                        disabled="@_connecting" @onclick="() => ConnectAsync(channel)">@Shared["Notifications.PlatformMessenger.Connect"]</button>
+            }
+        </div>
+    }
+    @if (_connectRefusal is { } refusal)
+    {
+        <p class="mn-refusal" role="alert">@refusal</p>
+    }
+    <div class="mn-row">
+        @Text(Shared["Notifications.Channel.Email"], Shared["Notifications.Email.Hint"])
+        <span class="mn-state mn-state--quiet">@Shared["Notifications.Email.Required"]</span>
+    </div>
+    <a class="mn-row" href="/me/whats-new">
+        @Text(Shared["WhatsNew.PageTitle"], Shared["Notifications.WhatsNew.Hint"])
+        <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+    </a>
+    <h2 class="mn-cat">@Shared["Notifications.QuietHours.Title"]</h2>
+    <button type="button" class="mn-row" aria-haspopup="dialog" data-testid="quiet-hours" @onclick="() => ShowAsync(quiet: true)">
+        @if (notices.QuietHours.IsEnabled)
+        {
+            @Text(QuietHoursSheet.Span(notices.QuietHours), PassLine(notices.QuietHours.PassThrough))
+        }
+        else
+        {
+            @Text(Shared["Notifications.Menu.Off"], null)
+        }
+        <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+    </button>
+    @if (_howOpen)
+    {
+        <PushHowToSheet ParentTitle="@Shared["Push.Device.Title"]" OnClose="() => ShowAsync()" />
+    }
+    @if (_quietOpen)
+    {
+        <QuietHoursSheet ActorId="ActorId" Hours="notices.QuietHours" TimeZoneId="@TimeZoneId" OnFailure="OnFailure"
+                         OnChanged="TakeQuietHours" OnClose="() => ShowAsync()" />
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>The clock the person reads.</summary>
+    [Parameter, EditorRequired] public string TimeZoneId { get; set; } = string.Empty;
+
+    [Parameter] public DevicePushState Push { get; set; }
+
+    [Parameter] public EventCallback OnEnablePush { get; set; }
+
+    /// <summary>The chat that connects a channel.</summary>
+    [Parameter] public EventCallback<string> OnChat { get; set; }
+
+    /// <summary>A failure the host answers itself. True = answered, and nothing is said here.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    /// <summary>A sheet of these rows opened (true) or closed: the host's dock steps aside for it.</summary>
+    [Parameter] public EventCallback<bool> OnSheet { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private MyNoticeSettings? _notices;
+    private string? _connectRefusal;
+    private bool _connecting;
+    private bool _failed;
+    private bool _howOpen;
+    private bool _quietOpen;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// <summary>Reads again and keeps the rows on screen meanwhile.</summary>
+    public Task ReloadAsync() => InvokeAsync(async () =>
+    {
+        // The open sheet holds what the person is changing.
+        if (!_quietOpen)
+            await ReadAsync();
+        StateHasChanged();
+    });
+
+    private Task ShowAsync(bool how = false, bool quiet = false)
+    {
+        (_howOpen, _quietOpen) = (how, quiet);
+        return OnSheet.InvokeAsync(how || quiet);
+    }
+
+    private Task LoadAsync()
+    {
+        _failed = false;
+        return ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var notices = await Client.GetNoticesAsync(new PlatformActorId(ActorId), TimeZoneId, _gone.Token);
+            if (_quietOpen && _notices is { } shown)
+                notices = notices with { QuietHours = shown.QuietHours };
+            _notices = notices;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The notice settings could not be read.");
+            _failed = _notices is null;
+        }
+    }
+
+    private async Task ConnectAsync(NoticeChannel channel)
+    {
+        if (_connecting)
+            return;
+
+        _connecting = true;
+        _connectRefusal = null;
+        try
+        {
+            var link = await Client.ConnectAsync(new PlatformActorId(ActorId), channel.Kind, channel.SpaceId, _gone.Token);
+            _connectRefusal = link.Refusal;
+            if (link.Address is { } chat)
+                await OnChat.InvokeAsync(chat);
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "A channel could not be connected.");
+            _connectRefusal = Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _connecting = false;
+        }
+    }
+
+    private void TakeQuietHours(QuietHoursDto hours) => _notices = _notices! with { QuietHours = hours };
+
+    private string? PassLine(QuietHoursPassThrough passes)
+    {
+        var names = QuietHoursSheet.Kinds.Where(k => passes.HasFlag(k)).Select(k => Lower(Shared[QuietHoursSheet.NameKey(k)])).ToList();
+        return names.Count == 0 ? null : Shared["Notifications.QuietHours.Pass.Line", string.Join(", ", names)].Value;
+    }
+
+    private static string Lower(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
+
+    private string NameOf(NoticeChannelKind kind) => Shared[kind switch
+    {
+        NoticeChannelKind.Telegram => "Notifications.Channel.Telegram",
+        NoticeChannelKind.Instagram => "Notifications.PlatformMessenger.Instagram",
+        _ => "Notifications.PlatformMessenger.Facebook",
+    }];
+
+    private RenderFragment Text(string title, string? hint, bool off = false) =>
+        @<span class="mn-text">
+            <span class="mn-title">@title</span>
+            @if (!string.IsNullOrWhiteSpace(hint))
+            {
+                <span class="@("mn-hint" + (off ? " mn-hint--off" : null))">@hint</span>
+            }
+        </span>;
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

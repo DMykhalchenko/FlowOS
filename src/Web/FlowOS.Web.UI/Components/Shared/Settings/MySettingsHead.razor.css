@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.msh-back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: 600 15px/1 var(--sans);
+    cursor: pointer;
+}
+
+.msh-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.msh-over {
+    margin: 0;
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.msh-title {
+    margin: 6px 0 0;
+    font: 600 24px/1.1 var(--display);
+    color: var(--sumi);
+}

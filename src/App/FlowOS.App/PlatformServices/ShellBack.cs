@@ -8,21 +8,26 @@ public class ShellBack
 {
     private object? _page;
     private Func<Task>? _close;
+    private bool _covers;
 
     public event Action? Changed;
 
     public bool HasOpen => _close is not null;
 
+    /// <summary>What is open lies over the dock, which then steps aside. A category of the settings is a page and leaves it.</summary>
+    public bool CoversDock => HasOpen && _covers;
+
     /// <summary>The page says how its open sheet is closed, or null when none is open.</summary>
-    public void Set(object page, Func<Task>? close)
+    public void Set(object page, Func<Task>? close, bool coversDock = true)
     {
         if (close is null && !ReferenceEquals(page, _page))
             return;
 
-        var before = HasOpen;
+        var before = (HasOpen, CoversDock);
         _page = close is null ? null : page;
         _close = close;
-        if (HasOpen != before)
+        _covers = coversDock;
+        if ((HasOpen, CoversDock) != before)
             Changed?.Invoke();
     }
 

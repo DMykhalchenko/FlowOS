@@ -39,6 +39,8 @@
 /* The rows end above the keys of the dock and out of its fade, as on the web; the calendar's own reserve is in app.css. */
 .sh-main--dock:not(.flow-content) {
     padding-bottom: var(--dock-fade-h);
+    /* The keyboard lifts the dock with the page: a field that takes the focus stops above it, by the rule of `.flow-content`. */
+    scroll-padding-bottom: var(--dock-fade-h);
 }
 
 /* Board ActualEmpty: with nothing on the list its phrase stands in the middle of the screen, so the list is as tall as the page. */

@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.mpf {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mpf-load {
+    padding-top: 20px;
+}
+
+.mpf-photo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 76px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mpf-photo:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.mpf-photo ::deep svg {
+    flex: none;
+    color: var(--sumi-3);
+}
+
+.mpf-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.mpf-label {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.mpf-value {
+    display: block;
+    margin-top: 2px;
+    font-size: 16px;
+}
+
+.mpf-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    background: var(--paper-2);
+}
+
+.mpf-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mpf-initial {
+    font: 600 22px/1 var(--display);
+}
+
+/* The saved value is in its field already; the words are for the one who does not see it. */
+.mpf-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

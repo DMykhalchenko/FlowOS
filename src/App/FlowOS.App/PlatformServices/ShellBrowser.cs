@@ -24,6 +24,13 @@ public sealed class ShellBrowser(FirstPartyHttpOptions options)
     // A named browser keeps every redirect to itself unless it is told that the address answers the app: the sign-in ends in a redirect to the app's own link, often with no touch before it.
     public Task OpenAsync(Uri address, bool answersTheApp) => MainThread.InvokeOnMainThreadAsync(() => TryOpenInNamedBrowser(address, answersTheApp) ? Task.CompletedTask : Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred));
 
+    // The chat of a messenger (#13890): its own app when the phone has it, else the browser.
+    public async Task OpenChatAsync(string address)
+    {
+        if (Uri.TryCreate(address, UriKind.Absolute, out var chat) && chat.Scheme == Uri.UriSchemeHttps)
+            await MainThread.InvokeOnMainThreadAsync(() => Launcher.Default.OpenAsync(chat));
+    }
+
     // The app's window is in front again.
     public void Resumed()
     {

@@ -127,12 +127,9 @@
     color: var(--rose-ink);
 }
 
-/* FlowOS#4238: flagged against the higher-specificity `.lf-input:focus ~ .lf-bar` above (L96) — no
-   cascade risk, that rule only sets transform, disjoint from background/box-shadow here. */
-/* stylelint-disable-next-line no-descending-specificity */
+/* The bar lies on the foot of the whole field, and an error puts its words there: under them it read as a second line. The input's own line is the invalid field's (board ValidationPhone). */
 .lf-invalid .lf-bar {
-    background: var(--rose);
-    box-shadow: none;
+    display: none;
 }
 
 .lf-msg {

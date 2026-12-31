@@ -619,6 +619,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The keyboard.** The page is resized above it (`WindowSoftInputModeAdjust="Resize"` and `SafeAreaEdges="All"`): the web view does not resize itself.
 - **Words of a day** are written in `CurrentUICulture`: in the app the other culture is the device's.
 
+## The person's settings in the app (net11 3.9i, #13890)
+
+- **What the app draws.** Its own page `/settings` (`SettingsPage`) over new parts of the library, `Components/Shared/Settings`: `MySettingsHead`, `MyProfileFields`, `MyNotices`, `QuietHoursSheet`. The web's bodies (`PersonalInfoSettingsBody`, `NotificationsSettingsBody`) stay in the host: they carry the crop editor, Google Places and the browser's push.
+- **The client.** `IMySettingsClient`: `MySettingsClient` in the host (the same clients and rules the web's bodies use) and `HttpMySettingsClient` over `/api/me/settings/…`. The person is the one of the token; no request names one. A space named for a Telegram link is held to those the person learns at.
+- **A read makes no link.** A Telegram link is made when «Підключити» is pressed, never by opening the page: a new one ends the one the person may be on the way with.
+- **The push of this phone** is asked of the system (`IShellNotificationPermission`, the rule in `ShellNotificationRule`): allowed, not asked yet, refused. A build without push has no such row.
+- **«Назад»** leaves a category for the list and the list for the screen before it. A sheet over the page tells the shell (`OnSheet`), and the dock steps aside for it (`ShellBack.CoversDock`).
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

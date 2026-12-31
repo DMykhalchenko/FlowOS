@@ -339,6 +339,516 @@
         ]
       }
     },
+    "/api/me/settings/profile": {
+      "get": {
+        "summary": "«Профіль і вхід» of the caller: name, city, photo.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/settings/name": {
+      "put": {
+        "summary": "Another name for the caller.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The name that stands, and why the asked one was refused when it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: not of this shape, or a zone that is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/settings/city": {
+      "put": {
+        "summary": "Another city for the caller; an empty one changes nothing.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The city that stands, and why the asked one was refused when it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: not of this shape, or a zone that is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/settings/notices": {
+      "get": {
+        "summary": "«Сповіщення» of the caller: the channels besides FlowOS and the quiet hours. Makes no link.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyNoticeSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: not of this shape, or a zone that is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "An IANA zone, the clock the person reads."
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/settings/notices/link": {
+      "post": {
+        "summary": "The chat that connects a channel. The link is used once, and an earlier one stops working.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The address, or why there is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeChannelLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: not of this shape, or a zone that is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "Telegram",
+                      "Facebook",
+                      "Instagram"
+                    ]
+                  },
+                  "spaceId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "For Telegram: a space the caller learns at."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/settings/quiet-hours": {
+      "put": {
+        "summary": "The quiet hours of the caller, by the clock of the zone.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours that stand, and why the asked ones were refused when they were.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietHoursSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: not of this shape, or a zone that is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "isEnabled",
+                  "start",
+                  "end",
+                  "zone"
+                ],
+                "properties": {
+                  "isEnabled": {
+                    "type": "boolean"
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "time"
+                  },
+                  "zone": {
+                    "type": "string",
+                    "description": "An IANA zone, the clock the person reads."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/settings/quiet-hours/pass-through": {
+      "put": {
+        "summary": "What comes through the quiet hours of the caller.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours that stand.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietHoursSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: not of this shape, or a zone that is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kinds",
+                  "zone"
+                ],
+                "properties": {
+                  "kinds": {
+                    "type": "string",
+                    "description": "None, or names of ClassStart, ClassChange, DeadlineReply, Message joined by «, »."
+                  },
+                  "zone": {
+                    "type": "string",
+                    "description": "An IANA zone, the clock the person reads."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/actions": {
       "get": {
         "summary": "What waits for the caller («Потребує дії»), in the order it is drawn, in the language Accept-Language asks for.",
@@ -4940,6 +5450,179 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "MyProfile": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts MyProfile.",
+        "required": [
+          "name",
+          "city",
+          "initial"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Empty while none is given."
+          },
+          "city": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
+          },
+          "photoSrc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A path of this host."
+          }
+        }
+      },
+      "SettingSaved": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts SettingSaved.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words for the person, in the language of Accept-Language."
+          }
+        }
+      },
+      "MyNoticeSettings": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts MyNoticeSettings.",
+        "required": [
+          "channels",
+          "quietHours"
+        ],
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeChannel"
+            }
+          },
+          "quietHours": {
+            "$ref": "#/components/schemas/QuietHours"
+          }
+        }
+      },
+      "NoticeChannel": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts NoticeChannel.",
+        "required": [
+          "kind",
+          "connected",
+          "awaiting"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Telegram",
+              "Facebook",
+              "Instagram"
+            ]
+          },
+          "spaceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "awaiting": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NoticeChannelLink": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts NoticeChannelLink.",
+        "properties": {
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words for the person, in the language of Accept-Language."
+          }
+        }
+      },
+      "QuietHours": {
+        "type": "object",
+        "description": "QuietHoursDto by the clock of the asked zone.",
+        "required": [
+          "isEnabled",
+          "start",
+          "end",
+          "timeZoneId",
+          "passThrough"
+        ],
+        "properties": {
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "string",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "format": "time"
+          },
+          "timeZoneId": {
+            "type": "string"
+          },
+          "passThrough": {
+            "type": "string",
+            "description": "None, or names of ClassStart, ClassChange, DeadlineReply, Message joined by «, »."
+          }
+        }
+      },
+      "QuietHoursSaved": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts QuietHoursSaved.",
+        "required": [
+          "quietHours"
+        ],
+        "properties": {
+          "quietHours": {
+            "$ref": "#/components/schemas/QuietHours"
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words for the person, in the language of Accept-Language."
           }
         }
       }

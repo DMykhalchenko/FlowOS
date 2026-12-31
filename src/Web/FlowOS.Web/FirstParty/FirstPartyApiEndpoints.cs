@@ -59,6 +59,7 @@ public static class FirstPartyApiEndpoints
         app.MapPut("/api/me/push-token", RegisterPushTokenAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/push-token", RemovePushTokenAsync).AllowAnonymous();
         FirstPartyConversationEndpoints.Map(app);
+        FirstPartySettingsEndpoints.Map(app);
         return app;
     }
 
@@ -527,6 +528,18 @@ public static class FirstPartyApiEndpoints
     {
         http.Response.Headers.RetryAfter = RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return Refused("rate_limited", StatusCodes.Status429TooManyRequests);
+    }
+
+    internal static async Task<T?> BodyAsync<T>(HttpContext http) where T : class
+    {
+        try
+        {
+            return http.Request.HasJsonContentType() ? await http.Request.ReadFromJsonAsync<T>(FirstPartyJson.Options, http.RequestAborted) : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     internal static IResult Refused(string error, int status) =>

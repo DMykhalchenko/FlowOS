@@ -78,7 +78,7 @@ internal static class FirstPartyConversationEndpoints
         if (caller is null)
             return refusal!;
 
-        return await BodyAsync<TextRequest>(http) is { } asked
+        return await FirstPartyApiEndpoints.BodyAsync<TextRequest>(http) is { } asked
             ? Answer(await conversations.SearchAsync(caller.ActorId.Value, [], id, asked.Text, http.RequestAborted))
             : InvalidRequest();
     }
@@ -90,7 +90,7 @@ internal static class FirstPartyConversationEndpoints
         if (caller is null)
             return refusal!;
 
-        return await BodyAsync<TextRequest>(http) is { } message
+        return await FirstPartyApiEndpoints.BodyAsync<TextRequest>(http) is { } message
             ? AnswerId(await conversations.SendAsync(caller.ActorId.Value, null, id, message.Text, null, http.RequestAborted))
             : InvalidRequest();
     }
@@ -102,7 +102,7 @@ internal static class FirstPartyConversationEndpoints
         var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
         if (caller is null)
             return refusal!;
-        if (await BodyAsync<ReadRequest>(http) is not { UpTo: { } upTo })
+        if (await FirstPartyApiEndpoints.BodyAsync<ReadRequest>(http) is not { UpTo: { } upTo })
             return InvalidRequest();
 
         var actor = caller.ActorId.Value;
@@ -127,7 +127,7 @@ internal static class FirstPartyConversationEndpoints
         if (caller is null)
             return refusal!;
 
-        return await BodyAsync<TextRequest>(http) is { } message
+        return await FirstPartyApiEndpoints.BodyAsync<TextRequest>(http) is { } message
             ? AnswerId(await conversations.SendToSupportAsync(caller.ActorId.Value, null, message.Text, http.RequestAborted))
             : InvalidRequest();
     }
@@ -147,7 +147,7 @@ internal static class FirstPartyConversationEndpoints
         if (caller is null)
             return refusal!;
 
-        return await BodyAsync<ReadRequest>(http) is { UpTo: { } upTo }
+        return await FirstPartyApiEndpoints.BodyAsync<ReadRequest>(http) is { UpTo: { } upTo }
             ? AnswerNothing(await teamChats.MarkReadAsync(caller.ActorId.Value, spaceId, upTo, http.RequestAborted))
             : InvalidRequest();
     }
@@ -166,7 +166,7 @@ internal static class FirstPartyConversationEndpoints
         if (caller is null)
             return refusal!;
 
-        return await BodyAsync<TemplateRequest>(http) is { } template
+        return await FirstPartyApiEndpoints.BodyAsync<TemplateRequest>(http) is { } template
             ? AnswerId(await templates.CreateAsync(caller.ActorId.Value, null, template.Title, template.Body, http.RequestAborted))
             : InvalidRequest();
     }
@@ -178,7 +178,7 @@ internal static class FirstPartyConversationEndpoints
         if (caller is null)
             return refusal!;
 
-        return await BodyAsync<TemplateRequest>(http) is { } template
+        return await FirstPartyApiEndpoints.BodyAsync<TemplateRequest>(http) is { } template
             ? AnswerNothing(await templates.UpdateAsync(caller.ActorId.Value, null, id, template.Title, template.Body, http.RequestAborted))
             : InvalidRequest();
     }
@@ -193,18 +193,6 @@ internal static class FirstPartyConversationEndpoints
     // Only a candidate: every client asks the authority whether the person may act for it.
     private static async Task<IReadOnlyCollection<Guid>> SpacesOfAsync(IPersonPrincipalReader principals, FirstPartyCaller caller) =>
         Guid.TryParse((await principals.ReadAsync(caller.ActorId))?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var space) ? [space] : [];
-
-    private static async Task<T?> BodyAsync<T>(HttpContext http) where T : class
-    {
-        try
-        {
-            return http.Request.HasJsonContentType() ? await http.Request.ReadFromJsonAsync<T>(FirstPartyJson.Options, http.RequestAborted) : null;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return null;
-        }
-    }
 
     private static IResult Answer<T>(ConversationsResult<T> result) => Answer(result, () => Results.Json(result.Value, FirstPartyJson.Options));
 

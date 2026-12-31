@@ -28,6 +28,8 @@ public class MainActivity : MauiAppCompatActivity
         {
             window.NavigationBarContrastEnforced = false;
             window.SetNavigationBarColor(Android.Graphics.Color.Transparent);
+            // The theme's own colour is read once, at the start: after a switch of the theme in the app the top strip kept the old one (#13890).
+            window.SetStatusBarColor(Android.Graphics.Color.Transparent);
         }
 
         ShellLinks.Offer(Intent?.DataString);
