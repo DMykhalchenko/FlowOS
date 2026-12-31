@@ -5,7 +5,7 @@
    scope, so it is styled here, not in AssistRow's scoped CSS). */
 
 .sec-loading {
-    padding: 14px 16px;
+    padding: 14px 0;
     font-size: 13px;
     color: var(--sumi-3);
 }
@@ -103,6 +103,20 @@
     padding: 0 4px;
     font-size: 14px;
     color: var(--sumi-3);
+}
+
+/* Boards SecurityFull, SecurityFullShareOff (#13959): no side inset. A row starts where its section label does, and its key ends where a switch does. */
+.sec-list ::deep .asr--settings {
+    padding-inline: 0;
+}
+
+.sec-list .sec-act,
+.sec-list .sec-act-none {
+    padding-inline: 0;
+}
+
+.sec-list .sec-act {
+    min-width: 44px;
 }
 
 /* The rule under the list — the board's 13px muted line. */

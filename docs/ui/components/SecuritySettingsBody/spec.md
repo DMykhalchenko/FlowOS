@@ -687,11 +687,10 @@ code was ever needed.
 
 ## Provider rows — three honest states (#3842)
 
-**Row layout — owner ratified 2026-09-16 (#5731).** Each row is a plain `AssistRow` (component-canon
-§6a): a 16px-inset icon avatar, provider title, linked-state detail, and the trailing link/unlink action
-pushed to the row's own right edge. #5731 re-raised this measurement from PR #5716 (which had already
-measured and left it) — the owner confirmed the inset and edge-alignment are the intended row-law shape,
-not a defect; nothing in this section changes because of it.
+**Row layout — by the boards `SecurityFull` and `SecurityFullShareOff` (#13959).** A row has no side inset: its icon starts
+where the section label starts, its key ends where a switch of «Бачать викладачі» / «Бачать простори» ends, and the words of
+a switch stand under the words of the row. This replaces the 16px inset confirmed on 2026-09-16 (#5731) for the layout that
+stood before the boards; since 2026-10-21 the approved board is the only visual source.
 
 A provider row has **three** states, not two, because a provider can be absent from the deployment
 entirely. Whether the provider is *available* is not a property of the user — it is whether
