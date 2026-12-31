@@ -76,6 +76,30 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(logo, Assert.Single(cut.FindAll(".ic-head .ic-photo")).ClassList.Contains("space-logo")));
     }
 
+    // #13950 — the head of a conversation that has no message yet drew the initials though the page it was opened from drew the picture.
+    [Theory]
+    [InlineData(true, "a.webp")]
+    [InlineData(false, "a.webp")]
+    [InlineData(true, null)]
+    [InlineData(false, null)]
+    public void ANewConversation_DrawsThePictureOfItsCounterpart_AndTheInitialsWithoutOne(bool space, string? picture)
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Марія Бондар", null, picture));
+
+        var cut = RenderPane(b => _ = space ? b.Add(x => x.NewWithSpace, Studio) : b.Add(x => x.NewWith, Guid.NewGuid()), Guid.Empty);
+
+        cut.WaitForAssertion(() => Assert.Contains("МБ", cut.Find(".ic-head .ic-avatar").TextContent));
+        var drawn = cut.FindAll(".ic-head .ic-photo");
+        if (picture is null)
+        {
+            Assert.Empty(drawn);
+            return;
+        }
+
+        Assert.Equal("/media/a.webp", Assert.Single(drawn).GetAttribute("src"));
+        Assert.Equal(space, drawn[0].ClassList.Contains("space-logo"));
+    }
+
     [Fact]
     public void MyMessage_HasOneTick_UntilTheOtherSideHasReadUpToIt_ThenTwo_AndTheirOwnHasNone()
     {

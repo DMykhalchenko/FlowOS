@@ -144,4 +144,4 @@ public sealed record NewChatCandidate(Guid PersonId, SpaceWriteCandidateKind Kin
 
 // What the «new conversation» pane shows: the existing thread to open instead (when there is one), or the counterpart's name and the
 // space written for, for the header of an empty stream.
-public sealed record NewConversationView(Guid? ExistingConversationId, string? CounterpartName, string? SpaceName);
+public sealed record NewConversationView(Guid? ExistingConversationId, string? CounterpartName, string? SpaceName, string? CounterpartAvatarRef = null);

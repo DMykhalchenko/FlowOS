@@ -319,7 +319,8 @@ public sealed class ConversationsClient : IConversationsClient
             counterpart.IsSpace
                 ? await names.SpaceAsync(new TenantId(counterpart.Id)).ConfigureAwait(false)
                 : await names.PersonAsync(new PlatformActorId(counterpart.Id)).ConfigureAwait(false),
-            as_.IsSpace ? await names.SpaceAsync(new TenantId(as_.Id)).ConfigureAwait(false) : null));
+            as_.IsSpace ? await names.SpaceAsync(new TenantId(as_.Id)).ConfigureAwait(false) : null,
+            await names.FaceAsync(counterpart).ConfigureAwait(false)));
     }
 
     public async Task<ConversationsResult<Guid>> StartAsync(
