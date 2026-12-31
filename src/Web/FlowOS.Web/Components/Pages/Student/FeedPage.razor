@@ -2835,8 +2835,8 @@
     }
 
     // D15-W5 (boards SwipeStudent, #8762): the viewer's own upcoming booking swipes to «Оплатити · Скасувати запис» when it is unpaid, to «Скасувати запис» when it is paid. Both keys open
-    // the class sheet INTO the step its own dock key opens (EventDetailIntent), so the money and the cancellation are confirmed there (W1, W2). A row that already carries its
-    // unpaid pill gets no «Оплатити» (W6). «Вийти з черги» is not built: the sheet has no way out of a queue to open into.
+    // the class sheet INTO the step its own dock key opens (EventDetailIntent), so the money and the cancellation are confirmed there (W1, W2). The row's alert line «Оплатіть до …» is
+    // text, not a button, so W6 does not take the key away (#13902); a booking paid at the place gets no «Оплатити».
     private IReadOnlyList<FlowSwipeKey> StudentSwipeKeys(IEventFeedItem item)
     {
         // D15-W5 (board SwipeMap, #8762 layer 9): the class the person WAITS for swipes to «Вийти з черги» — taken at once, with no dialog, and given back by the toast (D52-R11).
@@ -2847,7 +2847,7 @@
             return [];
 
         var keys = new List<FlowSwipeKey>(2);
-        if (StudentOwnPayRow.OffersPaySwipe(booked) && ClassAlertKindFor(item) != ClassRowAlertKind.Unpaid)
+        if (StudentOwnPayRow.OffersPaySwipe(booked))
             keys.Add(new FlowSwipeKey(Shared["Swipe.Pay"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Pay))));
 
         keys.Add(new FlowSwipeKey(Shared["Swipe.CancelBooking"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Cancel))));
