@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/settings/disciplines` |
-| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Student/DisciplinesSettingsPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/DisciplinesSettingsPage.razor` → `src/Web/FlowOS.Web.UI/Components/Pages/Student/MyDisciplinesView.razor`; in the app `src/App/FlowOS.App/Components/Pages/DisciplinesPage.razor` |
 | **Layout** | overrides to MainLayout |
 | **Auth** | auth |
 | **Archetype** | Tenant-Mobile (settings tab) |
