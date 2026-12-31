@@ -31,7 +31,7 @@
     }
     else if (_state == StepState.Error)
     {
-        <FlowErrorState Title="@Shared["MyNotifications.ErrorTitle"]" Body="@Shared["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+        <FlowErrorState Title="@Shared["MyNotifications.ErrorTitle"]" Body="@Shared["People.LoadFailed"]" OnRetry="LoadAsync" />
     }
     else if (_options is { RefusalCode: { } refusal })
     {

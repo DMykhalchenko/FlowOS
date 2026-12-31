@@ -632,7 +632,7 @@
     <value>Щось пішло не так</value>
   </data>
   <data name="MyNotifications.ErrorBody" xml:space="preserve">
-    <value>Не вдалося завантажити сповіщення. Оновіть сторінку за хвилину.</value>
+    <value>Не вдалося завантажити сповіщення. Спробуйте ще раз за хвилину.</value>
   </data>
   <data name="MyNotifications.EmptyTitle" xml:space="preserve">
     <value>Поки що немає сповіщень</value>
@@ -2633,6 +2633,9 @@ Email: {Email}
   <data name="Messages.Title" xml:space="preserve">
     <value>Повідомлення</value>
   </data>
+  <data name="Messages.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити розмови. Спробуйте ще раз.</value>
+  </data>
   <data name="Account.PublicProfile" xml:space="preserve">
     <value>Мій публічний профіль</value>
   </data>
@@ -2753,6 +2756,9 @@ Email: {Email}
   <data name="Inbox.Convo.NotFound" xml:space="preserve">
     <value>Розмову не знайдено</value>
   </data>
+  <data name="Inbox.Convo.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити повідомлення. Спробуйте ще раз.</value>
+  </data>
   <data name="Inbox.Convo.Back" xml:space="preserve">
     <value>До вхідних</value>
   </data>
@@ -2803,6 +2809,9 @@ Email: {Email}
   </data>
   <data name="Templates.Empty" xml:space="preserve">
     <value>Шаблонів ще немає. Створіть перший, і він стане чернеткою повідомлення.</value>
+  </data>
+  <data name="Templates.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити шаблони. Спробуйте ще раз.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
     <value>Новий шаблон</value>
@@ -5185,6 +5194,9 @@ Email: {Email}
   </data>
   <data name="NewChat.Search" xml:space="preserve">
     <value>Пошук за іменем</value>
+  </data>
+  <data name="People.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити список людей. Спробуйте ще раз.</value>
   </data>
   <data name="NewChat.Teachers" xml:space="preserve">
     <value>Викладачі простору</value>
