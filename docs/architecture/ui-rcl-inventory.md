@@ -511,7 +511,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 
 ## The person's disciplines in the app (net11 3.9p, #13938)
 
-- **What both draw.** `MyDisciplinesView` of the library: the head and `StudentDisciplinesBoard`. The web's page `/me/settings/disciplines` and the app's own `DisciplinesPage` at the same address hold it.
+- **What both draw.** `MyDisciplinesView` of the library: the head and `StudentDisciplinesBoard`. The web's page `/me/settings/disciplines` and the app's own `DisciplinesPage` at the same address hold it. The web's page is in the host, not in the library: the app's router reads the library too, and one address in both stops the app at start (`AppRoutesAreUniqueGuardTests`).
 - **One client.** The board asked for the profile, the catalogue and the account's name. It now asks `IMyDisciplinesClient`: one read (what is chosen, the directions, the disciplines) and one write. The catalogue comes with the page, so the app carries no second copy of it.
 - **The API.** `HttpMyDisciplinesClient` over `GET` and `PUT /api/me/disciplines`. The profile keeps the words it is given, so the endpoint takes only those of the catalogue or ones the person already has; anything else is 400. A refusal of the domain is 409 with its code.
 - **A write at a time.** A write carries the whole choice, and on a phone it takes a while. A tap made meanwhile waits for it and goes with the next write, so the last choice is the last written. A write that failed puts the marks back to what is saved and says so where the person tapped: in the open sheet, or over the list.
