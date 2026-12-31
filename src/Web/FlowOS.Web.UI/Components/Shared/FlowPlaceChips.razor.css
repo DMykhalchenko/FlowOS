@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.fpc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.fpc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 18px;
+    background: var(--paper-1);
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.fpc--large {
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.fpc--large .fpc-chip {
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 19px;
+    font-size: 15px;
+}
+
+/* The way into the whole list: a step further, not a choice. */
+.fpc-chip--more {
+    color: var(--sumi-2);
+}
+
+.fpc-chip[aria-checked="true"] {
+    border: 1.5px solid var(--take);
+    background: var(--take-lo);
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.fpc-chip:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

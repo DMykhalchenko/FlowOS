@@ -10131,6 +10131,15 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Seek.OtherCity" xml:space="preserve">
     <value>Another city</value>
   </data>
+  <data name="Seek.OtherDistrict" xml:space="preserve">
+    <value>Another district</value>
+  </data>
+  <data name="Seek.FindDistrict" xml:space="preserve">
+    <value>Find a district</value>
+  </data>
+  <data name="Seek.FindCity" xml:space="preserve">
+    <value>Find a city</value>
+  </data>
   <data name="Seek.District" xml:space="preserve">
     <value>District</value>
   </data>

@@ -9,12 +9,14 @@
 @using FlowOS.Modules.Leasing.Application.Commands
 @using FlowOS.Modules.Leasing.Domain.HallSeeks
 @using FlowOS.Web.Leasing
+@using FlowOS.Web.Relationships
 @implements IDisposable
 @inject IHallSeekClient Client
 @inject ICityReference Cities
 @inject ShellDockState Dock
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Places
 @inject ILogger<SeekHallSheet> Logger
 
 <FlowSheet Label="@Localizer["HallSeek.Title"].Value" OnClose="OnClose" CssClass="hss">
@@ -69,24 +71,14 @@
                 }
             </div>
 
-            <span class="hss-label hss-label--gap" id="hss-city">@Localizer["HallSeek.City"]</span>
-            <div class="hss-chips" role="radiogroup" aria-labelledby="hss-city">
-                @foreach (var city in Cities.All)
-                {
-                    <button type="button" role="radio" class="hss-chip" aria-checked="@(_city == city.Slug ? "true" : "false")" name="hall-seek-city"
-                            @onclick="() => PickCity(city.Slug)">@city.NameUk</button>
-                }
-            </div>
+            <span class="hss-label hss-label--gap">@Localizer["HallSeek.Where"]</span>
+            <FlowPlaceChips Label="@Localizer["HallSeek.City"].Value" Name="hall-seek-city" Places="SeekPlaces.CitiesInView(Cities, _city)" Selected="@_city" OnPick="PickCity"
+                            MoreLabel="@Places["Seek.OtherCity"].Value" OnMore="@(() => _list = PlaceList.Cities)" />
             @if (CurrentCity is { Districts.Count: > 0 } current)
             {
-                <span class="hss-label hss-label--gap" id="hss-district">@Localizer["HallSeek.District"]</span>
-                <div class="hss-chips" role="radiogroup" aria-labelledby="hss-district">
-                    @foreach (var district in current.Districts)
-                    {
-                        <button type="button" role="radio" class="hss-chip" aria-checked="@(_district == district.Slug ? "true" : "false")" name="hall-seek-district"
-                                @onclick="() => _district = _district == district.Slug ? null : district.Slug">@district.NameUk</button>
-                    }
-                </div>
+                <FlowPlaceChips Label="@Localizer["HallSeek.District"].Value" Name="hall-seek-district" Places="SeekPlaces.DistrictsInViewOf(current, _district)" Selected="@_district"
+                                OnPick="@(slug => _district = _district == slug ? null : slug)"
+                                MoreLabel="@(SeekPlaces.HasDistrictsOutOfView(current) ? Places["Seek.OtherDistrict"].Value + " ›" : null)" OnMore="@(() => _list = PlaceList.Districts)" />
             }
 
             <label class="hss-label hss-label--gap" for="hss-price">@Localizer["HallSeek.Price"]</label>
@@ -114,7 +106,20 @@
     }
 </FlowSheet>
 
+@if (_list == PlaceList.Cities)
+{
+    <FlowPlaceSheet Title="@Places["Seek.OtherCity"].Value" SearchLabel="@Places["Seek.FindCity"].Value" Places="SeekPlaces.AllCities(Cities)" Selected="@_city"
+                    OnPick="TakeCity" OnClose="CloseList" />
+}
+else if (_list == PlaceList.Districts && CurrentCity is { } city)
+{
+    <FlowPlaceSheet Title="@Places["Seek.OtherDistrict"].Value" Subtitle="@city.NameUk" SearchLabel="@Places["Seek.FindDistrict"].Value" Places="SeekPlaces.AllDistricts(city)"
+                    Selected="@_district" OnPick="TakeDistrict" OnClose="CloseList" />
+}
+
 @code {
+    private enum PlaceList { None, Cities, Districts }
+
     private static readonly HallSeekDays[] Week =
     [
         HallSeekDays.Monday, HallSeekDays.Tuesday, HallSeekDays.Wednesday, HallSeekDays.Thursday, HallSeekDays.Friday, HallSeekDays.Saturday, HallSeekDays.Sunday,
@@ -141,6 +146,7 @@
     private HallSeekArrangement _arrangement = HallSeekArrangement.Regular;
     private string? _city;
     private string? _district;
+    private PlaceList _list;
     private string _price = string.Empty;
     private string _people = string.Empty;
     private readonly HashSet<string> _needs = [];
@@ -179,11 +185,25 @@
         _loading = false;
     }
 
-    private void PickCity(string slug)
+    private void PickCity(string? slug)
     {
         if (_city != slug)
             _district = null;
         _city = slug;
+    }
+
+    private void CloseList() => _list = PlaceList.None;
+
+    private void TakeCity(string slug)
+    {
+        PickCity(slug);
+        CloseList();
+    }
+
+    private void TakeDistrict(string slug)
+    {
+        _district = slug;
+        CloseList();
     }
 
     private void ToggleNeed(string need)

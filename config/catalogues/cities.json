@@ -1,7 +1,7 @@
 {
   "version": "v1",
-  "_districtNote": "#10213. A district is the neighbourhood people search by (\u00abйога на Подолі\u00bb), not a geocoder micro-district and not an administrative raion. 'slug' is stored on a space and is a URL segment of the reserved /classes/{city}/{group}/{district} route, so it never changes once a space holds it; 'locativeUk' is written, never derived. A city with no 'districts' simply has none to pick. The Kyiv list is a PROPOSAL for the owner to ratify (_ownerReview).",
-  "_ownerReview": "Kyiv districts: the ten of the ratified board SpaceEditAddressDistrict (D52-C13); the locatives and whether more are wanted.",
+  "_districtNote": "#10213. A district is the neighbourhood people search by (\u00abйога на Подолі\u00bb), not a geocoder micro-district and not an administrative raion. 'slug' is stored on a space and is a URL segment of the reserved /classes/{city}/{group}/{district} route, so it never changes once a space holds it; 'locativeUk' is written, never derived. A city with no 'districts' simply has none to pick.",
+  "_ownerReview": "Kyiv districts: ten from the ratified board SpaceEditAddressDistrict (D52-C13) and fifteen approved by the owner on 2026-12-31 (#13955). The other cities have no districts yet.",
   "_note": "#9976. The cities that have a class-catalogue page (visibility baseline §4.1). 'slug' is the URL segment; 'locativeUk' is the form a Ukrainian sentence needs and is written, never derived; 'aliases' are the spellings a geocoder returns for the same place (Tenant.AddressLocality is free text). A locality that matches nothing here has no catalogue page. 'online' is a reserved slug, not a city. The list is the owner's to extend: a city is added by writing it here and shipping.",
   "_alternateNamesNote": "DEC-412 item 6 (owner 2026-11-16): the ONE table of the other names of a place. A Russian spelling appears on the public pages only as the alternateName of a place in JSON-LD and, once, in a parenthesis in the text («Поділ (Подол)») — never as a sentence, a title or a heading. Latin spellings are for the same JSON-LD. A Ukrainian spoken name of a place («Лівий берег» for «Лівобережна», owner 2026-12-31) belongs here too, written first. The first Cyrillic name is the one the parenthesis uses; nameUk stays the name.",
   "cities": [
@@ -16,7 +16,22 @@
         { "slug": "solomianka", "nameUk": "Солом’янка", "nameEn": "Solomianka", "locativeUk": "на Солом’янці", "alternateNames": ["Соломенка", "Solomianka"] },
         { "slug": "sviatoshyn", "nameUk": "Святошин", "nameEn": "Sviatoshyn", "locativeUk": "у Святошині", "alternateNames": ["Святошино", "Sviatoshyn"] },
         { "slug": "livoberezhna", "nameUk": "Лівобережна", "nameEn": "Livoberezhna", "locativeUk": "на Лівобережній", "alternateNames": ["Лівий берег", "Левобережная", "Livoberezhna"] },
-        { "slug": "pozniaky", "nameUk": "Позняки", "nameEn": "Pozniaky", "locativeUk": "на Позняках", "alternateNames": ["Pozniaky"] }
+        { "slug": "pozniaky", "nameUk": "Позняки", "nameEn": "Pozniaky", "locativeUk": "на Позняках", "alternateNames": ["Pozniaky"] },
+        { "slug": "vynohradar", "nameUk": "Виноградар", "nameEn": "Vynohradar", "locativeUk": "на Виноградарі", "alternateNames": ["Виноградарь", "Vynohradar"] },
+        { "slug": "kurenivka", "nameUk": "Куренівка", "nameEn": "Kurenivka", "locativeUk": "на Куренівці", "alternateNames": ["Куреневка", "Kurenivka"] },
+        { "slug": "syrets", "nameUk": "Сирець", "nameEn": "Syrets", "locativeUk": "на Сирці", "alternateNames": ["Сырец", "Syrets"] },
+        { "slug": "nyvky", "nameUk": "Нивки", "nameEn": "Nyvky", "locativeUk": "на Нивках", "alternateNames": ["Nyvky"] },
+        { "slug": "shuliavka", "nameUk": "Шулявка", "nameEn": "Shuliavka", "locativeUk": "на Шулявці", "alternateNames": ["Shuliavka"] },
+        { "slug": "vidradnyi", "nameUk": "Відрадний", "nameEn": "Vidradnyi", "locativeUk": "на Відрадному", "alternateNames": ["Отрадный", "Vidradnyi"] },
+        { "slug": "borshchahivka", "nameUk": "Борщагівка", "nameEn": "Borshchahivka", "locativeUk": "на Борщагівці", "alternateNames": ["Борщаговка", "Borshchahivka"] },
+        { "slug": "teremky", "nameUk": "Теремки", "nameEn": "Teremky", "locativeUk": "на Теремках", "alternateNames": ["Teremky"] },
+        { "slug": "demiivka", "nameUk": "Деміївка", "nameEn": "Demiivka", "locativeUk": "на Деміївці", "alternateNames": ["Демеевка", "Demiivka"] },
+        { "slug": "troieshchyna", "nameUk": "Троєщина", "nameEn": "Troieshchyna", "locativeUk": "на Троєщині", "alternateNames": ["Троещина", "Troieshchyna"] },
+        { "slug": "darnytsia", "nameUk": "Дарниця", "nameEn": "Darnytsia", "locativeUk": "на Дарниці", "alternateNames": ["Дарница", "Darnytsia"] },
+        { "slug": "osokorky", "nameUk": "Осокорки", "nameEn": "Osokorky", "locativeUk": "на Осокорках", "alternateNames": ["Osokorky"] },
+        { "slug": "kharkivskyi-masyv", "nameUk": "Харківський масив", "nameEn": "Kharkivskyi Masyv", "locativeUk": "на Харківському масиві", "alternateNames": ["Харьковский массив", "Kharkivskyi Masyv"] },
+        { "slug": "berezniaky", "nameUk": "Березняки", "nameEn": "Berezniaky", "locativeUk": "на Березняках", "alternateNames": ["Berezniaky"] },
+        { "slug": "rusanivka", "nameUk": "Русанівка", "nameEn": "Rusanivka", "locativeUk": "на Русанівці", "alternateNames": ["Русановка", "Rusanivka"] }
       ] },
     { "slug": "lviv", "nameUk": "Львів", "nameEn": "Lviv", "locativeUk": "у Львові", "alternateNames": ["Львов", "Lviv"], "aliases": ["Lviv", "Lvov", "Львов"] },
     { "slug": "kharkiv", "nameUk": "Харків", "nameEn": "Kharkiv", "locativeUk": "у Харкові", "alternateNames": ["Харьков", "Kharkiv"], "aliases": ["Kharkiv", "Kharkov", "Харьков"] },
