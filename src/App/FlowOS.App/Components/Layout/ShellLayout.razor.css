@@ -55,3 +55,23 @@
 .sh-main ::deep .ub--empty {
     flex: 1 0 auto;
 }
+
+/* A conversation on a phone is the whole screen (boards ChatTeacher / ChatNewEmpty), by the rule of MainLayout: its own head takes the place of the shell's and its input the place of the dock.
+   The strip under the status bar has the colour of that head. */
+@media (max-width: 767.98px) {
+    .sh--convo .sh-head,
+    .sh--convo ::deep .dock-wrap,
+    .sh--convo ::deep .dock-fade {
+        display: none;
+    }
+
+    .sh--convo .sh-main {
+        padding: env(safe-area-inset-top) 0 0;
+        background: var(--paper-3);
+        overflow: hidden;
+    }
+
+    .sh--convo .sh-main ::deep .ic-pane {
+        height: calc(100dvh - env(safe-area-inset-top));
+    }
+}

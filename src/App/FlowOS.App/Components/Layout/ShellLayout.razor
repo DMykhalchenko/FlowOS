@@ -1,22 +1,32 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.App.Auth
+@using FlowOS.App.DeepLinks
 @using FlowOS.App.PlatformServices
+@using FlowOS.ClientHttp
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Conversations
 @using Microsoft.Extensions.Localization
 @inherits LayoutComponentBase
 @inject ShellPerson Person
 @inject ShellNewEvents NewEvents
+@inject ShellUnreadMessages Unread
+@inject ShellLiveSignals Live
+@inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
+@inject IShellIdentity Identity
+@inject Microsoft.JSInterop.IJSRuntime JS
 @inject ShellBrowser Browser
 @inject ShellSession Session
 @inject ShellBack Back
 @inject ShellColumnBack ColumnBack
+@inject SheetHostState Sheets
 @inject NavigationManager Navigation
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
-@* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope leads to a screen the app does not have yet.
+@* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope carries the number of conversations with something unread (#13892).
+   On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet).
    The dock is the web's own (#13874) with the screens the app has: «Актуальне», «Календар» and the «Дії» of the open one; «Меню» has no screen here. An open sheet carries its keys itself, so the dock steps aside for it. *@
-<div class="sh">
+<div class="sh @(InConversation ? "sh--convo" : null)">
     @if (HeadShown)
     {
         <header class="sh-head">
@@ -24,14 +34,17 @@
             @if (_actor is not null)
             {
                 <div class="sh-keys">
+                    <FlowHeadLink Href="/me/messages" Icon="mail" Name="@MessagesName" Label="@Shared["Nav.Messages"]" Count="Unread.Count" Current="ShellTarget.IsMessages(Here)" />
                     <FlowHeadLink Href="/me/notifications" Icon="bell" Name="@EventsName" Label="@Shared["Nav.Events"]" Count="NewEvents.Count" Current="OnEvents" />
                     <FlowAccountMenu AriaLabel="@Shared["Menu.Personal"]" AvatarInitial="@(Person.Current?.Initial ?? string.Empty)" AvatarSrc="@Person.Current?.PhotoSrc" />
                 </div>
             }
         </header>
     }
-    @* The calendar fills its page and pins its head by the rules the library keeps for `.flow-content` (app.css), so its page carries that name here too. *@
-    <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") ? "flow-content" : null)">@Body</main>
+    @* The calendar and the messages fill their page and pin their head by the rules the library keeps for `.flow-content` (app.css), so their page carries that name here too. *@
+    <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") || ShellTarget.IsMessages(Here) ? "flow-content" : null)">
+        <CascadingValue Value="_onFailure" IsFixed="true">@Body</CascadingValue>
+    </main>
     @if (_actor is not null && !Back.HasOpen)
     {
         <FlowDock @ref="_dock" WithMenu="false" OnColumn="ColumnMoved" />
@@ -44,12 +57,18 @@
 
     private Guid? _actor;
     private FlowDock? _dock;
+    private bool _columnOpen;
+    private ScreenFailure _onFailure = _ => false;
 
     // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
     private bool HeadShown => _actor is not null || Session.RestoreUnanswered || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
 
     protected override void OnInitialized()
     {
+        _onFailure = OnScreenFailure;
+        Unread.Changed += Redraw;
+        ReadSignal.Changed += CountMessages;
+        Live.Told += CountMessages;
         Person.Changed += Redraw;
         NewEvents.Changed += Redraw;
         Navigation.LocationChanged += Moved;
@@ -57,6 +76,7 @@
         Session.Changed += Redraw;
         Browser.InFront += CountAgain;
         Back.Changed += Redraw;
+        Sheets.InPlaceChanged += FollowBack;
     }
 
     // The state is cascaded, so a sign-in and a sign-out both come here.
@@ -69,12 +89,13 @@
         _actor = actor;
         if (actor is { } person)
         {
-            await Task.WhenAll(Person.ReadAsync(person, CancellationToken.None), NewEvents.ReadAsync(person, CancellationToken.None));
+            await Task.WhenAll(Person.ReadAsync(person, CancellationToken.None), NewEvents.ReadAsync(person, CancellationToken.None), Unread.ReadAsync(person, CancellationToken.None));
         }
         else
         {
             Person.Forget();
             NewEvents.Forget();
+            Unread.Forget();
         }
     }
 
@@ -98,9 +119,59 @@
     {
         if (_actor is { } person)
             _ = InvokeAsync(() => NewEvents.ReadAsync(person, CancellationToken.None));
+        CountMessages();
     }
 
-    private void ColumnMoved(bool open) => ColumnBack.Set(this, open ? () => InvokeAsync(() => _dock?.StepBack()) : null);
+    private void CountMessages()
+    {
+        if (_actor is { } person)
+            _ = InvokeAsync(() => Unread.ReadAsync(person, CancellationToken.None));
+    }
+
+    // What a page of the library cannot know about a failure: the session is spent, or the conversation is one the web draws (a team chat, or one led for a space).
+    private bool OnScreenFailure(Exception failure)
+    {
+        switch (failure)
+        {
+            case FirstPartySignedOutException:
+                Identity.SignOut();
+                return true;
+            case FirstPartyApiException { Error: ConversationOpensOnWeb.Error }:
+                _ = InvokeAsync(OpenOnWebAsync);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // The app goes back to where the person was, as with every page it does not draw, and the conversation opens over it.
+    private async Task OpenOnWebAsync()
+    {
+        var conversation = Here;
+        try
+        {
+            await JS.InvokeVoidAsync("history.back");
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            Navigation.NavigateTo("/me/messages", replace: true);
+        }
+
+        await Browser.OpenPageAsync(conversation);
+    }
+
+    private void ColumnMoved(bool open)
+    {
+        _columnOpen = open;
+        FollowBack();
+    }
+
+    // The sheet lies over the page and its dock, so it is the first to go.
+    private void FollowBack() => ColumnBack.Set(this, Sheets.CloseInPlace is { } closeSheet ? () => InvokeAsync(closeSheet) : _columnOpen ? () => InvokeAsync(() => _dock?.StepBack()) : null);
+
+    private string Here => new Uri(Navigation.Uri).PathAndQuery;
+
+    private bool InConversation => _actor is not null && ShellTarget.IsConversation(Here);
 
     private bool OnEvents => OnPage("/me/notifications");
 
@@ -108,8 +179,13 @@
 
     private string EventsName => NewEvents.Count > 0 ? Shared["Nav.EventsUnread", NewEvents.Count] : Shared["Nav.Events"];
 
+    private string MessagesName => Unread.Count > 0 ? Shared["Nav.MessagesUnread", Unread.Count] : Shared["Nav.Messages"];
+
     public void Dispose()
     {
+        Unread.Changed -= Redraw;
+        ReadSignal.Changed -= CountMessages;
+        Live.Told -= CountMessages;
         Person.Changed -= Redraw;
         NewEvents.Changed -= Redraw;
         Navigation.LocationChanged -= Moved;
@@ -117,6 +193,7 @@
         Session.Changed -= Redraw;
         Browser.InFront -= CountAgain;
         Back.Changed -= Redraw;
+        Sheets.InPlaceChanged -= FollowBack;
         ColumnBack.Set(this, null);
     }
 }

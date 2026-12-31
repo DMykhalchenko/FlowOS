@@ -41,6 +41,20 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/actions" },
         { "GET", "/api/me/calendar" },
         { "GET", "/api/me/calendar/followed" },
+        { "GET", "/api/me/conversations" },
+        { "GET", "/api/me/conversations/unread" },
+        { "GET", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/search" },
+        { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
+        { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
+        { "GET", "/api/me/support" },
+        { "POST", "/api/me/support/messages" },
+        { "GET", "/api/me/team-chats" },
+        { "POST", "/api/me/team-chats/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
+        { "GET", "/api/me/message-templates" },
+        { "POST", "/api/me/message-templates" },
+        { "PUT", "/api/me/message-templates/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "DELETE", "/api/me/message-templates/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/presence" },
         { "POST", "/api/me/reflections/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/signals" },
@@ -530,6 +544,178 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     private static string At(DateTimeOffset instant) => Uri.EscapeDataString(instant.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+
+    // #13892 — a conversation is its two sides' own. The student writes to the space and to «Підтримка FlowOS»; the host has the space's conversation in their list and can mark it, but it opens on the web; to anyone else it does not exist.
+    [Fact]
+    public async Task AConversation_IsItsSidesOnly_AndTheSpacesSideOpensOnTheWeb()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var other = await SignInAsync(factory, client);
+        using var schedule = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = schedule.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot}\"}}")).StatusCode);
+        var id = await WriteAsTheSpaceAsync(factory, host.UserId, student.UserId, "Чекаємо на вас");
+        var path = $"/api/me/conversations/{id}";
+
+        var row = await RowAsync(student.Access, id);
+        Assert.Equal(("Space", 1), (row.GetProperty("counterpartKind").GetString(), row.GetProperty("unreadCount").GetInt32()));
+        Assert.Equal(1, await UnreadAsync(student.Access));
+
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, path + "/messages", student.Access, "{\"text\":\"Дякую, буду\"}")).StatusCode);
+        using (var thread = await Json(await SendAsync(client, "GET", path, student.Access)))
+            Assert.Equal(["Чекаємо на вас", "Дякую, буду"], thread.RootElement.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
+        using (var hits = await Json(await PostJsonAsync(client, path + "/search", student.Access, "{\"text\":\"чекаємо\"}")))
+            Assert.Single(hits.RootElement.EnumerateArray());
+        var now = At(TimeProvider.System.GetUtcNow());
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/read", student.Access, $"{{\"upTo\":\"{Uri.UnescapeDataString(now)}\"}}")).StatusCode);
+        Assert.Equal(0, await UnreadAsync(student.Access));
+
+        // The host: the row is there with the space's name, the conversation itself is the web's.
+        Assert.Equal(JsonValueKind.String, (await RowAsync(host.Access, id)).GetProperty("actingForSpaceId").ValueKind);
+        Assert.Equal(1, await UnreadAsync(host.Access));
+        var open = await SendAsync(client, "GET", path, host.Access);
+        Assert.Equal(HttpStatusCode.Conflict, open.StatusCode);
+        Assert.Contains("opens_on_web", await open.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/messages", host.Access, "{\"text\":\"Від себе\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/read", host.Access, $"{{\"upTo\":\"{Uri.UnescapeDataString(now)}\"}}")).StatusCode);
+        Assert.Equal(0, await UnreadAsync(host.Access));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/messages", other.Access, "{\"text\":\"Чужа\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/search", other.Access, "{\"text\":\"чекаємо\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/read", other.Access, $"{{\"upTo\":\"{Uri.UnescapeDataString(now)}\"}}")).StatusCode);
+
+        async Task<JsonElement> RowAsync(string token, Guid conversation)
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/conversations", token));
+            return Assert.Single(list.RootElement.EnumerateArray(), r => r.GetProperty("conversationId").GetGuid() == conversation).Clone();
+        }
+
+        async Task<int> UnreadAsync(string token)
+        {
+            using var answer = await Json(await SendAsync(client, "GET", "/api/me/conversations/unread", token));
+            return answer.RootElement.GetProperty("count").GetInt32();
+        }
+    }
+
+    // The list has the conversations of every space the person runs, read from the account; the sign-in names one of them at most. The mark goes to the side the row is of.
+    [Fact]
+    public async Task TheConversationOfASpaceTheSignInDoesNotName_IsMarkedAsRead()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var second = await SignInAsync(factory, client);
+        using var schedule = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = schedule.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot}\"}}")).StatusCode);
+        var id = await WriteAsTheSpaceAsync(factory, host.UserId, student.UserId, "Чекаємо на вас");
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, $"/api/me/conversations/{id}/messages", student.Access, "{\"text\":\"Дякую, буду\"}")).StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var principals = scope.ServiceProvider.GetRequiredService<FlowOS.Web.Shell.IPersonPrincipalReader>();
+            var space = Guid.Parse((await principals.ReadAsync(new(host.UserId)))!.FindFirst("tenant_id")!.Value);
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
+            db.SpaceMembers.Add(FlowOS.Modules.Platform.Domain.Access.SpaceMember.CreateOwner(new(space), new(second.UserId), TimeProvider.System.GetUtcNow()));
+            await db.SaveChangesAsync();
+            Assert.Null((await principals.ReadAsync(new(second.UserId)))?.FindFirst("tenant_id"));
+        }
+
+        Assert.Equal(1, await UnreadAsync());
+        var now = Uri.UnescapeDataString(At(TimeProvider.System.GetUtcNow()));
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, $"/api/me/conversations/{id}/read", second.Access, $"{{\"upTo\":\"{now}\"}}")).StatusCode);
+        Assert.Equal(0, await UnreadAsync());
+
+        async Task<int> UnreadAsync()
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/conversations", second.Access));
+            return Assert.Single(list.RootElement.EnumerateArray(), r => r.GetProperty("conversationId").GetGuid() == id).GetProperty("unreadCount").GetInt32();
+        }
+    }
+
+    [Fact]
+    public async Task TheFirstMessageToSupport_StartsTheCallersConversation_AndAnEmptyOneIsRefusedInTheDomainsWords()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+
+        var empty = await PostJsonAsync(client, "/api/me/support/messages", person.Access, "{\"text\":\" \"}");
+        Assert.Equal(HttpStatusCode.Conflict, empty.StatusCode);
+        using (var refusal = await Json(empty))
+            Assert.StartsWith("conversations.", refusal.RootElement.GetProperty("error").GetString(), StringComparison.Ordinal);
+
+        Assert.Equal(JsonValueKind.Null, await ExistingAsync(person.Access));
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, "/api/me/support/messages", person.Access, "{\"text\":\"Не бачу запису\"}")).StatusCode);
+
+        Assert.Equal(JsonValueKind.String, await ExistingAsync(person.Access));
+        Assert.Equal(JsonValueKind.Null, await ExistingAsync(other.Access));
+
+        async Task<JsonValueKind> ExistingAsync(string token)
+        {
+            using var answer = await Json(await SendAsync(client, "GET", "/api/me/support", token));
+            return answer.RootElement.TryGetProperty("existingConversationId", out var id) ? id.ValueKind : JsonValueKind.Null;
+        }
+    }
+
+    [Theory]
+    [InlineData("conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages", "[]")]
+    [InlineData("conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read", "{}")]
+    [InlineData("conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read", "{\"upTo\":\"yesterday\"}")]
+    [InlineData("team-chats/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read", "{}")]
+    [InlineData("support/messages", "not json")]
+    [InlineData("message-templates", "null")]
+    public async Task ABodyOfTheMessagesThatCannotBeRead_IsRefused(string path, string body)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/" + path, person.Access, body)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ATemplate_IsItsPersonsOwn()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        const string body = "{\"title\":\"Вітання\",\"body\":\"Вітаю, {{name}}\"}";
+
+        using var made = await Json(await PostJsonAsync(client, "/api/me/message-templates", person.Access, body));
+        var path = "/api/me/message-templates/" + made.RootElement.GetProperty("id").GetGuid();
+
+        Assert.Equal(1, await CountAsync(person.Access));
+        Assert.Equal(0, await CountAsync(other.Access));
+        Assert.Equal(HttpStatusCode.NotFound, (await PutJsonAsync(client, path, other.Access, body)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", path, other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, path, person.Access, body)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", path, person.Access)).StatusCode);
+        Assert.Equal(0, await CountAsync(person.Access));
+
+        async Task<int> CountAsync(string token)
+        {
+            using var list = await Json(await SendAsync(client, "GET", "/api/me/message-templates", token));
+            return list.RootElement.GetArrayLength();
+        }
+    }
+
+    // What the host does on the web: writes to a student as their space.
+    private static async Task<Guid> WriteAsTheSpaceAsync(FirstPartyHost factory, Guid host, Guid student, string text)
+    {
+        using var scope = factory.Services.CreateScope();
+        var principal = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Shell.IPersonPrincipalReader>().ReadAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(host));
+        var space = Guid.Parse(principal!.FindFirst("tenant_id")!.Value);
+        var started = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Conversations.IConversationsClient>().StartAsync(host, space, student, text, CancellationToken.None);
+        Assert.Equal((FlowOS.Web.Conversations.ConversationsResultKind.Success, (string?)null), (started.Kind, started.Message));
+        return started.Value;
+    }
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.
     [Fact]

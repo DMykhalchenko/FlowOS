@@ -84,5 +84,57 @@ public sealed class FlowSheetHostNestedSheetTests : FlowOSTestContext
         Assert.InRange(notifications, 1, 20);
     }
 
+    // #13892: with no host mounted (the app's shell) the phone's «back» asks for the sheet on top — the nested one first, then the one under it, then none.
+    [Fact]
+    public async Task WithNoHost_TheSheetOnTopIsTheOneToClose()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var sheets = Services.GetRequiredService<SheetHostState>();
+        var told = 0;
+        sheets.InPlaceChanged += () => told++;
+        Assert.Null(sheets.CloseInPlace);
+
+        var cut = Render<Stacked>();
+        await cut.InvokeAsync(() => sheets.CloseInPlace!());
+
+        Assert.Equal("nested", cut.Instance.Closed);
+
+        cut.Render(p => p.Add(c => c.Nested, false));
+        await cut.InvokeAsync(() => sheets.CloseInPlace!());
+
+        Assert.Equal("outer", cut.Instance.Closed);
+
+        cut.Render(p => p.Add(c => c.Shown, false));
+
+        Assert.Null(sheets.CloseInPlace);
+        Assert.Equal(4, told);
+    }
+
+    private sealed class Stacked : ComponentBase
+    {
+        [Parameter] public bool Shown { get; set; } = true;
+
+        [Parameter] public bool Nested { get; set; } = true;
+
+        public string? Closed { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            if (Shown)
+            {
+                builder.OpenComponent<FlowSheet>(0);
+                builder.AddAttribute(1, nameof(FlowSheet.OnClose), EventCallback.Factory.Create(this, () => { Closed = "outer"; }));
+                builder.CloseComponent();
+            }
+
+            if (Shown && Nested)
+            {
+                builder.OpenComponent<FlowSheet>(2);
+                builder.AddAttribute(3, nameof(FlowSheet.OnClose), EventCallback.Factory.Create(this, () => { Closed = "nested"; }));
+                builder.CloseComponent();
+            }
+        }
+    }
+
     private static Inner FindInner(IRenderedComponent<FlowSheetHost> host) => host.FindComponent<Inner>().Instance;
 }

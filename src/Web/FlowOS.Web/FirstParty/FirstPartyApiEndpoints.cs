@@ -58,6 +58,7 @@ public static class FirstPartyApiEndpoints
         app.MapDelete("/api/me/events/{id:guid}", HideEventAsync).AllowAnonymous();
         app.MapPut("/api/me/push-token", RegisterPushTokenAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/push-token", RemovePushTokenAsync).AllowAnonymous();
+        FirstPartyConversationEndpoints.Map(app);
         return app;
     }
 
@@ -424,7 +425,7 @@ public static class FirstPartyApiEndpoints
     }
 
     // The pages of the web ignore Accept-Language on purpose (#2909: a browser's header is not a choice). A shell names the language its person chose in it, so here it is the answer's.
-    private static void SpeakAsAsked(HttpContext http)
+    internal static void SpeakAsAsked(HttpContext http)
     {
         var asked = http.Request.GetTypedHeaders().AcceptLanguage
             .OrderByDescending(l => l.Quality ?? 1)
@@ -500,7 +501,7 @@ public static class FirstPartyApiEndpoints
     private sealed record BookRequest([property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId);
 
     // An unknown token is throttled by address before the database is read again, a known one by its person.
-    private static async Task<(FirstPartyCaller? Caller, IResult? Refusal)> AuthorizeAsync(
+    internal static async Task<(FirstPartyCaller? Caller, IResult? Refusal)> AuthorizeAsync(
         HttpContext http, ResolveFirstPartyCallerHandler callers, PublicApiLimits ipLimits, FirstPartyLimits limits)
     {
         var address = SecurityExtensions.ResolveClientIp(http);
@@ -528,6 +529,6 @@ public static class FirstPartyApiEndpoints
         return Refused("rate_limited", StatusCodes.Status429TooManyRequests);
     }
 
-    private static IResult Refused(string error, int status) =>
+    internal static IResult Refused(string error, int status) =>
         Results.Json(new Dictionary<string, string> { ["error"] = error }, statusCode: status);
 }

@@ -56,6 +56,8 @@
     {
         if (Host.HasHost)
             Host.Upsert(new SheetEntry(_id, ChildContent ?? (_ => { }), Label, LabelledBy, PanelClass, CloseAsync, OnOpened, HidesDock, KeepsDock));
+        else
+            Host.ShowInPlace(_id, CloseAsync);
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

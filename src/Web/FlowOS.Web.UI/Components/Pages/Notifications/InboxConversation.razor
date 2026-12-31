@@ -50,7 +50,7 @@
             }
             else
             {
-                <span class="ic-avatar @AvatarClass(thread.Header)" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img data-initials="" class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />}</span>
+                <span class="ic-avatar @AvatarClass(thread.Header)" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img data-initials="" class="ic-photo" src="@FlowOS.Web.Media.MediaAddress.Of(thread.Header.CounterpartAvatarRef)" alt="" />}</span>
                 <span class="ic-who">
                     <span class="ic-name">@NameOf(thread.Header)</span>
                     @if (RelationOf(thread.Header) is { } relation)
@@ -177,6 +177,8 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
     // Empty in «new» mode (#7450 slice 3): a conversation that does not exist yet, started from a card — `NewWith` is the person written to and
     // `NewAs` the space written for (a HINT from the URL: the client decides whether this person may act as it).
     [Parameter] public Guid ConversationId { get; set; }
@@ -199,6 +201,7 @@
     private DateTimeOffset _markedUpTo = DateTimeOffset.MinValue;
 
     private PaneState _state = PaneState.Loading;
+    private int _reads;
     private ConversationThread? _thread;
     private Guid? _actorId;
     private IReadOnlyCollection<Guid> _spaceIds = [];
@@ -245,7 +248,7 @@
         _spaceIds = Guid.TryParse(tenant, out var space) ? [space] : [];
 
         // The signal is data-free: it names no conversation, so ANY message to this person re-reads this one (through the ordinary query).
-        await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+        await ReloadOnAsync(LiveSignalKind.ConversationMessage, ReReadAsync);
     }
 
     protected override async Task OnParametersSetAsync()
@@ -272,7 +275,12 @@
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private Task LoadAsync() => ReadAsync(quiet: false);
+
+    // A read nobody asked for with a key: when it fails, the conversation that is already open stays.
+    private Task ReReadAsync() => ReadAsync(quiet: _state == PaneState.Ready);
+
+    private async Task ReadAsync(bool quiet)
     {
         if (_actorId is not { } actor)
             return;
@@ -281,15 +289,17 @@
         // never drawn over the one that is open now.
         if (IsNew)
         {
-            await PrepareNewAsync(actor);
+            await PrepareNewAsync(actor, quiet);
             return;
         }
 
+        // The answer of the read asked last is the one drawn: one asked before a message was sent does not have it.
         var asked = ConversationId;
+        var read = ++_reads;
         try
         {
             var result = await Conversations.OpenAsync(actor, _spaceIds, asked, null, CancellationToken.None);
-            if (asked != ConversationId)
+            if (asked != ConversationId || read != _reads)
                 return;
 
             switch (result.Kind)
@@ -308,9 +318,9 @@
                     break;
             }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            if (asked == ConversationId)
+            if (asked == ConversationId && read == _reads && OnFailure?.Invoke(e) != true && !quiet)
                 _state = PaneState.Error;
         }
     }
@@ -334,7 +344,7 @@
 
     // «Написати» from a card: a pair that already has a thread opens it (never a second one, D24-Q3); a pair the reader may not write to, or
     // may not act for, is NotFound — the same answer as a missing conversation. Otherwise the pane opens empty, the field focused.
-    private async Task PrepareNewAsync(Guid actor)
+    private async Task PrepareNewAsync(Guid actor, bool quiet)
     {
         var asked = $"{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}";
         try
@@ -369,7 +379,8 @@
                                 NewAs, view.SpaceName, null, 0, false, null),
                         [], false, null);
                     _state = PaneState.Ready;
-                    _focusField = true;
+                    // A re-read must not take the person back to the field, nor raise the keyboard again.
+                    _focusField = !quiet;
                     break;
                 case ConversationsResultKind.NotFound:
                     _thread = null;
@@ -380,9 +391,10 @@
                     break;
             }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            _state = PaneState.Error;
+            if (OnFailure?.Invoke(e) != true && !quiet)
+                _state = PaneState.Error;
         }
     }
 
@@ -414,8 +426,11 @@
                     break;
             }
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
             _traceId = Activity.Current?.TraceId.ToString();
             _sendFailed = true;
         }
@@ -438,10 +453,11 @@
             : fresh with { Messages = [.. older, .. fresh.Messages], HasOlder = shown.HasOlder, OlderBeforeToken = shown.OlderBeforeToken };
     }
 
-    private async Task LoadOlderAsync()
+    // False when no older page came.
+    private async Task<bool> LoadOlderAsync()
     {
         if (_actorId is not { } actor || _thread is not { OlderBeforeToken: { } token } thread)
-            return;
+            return false;
 
         var asked = thread.Header.ConversationId;
         _loadingOlder = true;
@@ -450,7 +466,18 @@
             var result = await Conversations.OpenAsync(actor, _spaceIds, asked, token, CancellationToken.None);
             if (asked == ConversationId && _thread is { } now && now.Header.ConversationId == asked
                 && result is { Kind: ConversationsResultKind.Success, Value: { } older })
+            {
                 _thread = now with { Messages = [.. older.Messages, .. now.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
+                return true;
+            }
+
+            return false;
+        }
+        catch (Exception e)
+        {
+            // The key stays above the messages: the same press asks again.
+            OnFailure?.Invoke(e);
+            return false;
         }
         finally
         {
@@ -471,9 +498,18 @@
         if (newest.FromMySide || newest.SentAt <= _markedUpTo)
             return;
 
-        var result = await Conversations.MarkReadAsync(actor, thread.Header.ActingForSpaceId, thread.Header.ConversationId, newest.SentAt, CancellationToken.None);
-        if (result.Kind != ConversationsResultKind.Success)
+        try
+        {
+            var result = await Conversations.MarkReadAsync(actor, thread.Header.ActingForSpaceId, thread.Header.ConversationId, newest.SentAt, CancellationToken.None);
+            if (result.Kind != ConversationsResultKind.Success)
+                return;
+        }
+        catch (Exception e)
+        {
+            // The messages are here and are read; the mark is tried again with the next read.
+            OnFailure?.Invoke(e);
             return;
+        }
 
         _markedUpTo = newest.SentAt;
         // The shell's bell shares this read-state: it re-reads now instead of on its next poll (no signal says «read» — reading is not a message).
@@ -539,6 +575,11 @@
         {
             // A newer keystroke asked a newer question; this answer is not wanted.
         }
+        catch (Exception e)
+        {
+            // Nothing was answered, so the bar does not say «nothing found».
+            OnFailure?.Invoke(e);
+        }
     }
 
     private async Task SearchOlderAsync()
@@ -560,7 +601,10 @@
             return;
 
         for (var pages = 0; pages < RevealPagesMax && _thread is { HasOlder: true, Messages.Count: > 0 } now && now.Messages[0].SentAt > at; pages++)
-            await LoadOlderAsync();
+        {
+            if (!await LoadOlderAsync())
+                break;
+        }
 
         _revealId = MessageDomId(id);
         StateHasChanged();
@@ -591,7 +635,7 @@
     private static ClassCard? NewestClass(ConversationThread thread) =>
         thread.Messages.LastOrDefault(m => m.Card?.Class is not null)?.Card!.Class;
 
-    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture);
+    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentUICulture);
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
@@ -638,8 +682,11 @@
                     break;
             }
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
             // The text stays in the field and the plate offers the same send again (FlowGeneralError, #7651).
             _traceId = Activity.Current?.TraceId.ToString();
             _sendFailed = true;
@@ -749,7 +796,7 @@
             {
                 0 => Localizer["MyNotifications.Today"].Value,
                 1 => Localizer["MyNotifications.Yesterday"].Value,
-                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentCulture),
+                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture),
             };
             yield return new DayGroup(label, [.. group]);
         }

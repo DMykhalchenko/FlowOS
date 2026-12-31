@@ -22,6 +22,9 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellThemeChoice.cs" Link="Shell\ShellThemeChoice.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellPerson.cs" Link="Shell\ShellPerson.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellNewEvents.cs" Link="Shell\ShellNewEvents.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellCount.cs" Link="Shell\ShellCount.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellUnreadMessages.cs" Link="Shell\ShellUnreadMessages.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellLiveSignals.cs" Link="Shell\ShellLiveSignals.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\DeepLinks\ShellTarget.cs" Link="Shell\ShellTarget.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\IShellSecretStore.cs" Link="Shell\IShellSecretStore.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\Auth\ShellTokenStore.cs" Link="Shell\ShellTokenStore.cs" />

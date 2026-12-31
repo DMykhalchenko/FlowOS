@@ -585,7 +585,7 @@
     private static ClassCard? NewestClass(TeamChatThread thread) =>
         thread.Messages.LastOrDefault(m => m.Card?.Class is not null)?.Card!.Class;
 
-    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture);
+    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentUICulture);
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
@@ -703,7 +703,7 @@
             {
                 0 => Localizer["MyNotifications.Today"].Value,
                 1 => Localizer["MyNotifications.Yesterday"].Value,
-                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentCulture),
+                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture),
             };
             yield return new DayGroup(label, [.. group]);
         }
