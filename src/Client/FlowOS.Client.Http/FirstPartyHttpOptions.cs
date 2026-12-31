@@ -16,4 +16,7 @@ public sealed class FirstPartyHttpOptions
     public int MaxRetries { get; set; } = 2;
 
     public TimeSpan MaxRetryWait { get; set; } = TimeSpan.FromSeconds(10);
+
+    // How long one request may take, its answer read whole.
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 }

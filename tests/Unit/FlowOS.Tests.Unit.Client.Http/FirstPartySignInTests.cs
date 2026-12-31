@@ -183,11 +183,13 @@ public sealed class FirstPartySignInTests
         Assert.Contains("token=fos_fr_a", server.Seen.Single().Body);
     }
 
-    [Fact]
-    public async Task SignOut_WithNoNetwork_StillClearsTheDevice_AndSaysTheSessionWasNotEnded()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SignOut_WithNoNetwork_StillClearsTheDevice_AndSaysTheSessionWasNotEnded(bool timedOut)
     {
         var store = new MemoryTokenStore(new FirstPartyTokens("fos_ft_a", "fos_fr_a", Now.AddMinutes(30)));
-        var signIn = new FirstPartySignIn(new HttpClient(new Offline()), store, new MemoryPendingSignInStore(), new RecordingBrowser(), Options.Default(), new TestClock(Now));
+        var signIn = new FirstPartySignIn(new HttpClient(new Offline(timedOut)), store, new MemoryPendingSignInStore(), new RecordingBrowser(), Options.Default(), new TestClock(Now));
 
         var ended = await signIn.SignOutAsync(CancellationToken.None);
 
@@ -195,8 +197,9 @@ public sealed class FirstPartySignInTests
         Assert.Null(store.Current);
     }
 
-    private sealed class Offline : HttpMessageHandler
+    private sealed class Offline(bool timedOut) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => throw new HttpRequestException("offline");
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw (timedOut ? new TaskCanceledException("timeout") : new HttpRequestException("offline"));
     }
 }
