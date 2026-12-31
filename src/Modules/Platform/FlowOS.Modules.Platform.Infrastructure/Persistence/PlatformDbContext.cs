@@ -465,13 +465,15 @@ public sealed class PlatformDbContext : IdentityDbContext<
 
             // DEC-303 (#7556) — the steps of the request, one jsonb document. Null/empty on every pre-existing row, which is the right
             // reading of a request that predates the steps: none was done.
-            b.OwnsMany(r => r.Steps, steps =>
+            b.Ignore(r => r.Steps);
+            // The field, not the property: a complex collection needs an IList, and the aggregate hands out a read-only view.
+            b.ComplexCollection<List<PrivacyRequestStep>, PrivacyRequestStep>("_steps", steps =>
             {
                 steps.ToJson("steps");
+                steps.IsRequired(false);
                 // By NAME, as the enum says: a step kind is never renumbered, and a reader of the document sees what the step was.
                 steps.Property(x => x.Kind).HasConversion<string>();
             });
-            b.Navigation(r => r.Steps).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the
             // application handler checks this too, this index is the DB-level backstop.
@@ -759,8 +761,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(e => e.SourceEventId).HasColumnName("source_event_id");
             b.Property(e => e.OccurredAtUtc).HasColumnName("occurred_at_utc");
             // DEC-306 — «було → стало» per field, one jsonb document; null on every entry that predates it.
-            b.OwnsMany(e => e.Changes, c => c.ToJson("changes"));
-            b.Navigation(e => e.Changes).UsePropertyAccessMode(PropertyAccessMode.Field);
+            b.Ignore(e => e.Changes);
+            b.ComplexCollection<List<OperatorAuditFieldChange>, OperatorAuditFieldChange>("_changes", c =>
+            {
+                c.ToJson("changes");
+                c.IsRequired(false);
+            });
             // The retention sweep deletes by age and the audit log lists newest first.
             b.HasIndex(e => e.OccurredAtUtc).HasDatabaseName("ix_operator_audit_entries_occurred_at");
             b.HasIndex(e => new { e.ActorId, e.OccurredAtUtc }).HasDatabaseName("ix_operator_audit_entries_actor");

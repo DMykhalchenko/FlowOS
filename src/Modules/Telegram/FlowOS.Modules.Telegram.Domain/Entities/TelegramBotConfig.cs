@@ -33,7 +33,8 @@ public sealed class TelegramBotConfig : ITenantOwned
     /// snapshot: a tenant connected before a new command shipped keeps the older list until it
     /// reconnects, which is the honest meaning of the field rather than a defect in it.
     /// </remarks>
-    public IReadOnlyList<string> EnabledCommands { get; private set; } = [];
+    public IReadOnlyList<string> EnabledCommands => _enabledCommands;
+    private List<string> _enabledCommands = [];
     public bool IsEnabled { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
@@ -60,7 +61,7 @@ public sealed class TelegramBotConfig : ITenantOwned
             WebhookSecret = webhookSecret,
             BotToken = botToken,
             DefaultLocale = defaultLocale,
-            EnabledCommands = enabledCommands,
+            _enabledCommands = [.. enabledCommands],
             IsEnabled = true,
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
@@ -100,7 +101,7 @@ public sealed class TelegramBotConfig : ITenantOwned
         WebhookToken = webhookToken;
         WebhookSecret = webhookSecret;
         DefaultLocale = defaultLocale;
-        EnabledCommands = enabledCommands;
+        _enabledCommands = [.. enabledCommands];
         IsEnabled = true;
         UpdatedAtUtc = now;
     }
