@@ -10,6 +10,7 @@
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
+@using FlowOS.Web.Public
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
@@ -31,6 +32,10 @@
 @inject IJSRuntime JS
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject FlowOS.Web.PlatformServices.IRequestContext RequestContext
+@inject PrerenderHandoff<DirectorySnapshot> Handoff
+@inject PersistentComponentState PersistedState
+@implements IDisposable
 
 <PageTitle>@Localizer["Directory.PageTitle"]</PageTitle>
 <HeadContent>
@@ -564,8 +569,25 @@
     // has no query param of its own, so it still belongs in OnInitializedAsync. The Studios READ itself
     // moved to OnParametersSetAsync below (it now has one query param, `locality`, to react to) — it no
     // longer has a special "load once on init" path.
+    // #13877 — where the persisted state keeps the key of what the prerender read.
+    internal const string HandoffState = "practitioners.handoff";
+    private PersistingComponentStateSubscription _persisting;
+    private string? _handoffKey;
+
     protected override async Task OnInitializedAsync()
     {
+        // Before anything is awaited: a render while a read is pending would put the skeleton over the list on screen.
+        if (!RequestContext.HasRequest
+            && PersistedState.TryTakeFromJson<string>(HandoffState, out var key) && key is not null
+            && Handoff.TryTake(key, out var kept))
+        {
+            Restore(kept);
+            return;
+        }
+
+        if (RequestContext.HasRequest)
+            _persisting = PersistedState.RegisterOnPersisting(PersistHandoffAsync, RenderMode.InteractiveServer);
+
         _catalogueExists = await CatalogueLinks.CatalogueExistsAsync(CancellationToken.None);
         _localities = await Studios.GetListableLocalitiesAsync(CancellationToken.None);
         _localityOptions = [.. _localities.Select(l => new PickerOption<string>(l, l))];
@@ -647,7 +669,38 @@
         }
 
         await FinishAsync();
+
+        // A refused list is not handed over: the circuit reads it again.
+        if (RequestContext.HasRequest && !_error && !_studiosError)
+            _handoffKey = Handoff.Put(Snapshot());
     }
+
+    private Task PersistHandoffAsync()
+    {
+        if (_handoffKey is not null)
+            PersistedState.PersistAsJson(HandoffState, _handoffKey);
+        return Task.CompletedTask;
+    }
+
+    private DirectorySnapshot Snapshot() => new(
+        _catalogueExists, _localities, _profileCity,
+        _loadedKey, _results, _avatars, _hasMore,
+        _studiosInitialLoadDone, _studiosLoadedKey, _studios, _studiosHasMore,
+        _totalsKey, _teacherTotal, _studioTotal,
+        _scheduleKey, _schedule);
+
+    // The keys come back with the rows, so OnParametersSetAsync finds the address already read and awaits nothing.
+    private void Restore(DirectorySnapshot kept)
+    {
+        (_catalogueExists, _localities, _profileCity) = (kept.CatalogueExists, kept.Localities, kept.ProfileCity);
+        _localityOptions = [.. _localities.Select(l => new PickerOption<string>(l, l))];
+        (_loadedKey, _results, _avatars, _hasMore) = (kept.LoadedKey, kept.Results, kept.Avatars, kept.HasMore);
+        (_studiosInitialLoadDone, _studiosLoadedKey, _studios, _studiosHasMore) = (kept.StudiosRead, kept.StudiosKey, kept.Studios, kept.StudiosHaveMore);
+        (_totalsKey, _teacherTotal, _studioTotal) = (kept.TotalsKey, kept.TeacherTotal, kept.StudioTotal);
+        (_scheduleKey, _schedule) = (kept.ScheduleKey, kept.Schedule);
+    }
+
+    public void Dispose() => _persisting.Dispose();
 
     // #8389 — the totals the switcher shows (board: 171 / 77). They answer for the city alone: the name search, the
     // disciplines and the amenities narrow one list each, and the chips narrow the window already read, so a number under

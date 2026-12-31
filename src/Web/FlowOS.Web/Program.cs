@@ -271,6 +271,7 @@ var dbContextTypes = builder.Services
 builder.Services.AddSingleton(sp => new FlowOS.Web.Observability.PendingMigrationsHealthCheck(
     dbContextTypes, sp.GetRequiredService<IServiceScopeFactory>()));
 
+builder.Services.QuietTestHost(builder.Environment, builder.Configuration);
 
 var app = builder.Build();
 // #10222 / DEC-401 — `review-account create|revoke` is an operator command run INSIDE the image (flowos-ops#2735), not a route: the

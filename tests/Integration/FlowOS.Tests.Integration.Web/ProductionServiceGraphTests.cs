@@ -1,9 +1,11 @@
 using System.Text;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -30,6 +32,10 @@ public sealed class ProductionServiceGraphTests(ServiceGraphWebFactory factory) 
 {
     private readonly ServiceGraphWebFactory _factory = factory;
 
+    // #13880 — a test host drops the workers by default; the two facts below would then stay green over a graph without them.
+    [Fact]
+    public void TheCapturedGraph_HoldsTheWorkers() =>
+        Assert.Contains(_factory.CapturedServices, d => d.ServiceType == typeof(IHostedService) && d.ImplementationType is { } t && typeof(PeriodicWorker).IsAssignableFrom(t));
 
     [Fact]
     public void ProductionServiceCollection_BuildsUnderValidation()
@@ -147,6 +153,7 @@ public sealed class ServiceGraphWebFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
+        builder.UseSetting("Testing:BackgroundWork", "true");
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
 
         // Runs after Program.cs has registered everything, so this is the production graph.

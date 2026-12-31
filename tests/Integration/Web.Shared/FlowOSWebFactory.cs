@@ -20,12 +20,16 @@ internal abstract class FlowOSWebFactory(string connectionString) : WebApplicati
 {
     protected string ConnectionString { get; } = connectionString;
 
+    // The test host starts no periodic workers or listeners (#13880); a test that waits for delivery asks for them.
+    public bool RunsBackgroundWork { get; init; }
+
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-web-tests", Guid.NewGuid().ToString("N"));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
+        builder.UseSetting("Testing:BackgroundWork", RunsBackgroundWork ? "true" : "false");
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(Configuration()));
 
         builder.ConfigureTestServices(services =>

@@ -47,7 +47,7 @@ public sealed class LiveSignalLatencyTests(ScenarioWorld world, ITestOutputHelpe
         var samples = int.TryParse(Environment.GetEnvironmentVariable("FLOWOS_LIVE_SIGNAL_SAMPLES"), out var n) && n > 0 ? n : 12;
         var drain = OutboxDrainWorker.DrainInterval;
 
-        using var factory = new PublicRoutesWebFactory(world.ConnectionString);
+        using var factory = new PublicRoutesWebFactory(world.ConnectionString) { RunsBackgroundWork = true };
         var signals = factory.Services.GetRequiredService<ILiveSignals>();
         var actor = new PlatformActorId(Guid.NewGuid());
         var arrived = new Queue<TaskCompletionSource<TimeSpan>>();

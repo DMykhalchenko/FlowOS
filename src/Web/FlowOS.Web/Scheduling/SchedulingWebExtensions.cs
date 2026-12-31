@@ -23,6 +23,7 @@ public static class SchedulingWebExtensions
         services.AddScoped<FlowOS.Web.Scheduling.IMovedClassClient, FlowOS.Web.Scheduling.MovedClassClient>();
 
         services.AddSingleton<FlowOS.Web.Scheduling.StudioHomeHandoff>();
+        services.AddSingleton(typeof(FlowOS.Web.Public.PrerenderHandoff<>));
 
         services.AddSingleton<FlowOS.Web.Scheduling.StudioHomeBeneathCache>();
 
