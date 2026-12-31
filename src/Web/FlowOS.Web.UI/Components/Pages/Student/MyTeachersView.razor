@@ -804,7 +804,10 @@
         try
         {
             if (_studentId is not { } student)
+            {
+                _nearby = [];
                 return;
+            }
 
             var nearby = await Page.ReadNearbyAsync(student, _whereAll, CancellationToken.None);
             _city = nearby.City;
