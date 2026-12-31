@@ -34,6 +34,15 @@
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    --lp-nav-h: 0px; /* the screen scrolls under the head, not behind it, so what sticks to its top needs no room for one */
+}
+
+/* What stays on top of «Заняття» while the list goes under it wears the gradient of the screen (D52-K6f), not the flat paper of the site. */
+@media (max-width: 1023.98px) {
+    .sh-main ::deep .cc-filters--sticky,
+    .sh-main ::deep .cc-strip {
+        background: var(--key-face-fill), var(--paper);
+    }
 }
 
 /* The rows end above the keys of the dock and out of its fade, as on the web; the calendar's own reserve is in app.css. */

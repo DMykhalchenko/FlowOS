@@ -117,11 +117,22 @@ public sealed class ClassesViewTests : FlowOSTestContext
 
         Assert.IsType<HttpRequestException>(Assert.Single(_failures));
         Assert.Empty(cut.FindAll(".cc-row"));
+        Assert.Equal("Не вдалося завантажити сторінку", cut.Find("[role=alert] p").TextContent);
         Answer(Yoga, [Row]);
         cut.Find("[role=alert] button.cc-key").Click();
 
         Assert.Single(cut.FindAll(".cc-row"));
         Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public void AnAddressWithNoPage_SaysWhatTheSiteSaysThere()
+    {
+        _reader.ReadPageAsync(Yoga, Arg.Any<CancellationToken>()).Returns((ClassCataloguePageData?)null);
+        var cut = RenderInTheApp();
+
+        Assert.Equal("Цієї сторінки не існує або вона зараз недоступна.", cut.Find("[role=status]").TextContent);
+        Assert.Empty(_failures);
     }
 
     // A class was booked over the page and the network went: the list stays, it is only not newer.
@@ -171,7 +182,7 @@ public sealed class ClassesViewTests : FlowOSTestContext
         var cut = RenderInTheApp(group: "no-such-group");
 
         Assert.Empty(cut.FindAll("h1"));
-        Assert.Equal("/", cut.Find("a.cc-link").GetAttribute("href"));
+        Assert.Equal("/", cut.Find("a.cc-key").GetAttribute("href"));
         Assert.Empty(_reader.ReceivedCalls());
     }
 

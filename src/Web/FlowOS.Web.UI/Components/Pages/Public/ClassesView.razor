@@ -35,7 +35,7 @@ else if (_failed)
     <div class="cc-shell">
         @Top
         <div class="cc-nothing" role="alert">
-            <p class="cc-nothing-line">@Localizer["Directory.Error"]</p>
+            <p class="cc-nothing-line">@Localizer["ContentPage.LoadError"]</p>
             <button type="button" class="cc-key" @onclick="ReadAsync">@Localizer["Directory.TryAgain"]</button>
         </div>
     </div>
@@ -43,8 +43,10 @@ else if (_failed)
 else if (_resolution is null || _page is null || _text is null)
 {
     <div class="cc-shell">
-        <p class="cc-empty" role="status">@Localizer["StudioClasses.NotFound"]</p>
-        <a class="cc-link" href="@H("/")">@Localizer["StudioClasses.BackToHome"]</a>
+        <div class="cc-nothing">
+            <p class="cc-nothing-line" role="status">@Localizer["PublicNotFound.Body"]</p>
+            <a class="cc-key" href="@H("/")">@Localizer["StudioClasses.BackToHome"]</a>
+        </div>
     </div>
 }
 else

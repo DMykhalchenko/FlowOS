@@ -112,6 +112,12 @@
     color: var(--cat-accent);
 }
 
+/* The board's «↗»: a Samsung phone draws that character as a colour picture, so the plain arrow is turned instead. */
+.cc-peek-out {
+    display: inline-block;
+    transform: rotate(-45deg);
+}
+
 .cc-peek-title {
     margin: 0 0 10px;
     font-size: var(--text-xs);

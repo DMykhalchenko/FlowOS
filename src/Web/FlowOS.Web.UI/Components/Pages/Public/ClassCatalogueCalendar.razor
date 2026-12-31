@@ -19,7 +19,7 @@
         <div class="cc-cal-head">
             <span class="cc-cal-nav">
                 <button type="button" class="cc-cal-step" aria-label="@Localizer["Catalogue.Cal.Prev"]" disabled="@(!CanStep(-1))" @onclick="() => Step(-1)">‹</button>
-                <h2 class="cc-cal-title">@Title(week)</h2>
+                <h2 class="cc-cal-title"><span class="cc-cal-short">@Title(week, "MMM", "MMMM")</span><span class="cc-cal-long">@Title(week, "MMMM", "MMMM yyyy")</span></h2>
                 <button type="button" class="cc-cal-step" aria-label="@Localizer["Catalogue.Cal.Next"]" disabled="@(!CanStep(1))" @onclick="() => Step(1)">›</button>
             </span>
             <span class="cc-cal-switch" role="group" aria-label="@Localizer["Catalogue.Cal.Calendar"]">
@@ -285,9 +285,10 @@
         _selected = null;
     }
 
-    private string Title(IReadOnlyList<DateOnly> week) => View == ClassCatalogueView.Week
-        ? ClassCatalogueDates.Label(week[0], week[^1], Culture, "MMMM")
-        : Capitalised(_anchor.ToString("MMMM yyyy", Culture));
+    // A phone has no room for the whole of it: «9–15 лист», «Листопад»; the desktop writes «9–15 листопада», «Листопад 2026».
+    private string Title(IReadOnlyList<DateOnly> week, string weekMonth, string month) => View == ClassCatalogueView.Week
+        ? ClassCatalogueDates.Label(week[0], week[^1], Culture, weekMonth)
+        : Capitalised(_anchor.ToString(month, Culture));
 
     private string Capitalised(string value) => value.Length == 0 ? value : char.ToUpper(value[0], Culture) + value[1..];
 
