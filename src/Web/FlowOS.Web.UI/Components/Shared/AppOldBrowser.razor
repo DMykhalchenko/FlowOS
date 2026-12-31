@@ -1,0 +1,17 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<SharedResource> Localizer
+@* #13981 — the app on a phone whose web view is too old to draw it (boards AppOldBrowser, AppOldBrowserDark). The app writes it out as plain HTML and shows it without Blazor and without scripts,
+   so it brings no stylesheet of its own: the look is wwwroot/old-browser.css of the app, in words an old web view knows. *@
+<main class="ob-page">
+    <div class="ob-brand">
+        <FlowWordmark Size="FlowWordmarkSize.Splash" />
+        <h1 class="ob-title">@Localizer["App.OldBrowser.Title"]</h1>
+        <p class="ob-lede">@Localizer["App.OldBrowser.Lede"]</p>
+    </div>
+    <a class="ob-key" href="@UpdateAddress">@Localizer["App.OldBrowser.Update"]</a>
+    <p class="ob-note">@Localizer["App.OldBrowser.Note"]</p>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public string UpdateAddress { get; set; } = string.Empty;
+}

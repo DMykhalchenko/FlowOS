@@ -21,8 +21,8 @@
         <ApplicationVersion>1</ApplicationVersion>
         <ApplicationVersion Condition="'$(FLOWOS_ANDROID_VERSION_CODE)' != ''">$(FLOWOS_ANDROID_VERSION_CODE)</ApplicationVersion>
 
-        <!-- The plan (net11 3.4): Android API 24 and up. -->
-        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+        <!-- Android 8 and up (owner, #13981): on Android 7 the store stops at a Chrome too old to draw the app (ShellWebView.Lowest). -->
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
     </PropertyGroup>
 
     <!-- The upload key of Google Play. It is never in the repository: a store build names the file and the alias in the environment, and the tools read the password from there themselves (`env:`), so it reaches no
