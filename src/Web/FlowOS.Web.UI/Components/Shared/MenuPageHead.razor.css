@@ -5,6 +5,7 @@
 }
 
 .mph-back {
+    position: relative;
     display: inline-block;
     font-size: 11px;
     font-weight: 700;
@@ -12,6 +13,13 @@
     text-transform: uppercase;
     color: var(--sumi-2);
     text-decoration: none;
+}
+
+/* #13965 — drawn 15px, pressed 44px: the extra lies over the title below, which nothing presses, and takes no room. */
+.mph-back::after {
+    content: "";
+    position: absolute;
+    inset: -10px -8px -19px;
 }
 
 .mph-back:focus-visible {
