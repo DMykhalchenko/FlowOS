@@ -21,6 +21,12 @@ public interface ITeacherMembershipPlansClient
 
     // The card's «Абонемент» row: the abonements this teacher sold to this student, never a studio's or another teacher's.
     Task<IReadOnlyList<TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
+
+    // The sheet behind that row (board MyStudentAbonement, #13873): the visits it was sold with, the classes it was spent on and the sale. Null when this teacher sold no such abonement to this student.
+    Task<SoldAbonementDetail?> GetSoldDetailAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid membershipId, CancellationToken cancellationToken);
 }
+
+/// <summary>One abonement a teacher sold: the visits it was sold with (zero for an unlimited one), the classes it was spent on (newest first) and the sale, when one is recorded (a gift has none).</summary>
+public sealed record SoldAbonementDetail(int TotalVisits, IReadOnlyList<MembershipVisitView> Visits, MembershipPurchaseView? Sale);
 
 public sealed record TeacherPlanInput(string Name, int VisitCount, bool IsUnlimited, int ValidityDays, long PriceKopecks, PlanScope Scope, PlanGiftOfferEdit? GiftOffer = null);

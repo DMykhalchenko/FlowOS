@@ -80,13 +80,14 @@
         @* «Відвідування» — what the attendance says (the sealed classes the person was Present at), not the bookings: a person who never came has NO row, not a zero. *@
         @if (Visits is { } visits)
         {
-            <div class="cc-row" data-row="visits">
+            <button type="button" class="cc-row cc-row--act cc-row--key" data-row="visits" @onclick="OnVisitsClick">
                 <span class="cc-row-key">@Localizer["ClientCard.RowVisits"]</span>
                 <span class="cc-row-body">
                     <span class="cc-row-main">@visits.Visits.ToString(CultureInfo.CurrentCulture)</span>
                     <span class="cc-row-sub">@Localizer["ClientCard.VisitsLast", DayText(visits.LastVisitUtc)]</span>
                 </span>
-            </div>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
         }
         @* «Наступне» (D25-S3): the soonest class ahead and where it is. No class ahead → no row. *@
         @if (Facts?.Next is { } next)
@@ -204,6 +205,8 @@
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
     // #8286 — the attendance of this person (the same read as the «Учні» table), or null when they never came or the read failed: the row is then absent, never a zero.
     [Parameter] public ClientVisitSummary? Visits { get; set; }
+    // #13873 (board StudentCardVisits) — «Відвідування ›»: the host opens the list of the classes.
+    [Parameter] public EventCallback OnVisitsClick { get; set; }
     // #8286 layer 7b — «Наступне», «Оплати», «Навчання»; null (or a null part) = that row is absent.
     [Parameter] public ClientCardFacts? Facts { get; set; }
     // D52-V3 — where the space's request for this person's contacts stands (None when none was asked or the viewer may not ask).

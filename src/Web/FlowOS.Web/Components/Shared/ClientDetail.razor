@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Relationships.Application.Queries
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Relationships
@@ -8,6 +9,7 @@
 @inject ICrmAdminClient Crm
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IClientVisitsClient ClientVisits
+@inject TimeProvider Clock
 @inject IClientCardFactsClient ClientFacts
 @inject IClientNoteAccess NoteAccess
 @inject IContactAskClient ContactAsk
@@ -60,7 +62,7 @@
         }
 
         <CrmClientDetail Card="@_card"
-                         Visits="@_visits" Facts="@_facts" AskState="@_askState" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
+                         Visits="@_visits" OnVisitsClick="@(() => _visitsOpen = true)" Facts="@_facts" AskState="@_askState" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
                          SaveNote="@SaveNoteAsync" />
 
@@ -107,6 +109,13 @@
                 }
             </section>
         }
+
+        @* StudentCardVisits (#13873): the board draws the list over the card; FlowSheet draws it at the shell root, so the pane's stacking context does not hold it. *@
+        @if (_visitsOpen && _visits is { } visits && _client is { } client)
+        {
+            <StudentVisitsSheet Load="@(ct => ClientVisits.GetVisitsAsync(new TenantId(TenantId), client, Clock.GetUtcNow(), ct))" CountKey="ClientVisits.InSpace"
+                                StudentName="@($"{_card.FirstName} {_card.LastName}".Trim())" Total="visits.Visits" OnClose="@(() => _visitsOpen = false)" />
+        }
     }
 </div>
 
@@ -138,6 +147,8 @@
     private ClientCardModel? _card;
     // #8286 — the rest of what the card says: the attendance, and how and when the person came onto the list. A read that fails leaves them empty (no row, no block), never the card.
     private ClientVisitSummary? _visits;
+    private ClientDto? _client;
+    private bool _visitsOpen;
     private ClientCardFacts? _facts;
     // DEC-271 / D25-S4: the note is the owner's and the administrators' — read from the space's authority, never assumed from the page the card sits on.
     private bool _noteVisible;
@@ -224,6 +235,8 @@
     private async Task LoadExtrasAsync()
     {
         _visits = null;
+        _client = null;
+        _visitsOpen = false;
         _facts = null;
         _noteVisible = false;
         _origin = null;
@@ -249,6 +262,7 @@
             if (client is null)
                 return;
 
+            _client = client;
             _origin = client.Origin;
             _startedAt = client.RelationshipStartedAt;
             var summaries = await ClientVisits.GetSummariesAsync(new TenantId(TenantId), [client], CancellationToken.None);

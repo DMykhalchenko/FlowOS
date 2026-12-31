@@ -308,6 +308,54 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
             Assert.Equal(shown, Assert.Single(rows).TextContent);
     }
 
+    // #13873, board MyStudentAbonement: the row is a key; the sheet says what is left of how many, what it covers, the dates, the classes it was spent on and the sale, with a way to this student's payments.
+    [Fact]
+    public void TheAbonementRowOpensTheSheet_WithWhatIsLeft_TheClassesAndTheSale()
+    {
+        WithTeacherSales(true);
+        var student = Row(channelOpen: true);
+        var held = Held(student.ActorId.Value, "Пакет 4", 2);
+        _sales = new FakeSales([])
+        {
+            Held = [held],
+            Detail = new(9, [.. Enumerable.Range(0, 4).Select(i => new FlowOS.Web.Memberships.MembershipVisitView(Now.AddDays(-i), $"Flow {i}"))], new(Now.AddDays(-9), 80000)),
+        };
+        var cut = RenderCard([student], student.ActorId.Value);
+        cut.WaitForAssertion(() => cut.Find("button[data-testid=my-student-card-abonement]"));
+        Assert.Empty(cut.FindAll("[data-testid=student-abonement-sub]"));
+
+        cut.Find("button[data-testid=my-student-card-abonement]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("9", cut.Find("[data-testid=student-abonement-of]").TextContent));
+        Assert.Equal((student.ActorId, held.Id), _sales.Asked);
+        Assert.Contains("Olena Koval", cut.Find("[data-testid=student-abonement-sub]").TextContent);
+        Assert.Equal("2", cut.Find("[data-testid=student-abonement-left]").TextContent);
+        Assert.Equal(3, cut.FindAll("[data-testid=student-abonement-visits] .sas-visit").Count);
+        cut.Find("[data-testid=student-abonement-visits] button").Click();
+        Assert.Equal(4, cut.FindAll("[data-testid=student-abonement-visits] .sas-visit").Count);
+        var sale = cut.Find("[data-testid=student-abonement-sale]");
+        Assert.Contains("800", sale.TextContent);
+        Assert.EndsWith($"&payer={student.ActorId.Value}", sale.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    // A gift has no sale, and an unspent abonement no classes: the sheet says neither, and stands on what the card knows.
+    [Fact]
+    public void TheAbonementSheet_SaysNothingOfASaleOrClassesThatAreNotThere()
+    {
+        WithTeacherSales(true);
+        var student = Row(channelOpen: true);
+        _sales = new FakeSales([]) { Held = [Held(student.ActorId.Value, "Подарунок", 4)], Detail = new(4, [], null) };
+        var cut = RenderCard([student], student.ActorId.Value);
+        cut.WaitForAssertion(() => cut.Find("button[data-testid=my-student-card-abonement]"));
+
+        cut.Find("button[data-testid=my-student-card-abonement]").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-testid=student-abonement-term]").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=student-abonement-visits]"));
+        Assert.Empty(cut.FindAll("[data-testid=student-abonement-sale]"));
+        Assert.Empty(cut.FindAll("[data-testid=student-abonement-error]"));
+    }
+
     private static FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto Held(Guid student, string plan, int left) =>
         new(Guid.NewGuid(), student, plan, left, false, "Active",
             new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero),
@@ -370,6 +418,16 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         public bool Fails { get; init; }
 
         public IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto> Held { get; init; } = [];
+
+        public FlowOS.Web.Memberships.SoldAbonementDetail? Detail { get; init; }
+
+        public (PlatformActorId Student, Guid Id)? Asked { get; private set; }
+
+        public Task<FlowOS.Web.Memberships.SoldAbonementDetail?> GetSoldDetailAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid membershipId, CancellationToken cancellationToken)
+        {
+            Asked = (studentId, membershipId);
+            return Task.FromResult(Detail);
+        }
 
         public Task<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) =>
             Task.FromResult(Held);

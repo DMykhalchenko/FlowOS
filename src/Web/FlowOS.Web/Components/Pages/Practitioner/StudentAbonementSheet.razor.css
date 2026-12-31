@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board MyStudentAbonement: the look of the student's own panel (MyMembershipDetail), read by the teacher. */
+.sas-back { display: none; }
+.sas-title { margin: 0; font: 600 24px/1.1 var(--display); color: var(--sumi); }
+.sas-sub { margin: 2px 0 0; font-size: 14px; color: var(--sumi-3); }
+.sas-amount { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 10px 0; border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }
+.sas-count { font: 600 30px/1.2 var(--display); color: var(--sumi); font-variant-numeric: tabular-nums; }
+.sas-of { flex: 1 1 0; min-width: 0; font-size: 14px; color: var(--sumi-3); }
+.sas-pill { flex: none; padding: 3px 10px; border: 1px solid var(--take-ink); border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--take-ink); }
+.sas-rows { margin: 0; }
+.sas-row { display: flex; align-items: baseline; gap: 12px; min-height: 46px; box-sizing: border-box; padding: 4px 0; border-bottom: 1px solid var(--line-1); }
+.sas-row dt { flex: none; width: 104px; font-size: 13px; color: var(--sumi-3); }
+.sas-row dd { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; color: var(--sumi); }
+.sas-visit { display: block; }
+.sas-note { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
+.sas-link { font-weight: 700; color: var(--take-ink); text-decoration: underline; }
+.sas-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+@media (min-width: 768px) {
+    .sas-back { display: block; }
+}
