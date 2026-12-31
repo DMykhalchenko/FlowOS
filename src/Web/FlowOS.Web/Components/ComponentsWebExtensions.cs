@@ -23,6 +23,10 @@ public static class ComponentsWebExtensions
 
         services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
 
+        services.AddScoped<FlowOS.Web.Feed.IMenuReader, FlowOS.Web.Feed.MenuReader>();
+
+        services.AddScoped<FlowOS.Web.Feed.IMenuSearch, FlowOS.Web.Feed.MenuSearchReader>();
+
         services.AddScoped<FlowOS.Web.Components.ShellNotices>();
 
         services.AddScoped<FlowOS.Web.Components.SheetHostState>();

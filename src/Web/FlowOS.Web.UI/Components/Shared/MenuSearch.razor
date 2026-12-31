@@ -5,12 +5,9 @@
      · on Enter / the «search everywhere» row — the ROWS that match, across every cell, grouped by cell with a count (CrossFeedSearch, in a child DI scope), asked only when the visitor confirms.
    Every result leads into the feed: a cell opens as itself, a hit opens its cell already filtered (/me/feed?group=…&q=…). *@
 @implements IDisposable
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
-@inject CrossFeedSearch Search
-@inject ActiveFacetRoles FacetRoles
+@inject IMenuSearch Search
 @inject NavigationManager Nav
 @inject StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
@@ -39,8 +36,8 @@
                         <div class="ms-lab">@Localizer["HeaderSearch.Cells"]</div>
                         @foreach (var cell in cells)
                         {
-                            <button type="button" class="ms-row" @onclick="() => OpenCell(cell.Id, null)">
-                                <span class="ms-nm">@Localizer[cell.LabelKey]</span>
+                            <button type="button" class="ms-row" @onclick="() => OpenCellAsync(cell.Id, null)">
+                                <span class="ms-nm">@cell.Name</span>
                                 <span class="ms-go" aria-hidden="true">›</span>
                             </button>
                         }
@@ -66,18 +63,18 @@
                 case PanelMode.Results:
                     @foreach (var hit in _hits)
                     {
-                        <button type="button" class="ms-grp" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
-                            <span class="ms-gn">@HitLabel(hit)</span>
+                        <button type="button" class="ms-grp" @onclick="() => OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
+                            <span class="ms-gn">@hit.Name</span>
                             <span class="ms-gc">@hit.Count</span>
                             <span class="ms-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
                         </button>
                         @foreach (var row in hit.Top)
                         {
-                            <button type="button" class="ms-hit" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
+                            <button type="button" class="ms-hit" @onclick="() => OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
                                 <span class="ms-t">@row.Title</span>
                                 @if (row.HasTime)
                                 {
-                                    <span class="ms-s">@StudioTime.ToDisplay(row.FeedTime).ToString("d MMM")</span>
+                                    <span class="ms-s">@StudioTime.ToDisplay(row.FeedTime).ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
                                 }
                             </button>
                         }
@@ -98,6 +95,11 @@
     /// <summary>The menu under the field shows rows that match what is typed.</summary>
     [Parameter] public bool PlaceAnswers { get; set; }
 
+    /// <summary>A cell was opened. Where the page opens outside the host, no change of the address closes the menu.</summary>
+    [Parameter] public EventCallback OnOpened { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
     private enum PanelMode { None, Suggest, Searching, Results, Failed }
 
     private const int MaxCellSuggestions = 5;
@@ -105,8 +107,8 @@
     private string _query = string.Empty;
     private string _searchedFor = string.Empty;
     private PanelMode _mode;
-    private IReadOnlyList<FeedGroup>? _cells;
-    private IReadOnlyList<CrossFeedHit> _hits = [];
+    private IReadOnlyList<MenuSearchCell>? _cells;
+    private IReadOnlyList<MenuSearchHit> _hits = [];
     private CancellationTokenSource? _searchCts;
 
     private async Task OnInput(ChangeEventArgs e)
@@ -124,24 +126,27 @@
             await RunAsync();
     }
 
-    private IReadOnlyList<FeedGroup> MatchingCells()
+    private IReadOnlyList<MenuSearchCell> MatchingCells()
     {
         var q = _query.Trim();
         return _cells is null || q.Length == 0
             ? []
-            : [.. _cells.Where(c => Localizer[c.LabelKey].Value.Contains(q, StringComparison.CurrentCultureIgnoreCase)).Take(MaxCellSuggestions)];
+            : [.. _cells.Where(c => c.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)).Take(MaxCellSuggestions)];
     }
 
     private async Task EnsureCellsAsync()
     {
-        if (_cells is not null || await ResolveActorAsync() is not { } who)
+        if (_cells is not null || AuthenticationStateTask is null)
             return;
         try
         {
-            _cells = await Search.GetCellsAsync(who.Actor, who.Tenant, who.Roles);
+            _cells = await Search.GetCellsAsync((await AuthenticationStateTask).User, CancellationToken.None);
         }
         catch (Exception ex)
         {
+            if (OnFailure?.Invoke(ex) is true)
+                return;
+
             // This runs from an event handler; an unhandled throw here would end the circuit. Without cells the panel still offers «search everywhere», which reports its own failure.
             Logger.LogWarning(ex, "Menu search could not resolve the actor's feed cells");
         }
@@ -149,7 +154,7 @@
 
     private async Task RunAsync()
     {
-        if (string.IsNullOrWhiteSpace(_query) || await ResolveActorAsync() is not { } who)
+        if (string.IsNullOrWhiteSpace(_query) || AuthenticationStateTask is null)
             return;
 
         var superseded = _searchCts;
@@ -162,7 +167,7 @@
         StateHasChanged();
         try
         {
-            var hits = await Search.SearchAsync(who.Actor, who.Tenant, who.Roles, _searchedFor, cts.Token);
+            var hits = await Search.SearchAsync((await AuthenticationStateTask).User, _searchedFor, cts.Token);
             // The cell loaders take no token, so a cancel landing during the last cell still returns here.
             if (cts.IsCancellationRequested)
                 return;
@@ -176,34 +181,21 @@
         catch (Exception ex) when (!cts.IsCancellationRequested)
         {
             // CrossFeedSearch already isolates a failing cell; reaching here means the ring itself could not be resolved. Say so rather than leaving «Шукаю…» up forever.
-            Logger.LogWarning(ex, "Menu search failed");
+            if (OnFailure?.Invoke(ex) is not true)
+                Logger.LogWarning(ex, "Menu search failed");
             _mode = PanelMode.Failed;
         }
     }
 
     // §6a-subview (#6267) — a hit from a sub-view opens that sub-view (&view=) and names it beside its cell.
-    private void OpenCell(string groupId, string? query, string? view = null)
+    private Task OpenCellAsync(string groupId, string? query, string? view = null)
     {
         _mode = PanelMode.None;
         var target = $"/me/feed?group={Uri.EscapeDataString(groupId)}"
             + (view is null ? "" : $"&view={Uri.EscapeDataString(view)}")
             + (query is null ? "" : $"&q={Uri.EscapeDataString(query)}");
         Nav.NavigateTo(target);
-    }
-
-    private string HitLabel(CrossFeedHit hit) =>
-        hit.ViewLabelKey is null ? Localizer[hit.LabelKey] : $"{Localizer[hit.LabelKey]} · {Localizer[hit.ViewLabelKey]}";
-
-    // The same identity FeedPage resolves: the actor claim, the tenant claim, and the roles of the person's default view (ActiveFacetRoles.DefaultViewRolesAsync, D52-N1).
-    private async Task<(PlatformActorId Actor, TenantId? Tenant, IReadOnlyList<string> Roles)?> ResolveActorAsync()
-    {
-        if (AuthenticationStateTask is null)
-            return null;
-        var user = (await AuthenticationStateTask).User;
-        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
-            return null;
-        TenantId? tenant = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var t) ? new TenantId(t) : null;
-        return (new PlatformActorId(actor), tenant, await FacetRoles.DefaultViewRolesAsync(user));
+        return OnOpened.InvokeAsync();
     }
 
     public void Dispose()

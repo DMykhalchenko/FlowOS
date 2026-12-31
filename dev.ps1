@@ -1585,7 +1585,7 @@ function Invoke-E2ETest {
             & dotnet @dotnetArgs
             $exit = $LASTEXITCODE
             Write-TrxReport -Directory $e2eResults
-            Write-TrxSkipReasons -Directory $e2eResults
+            Write-TrxSkipReason -Directory $e2eResults
             if ($exit -ne 0) { throw "E2E tests failed." }
             # The suite SKIPS what it cannot run (#3390), and a skip is not a failure to xUnit: a run that executed nothing
             # must say so instead of reading as green.

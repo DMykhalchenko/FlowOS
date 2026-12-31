@@ -366,11 +366,6 @@
     z-index: 1;
 }
 
-/* The app's dock has no «Меню» (#13874): three cells of 80 with a gap of 6. */
-.dock-wrap--no-menu .dka-col {
-    --dock-row: 252px;
-}
-
 .dka-row {
     display: flex;
     min-width: 0;

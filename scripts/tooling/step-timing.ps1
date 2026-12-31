@@ -264,7 +264,7 @@ function Get-FailureLocation {
 # step, after the run and before any throw, so a failing run reports its counts too.
 # #13519 - why tests were skipped, counted by reason: a suite that skips two thirds of itself reads as green unless the run says why.
 # xunit writes a skip's reason into the result's StdOut.
-function Write-TrxSkipReasons {
+function Write-TrxSkipReason {
     param(
         [Parameter(Mandatory = $true)]
         [string]$Directory
