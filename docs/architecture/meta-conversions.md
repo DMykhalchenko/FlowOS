@@ -90,6 +90,19 @@ Clarified in «Як ви до нас потрапили», after «Вона не
 > 7. Ви можете відключити передавання будь-коли. FlowOS одразу припиняє його й видаляє токен. Передане раніше залишається в Meta.
 > 8. FlowOS може зупинити передавання, якщо воно порушує закон, ці умови або правила Meta, і повідомить вас про причину.
 
+### The check of a token (layer 2)
+
+Meta documents no call that checks a Conversions API token without sending an event. On connect FlowOS reads `GET /{dataset id}?fields=id` with the token in the `Authorization` header (an address is logged, a header is not) and looks only at what the answer says about the token:
+
+| Meta's answer | What happens |
+|---|---|
+| success | connected |
+| error code 190 or 102 | «Meta не прийняла токен», nothing is stored |
+| a timeout, 5xx, 429, Meta's «try later» codes, or an answer that is not Meta's | «Meta зараз не відповідає», nothing is stored |
+| any other error | connected: a token made for one dataset may be able to send events and not to read the dataset |
+
+The last row is an assumption, not yet seen with a real token: the test event of layer 5 settles it. A replaced token stays in force until the new one is accepted.
+
 ## 7. Delivery (one issue, a stack)
 
 1. Domain and storage: the connection of a space or a teacher, the accepted terms, the encrypted token.

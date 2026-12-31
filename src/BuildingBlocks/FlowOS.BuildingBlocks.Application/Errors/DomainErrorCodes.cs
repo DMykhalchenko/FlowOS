@@ -471,6 +471,10 @@ public static class DomainErrorCodes
         public const string DatasetIdInvalid = "ads_conversions.dataset_id_invalid";
         public const string TokenRequired = "ads_conversions.token_required";
         public const string TermsNotAccepted = "ads_conversions.terms_not_accepted";
+        public const string TokenRefused = "ads_conversions.token_refused";
+        public const string MetaUnreachable = "ads_conversions.meta_unreachable";
+        public const string ChangedMeanwhile = "ads_conversions.changed_meanwhile";
+        public const string NotAllowed = "ads_conversions.not_allowed";
     }
 
     // #8687 — the Notifications module's action-item invariants, thrown as literals by ActionItem.Create.
