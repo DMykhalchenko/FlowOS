@@ -6014,6 +6014,150 @@
           }
         }
       }
+    },
+    "/api/me/security": {
+      "get": {
+        "summary": "«Безпека»: how the caller signs in, and who sees their phone and e-mail. No route of this API changes a way to sign in.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The ways with their state; the phone is masked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Security"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/security/sharing": {
+      "put": {
+        "summary": "Shows or hides one contact of the caller for one audience.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "What is stored after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactSharing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not JSON of this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: the caller has never been a student.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel",
+                  "audience",
+                  "shared"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "Phone",
+                      "Email"
+                    ]
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "Teachers",
+                      "Spaces"
+                    ]
+                  },
+                  "shared": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7864,6 +8008,13 @@
               "string",
               "null"
             ]
+          },
+          "counterpartAvatarRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of the person's photo or the space's logo: /media/{key}."
           }
         }
       },
@@ -10216,6 +10367,115 @@
                 }
               }
             }
+          }
+        }
+      },
+      "ContactSharing": {
+        "type": "object",
+        "properties": {
+          "hasProfile": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "boolean"
+          },
+          "phoneWithSpaces": {
+            "type": "boolean"
+          },
+          "emailWithSpaces": {
+            "type": "boolean"
+          },
+          "spacesSwitches": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Security": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneConfirmed": {
+            "type": "boolean"
+          },
+          "passkeys": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "addedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "synced": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "telegram": {
+            "type": "string",
+            "enum": [
+              "NotLinked",
+              "Linked",
+              "Unavailable"
+            ]
+          },
+          "google": {
+            "type": "string",
+            "enum": [
+              "NotLinked",
+              "Linked",
+              "Unavailable"
+            ]
+          },
+          "facebook": {
+            "type": "string",
+            "enum": [
+              "NotLinked",
+              "Linked",
+              "Unavailable"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "primary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Phone",
+              "Passkey",
+              "Telegram",
+              "Google",
+              "Facebook",
+              "EmailAndPassword",
+              null
+            ]
+          },
+          "sharing": {
+            "$ref": "#/components/schemas/ContactSharing"
           }
         }
       }

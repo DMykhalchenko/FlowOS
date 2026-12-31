@@ -65,6 +65,19 @@ public abstract class SheetPage : ComponentBase, IDisposable
         Navigation.NavigateTo(Address, replace: true);
     }
 
+    /// <summary>The app showed another page before this one, so «back» has where to go.</summary>
+    protected async Task<bool> HasPageBehindAsync()
+    {
+        try
+        {
+            return await JS.GetValueAsync<int>("history.length") > 1;
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
     protected bool EndWhenSignedOut(Exception e)
     {

@@ -95,7 +95,8 @@ public sealed class HttpConversationsClient(HttpClient http) : IConversationsCli
     private async Task<ConversationsResult<NewConversationView>> PrepareAsync(string counterpart, CancellationToken cancellationToken)
     {
         using var response = await GetAsync($"{counterpart}/conversation", cancellationToken).ConfigureAwait(false);
-        return await ConversationAnswers.ReadAsync<NewConversationView>(response, cancellationToken).ConfigureAwait(false);
+        var read = await ConversationAnswers.ReadAsync<NewConversationView>(response, cancellationToken).ConfigureAwait(false);
+        return read.Value is { } view ? read with { Value = view with { CounterpartAvatarRef = Whole(view.CounterpartAvatarRef) } } : read;
     }
 
     private async Task<ConversationsResult<Guid>> StartAsync(string counterpart, string? text, CancellationToken cancellationToken)
@@ -117,7 +118,10 @@ public sealed class HttpConversationsClient(HttpClient http) : IConversationsCli
     private Task<HttpResponseMessage> PostAsync(string path, object body, CancellationToken cancellationToken) => http.PostAsJsonAsync(path, body, FirstPartyJson.Options, cancellationToken);
 
     private ConversationRow Whole(ConversationRow row) =>
-        row.CounterpartAvatarRef is { Length: > 0 } photo && http.BaseAddress is { } host ? row with { CounterpartAvatarRef = new Uri(host, $"/media/{photo}").AbsoluteUri } : row;
+        row with { CounterpartAvatarRef = Whole(row.CounterpartAvatarRef) };
+
+    private string? Whole(string? photo) =>
+        photo is { Length: > 0 } && http.BaseAddress is { } host ? new Uri(host, $"/media/{photo}").AbsoluteUri : photo;
 
     private static Task<T> NoRoute<T>() => throw new NotSupportedException("The first-party API has no route for this part of the messages.");
 

@@ -400,6 +400,36 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         return teacher;
     }
 
+    // #13950 — before the first message the head shows the same picture as after it: the person's photo, the space's logo.
+    [Fact]
+    public async Task APairWithNoThread_IsPreparedWithThePhotoOfThePerson_AndTheLogoOfTheSpace_AndWithoutOneWhenThereIsNone()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        var phoneTail = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000, 9_999_999);
+        var pictured = await SeedHostAsync(world_.Services, TenantId.New(), $"+38063{phoneTail}");
+        await LinkStudentAsync(world_.Services, world_.Studio, pictured);
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var platformDb = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await platformDb.Users.SingleAsync(u => u.Id == pictured.Value)).SetAvatar("faces/a.webp");
+            var studio = FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(world_.Studio, "Простір Дихання", $"dykhannia-{Guid.NewGuid():N}");
+            studio.SetLogo("logos/s.webp");
+            platformDb.Tenants.Add(studio);
+            await platformDb.SaveChangesAsync();
+        }
+
+        var person = await world_.Client.PrepareNewAsync(world_.Host.Value, world_.Studio.Value, pictured.Value, default);
+        var faceless = await world_.Client.PrepareNewAsync(world_.Host.Value, world_.Studio.Value, world_.Student.Value, default);
+        var space = await world_.Client.PrepareNewWithSpaceAsync(teacher.Value, world_.Studio.Value, default);
+
+        Assert.Equal("faces/a.webp", person.Value!.CounterpartAvatarRef);
+        Assert.Equal(ConversationsResultKind.Success, faceless.Kind);
+        Assert.Null(faceless.Value!.CounterpartAvatarRef);
+        Assert.Equal("logos/s.webp", space.Value!.CounterpartAvatarRef);
+    }
+
     // #9400 layer 9 — «Написати» on a collaboration card: a teacher writes to the SPACE as themselves, and the space's host reads it as the space.
     [Fact]
     public async Task ATeacherWhoLeadsInTheSpace_IsPreparedWithTheSpacesName_AndTheFirstSendCreatesAThreadTheHostSees()

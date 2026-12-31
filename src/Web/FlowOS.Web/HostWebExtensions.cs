@@ -285,6 +285,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Shell.IPersonPrincipalReader, FlowOS.Web.Shell.PersonPrincipalReader>();
         services.AddScoped<FlowOS.Web.Shell.IPersonFactsReader, FlowOS.Web.Shell.PersonFactsReader>();
         services.AddScoped<FlowOS.Web.Settings.IMySettingsClient, FlowOS.Web.Settings.MySettingsClient>();
+        services.AddScoped<FlowOS.Web.Settings.IMySecurityClient, FlowOS.Web.Settings.MySecurityClient>();
         services.AddScoped<FlowOS.Web.Shell.IShellUnreadClient, FlowOS.Web.Shell.ShellUnreadClient>();
         services.AddScoped<FlowOS.Web.Shell.IShellBillingSignals, FlowOS.Web.Shell.ShellBillingSignals>();
         services.AddScoped<FlowOS.Web.Shell.IShellHostSettings, FlowOS.Web.Shell.ShellHostSettings>();

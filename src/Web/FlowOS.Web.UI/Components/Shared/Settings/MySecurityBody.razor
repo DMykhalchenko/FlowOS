@@ -1,0 +1,232 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Безпека» for a screen with no server behind it (#13952; boards Security, SecurityFull, SecurityFullShareOff, SecurityTelegramKey): the ways to sign in with their state, and who sees the phone and the e-mail.
+   A way to sign in is changed on the web: its key opens the same section there, and the host reads again when the person is back. «Інші пристрої» is not drawn: pressed on the web it signs out everything but that browser, the app included. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Settings
+@using FlowOS.Web.Student
+@inject IMySecurityClient Client
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<MySecurityBody> Logger
+@implements IDisposable
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+}
+else if (_security is not { } security)
+{
+    <div class="msec-load" aria-busy="true"><FlowSkeleton Lines="6" /></div>
+}
+else
+{
+    <div class="msec">
+        <h2 class="msec-cat">@Localizer["SecuritySettings.MethodsTitle"]</h2>
+        <AssistRow Variant="Settings" Icon="phone" Title="@Localizer["SecuritySettings.Phone"]"
+                   Detail="@(security.Phone is { } phone ? Localizer["SecuritySettings.PhoneKeyDetail", phone] : Localizer["SecuritySettings.NotAdded"])"
+                   TitleAddon="@(security.Phone is not null && !security.PhoneConfirmed ? Badge("SecuritySettings.NotConfirmedBadge") : null)"
+                   Trailing="@Key(security.Phone is null ? "Add" : security.PhoneConfirmed ? "Change" : "Confirm", "SecuritySettings.Phone")" />
+        @if (security.Phone is not null)
+        {
+            @ShareRows(security, TeacherContactDisclosureKind.Phone)
+        }
+        @if (security.Passkeys is { } passkeys)
+        {
+            @foreach (var passkey in passkeys)
+            {
+                <AssistRow Variant="Settings" Icon="key" Title="@Localizer["SecuritySettings.PasskeyUnnamed"]"
+                           Detail="@Localizer[passkey.Synced ? "SecuritySettings.PasskeySynced" : "SecuritySettings.PasskeyThisDevice", passkey.AddedAt.ToString("yyyy-MM-dd")]"
+                           Trailing="@Key("Remove", "SecuritySettings.PasskeyUnnamed", danger: true)" />
+            }
+            @if (passkeys.Count == 0)
+            {
+                <AssistRow Variant="Settings" Icon="key" Title="@Localizer["SecuritySettings.PasskeyUnnamed"]" Detail="@Localizer["SecuritySettings.NotAdded"]"
+                           Trailing="@Key("Add", "SecuritySettings.PasskeyUnnamed")" />
+            }
+            else
+            {
+                <AssistRow Variant="Settings" Icon="plus" Title="@Localizer["SecuritySettings.PasskeyAdd"]" Trailing="@Key("Add", "SecuritySettings.PasskeyAdd")" />
+            }
+        }
+        @if (security.Telegram != MySignInWayState.Unavailable)
+        {
+            @Way("telegram", "Telegram", security.Telegram, SignInWay.Telegram, add: "Connect", remove: "Disconnect")
+        }
+        @Way("link", "Google", security.Google, SignInWay.Google)
+        @Way("facebook", "Facebook", security.Facebook, SignInWay.Facebook)
+        <AssistRow Variant="Settings" Icon="mail" Title="@Localizer["SecuritySettings.EmailAndPassword"]"
+                   Detail="@(security.Email ?? Localizer["SecuritySettings.NotAdded"])" DetailContent="@EmailWithoutPassword(security)"
+                   TitleAddon="@EmailBadges(security)"
+                   Trailing="@Key(security.Email is null ? "Add" : "Change", "SecuritySettings.EmailAndPassword")" />
+        @if (security.Email is not null)
+        {
+            @ShareRows(security, TeacherContactDisclosureKind.Email)
+        }
+        <p class="msec-rule">@Localizer[security.Primary is null ? "SecuritySettings.MethodsRule" : "SecuritySettings.MethodsRulePrimary"]</p>
+        <div class="msec-privacy">
+            <AssistRow Variant="Settings" Icon="lock" Title="@Localizer["SecuritySettings.SectionPrivacy"]" Detail="@Localizer["SecuritySettings.PrivacyDetail"]"
+                       Href="@("/settings?active=" + SettingsTree.Privacy)" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>A way to sign in is to be changed: the host opens the section on the web.</summary>
+    [Parameter] public EventCallback OnWeb { get; set; }
+
+    /// <summary>A failure the host answers itself. True = answered, and nothing is said here.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private MySecurity? _security;
+    private (TeacherContactDisclosureKind Channel, string Words)? _refusal;
+    private bool _saving;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// <summary>Reads again and keeps the rows on screen meanwhile.</summary>
+    public Task ReloadAsync() => InvokeAsync(async () =>
+    {
+        await ReadAsync();
+        StateHasChanged();
+    });
+
+    private Task LoadAsync()
+    {
+        _failed = false;
+        return ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var read = await Client.GetAsync(new PlatformActorId(ActorId), _gone.Token);
+            // A switch pressed meanwhile is newer than this answer.
+            _security = _saving && _security is { } shown ? read with { Sharing = shown.Sharing } : read;
+            _failed = false;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The security settings could not be read.");
+            _failed = _security is null;
+        }
+    }
+
+    private async Task ShareAsync(TeacherContactDisclosureKind channel, ContactAudience audience)
+    {
+        if (_saving || _security is not { } security)
+            return;
+
+        var before = security.Sharing;
+        var shared = !IsShared(before, channel, audience);
+        _saving = true;
+        _refusal = null;
+        _security = security with { Sharing = With(before, channel, audience, shared) };
+        try
+        {
+            var (stored, rejection) = await DomainAction.TryAsync(() => Client.ShareAsync(new PlatformActorId(ActorId), channel, audience, shared, _gone.Token));
+            Take(stored ?? before);
+            if (rejection is not null)
+                _refusal = (channel, rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.ShareFailed"]);
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            Take(before);
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "Who sees a contact could not be saved.");
+            _refusal = (channel, Localizer["SecuritySettings.ShareFailed"]);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Take(ContactSharingDto sharing) => _security = _security! with { Sharing = sharing };
+
+    private static bool IsShared(ContactSharingDto sharing, TeacherContactDisclosureKind channel, ContactAudience audience) => (channel, audience) switch
+    {
+        (TeacherContactDisclosureKind.Phone, ContactAudience.Teachers) => sharing.Phone,
+        (TeacherContactDisclosureKind.Phone, _) => sharing.PhoneWithSpaces,
+        (_, ContactAudience.Teachers) => sharing.Email,
+        _ => sharing.EmailWithSpaces,
+    };
+
+    private static ContactSharingDto With(ContactSharingDto sharing, TeacherContactDisclosureKind channel, ContactAudience audience, bool shared) => (channel, audience) switch
+    {
+        (TeacherContactDisclosureKind.Phone, ContactAudience.Teachers) => sharing with { Phone = shared },
+        (TeacherContactDisclosureKind.Phone, _) => sharing with { PhoneWithSpaces = shared },
+        (_, ContactAudience.Teachers) => sharing with { Email = shared },
+        _ => sharing with { EmailWithSpaces = shared },
+    };
+
+    private RenderFragment ShareRows(MySecurity security, TeacherContactDisclosureKind channel) =>
+        @<ContactShareRows Sharing="security.Sharing" Channel="channel" Busy="_saving" Error="@(_refusal is { } refusal && refusal.Channel == channel ? refusal.Words : null)"
+                           OnToggle="audience => ShareAsync(channel, audience)" />;
+
+    private RenderFragment Way(string icon, string name, MySignInWayState state, SignInWay way, string add = "Add", string remove = "Remove") =>
+        @<AssistRow Variant="Settings" Icon="@icon" Title="@name"
+                    Detail="@Localizer[state switch { MySignInWayState.Linked => "SecuritySettings.Connected", MySignInWayState.NotLinked => "SecuritySettings.NotConnected", _ => "SecuritySettings.UnavailableNow" }]"
+                    Trailing="@(state switch
+                    {
+                        MySignInWayState.Unavailable => _none,
+                        MySignInWayState.Linked when _security?.Primary == way => Badge("SecuritySettings.PrimaryBadge"),
+                        MySignInWayState.Linked => Key(remove, null, danger: true, name),
+                        _ => Key(add, null, name: name),
+                    })" />;
+
+    private static readonly RenderFragment _none = @<span class="msec-none" aria-hidden="true">—</span>;
+
+    private RenderFragment Badge(string words) => @<span class="ctxbadge msec-badge">@Localizer[words]</span>;
+
+    private RenderFragment? EmailBadges(MySecurity security)
+    {
+        var primary = security.Primary == SignInWay.EmailAndPassword;
+        var unconfirmed = security.Email is not null && !security.EmailConfirmed;
+        return !primary && !unconfirmed ? null : @<text>
+            @if (primary)
+            {
+                @Badge("SecuritySettings.PrimaryBadge")
+            }
+            @if (unconfirmed)
+            {
+                @Badge("SecuritySettings.NotConfirmedBadge")
+            }
+        </text>;
+    }
+
+    // Board SecurityTelegramKeyEmailAdded: an address with no password is not yet a way in, and a long address must not cut the note off.
+    private RenderFragment? EmailWithoutPassword(MySecurity security) => security.Email is null || security.HasPassword
+        ? null
+        : @<text><span class="msec-address">@security.Email</span><span class="msec-note">@Localizer["SecuritySettings.PasswordNotSet"]</span></text>;
+
+    private RenderFragment Key(string action, string? row, bool danger = false, string? name = null) =>
+        @<button type="button" class="@("msec-act" + (danger ? " msec-act--danger" : null))" aria-label="@(Localizer["SecuritySettings." + action] + ": " + (name ?? Localizer[row!]))"
+                 @onclick="OnWeb">@Localizer["SecuritySettings." + action]</button>;
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

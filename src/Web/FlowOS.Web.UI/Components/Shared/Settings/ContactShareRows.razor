@@ -1,0 +1,39 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Who sees one contact of the person (DEC-391, D52-X7b; boards SecurityFull, SecurityFullShareOff): the sub-rows under the phone and under the e-mail in «Безпека», on the web and in the app (#13952).
+   Two switches under a channel, «Бачать викладачі» and «Бачать простори»: one for both audiences showed «on» while teachers could not see the contact. The spaces' one is drawn only behind Release.Account.SpaceContactSharing. *@
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Student
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Sharing.HasProfile)
+{
+    @Row(ContactAudience.Teachers, Phone ? Sharing.Phone : Sharing.Email, "SecuritySettings.SeenByTeachers")
+    @if (Sharing.SpacesSwitches)
+    {
+        @Row(ContactAudience.Spaces, Phone ? Sharing.PhoneWithSpaces : Sharing.EmailWithSpaces, "SecuritySettings.SeenBySpaces")
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public ContactSharingDto Sharing { get; set; } = default!;
+
+    [Parameter, EditorRequired] public TeacherContactDisclosureKind Channel { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<ContactAudience> OnToggle { get; set; }
+
+    private bool Phone => Channel == TeacherContactDisclosureKind.Phone;
+
+    private RenderFragment Row(ContactAudience audience, bool shared, string name) =>
+        @<div class="sec-share" data-channel="@Channel" data-audience="@audience">
+            <span class="sec-share-title">@Localizer[name]</span>
+            <FlowSwitch Checked="shared" aria-label="@Localizer[name]" Disabled="Busy" OnToggle="() => OnToggle.InvokeAsync(audience)" />
+        </div>;
+}

@@ -192,12 +192,12 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 |---|---|
 | CRM | 4 |
 | Platform | 3 |
-| Relationships | 3 |
 | Practitioner | 3 |
-| Notifications | 1 |
+| Relationships | 3 |
+| Booking | 1 |
 | Attendance | 1 |
 | Payments | 1 |
-| Booking | 1 |
+| Notifications | 1 |
 | Scheduling | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
@@ -534,6 +534,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What the app draws.** `/me/messages/c/new?with={person}` and `?space={space}` of the library's own `/me/messages` page: «Написати» of «Мої викладачі», «Мої оплати» and «Мої абонементи». The first message starts the conversation and the address becomes its own; a pair that already has one opens it.
 - **The API.** `GET …/conversation` and `POST …/messages` under `/api/me/people/{id}` and `/api/me/spaces/{id}`. The person writes as themselves. Someone they have no basis to write to answers as one that does not exist.
 - **What stays on the web.** Any other parameter of that address: `as` (writing for a space), `card` (a teacher's profile attached), `team`, and the picker, which lists the people of a space.
+
+## The person's «Безпека» in the app (net11 3.9s, #13952)
+
+- **What the app draws.** The category `?active=security` of its `/settings`, over `MySecurityBody` of the library: the ways to sign in with their state, and the switches «Бачать викладачі» and «Бачать простори». The switches (`ContactShareRows`) are drawn by the web's `SecuritySettingsBody` too; the web's body stays in the host, because its keys are native forms that rewrite the cookie.
+- **What stays on the web.** Every change of a way to sign in. Its key opens the same section in the browser, and the app reads again on return. `/api/me/security` has no route for such a change: the token of the app lives for weeks. Some changes (the phone, the e-mail) renew the account's security stamp, and then the app asks to sign in again.
+- **«Інші пристрої» is not drawn in the app.** On the web it signs out everything but that browser, so pressed from the app it would sign out the app, against its own words «крім цього пристрою».
+- **The client.** `IMySecurityClient`: `MySecurityClient` in the host and `HttpMySecurityClient` over `GET /api/me/security` and `PUT /api/me/security/sharing`. The phone comes masked by the server.
+- **«Назад»** returns to the page the section was opened from (the list, the card of a teacher), or to the list when the app began with it.
 
 ## Localization (net11 Л0, #11850)
 
