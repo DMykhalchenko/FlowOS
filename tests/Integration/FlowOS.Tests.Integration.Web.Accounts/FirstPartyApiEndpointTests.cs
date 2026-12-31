@@ -49,6 +49,8 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/settings/notices/link" },
         { "PUT", "/api/me/settings/quiet-hours" },
         { "PUT", "/api/me/settings/quiet-hours/pass-through" },
+        { "GET", "/api/me/security" },
+        { "PUT", "/api/me/security/sharing" },
         { "GET", "/api/me/payments" },
         { "GET", "/api/me/orders" },
         { "DELETE", "/api/me/orders/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?space=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -700,6 +702,53 @@ public sealed class FirstPartyApiEndpointTests
         using var page = await Json(await SendAsync(client, "GET", "/api/me/teachers", ann.Access));
 
         Assert.True(page.RootElement.GetProperty("settingsOnly").GetBoolean());
+    }
+
+    // #13952 — «Безпека» is the token person's; the number comes masked, and who sees a contact is changed for them alone.
+    [Fact]
+    public async Task TheSecurity_IsReadAndSharedForTheTokensPersonOnly()
+    {
+        const string path = "/api/me/security";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        using (var fresh = await Json(await SendAsync(client, "GET", path, ann.Access)))
+        {
+            Assert.Contains("•••", fresh.RootElement.GetProperty("phone").GetString());
+            Assert.EndsWith("@flowos.local", fresh.RootElement.GetProperty("email").GetString());
+            Assert.False(fresh.RootElement.GetProperty("sharing").GetProperty("hasProfile").GetBoolean());
+        }
+
+        // With no student profile there is nobody to show a contact to.
+        Assert.Equal(HttpStatusCode.Conflict, (await ShareAsync(ann, "Phone", "false")).StatusCode);
+
+        foreach (var person in new[] { ann, bob })
+        {
+            using var page = await Json(await SendAsync(client, "GET", "/api/me/disciplines", person.Access));
+            var key = page.RootElement.GetProperty("disciplines")[0].GetProperty("key").GetString();
+            Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, "/api/me/disciplines", person.Access, JsonSerializer.Serialize(new { chosen = new[] { key } }))).StatusCode);
+        }
+
+        var before = await PhoneSharedAsync(ann);
+        Assert.Equal(before, await PhoneSharedAsync(bob));
+        using (var answer = await Json(await ShareAsync(ann, "Phone", before ? "false" : "true")))
+            Assert.Equal(!before, answer.RootElement.GetProperty("phone").GetBoolean());
+        Assert.Equal(!before, await PhoneSharedAsync(ann));
+        Assert.Equal(before, await PhoneSharedAsync(bob));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await ShareAsync(ann, "Both", "true")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/sharing", ann.Access, "{\"channel\":\"Phone\",\"audience\":\"Teachers\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/sharing", ann.Access, "{\"channel\":\"Phone\",\"audience\":7,\"shared\":true}")).StatusCode);
+
+        Task<HttpResponseMessage> ShareAsync(Shell person, string channel, string shared) =>
+            PutJsonAsync(client, path + "/sharing", person.Access, $"{{\"channel\":\"{channel}\",\"audience\":\"Teachers\",\"shared\":{shared}}}");
+        async Task<bool> PhoneSharedAsync(Shell person)
+        {
+            using var section = await Json(await SendAsync(client, "GET", path, person.Access));
+            return section.RootElement.GetProperty("sharing").GetProperty("phone").GetBoolean();
+        }
     }
 
     // #13938 — the choice is the token person's, kept whole, and only words of the catalogue get into it. A person with no student profile yet gets one with the first choice.

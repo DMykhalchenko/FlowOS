@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the two categories the app has, `?active=profile` and `?active=notifications`. A category it does not have, and the
+@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the categories the app has: `?active=profile`, `?active=notifications` and `?active=security` (#13952). A category it does not have, and the
    photo, are the web's: the router opens their address there (ShellTarget). *@
 @page "/settings"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
@@ -15,6 +15,7 @@
 @inject ShellPerson Person
 @inject IShellNotificationPermission Notifications
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
+@inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 
 @if (Actor is { } actor)
 {
@@ -23,6 +24,11 @@
         {
             <MySettingsHead Title="@Localizer["Settings.List.Profile"]" OnBack="CloseAsync" />
             <MyProfileFields @ref="_profile" ActorId="actor" OnFailure="EndWhenSignedOut" OnPhoto="OpenPhotoAsync" OnSaved="() => Person.ReadAsync(actor, CancellationToken.None)" />
+        }
+        else if (OnSecurity)
+        {
+            <MySettingsHead Title="@Localizer["Settings.Row.Security"]" OnBack="CloseAsync" BackText="@Shared["Common.Back"]" />
+            <MySecurityBody @ref="_security" ActorId="actor" OnWeb="@(() => Browser.OpenPageAsync(Category(SettingsCategoryIds.Security)))" OnFailure="EndWhenSignedOut" />
         }
         else if (OnNotices)
         {
@@ -41,6 +47,7 @@
 
     private MyProfileFields? _profile;
     private MyNotices? _notices;
+    private MySecurityBody? _security;
     private DevicePushState _push;
     private string? _shown;
     private bool _drawn;
@@ -50,9 +57,11 @@
 
     private bool OnNotices => string.Equals(Active, SettingsTree.Notifications, StringComparison.OrdinalIgnoreCase);
 
+    private bool OnSecurity => string.Equals(Active, SettingsCategoryIds.Security, StringComparison.OrdinalIgnoreCase);
+
     protected override string Address => FacetRoutes.Settings;
 
-    protected override bool SheetOpen => OnProfile || OnNotices;
+    protected override bool SheetOpen => OnProfile || OnNotices || OnSecurity;
 
     // A category is a page and not a sheet: the dock stays under it, and steps aside for a sheet of its own.
     protected override bool SheetCoversDock => _sheetOver;
@@ -77,6 +86,9 @@
         _push = Notifications.Read();
         Browser.InFront += ReadAgain;
         await base.OnInitializedAsync();
+        // The card of a teacher leads here too, and «back» returns to it.
+        if (OnSecurity)
+            OpenedHere = await HasPageBehindAsync();
     }
 
     protected override void OnParametersSet()
@@ -108,7 +120,7 @@
 
     private Task OpenPhotoAsync() => Browser.OpenPageAsync(Category(SettingsCategoryIds.Profile));
 
-    // The photo was changed on the web, a channel was connected in its chat, or notices were turned on in the settings of the phone.
+    // The photo was changed on the web, a channel was connected in its chat, a way to sign in was changed, or notices were turned on in the settings of the phone.
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
         _push = Notifications.Read();
@@ -117,6 +129,8 @@
             await profile.ReloadAsync();
         if (_notices is { } notices)
             await notices.ReloadAsync();
+        if (_security is { } security)
+            await security.ReloadAsync();
     });
 
     protected override void Leave() => Browser.InFront -= ReadAgain;
