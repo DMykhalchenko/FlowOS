@@ -455,6 +455,26 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         Assert.EndsWith($"?request={row.Id}", nav.Uri);
     }
 
+    // #13957: the app opens the form from another screen too, so a sent one and a dismissed one lead to different places.
+    [Fact]
+    public async Task ASentRequest_IsToldToTheHost_AndIsNotADismissedForm()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?new=1");
+        var (sent, closed) = (0, 0);
+        var cut = RenderBody(body => body.Add(b => b.OnSent, () => sent++).Add(b => b.OnClose, () => closed++));
+        cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
+        Tap(cut, "Group");
+        Tap(cut, "Tue");
+        Tap(cut, "evening");
+        Tap(cut, "Київ");
+        cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
+
+        await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        Assert.Single(_seek.Sent);
+        Assert.Equal((1, 0), (sent, closed));
+    }
+
     // #13932: a session that has ended is the shell's to say, so the page keeps quiet; any other failure is the page's.
     [Theory]
     [InlineData(true)]

@@ -1509,10 +1509,13 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13842 — the card says the person of the token and nobody else: the stand's student has given no name and does not teach, the stand's teacher has and does.
-    [Fact]
-    public async Task ThePerson_IsTheTokensOwn_WithTheirOwnRoleWord()
+    // #13957 — a request is offered to the one who creates no classes, and only while the server takes requests.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThePerson_IsTheTokensOwn_WithTheirOwnRoleWord(bool requests)
     {
-        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Relationships:Seek", requests ? "true" : "false"));
         var client = factory.CreateClient();
         var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
         var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
@@ -1522,11 +1525,13 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(DemoBookableStandScenario.StudentEmail, hers.RootElement.GetProperty("email").GetString());
         Assert.False(hers.RootElement.GetProperty("teaches").GetBoolean());
         Assert.Equal(JsonValueKind.Null, hers.RootElement.GetProperty("ownProfileHref").ValueKind);
+        Assert.Equal((false, requests), (hers.RootElement.GetProperty("createsClasses").GetBoolean(), hers.RootElement.GetProperty("leavesRequests").GetBoolean()));
 
         using var theirs = await Json(await SendAsync(client, "GET", "/api/me/person", teacher.Access));
         Assert.NotEqual(string.Empty, theirs.RootElement.GetProperty("name").GetString());
         Assert.Equal(DemoBookableStandScenario.HostEmail, theirs.RootElement.GetProperty("email").GetString());
         Assert.True(theirs.RootElement.GetProperty("teaches").GetBoolean());
+        Assert.Equal((true, false), (theirs.RootElement.GetProperty("createsClasses").GetBoolean(), theirs.RootElement.GetProperty("leavesRequests").GetBoolean()));
     }
 
     [Fact]

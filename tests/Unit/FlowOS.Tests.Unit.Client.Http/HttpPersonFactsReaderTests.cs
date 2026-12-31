@@ -23,7 +23,7 @@ public sealed class HttpPersonFactsReaderTests
     [Fact]
     public async Task ThePerson_IsReadBack_WithThePhotoOnTheServersHost()
     {
-        var sent = new PersonFacts("Марія Бондар", "М", "/media/abc", true, "Київ", "/p/maria", "maria@example.com", "/practitioner/profile");
+        var sent = new PersonFacts("Марія Бондар", "М", "/media/abc", true, "Київ", "/p/maria", "maria@example.com", "/practitioner/profile", CreatesClasses: true, LeavesRequests: true);
         var (http, server) = Build(HttpStatusCode.OK, JsonSerializer.Serialize(sent, FirstPartyJson.Options));
 
         var read = await new HttpPersonFactsReader(http).ReadAsync(Anyone, CancellationToken.None);

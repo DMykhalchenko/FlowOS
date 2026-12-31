@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Account;
 using FlowOS.Web.Components;
 using FlowOS.Web.Practitioner;
@@ -15,6 +17,7 @@ internal sealed class PersonFactsReader(
     IAccountIdentityReader identities,
     IPersonAvatarClient avatars,
     IPersonPrincipalReader principals,
+    IReleaseFlagGate flags,
     IServiceScopeFactory scopes) : IPersonFactsReader
 {
     public async Task<PersonFacts> ReadAsync(PlatformActorId actor, CancellationToken cancellationToken)
@@ -23,7 +26,7 @@ internal sealed class PersonFactsReader(
         var name = (practitioner?.DisplayName ?? (practitioner is null ? (await students.GetOwnProfileAsync(actor, cancellationToken))?.DisplayName : null))?.Trim() ?? string.Empty;
         var email = (await identities.ReadAsync(actor, cancellationToken))?.ConfirmedEmail;
         var photo = await avatars.GetAsync(actor, cancellationToken);
-        var teaches = await TeachesAsync(actor);
+        var (teaches, creates) = await RolesAsync(actor);
 
         return new PersonFacts(
             name,
@@ -33,15 +36,19 @@ internal sealed class PersonFactsReader(
             string.IsNullOrWhiteSpace(practitioner?.Location) ? null : practitioner.Location,
             AccountSurface.PublicProfileHrefOf(practitioner),
             email,
-            teaches && practitioner?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null);
+            teaches && practitioner?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null,
+            creates,
+            !creates && flags.IsEnabled(ReleaseFlags.RelationshipsSeek));
     }
 
-    private async Task<bool> TeachesAsync(PlatformActorId actor)
+    private async Task<(bool Teaches, bool Creates)> RolesAsync(PlatformActorId actor)
     {
         if (await principals.ReadAsync(actor) is not { } principal)
-            return false;
+            return (false, false);
 
         await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ActiveFacetRoles>().HoldsAsync(principal, AppFacet.Teacher);
+        var facets = scope.ServiceProvider.GetRequiredService<ActiveFacetRoles>();
+        var shown = await facets.DefaultViewRolesAsync(principal);
+        return (await facets.HoldsAsync(principal, AppFacet.Teacher), shown.Contains(FlowOSRoles.Teacher) || shown.Contains(FlowOSRoles.Host));
     }
 }

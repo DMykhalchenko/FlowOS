@@ -6796,7 +6796,9 @@
         "required": [
           "name",
           "initial",
-          "teaches"
+          "teaches",
+          "createsClasses",
+          "leavesRequests"
         ],
         "properties": {
           "name": {
@@ -6843,6 +6845,14 @@
               "null"
             ],
             "description": "Only of one who teaches."
+          },
+          "createsClasses": {
+            "type": "boolean",
+            "description": "They teach or host, so their screens offer a new class."
+          },
+          "leavesRequests": {
+            "type": "boolean",
+            "description": "Their screens offer to leave a request for a class: they create none, and requests are released."
           }
         }
       },
