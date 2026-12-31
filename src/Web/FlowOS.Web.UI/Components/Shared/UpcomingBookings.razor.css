@@ -7,9 +7,21 @@
     box-sizing: border-box;
 }
 
+.ub-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 24px;
+    padding: 14px 16px 0;
+}
+
+/* Board DockPrimaryActual: with a text key beside it the title stands on the key's own 44px line, at the same height as without one. */
+.ub-head:has(.fhc) {
+    margin-block: -9px -8px;
+}
+
 .ub-title {
     margin: 0;
-    padding: 14px 16px 0;
     font-family: var(--display);
     font-size: 24px;
     font-weight: 600;
@@ -49,6 +61,22 @@
     margin: 6px 0 0;
     font-size: 14px;
     color: var(--sumi-2);
+}
+
+/* Board DockPrimaryActualEmpty. */
+.ub-none-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    margin-top: 20px;
+    padding: 0 24px;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--take-ink) 22%, transparent);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
 }
 
 /* The row's hairline is inset like the day header's (board ActualStudent: 16 to the right margin), the same strip in the row's own transparent border as the web feed draws (#10117). */

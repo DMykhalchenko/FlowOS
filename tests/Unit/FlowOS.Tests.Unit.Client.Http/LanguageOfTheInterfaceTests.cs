@@ -37,6 +37,13 @@ public sealed class LanguageOfTheInterfaceTests
     public async Task AReport_AsksForIt(string language) =>
         Assert.Equal(language, await AskedAsync(language, """{"number":1}""", http => new HttpFeedbackClient(http).SendAsync(new(FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug, "Words"), CancellationToken.None)));
 
+    // #13964 — so does a request to correct the data.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public async Task ACorrectionOfTheData_AsksForIt(string language) =>
+        Assert.Equal(language, await AskedAsync(language, $$"""{"conversation":"{{Guid.NewGuid()}}"}""", http => new HttpMyPrivacyClient(http).CorrectAsync(Anyone, "Words", CancellationToken.None)));
+
     private static async Task<string?> AskedAsync(string language, string answer, Func<HttpClient, Task> read)
     {
         string? asked = null;

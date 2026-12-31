@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One row of «Приватність» (board Privacy): title, one line, and «›» or an action word. The whole row is the key or the link; a Static one is a fact with nothing to press.
+   Shared by the web's PrivacySettingsBody and the app's MyPrivacyBody (#13964). *@
+
+@if (Href is not null)
+{
+    <a class="@Css" href="@Href" @attributes="Extra">@Inside</a>
+}
+else if (Static)
+{
+    <div class="@Css" @attributes="Extra">@Inside</div>
+}
+else
+{
+    <button type="button" class="@Css" disabled="@Disabled" @onclick="OnPress" @attributes="Extra">@Inside</button>
+}
+
+@code {
+    /// <summary>Names the row in its class: cookie, export, correction, danger.</summary>
+    [Parameter, EditorRequired] public string Kind { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Detail { get; set; } = string.Empty;
+
+    /// <summary>The word that stands where the chevron does (board PrivacyExportReady).</summary>
+    [Parameter] public string? Action { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public bool Static { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback OnPress { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Extra { get; set; }
+
+    private string Css => $"prv-item prv-item--{Kind}{(Static ? " prv-item--static" : null)}{(Action is null ? null : " prv-item--ready")}";
+
+    private RenderFragment Inside => @<text>
+        <span class="prv-item-body">
+            <span class="k">@Title</span>
+            <span class="v">@Detail</span>
+        </span>
+        @if (Action is not null)
+        {
+            <span class="prv-act">@Action</span>
+        }
+        else if (!Static)
+        {
+            <span class="prv-chev" aria-hidden="true">›</span>
+        }
+    </text>;
+}

@@ -10,6 +10,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @inject ShellBrowser Browser
+@inject ShellPerson Person
 @inject IMyCalendarClient Calendar
 @inject INextClassClient NextClasses
 @inject IDisciplineTaxonomyReader Disciplines
@@ -20,8 +21,9 @@
     {
         <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
             <Master>
-                <FlowCalendar TItem="CalendarClass" Mode="CalendarMode.Month" Role="@(_creates ? CalendarRole.Creator : CalendarRole.Consumer)" CreateHref="/admin/schedule/new" CreateReturnUrl="/calendar"
-                              LoadItems="load" LoadFollowed="_loadFollowed" OnItemSelected="SelectAsync" ShowSources="@(!_creates)" ElementOf="ElementOf" />
+                <FlowCalendar TItem="CalendarClass" Mode="CalendarMode.Month" Role="@(_creates ? CalendarRole.Creator : CalendarRole.Consumer)" CreateHref="@DockPageActionTargets.NewClass" CreateReturnUrl="/calendar"
+                              LoadItems="load" LoadFollowed="_loadFollowed" OnItemSelected="SelectAsync" ShowSources="@(!_creates)" ElementOf="ElementOf"
+                              SeekRequestHref="@(Person.Current is { LeavesRequests: true } ? DockPageActionTargets.NewRequest : null)" />
             </Master>
             <Detail>
                 @if (Event is { } slot)
@@ -62,6 +64,7 @@
     protected override async Task OnInitializedAsync()
     {
         Browser.CameBack += ReadAgain;
+        Person.Changed += Redraw;
         await base.OnInitializedAsync();
         Reload();
     }
@@ -157,5 +160,11 @@
         StateHasChanged();
     });
 
-    protected override void Leave() => Browser.CameBack -= ReadAgain;
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    protected override void Leave()
+    {
+        Browser.CameBack -= ReadAgain;
+        Person.Changed -= Redraw;
+    }
 }

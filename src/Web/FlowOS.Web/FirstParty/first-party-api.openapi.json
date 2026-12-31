@@ -6159,6 +6159,190 @@
         }
       }
     },
+    "/api/me/privacy": {
+      "get": {
+        "summary": "«Приватність»: the caller's requests about their own data. No route of this API deletes the account or returns the file.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "Of each kind the open request, else the last one answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Privacy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/privacy/copy": {
+      "post": {
+        "summary": "Asks for a copy of the caller's data.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The section after the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Privacy"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "privacy.request_already_pending: a copy is being prepared; or another code of the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/privacy/correction": {
+      "post": {
+        "summary": "Sends what is wrong in the caller's data to «Підтримка FlowOS» and files the request. The message begins with words of the server, in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation the answer comes to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyCorrection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no text, or one longer than 1000.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "privacy.request_already_pending: an earlier correction is not answered yet; or privacy.correction_not_sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/whats-new": {
       "get": {
         "summary": "«Що нового»: the changelog, the audiences the caller's roles belong to and the day of their last visit. Marks nothing.",
@@ -6879,7 +7063,9 @@
         "required": [
           "name",
           "initial",
-          "teaches"
+          "teaches",
+          "createsClasses",
+          "leavesRequests"
         ],
         "properties": {
           "name": {
@@ -6926,6 +7112,14 @@
               "null"
             ],
             "description": "Only of one who teaches."
+          },
+          "createsClasses": {
+            "type": "boolean",
+            "description": "They teach or host, so their screens offer a new class."
+          },
+          "leavesRequests": {
+            "type": "boolean",
+            "description": "Their screens offer to leave a request for a class: they create none, and requests are released."
           }
         }
       },
@@ -10559,6 +10753,70 @@
           },
           "sharing": {
             "$ref": "#/components/schemas/ContactSharing"
+          }
+        }
+      },
+      "Privacy": {
+        "type": "object",
+        "properties": {
+          "copy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "Open",
+                  "Completed",
+                  "Rejected"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "copyReadyUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "correctionOpen": {
+            "type": "boolean"
+          },
+          "deletion": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "Open",
+                  "Completed",
+                  "Rejected"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "PrivacyCorrection": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

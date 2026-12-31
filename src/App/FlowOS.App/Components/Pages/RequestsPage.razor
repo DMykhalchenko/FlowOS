@@ -9,7 +9,7 @@
 @if (Actor is not null)
 {
     <div class="shell-body">
-        <MySeekRequestsBody OnOpen="@(id => OpenSheet("request", id))" OnClose="CloseAsync" />
+        <MySeekRequestsBody OnOpen="@(id => OpenSheet("request", id))" OnClose="CloseAsync" OnSent="ShowSentAsync" />
     </div>
 }
 
@@ -20,6 +20,7 @@
 
     private bool _drawn;
     private bool _creating;
+    private bool _cameForTheForm;
 
     protected override string Address => "/me/requests";
 
@@ -28,6 +29,24 @@
     // The keys of both sheets are the dock's.
     protected override bool SheetCoversDock => false;
 
+    // «Запит» of the calendar and of «Актуальне» leads straight to the form (#13957): dismissed, it returns there.
+    protected override async Task OnInitializedAsync()
+    {
+        _cameForTheForm = New is not null;
+        await base.OnInitializedAsync();
+        if (_cameForTheForm)
+            OpenedHere = await HasPageBehindAsync();
+    }
+
+    // A sent request is shown in the list, wherever the form was opened from — as on the web.
+    private Task ShowSentAsync()
+    {
+        if (_cameForTheForm)
+            OpenedHere = false;
+        _cameForTheForm = false;
+        return CloseAsync();
+    }
+
     // «Створити» is a link of «Дії»: the form opened from the page that is already on screen is one step of the history, as a pressed row is.
     protected override void OnParametersSet()
     {
@@ -35,6 +54,8 @@
         if (_drawn && creating && !_creating)
             OpenedHere = true;
         _creating = creating;
+        if (!creating)
+            _cameForTheForm = false;
         _drawn = true;
         base.OnParametersSet();
     }

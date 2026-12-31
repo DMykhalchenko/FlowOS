@@ -22,7 +22,7 @@
 {
     <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
         <Master>
-            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="OpenActionAsync" />
+            <UpcomingBookings @ref="_list" ActorId="actor" Person="Person.Current" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="OpenActionAsync" />
         </Master>
         <Detail>
             @if (Event is { } slot)

@@ -11,7 +11,7 @@ namespace FlowOS.Web.Feed;
 // asks «Організатор» itself). Since layer 7f-3b «Створити заняття» on a session request opens it too, and the venue-less flat form is gone.
 public static class EventCreateRoute
 {
-    public const string Studio = "/admin/schedule/new";
+    public const string Studio = DockPageActionTargets.NewClass;
 
     // #6769, moved to the wizard by #10828 layer 7f-3b (board EventWhoRequest) — «Створити заняття» on an acknowledged session request: the wizard as her own
     // class, prefilled with the requested moment on the STUDIO's clock (?date&time, #3750), the requested format and discipline, and — for an individual

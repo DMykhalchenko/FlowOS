@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.prv-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.prv-item--static {
+    cursor: default;
+}
+
+.prv-item:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.prv-item:disabled {
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .prv-item:not(.prv-item--static):not(:disabled):hover .k {
+        text-decoration: underline;
+    }
+}
+
+.prv-item--danger {
+    color: var(--rose-ink);
+}
+
+.prv-item-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.prv-item-body .k {
+    font-size: 15px;
+}
+
+.prv-item-body .v {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+/* #12191 (board PrivacyExportReady) — the action word where the chevron stands, as SecurityFull's «Змінити». */
+.prv-item--ready {
+    text-decoration: none;
+}
+
+.prv-act {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    white-space: nowrap;
+}
+
+.prv-chev {
+    font-size: 18px;
+    color: var(--sumi-2);
+}
