@@ -27,7 +27,7 @@ public sealed partial class TouchTargetFloorGuardTests
         { Pages + "Notifications/NotificationsPage.razor.css", ".mn-mark-all" },
         { "src/Web/FlowOS.Web.UI/Components/Pages/Notifications/ChatSearchField.razor.css", ".cs-clear" },
         { "src/Web/FlowOS.Web.UI/Components/Pages/Notifications/ChatSearchBar.razor.css", ".cs-key" },
-        { Pages + "Feedback/MeFeedbackPage.razor.css", ".mf-chip" },
+        { "src/Web/FlowOS.Web.UI/Components/Shared/MeFeedbackBody.razor.css", ".mf-chip" },
         { "src/Web/FlowOS.Web.UI/Components/Pages/Payments/TerminalChargeReturnPage.razor.css", ".tcr-action" },
         { Pages + "Practitioner/TeacherStudentsPage.razor.css", ".ts-flag" },
         { Pages + "Practitioner/TeacherStudentsPage.razor.css", ".ts-desk-tab" },

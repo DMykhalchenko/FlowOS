@@ -11,6 +11,14 @@ public sealed class ShellTargetTests
     public void AClass_OpensInTheApp() =>
         Assert.Equal("/me/feed?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", ShellTarget.InApp("/me/event/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b"));
 
+    // #13942 — the head of the app steps aside for the sent screen only.
+    [Theory]
+    [InlineData("/me/feedback?done=1&n=2041", true)]
+    [InlineData("/me/feedback", false)]
+    [InlineData("/me/feedback?screen=done=1", false)]
+    [InlineData("/me/feed?done=1", false)]
+    public void TheSentScreenOfAReport_IsKnownByItsAddress(string address, bool sent) => Assert.Equal(sent, ShellTarget.IsFeedbackSent(address));
+
     [Fact]
     public void HowItWent_OpensInTheApp() =>
         Assert.Equal("/me/feed?close=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", ShellTarget.InApp("/me/close/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b"));
@@ -57,6 +65,8 @@ public sealed class ShellTargetTests
     [InlineData("/me/memberships")]
     [InlineData("/me/requests")]
     [InlineData("/me/requests?new=1")]
+    [InlineData("/me/feedback")]
+    [InlineData("/me/feedback?screen=Payment")]
     [InlineData("/me/requests?request=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/plans")]
     [InlineData("/me/plans?plan=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]

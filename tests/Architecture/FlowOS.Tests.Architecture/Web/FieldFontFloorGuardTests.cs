@@ -13,7 +13,7 @@ public sealed partial class FieldFontFloorGuardTests
     {
         { "src/Web/FlowOS.Web.UI/Components/Pages/Notifications/InboxMessagesTab.razor.css", ".ib-search-field" },
         { "src/Web/FlowOS.Web.UI/Components/Pages/Notifications/NewChatPicker.razor.css", ".nc-field" },
-        { Pages + "Feedback/MeFeedbackPage.razor.css", ".mf-field textarea" },
+        { "src/Web/FlowOS.Web.UI/Components/Shared/MeFeedbackBody.razor.css", ".mf-field textarea" },
         { Pages + "Practitioner/VenuesPage.razor.css", ".ven-input" },
         { Pages + "Platform/Feedback/FeedbackQueuePage.razor.css", ".fb-reply-text" },
         { Pages + "Platform/Legal/LegalDocumentEditorPage.razor.css", ".le-reason-in" },
