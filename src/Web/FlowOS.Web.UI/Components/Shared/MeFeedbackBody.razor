@@ -111,7 +111,7 @@
 
             <div class="mf-field @(Failed("message") ? "err" : null)">
                 <label for="mf-message" class="mf-sr">@Localizer["MeFeedback.MessageLabel"]</label>
-                <textarea id="mf-message" @attributes="@Hears("oninput", e => _message = e.Value as string)" name="Message" required maxlength="4000" rows="3"
+                <textarea id="mf-message" @ref="_messageField" @attributes="@Hears("oninput", Write)" name="Message" required maxlength="4000" rows="3"
                           placeholder="@Localizer["MeFeedback.MessagePlaceholder"]"
                           aria-describedby="@(Failed("message") ? "mf-message-err" : null)">@Message</textarea>
                 @if (Failed("message"))
@@ -172,6 +172,7 @@
     private int _dockToken;
     private bool _keyOfDone;
     // What the app's form holds. The web's stays in the browser, as it always did.
+    private ElementReference _messageField;
     private string? _message;
     private string? _kind;
     private bool? _handOver;
@@ -245,6 +246,13 @@
 
     private static readonly Dictionary<string, object> s_post = new() { ["method"] = "post", ["action"] = "/public/feedback" };
 
+    // D45-V1: a corrected field loses its message at once, and only a send brings it back.
+    private void Write(ChangeEventArgs e)
+    {
+        _message = e.Value as string;
+        _messageMissing &= string.IsNullOrWhiteSpace(_message);
+    }
+
     private Dictionary<string, object>? FormTarget => Send is null ? s_post : null;
 
     private Dictionary<string, object>? Hears(string what, Action<ChangeEventArgs> hear) =>
@@ -287,9 +295,11 @@
 
         var message = (_message ?? Message)?.Trim();
         _messageMissing = string.IsNullOrEmpty(message);
-        // The field is not focused: the keyboard would push the words of the error under the key.
         if (_messageMissing)
+        {
+            await _messageField.FocusAsync();
             return;
+        }
 
         var space = Guid.TryParse(Space, out var id) ? id : (Guid?)null;
         var handOver = space is not null && (_handOver ?? HandOverFlag is not null);

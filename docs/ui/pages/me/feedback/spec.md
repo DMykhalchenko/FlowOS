@@ -74,7 +74,7 @@ An opt-in submitter (one who ticked «Сповістити мене») is notifi
 The app draws the same body at the same address. What differs:
 
 - **Sending.** There is no form to post to, so the body gets `Send` and the report goes to `POST /api/me/feedback`. The server reads the name and the confirmed address from the token's person. The state stays in the query, so the sent screen is the same `?done=1&n=…`.
-- **An empty message** is said under the field (`role="alert"`). The field does not take the focus: the keyboard would cover the words.
+- **An empty message** is said under the field (`role="alert"`), and the field takes the focus (D45-V3) with the words in view over the keyboard. They go as soon as the message is not blank (D45-V1).
 - **A failed send** keeps the text and shows the general plate above the keys with «Спробувати ще раз» (D45-V6, V7, `FlowGeneralError`).
 - **«Назад»** steps back to where the form was opened. The sent screen takes the form's place in the history, and its key and «‹ Актуальне» lead to `/me/feed`.
 - **The head of the app** steps aside for the sent screen on a phone, as the web's header does.
