@@ -76,7 +76,11 @@ else
     }
 
     /// <summary>Reads the page again and keeps the one on the screen until the answer comes.</summary>
-    public Task ReloadAsync() => LoadAsync();
+    public async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
 
     private async Task LoadAsync()
     {
@@ -104,8 +108,6 @@ else
             Logger.LogWarning(e, "The page of a teacher could not be read.");
             _failed = _page is null;
         }
-
-        StateHasChanged();
     }
 
     private async Task ToggleFavoriteAsync()
