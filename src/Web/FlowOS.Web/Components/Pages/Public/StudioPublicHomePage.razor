@@ -404,6 +404,8 @@ else
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
     private bool _loading = true;
+    // The studio the screen already shows: a re-read of the same one keeps the page up while it runs.
+    private string? _shownSlug;
 
     internal const string HandoffState = "studio-home.handoff";
     private PersistingComponentStateSubscription _persisting;
@@ -633,12 +635,13 @@ else
         {
             (_home, _off, _pages, _learningPlans) = kept;
             // Before anything is awaited: a render while a read is pending would put «Завантаження…» over the page on screen.
-            _loading = false;
+            (_loading, _shownSlug) = (false, Slug);
             await ResolveFollowStateAsync();
             return;
         }
 
-        _loading = true;
+        // #12499 — the page's parameters are set again after the circuit reconnects (and on a change of the query); «Завантаження…» over a page on screen is a whole-screen layout shift.
+        _loading = _shownSlug != Slug;
         // #8969 — under a booking sheet the page is dimmed backdrop: a read of a minute ago will do, and a booking opens without re-reading the space.
         if (Embedded && BeneathCache.TryGetHome(Slug, out var beneathHome))
         {
@@ -677,7 +680,7 @@ else
 
         await ResolveFollowStateAsync();
 
-        _loading = false;
+        (_loading, _shownSlug) = (false, Slug);
     }
 
     protected override void OnInitialized()
