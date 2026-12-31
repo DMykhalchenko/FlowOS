@@ -304,6 +304,8 @@
     align-items: center;
     gap: 8px;
     height: 44px;
+    /* The pressed area of the last chip reaches 3px past it: without the room a row that fits counts as scrollable and fades its last chip (#13954). */
+    padding-inline-end: 3px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;

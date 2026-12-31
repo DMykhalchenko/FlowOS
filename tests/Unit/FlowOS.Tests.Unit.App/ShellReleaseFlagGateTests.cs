@@ -7,12 +7,12 @@ namespace FlowOS.Tests.Unit.App;
 
 public sealed class ShellReleaseFlagGateTests
 {
+    // #13954 — what is finished for the phone is named in the gate; everything else stays out of the app.
     [Fact]
-    public void EveryDeclaredFlag_ReadsOff()
+    public void OnlyTheDockOfThePhone_IsOn_AndEveryOtherDeclaredFlagReadsOff()
     {
         var gate = new ShellReleaseFlagGate();
 
-        Assert.NotEmpty(ReleaseFlags.All);
-        Assert.All(ReleaseFlags.All, flag => Assert.False(gate.IsEnabled(flag), flag.ConfigKey));
+        Assert.Equal([ReleaseFlags.ShellDockPrimaryAction], ReleaseFlags.All.Where(gate.IsEnabled));
     }
 }

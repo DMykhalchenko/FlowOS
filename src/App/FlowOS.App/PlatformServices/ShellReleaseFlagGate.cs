@@ -3,9 +3,10 @@ using FlowOS.BuildingBlocks.Application.Releases;
 
 namespace FlowOS.App.PlatformServices;
 
-// The UI library injects IReleaseFlagGate (landing, partners, developer pages), and the shell has no configuration to read a flag from. A release flag is dark until
-// something turns it on (docs/process/feature-flags.md), and nothing in the shell does, so every flag answers off: unfinished behaviour stays out of the app.
+// The UI library injects IReleaseFlagGate, and the shell has no configuration to read a flag from: unfinished behaviour stays out of the app, so a flag answers off. What is
+// finished and ratified for the phone is named here, or the app keeps drawing what the web has already replaced (#13954).
 internal sealed class ShellReleaseFlagGate : IReleaseFlagGate
 {
-    public bool IsEnabled(ReleaseFlag flag) => false;
+    // D52-K22: the main action in the dock's fourth slot and the filter as chips, in place of the «Дії» key and its column.
+    public bool IsEnabled(ReleaseFlag flag) => flag == ReleaseFlags.ShellDockPrimaryAction;
 }

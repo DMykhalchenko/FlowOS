@@ -409,6 +409,45 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         Assert.EndsWith("/me/requests", nav.Uri);
     }
 
+    // A reload of ?new=1 on a wide screen: the first request is not picked over the open form (#13955).
+    [Fact]
+    public void OnAWideScreen_TheOpenForm_IsNotReplacedByTheFirstRequest()
+    {
+        JSInterop.Setup<bool>("flowosIsNarrow").SetResult(false);
+        _client.Rows = [Row(MySeekRequestState.Live)];
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/me/requests?new=1");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.msr-row")));
+        Assert.NotNull(cut.Find("[data-testid='seek-request-form']"));
+        Assert.EndsWith("?new=1", nav.Uri);
+    }
+
+    // Boards MySeekRequestsForm, DeskMySeekRequestsDistricts (#13955).
+    [Fact]
+    public async Task ADistrictFromTheList_StaysOnTheForm_AndGoesWithTheRequest()
+    {
+        Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(SeekPlacesTests.Table) as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/requests?new=1");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
+        Tap(cut, "Group");
+        Tap(cut, "Tue");
+        Tap(cut, "evening");
+        Tap(cut, "Київ");
+
+        cut.Find(".fpc-chip--more").Click();
+        cut.FindAll(".fps-row").Single(r => r.TextContent.Trim() == "Троєщина").Click();
+
+        Assert.Empty(cut.FindAll(".fps-row"));
+        Assert.Equal("Троєщина", cut.Find(".fpc-chip[aria-checked='true']").TextContent.Trim());
+        cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
+        await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+        Assert.Equal("troieshchyna", Assert.Single(_seek.Sent).Draft.District);
+    }
+
     [Fact]
     public async Task ARefusedRequest_KeepsTheSheetOpenWithTheReason()
     {
