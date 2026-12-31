@@ -218,7 +218,7 @@ public sealed class DeveloperPlatformDbContext : DbContext
             b.Property(o => o.Decision).HasColumnName("decision").HasConversion<string>().HasMaxLength(16);
             b.Property(o => o.Note).HasColumnName("note").HasMaxLength(AppMisconductReviewOutcome.NoteMaxLength);
             b.Property(o => o.DecidedAt).HasColumnName("decided_at");
-            b.Property<List<Guid>>("_reportIds").HasColumnName("report_ids");
+            b.PrimitiveCollection<List<Guid>>("_reportIds").HasColumnName("report_ids");
             b.Ignore(o => o.ReportIds);
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(o => o.DomainEvents);

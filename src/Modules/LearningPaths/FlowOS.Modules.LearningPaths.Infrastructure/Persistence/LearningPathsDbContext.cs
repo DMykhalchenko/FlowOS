@@ -47,7 +47,7 @@ public sealed class LearningPathsDbContext : DbContext
             b.Property(p => p.PublishedAt).HasColumnName("published_at");
             // D20-L1 (DEC-246) — stored by name, so the enum's order is not a storage order. A plan from before the form existed reads as Steps.
             b.Property(p => p.Form).HasColumnName("form").HasConversion<string>().HasMaxLength(32).HasDefaultValue(PathForm.Steps);
-            b.Property<List<string>>("_levels").HasColumnName("levels").HasDefaultValueSql("ARRAY[]::text[]");
+            b.PrimitiveCollection<List<string>>("_levels").HasColumnName("levels").HasDefaultValueSql("ARRAY[]::text[]");
             b.Ignore(p => p.Levels);
             b.Property(p => p.HoursGoalMinutes).HasColumnName("hours_goal_minutes");
             b.Property(p => p.AudienceKind).HasColumnName("audience_kind").HasConversion<string>().HasMaxLength(32);
