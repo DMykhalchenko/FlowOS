@@ -751,3 +751,7 @@ Between the methods list and the «Приватність» row, one block: the 
 ## The section in the app (#13952)
 
 The app draws `MySecurityBody` (boards `Security`, `SecurityFull`, `SecurityFullShareOff`, `SecurityTelegramKey`): the same rows, states, «основний», rule and «Приватність ›». Two differences: a key of a row opens this section on the web, where the change is made, and «Інші пристрої» is not drawn (pressed there it would sign out the app itself). The switches are one component for both, `ContactShareRows`: in the app a switch moves at once and goes back when it is not saved, and the reason stands under its own channel.
+
+## «Приватність» in the app (#13964)
+
+The app draws `MyPrivacyBody` (boards `Privacy`, `PrivacyExportPreparing`, `PrivacyExportReady`, `PrivacyCorrection`, `PrivacyCorrectionEmpty`, `PrivacyCorrectionSent`): the same rows, states, confirmation and sheet. The cookie row, «Завантажити» of a ready file and «Видалити обліковий запис» open this section on the web; the copy and the correction are asked for in the app. «Назад» returns to «Безпека» when it led here.

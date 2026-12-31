@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the categories the app has: `?active=profile`, `?active=notifications` and `?active=security` (#13952). A category it does not have, and the
+@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the categories the app has: `?active=profile`, `?active=notifications`, `?active=security` (#13952) and `?active=privacy` (#13964). A category it does not have, and the
    photo, are the web's: the router opens their address there (ShellTarget). *@
 @page "/settings"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
@@ -30,6 +30,12 @@
             <MySettingsHead Title="@Localizer["Settings.Row.Security"]" OnBack="CloseAsync" BackText="@Shared["Common.Back"]" />
             <MySecurityBody @ref="_security" ActorId="actor" OnWeb="@(() => Browser.OpenPageAsync(Category(SettingsCategoryIds.Security)))" OnFailure="EndWhenSignedOut" />
         }
+        else if (OnPrivacy)
+        {
+            <MySettingsHead Title="@Localizer["SecuritySettings.SectionPrivacy"]" OnBack="CloseAsync"
+                            BackText="@(_behind.TryPeek(out var page) && Same(page.Category, SettingsCategoryIds.Security) ? Localizer["Settings.Row.Security"] : Shared["Common.Back"])" />
+            <MyPrivacyBody @ref="_privacy" ActorId="actor" TimeZoneId="@TimeZoneInfo.Local.Id" OnWeb="@(() => Browser.OpenPageAsync(Category(SettingsTree.Privacy)))" OnFailure="EndWhenSignedOut" OnSheet="SheetMoved" />
+        }
         else if (OnNotices)
         {
             <MySettingsHead Title="@Localizer["Settings.Section.Notifications"]" />
@@ -48,20 +54,28 @@
     private MyProfileFields? _profile;
     private MyNotices? _notices;
     private MySecurityBody? _security;
+    private MyPrivacyBody? _privacy;
+
+    // The categories left for the open one by a link of theirs («Безпека» → «Приватність»), each with whether it had a page behind it.
+    private readonly Stack<(string Category, bool OpenedHere)> _behind = new();
     private DevicePushState _push;
     private string? _shown;
     private bool _drawn;
     private bool _sheetOver;
 
-    private bool OnProfile => string.Equals(Active, SettingsCategoryIds.Profile, StringComparison.OrdinalIgnoreCase);
+    private bool OnProfile => Same(Active, SettingsCategoryIds.Profile);
 
-    private bool OnNotices => string.Equals(Active, SettingsTree.Notifications, StringComparison.OrdinalIgnoreCase);
+    private bool OnNotices => Same(Active, SettingsTree.Notifications);
 
-    private bool OnSecurity => string.Equals(Active, SettingsCategoryIds.Security, StringComparison.OrdinalIgnoreCase);
+    private bool OnSecurity => Same(Active, SettingsCategoryIds.Security);
+
+    private bool OnPrivacy => Same(Active, SettingsTree.Privacy);
+
+    private static bool Same(string? one, string? other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 
     protected override string Address => FacetRoutes.Settings;
 
-    protected override bool SheetOpen => OnProfile || OnNotices || OnSecurity;
+    protected override bool SheetOpen => OnProfile || OnNotices || OnSecurity || OnPrivacy;
 
     // A category is a page and not a sheet: the dock stays under it, and steps aside for a sheet of its own.
     protected override bool SheetCoversDock => _sheetOver;
@@ -86,21 +100,41 @@
         _push = Notifications.Read();
         Browser.InFront += ReadAgain;
         await base.OnInitializedAsync();
-        // The card of a teacher leads here too, and «back» returns to it.
-        if (OnSecurity)
+        // The card of a teacher leads to «Безпека» and a conversation returns to «Приватність», so «back» has another page to go to than the list.
+        if (OnSecurity || OnPrivacy)
             OpenedHere = await HasPageBehindAsync();
     }
 
     protected override void OnParametersSet()
     {
-        if (!SheetOpen)
+        // A sheet is of the category that opened it.
+        if (!Same(_shown, Active))
             _sheetOver = false;
         base.OnParametersSet();
         // A row is a link, so the page learns of the category from the address; one it began with has no list behind it.
-        if (SheetOpen && _shown is null && _drawn)
-            OpenedHere = true;
-        else if (!SheetOpen)
+        if (!SheetOpen)
+        {
             OpenedHere = false;
+            _behind.Clear();
+        }
+        else if (_shown is null)
+        {
+            if (_drawn)
+                OpenedHere = true;
+        }
+        else if (!Same(_shown, Active))
+        {
+            if (_behind.TryPeek(out var page) && Same(page.Category, Active))
+            {
+                OpenedHere = _behind.Pop().OpenedHere;
+            }
+            else
+            {
+                _behind.Push((_shown, OpenedHere));
+                OpenedHere = true;
+            }
+        }
+
         _shown = SheetOpen ? Active : null;
     }
 
@@ -120,7 +154,7 @@
 
     private Task OpenPhotoAsync() => Browser.OpenPageAsync(Category(SettingsCategoryIds.Profile));
 
-    // The photo was changed on the web, a channel was connected in its chat, a way to sign in was changed, or notices were turned on in the settings of the phone.
+    // The photo was changed on the web, a channel was connected in its chat, a way to sign in was changed, the account was asked to be deleted, or notices were turned on in the settings of the phone.
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
         _push = Notifications.Read();
@@ -131,6 +165,8 @@
             await notices.ReloadAsync();
         if (_security is { } security)
             await security.ReloadAsync();
+        if (_privacy is { } privacy)
+            await privacy.ReloadAsync();
     });
 
     protected override void Leave() => Browser.InFront -= ReadAgain;

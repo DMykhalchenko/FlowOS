@@ -132,7 +132,7 @@ public sealed class InkContrastGuardTests
         "Components/Shared/PractitionerDetail.razor.css|.prd-row-go",
         "Components/Shared/HostLeaseDetail.razor.css|.hld-class-go",
         "Components/Shared/Settings/StoredPaymentMethodsBody.razor.css|.spm-row-action:disabled",
-        "Components/Shared/Settings/PrivacySettingsBody.razor.css|.prv-row-action:disabled",
+        "Components/Shared/Settings/PrivacyConfirm.razor.css|.prv-row-action:disabled",
         "Components/Shared/Settings/PaymentsSettingsBody.razor.css|.ps-row-action:disabled",
         "Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor.css|.pcf-arow-action:disabled",
         "Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor.css|.pcf-row-action:disabled",

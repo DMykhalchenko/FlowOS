@@ -1,0 +1,193 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Приватність» for a screen with no server behind it (#13964; boards Privacy, PrivacyExportPreparing, PrivacyExportReady, PrivacyCorrection*): the copy of the data and the request to correct it are asked for here.
+   The cookie choice, the file itself and the deletion are the web's: their rows open the same section there, and the host reads again when the person is back. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Privacy
+@inject IMyPrivacyClient Client
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<MyPrivacyBody> Logger
+@implements IDisposable
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+}
+else if (_privacy is not { } privacy)
+{
+    <div class="prv-load" aria-busy="true"><FlowSkeleton Lines="4" /></div>
+}
+else
+{
+    <h2 class="prv-h">@Shared["PrivacySettings.Section"]</h2>
+    <PrivacyRow Kind="cookie" Title="@Shared["PrivacySettings.Cookie"]" Detail="@Shared["PrivacySettings.CookiePreferencesHint"]" OnPress="OnWeb" />
+
+    @if (privacy.Copy is not { State: MyPrivacyRequestState.Open } && privacy.CopyReadyUntil is { } until)
+    {
+        <PrivacyRow Kind="export" Title="@Shared["PrivacySettings.ExportTitle"]" Detail="@Shared["PrivacySettings.ExportReadyUntil", Day(until, "d MMMM")]"
+                    Action="@Shared["PrivacySettings.ExportDownload"]" OnPress="OnWeb" />
+    }
+    else
+    {
+        <PrivacyRow Kind="export" Title="@Shared["PrivacySettings.ExportTitle"]" Detail="@StateOf(privacy.Copy, "PrivacySettings.ExportPreparing", "PrivacySettings.ExportHint")"
+                    Static="@(privacy.Copy is { State: MyPrivacyRequestState.Open })" Disabled="_asking" OnPress="AskToConfirm" />
+    }
+    @if (_confirming)
+    {
+        <PrivacyConfirm Text="@Shared["PrivacySettings.ConfirmExportBody"]" Confirm="@Shared["PrivacySettings.ConfirmExport"]" Busy="_asking"
+                        OnConfirm="RequestCopyAsync" OnCancel="() => _confirming = false" />
+    }
+    @if (_refusal is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_refusal</p>
+    }
+
+    <PrivacyRow Kind="correction" Title="@Shared["PrivacySettings.CorrectionTitle"]" Detail="@Shared[privacy.CorrectionOpen ? "PrivacySettings.Pending" : "PrivacySettings.CorrectionHint"]"
+                Static="privacy.CorrectionOpen" OnPress="() => ShowCorrectionAsync(true)" data-testid="privacy-correction-row" />
+    <PrivacyRow Kind="danger" Title="@Shared["PrivacySettings.DeletionTitle"]" Detail="@StateOf(privacy.Deletion, "PrivacySettings.Pending", "PrivacySettings.DeletionHint")"
+                Static="@(privacy.Deletion is { State: MyPrivacyRequestState.Open })" OnPress="OnWeb" />
+    <p class="prv-policy">@Shared["PrivacySettings.PolicyBefore"]<a href="/privacy">@Shared["PrivacySettings.PolicyLink"]</a>.</p>
+
+    @if (_correcting)
+    {
+        <PrivacyCorrectionSheet ActorId="ActorId" OnFailure="OnFailure" OnSent="@(() => _privacy = _privacy! with { CorrectionOpen = true })" OnClose="() => ShowCorrectionAsync(false)" />
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>The clock the person reads.</summary>
+    [Parameter, EditorRequired] public string TimeZoneId { get; set; } = string.Empty;
+
+    /// <summary>The cookie choice, the file or the deletion: the host opens the section on the web.</summary>
+    [Parameter] public EventCallback OnWeb { get; set; }
+
+    /// <summary>A failure the host answers itself. True = answered, and nothing is said here.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    /// <summary>The sheet of the correction opened (true) or closed: the host's dock steps aside for it.</summary>
+    [Parameter] public EventCallback<bool> OnSheet { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private MyPrivacy? _privacy;
+    private string? _refusal;
+    private bool _confirming;
+    private bool _asking;
+    private bool _correcting;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// <summary>Reads again and keeps the rows on screen meanwhile.</summary>
+    public Task ReloadAsync() => InvokeAsync(async () =>
+    {
+        // What was asked for meanwhile is newer than this answer would be.
+        if (!_asking && !_correcting)
+            await ReadAsync();
+        StateHasChanged();
+    });
+
+    private Task LoadAsync()
+    {
+        _failed = false;
+        return ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _privacy = await Client.GetAsync(new PlatformActorId(ActorId), _gone.Token);
+            _failed = false;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The privacy settings could not be read.");
+            _failed = _privacy is null;
+        }
+    }
+
+    private void AskToConfirm()
+    {
+        _confirming = true;
+        _refusal = null;
+    }
+
+    private async Task RequestCopyAsync()
+    {
+        if (_asking)
+            return;
+
+        _asking = true;
+        _refusal = null;
+        try
+        {
+            var (after, rejection) = await DomainAction.TryAsync(() => Client.RequestCopyAsync(new PlatformActorId(ActorId), _gone.Token));
+            if (after is not null)
+            {
+                _privacy = after;
+                _confirming = false;
+            }
+            else if (rejection?.Code == "privacy.request_already_pending")
+            {
+                // Asked for on another device, or by a request whose answer was lost: the row says so once it is read again.
+                _refusal = Shared["PrivacySettings.ErrAlreadyPending"];
+                _confirming = false;
+                await ReadAsync();
+            }
+            else
+            {
+                _refusal = Shared["PrivacySettings.ErrGeneric"];
+            }
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The person left the screen; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The copy of the data could not be asked for.");
+            _refusal = Shared["PrivacySettings.ErrGeneric"];
+        }
+        finally
+        {
+            _asking = false;
+        }
+    }
+
+    private Task ShowCorrectionAsync(bool open)
+    {
+        _correcting = open;
+        return OnSheet.InvokeAsync(open);
+    }
+
+    private string StateOf(MyPrivacyRequest? request, string open, string none) => request switch
+    {
+        null => Shared[none],
+        { State: MyPrivacyRequestState.Open } => Shared[open],
+        { State: MyPrivacyRequestState.Completed } => Shared["PrivacySettings.Completed", Day(request.At, "d MMMM yyyy")],
+        _ => Shared["PrivacySettings.Rejected", Day(request.At, "d MMMM yyyy")],
+    };
+
+    private string Day(DateTimeOffset at, string format) =>
+        TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)).ToString(format, CultureInfo.CurrentCulture);
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

@@ -241,8 +241,9 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor` | 3 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor` | 3 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/Settings/PlanComparisonBody.razor` | 2 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Shared/Settings/PrivacyCorrectionSheet.razor` | 1 | 0 | 1 | — | FlowButton, FlowTextarea |
-| `src/Web/FlowOS.Web/Components/Shared/Settings/PrivacySettingsBody.razor` | 8 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/Settings/PrivacyConfirm.razor` | 2 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/Settings/PrivacyCorrectionSheet.razor` | 1 | 0 | 1 | — | FlowButton, FlowTextarea |
+| `src/Web/FlowOS.Web.UI/Components/Shared/Settings/PrivacyRow.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/Settings/ProfileChecklistSheet.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/Settings/ProfileGalleryEditBody.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/Settings/PublicCalendarFeedSettingsBody.razor` | 4 | 0 | 0 | — | FlowButton |

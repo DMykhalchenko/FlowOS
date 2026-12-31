@@ -1,0 +1,20 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The confirmation under a row of «Приватність» before its request goes (component-canon §4a). *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="@("prv-confirm" + (Danger ? " prv-confirm-danger" : null))" role="@(Danger ? "alertdialog" : "status")">
+    <p>@Text</p>
+    <div class="prv-confirm-actions">
+        <button type="button" class="prv-row-action" @onclick="OnCancel">@Shared["Common.Cancel"]</button>
+        <button type="button" class="@("prv-row-action" + (Danger ? " destructive" : null))" disabled="@Busy" @onclick="OnConfirm">@(Busy ? Shared["PrivacySettings.Requesting"] : Confirm)</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Confirm { get; set; } = string.Empty;
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnConfirm { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
+}
