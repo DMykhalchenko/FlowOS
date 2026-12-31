@@ -19,6 +19,7 @@
 @inject ShellSession Session
 @inject ShellBack Back
 @inject ShellColumnBack ColumnBack
+@inject SheetHostState Sheets
 @inject NavigationManager Navigation
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
@@ -56,6 +57,7 @@
 
     private Guid? _actor;
     private FlowDock? _dock;
+    private bool _columnOpen;
     private ScreenFailure _onFailure = _ => false;
 
     // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
@@ -74,6 +76,7 @@
         Session.Changed += Redraw;
         Browser.InFront += CountAgain;
         Back.Changed += Redraw;
+        Sheets.InPlaceChanged += FollowBack;
     }
 
     // The state is cascaded, so a sign-in and a sign-out both come here.
@@ -157,7 +160,14 @@
         await Browser.OpenPageAsync(conversation);
     }
 
-    private void ColumnMoved(bool open) => ColumnBack.Set(this, open ? () => InvokeAsync(() => _dock?.StepBack()) : null);
+    private void ColumnMoved(bool open)
+    {
+        _columnOpen = open;
+        FollowBack();
+    }
+
+    // The sheet lies over the page and its dock, so it is the first to go.
+    private void FollowBack() => ColumnBack.Set(this, Sheets.CloseInPlace is { } closeSheet ? () => InvokeAsync(closeSheet) : _columnOpen ? () => InvokeAsync(() => _dock?.StepBack()) : null);
 
     private string Here => new Uri(Navigation.Uri).PathAndQuery;
 
@@ -183,6 +193,7 @@
         Session.Changed -= Redraw;
         Browser.InFront -= CountAgain;
         Back.Changed -= Redraw;
+        Sheets.InPlaceChanged -= FollowBack;
         ColumnBack.Set(this, null);
     }
 }

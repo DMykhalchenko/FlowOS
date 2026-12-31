@@ -11,6 +11,7 @@ namespace FlowOS.Web.Components;
 public sealed class SheetHostState
 {
     private readonly List<SheetEntry> _entries = [];
+    private readonly List<(Guid Id, Func<Task> Close)> _inPlace = [];
 
     public IReadOnlyList<SheetEntry> Entries => _entries;
 
@@ -28,6 +29,20 @@ public sealed class SheetHostState
     public bool AnyBareOpen => _entries.Any(e => !e.KeepsDock);
 
     public event Action? Changed;
+
+    /// <summary>How the sheet on top is closed when no host is mounted and sheets draw where they were put; null when none is up. The app shell asks it for the phone's «back» (#13892).</summary>
+    public Func<Task>? CloseInPlace => _inPlace.Count > 0 ? _inPlace[^1].Close : null;
+
+    public event Action? InPlaceChanged;
+
+    public void ShowInPlace(Guid id, Func<Task> close)
+    {
+        if (_inPlace.Any(e => e.Id == id))
+            return;
+
+        _inPlace.Add((id, close));
+        InPlaceChanged?.Invoke();
+    }
 
     public void Attach()
     {
@@ -56,6 +71,8 @@ public sealed class SheetHostState
     {
         if (_entries.RemoveAll(e => e.Id == id) > 0)
             Changed?.Invoke();
+        if (_inPlace.RemoveAll(e => e.Id == id) > 0)
+            InPlaceChanged?.Invoke();
     }
 }
 
