@@ -19,12 +19,13 @@ public sealed class ShellDisciplines : IDisciplineTaxonomyReader
     }
 
     public static ShellDisciplines Read(Stream taxonomy) =>
-        new([.. (JsonSerializer.Deserialize<Document>(taxonomy, Options)?.Disciplines ?? []).Select(d => new DisciplineTaxonomyEntry(d.Name.Trim(), d.Element, d.NameUk?.Trim()))]);
+        new([.. (JsonSerializer.Deserialize<Document>(taxonomy, Options)?.Disciplines ?? []).Select(d => new DisciplineTaxonomyEntry(
+            d.Name.Trim(), d.Element, d.NameUk?.Trim(), DisciplinePrivacy.IsConfidential(d.Direction, d.Family), d.Synonyms, DisciplinePrivacy.IsSensitive(d.Direction, d.Family)))]);
 
     public bool TryGetElement(string disciplineName, out string element) => _elements.TryGetValue(disciplineName, out element!);
 
     public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => _entries;
 
     private sealed record Document(IReadOnlyList<Row>? Disciplines);
-    private sealed record Row(string Name, string Element, string? NameUk);
+    private sealed record Row(string Name, string Element, string? NameUk, string? Direction, string? Family, IReadOnlyList<string>? Synonyms);
 }

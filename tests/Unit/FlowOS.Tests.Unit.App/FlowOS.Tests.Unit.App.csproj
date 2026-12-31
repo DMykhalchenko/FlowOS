@@ -43,6 +43,8 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellReleaseFlagGate.cs" Link="Shell\ShellReleaseFlagGate.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellDisciplines.cs" Link="Shell\ShellDisciplines.cs" />
     <EmbeddedResource Include="..\..\..\config\disciplines\taxonomy.json" LogicalName="disciplines.json" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellCities.cs" Link="Shell\ShellCities.cs" />
+    <EmbeddedResource Include="..\..\..\config\catalogues\cities.json" LogicalName="cities.json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web.Contracts\FlowOS.Web.Contracts.csproj" />

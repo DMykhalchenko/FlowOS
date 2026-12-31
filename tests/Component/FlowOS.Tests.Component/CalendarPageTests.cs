@@ -136,7 +136,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
         bool host, string address, params FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag[] flags)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(flags));
-        Services.AddSingleton<FlowOS.Web.Relationships.ISeekFormClient>(new GeneralOnlySeekClient());
+        Services.AddSingleton<FlowOS.Web.Relationships.ISeekRequestSender>(NSubstitute.Substitute.For<FlowOS.Web.Relationships.ISeekRequestSender>());
         Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
             """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
@@ -162,23 +162,6 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .AddChildContent<CalendarPage>());
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
         return cut;
-    }
-
-    private sealed class GeneralOnlySeekClient : FlowOS.Web.Relationships.ISeekFormClient
-    {
-        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
-
-        public Task<FlowOS.Web.Relationships.SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.Relationships.SeekFormTarget?>(null);
-
-        public FlowOS.Web.Relationships.SeekFormTarget General() => new(
-            FlowOS.Web.Relationships.SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
-            [new FlowOS.Web.Relationships.SeekDisciplineChip("Hatha", "Hatha")]);
-
-        public Task<Guid> SendAsync(PlatformActorId student, FlowOS.Web.Relationships.SeekFormTarget target, FlowOS.Web.Relationships.SeekFormState state, CancellationToken cancellationToken)
-            => Task.FromResult(Guid.NewGuid());
-
-        public Task<FlowOS.Web.Relationships.SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, FlowOS.Web.Relationships.SeekFormTarget target, CancellationToken cancellationToken)
-            => Task.FromResult<FlowOS.Web.Relationships.SeekFormSent?>(null);
     }
 
     // #3302 — the drill-in is date → EventDetail, so selecting another day steps BACK: the detail below belongs to the day that is no longer

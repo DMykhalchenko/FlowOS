@@ -27,7 +27,7 @@
 @implements IDisposable
 @* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope carries the number of conversations with something unread (#13892).
    On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet).
-   The dock is the web's own (#13874) with its «Меню» (#13900): «Актуальне», «Календар», the menu and the «Дії» of the open screen. An open sheet carries its keys itself, so the dock steps aside for it. *@
+   The dock is the web's own (#13874) with its «Меню» (#13900): «Актуальне», «Календар», the menu and the «Дії» of the open screen. An open sheet that carries its keys itself puts the dock aside; one whose keys stand in the dock leaves it (#13932). *@
 <div class="sh @(InConversation ? "sh--convo" : null)">
     @if (HeadShown)
     {
@@ -169,6 +169,9 @@
                 return true;
             case FirstPartyApiException { Error: ConversationOpensOnWeb.Error }:
                 _ = InvokeAsync(OpenOnWebAsync);
+                return true;
+            case FirstPartyApiException { Error: FlowOS.Web.Relationships.SeekRequestsOff.Error }:
+                _ = InvokeAsync(() => Navigation.NavigateTo("/me/feed", replace: true));
                 return true;
             default:
                 return false;
