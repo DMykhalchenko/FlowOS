@@ -358,6 +358,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.People.IPeopleClient, FlowOS.Web.People.PeopleClient>();
 
         services.AddScoped<FlowOS.Web.People.IMyTeachersClient, FlowOS.Web.People.MyTeachersClient>();
+        services.AddScoped<FlowOS.Web.Student.IMyDisciplinesClient, FlowOS.Web.Student.MyDisciplinesClient>();
         services.AddScoped<FlowOS.Web.People.IMyTeachersPageReader, FlowOS.Web.People.MyTeachersPageReader>();
 
         services.AddScoped<ICollaborationClient, CollaborationClient>();

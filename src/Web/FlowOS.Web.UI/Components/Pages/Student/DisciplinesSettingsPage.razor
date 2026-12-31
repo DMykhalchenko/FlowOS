@@ -2,17 +2,12 @@
 @page "/me/settings/disciplines"
 @layout MainLayout
 @attribute [Authorize]
-@using FlowOS.Web.Components.Shared.Settings
-@inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<PublicResource> Localizer
 
 @* «Дисципліни» of a student as a page of the menu «Навчання» (D52-X102, #12978; boards MyDisciplines, DeskMyDisciplines): the tile «Дисципліни» opens it,
-   there is no level «Налаштування» above it and no tree beside it. The body is the one the settings tree used to host (a student has no first-run gate, #6959). *@
+   there is no level «Налаштування» above it and no tree beside it. *@
 
 <PageTitle>@Localizer["Disciplines.SectionDisciplines"] — FlowOS</PageTitle>
-<main class="dsp">
-    <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
-    <div class="dsp-eyebrow">@Admin["MySeek.Eyebrow"]</div>
-    <h1 class="dsp-title">@Localizer["Disciplines.SectionDisciplines"]</h1>
-    <StudentDisciplinesBoard />
+<main>
+    <MyDisciplinesView />
 </main>

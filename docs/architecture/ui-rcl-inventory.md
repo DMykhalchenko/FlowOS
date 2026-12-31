@@ -192,14 +192,14 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Module | Clients naming it |
 |---|---|
 | CRM | 4 |
-| Relationships | 3 |
 | Platform | 3 |
+| Relationships | 3 |
 | Practitioner | 3 |
 | Notifications | 1 |
-| Payments | 1 |
 | Scheduling | 1 |
-| Booking | 1 |
 | Attendance | 1 |
+| Payments | 1 |
+| Booking | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
@@ -508,6 +508,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The release flag.** `Release.Relationships.TeachersPage` comes with the page (`SettingsOnly`): while it is off, the app shows the older list, as the web does.
 - **«Назад».** The view keeps the addresses it opened. Closing a card or a sheet steps back to the one it was opened from; one opened by a link gives its place to the list. This is so on the web too.
 - **What failed.** The page and the sharing sheet ask the shell first (`ScreenFailure`). A write that did not reach the server keeps the sheet open and says so; before, it ended the circuit.
+
+## The person's disciplines in the app (net11 3.9o, #13938)
+
+- **What both draw.** `MyDisciplinesView` of the library: the head and `StudentDisciplinesBoard`. The web's page `/me/settings/disciplines` and the app's own `DisciplinesPage` at the same address hold it.
+- **One client.** The board asked for the profile, the catalogue and the account's name. It now asks `IMyDisciplinesClient`: one read (what is chosen, the directions, the disciplines) and one write. The catalogue comes with the page, so the app carries no second copy of it.
+- **The API.** `HttpMyDisciplinesClient` over `GET` and `PUT /api/me/disciplines`. The profile keeps the words it is given, so the endpoint takes only those of the catalogue or ones the person already has; anything else is 400. A refusal of the domain is 409 with its code.
+- **A write at a time.** A write carries the whole choice, and on a phone it takes a while. A tap made meanwhile waits for it and goes with the next write, so the last choice is the last written. A write that failed puts the marks back to what is saved and says so where the person tapped: in the open sheet, or over the list.
+- **«Назад».** Opening a direction is one step of the history, and closing it takes that step back; one opened by a link gives its place to the list. This is so on the web too.
 
 ## Localization (net11 Л0, #11850)
 

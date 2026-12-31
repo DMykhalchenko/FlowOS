@@ -1,20 +1,35 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Дисципліни» учня by the boards MyDisciplines / DeskMyDisciplines (D52-X102, #12978): the chosen ones on top as chips, the directions as rows
    («N обрано ›»), a tap on a direction opens its chips — the panel on the right from 1024 px (FlowSheet), a sheet below. The direction is a URL place:
-   ?direction=<key>. Every change is saved at once, as in the settings body (page-canon §5a, #5611); a student has no first-run gate (#6959). *@
+   ?direction=<key>. Every change is saved at once, as in the settings body (page-canon §5a, #5611); a student has no first-run gate (#6959).
+   The web and the app draw it (#13938). *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Student
 @implements IDisposable
-@inject IStudentClient StudentClient
-@inject ICatalogueReader Catalogue
+@inject IMyDisciplinesClient Client
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ILogger<StudentDisciplinesBoard> Logger
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
-@inject FlowOS.Web.Account.IAccountIdentityReader Identities
+
+@if (_failed)
+{
+    <FlowErrorState Title="@Shared["Common.UnexpectedError"]" OnRetry="LoadAsync" />
+    return;
+}
+
+@if (_loading)
+{
+    <div aria-busy="true"></div>
+    return;
+}
 
 <p class="sdb-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Disciplines.PageHint"].Value, DisciplineSelectionLimit.Max, _selected.Count)</p>
 
@@ -24,9 +39,9 @@
            placeholder="@Localizer["Disciplines.Find"]" aria-label="@Localizer["Disciplines.Find"]" />
 </label>
 
-@if (_error is not null)
+@if (SelectedDirection is null || Searching)
 {
-    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+    @Problem
 }
 
 @if (Searching)
@@ -81,6 +96,7 @@ else
             <div class="sdb-sheet-kicker">@Localizer["Disciplines.Direction"]</div>
             <h2 class="sdb-sheet-title">@Display(selected.NameUk, selected.NameEn)</h2>
             <p class="sdb-sheet-sub">@string.Format(CultureInfo.CurrentCulture, Localizer["Disciplines.DirectionCount"].Value, ChosenIn(selected.Key), InDirection(selected.Key).Count, _selected.Count, DisciplineSelectionLimit.Max)</p>
+            @Problem
             <div class="sdb-chips">
                 @foreach (var entry in InDirection(selected.Key))
                 {
@@ -98,10 +114,17 @@ else
     [SupplyParameterFromQuery(Name = "direction")]
     private string? DirectionParam { get; set; }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private bool _loading = true;
+    private bool _failed;
+    private bool _saving;
+    private bool _openedHere;
     private string? _error;
     private string _search = string.Empty;
     private PlatformActorId? _actor;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<string> _saved = [];
     private IReadOnlyList<CatalogueGroup> _directions = [];
     private IReadOnlyList<CatalogueEntry> _entries = [];
 
@@ -118,16 +141,54 @@ else
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
-        _directions = Catalogue.GetGroups(CatalogueKind.Discipline);
-        _entries = Catalogue.GetAll(CatalogueKind.Discipline);
         _actor = await GetActorIdAsync();
-        if (_actor is { } actor && await StudentClient.GetOwnProfileAsync(actor, CancellationToken.None) is { } profile)
-            foreach (var name in profile.DisciplinePreferences)
-                _selected.Add(name);
+        await LoadAsync();
     }
 
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        _loading = true;
+        try
+        {
+            if (_actor is { } actor)
+            {
+                var page = await Client.ReadAsync(actor, CancellationToken.None);
+                (_directions, _entries, _saved) = (page.Directions, page.Disciplines, page.Chosen);
+                ShowSaved();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The disciplines of a student could not be read");
+            _failed = OnFailure?.Invoke(ex) != true;
+        }
+
+        _loading = false;
+    }
+
+    private void ShowSaved()
+    {
+        _selected.Clear();
+        _selected.UnionWith(_saved);
+    }
+
+    // Where the person tapped: over the list a sheet would hide it.
+    private RenderFragment Problem => __builder =>
+    {
+        if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+    };
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _error = null;
+        if (!e.Location.Contains("direction=", StringComparison.Ordinal))
+            _openedHere = false;
         _ = InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 
@@ -151,12 +212,32 @@ else
 
     private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
 
-    private void OpenDirection(string key) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("direction", key));
-
-    private Task CloseAsync()
+    // Beside an open direction another one takes its place, so the list is always one step back.
+    private void OpenDirection(string key)
     {
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("direction", (string?)null));
-        return Task.CompletedTask;
+        var beside = SelectedDirection is not null;
+        if (!beside)
+            _openedHere = true;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("direction", key), new NavigationOptions { ReplaceHistoryEntry = beside });
+    }
+
+    // Closing takes back the step the opening made, so «back» on the list leaves the page and does not open the direction again; one opened by a link has no list behind it and is replaced by it.
+    private async Task CloseAsync()
+    {
+        if (_openedHere)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+            catch (JSException)
+            {
+                // The list is still reached by its own address, below.
+            }
+        }
+
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("direction", (string?)null), new NavigationOptions { ReplaceHistoryEntry = true });
     }
 
     private async Task ToggleAsync(string key)
@@ -178,24 +259,42 @@ else
         else
             return;
 
-        if (!await SaveAsync())
-        {
-            if (wasChosen) _selected.Add(key); else _selected.Remove(key);
-        }
+        await SaveAsync();
     }
 
-    private async Task<bool> SaveAsync()
+    // A write carries the whole choice, so two at once could land in the wrong order: a tap made meanwhile goes with the next one.
+    private async Task SaveAsync()
     {
+        if (_saving || _actor is not { } actor)
+            return;
+
+        _saving = true;
         try
         {
-            if (_actor is not { } actor) return false;
-            await StudentClient.SetDisciplinePreferencesAsync(actor, await GetDisplayNameAsync(actor), [.. _selected], CancellationToken.None);
-            return true;
+            while (!_selected.SetEquals(_saved))
+            {
+                string[] sent = [.. _selected];
+                var rejection = await DomainAction.TryAsync(() => Client.SaveAsync(actor, sent, CancellationToken.None));
+                if (rejection is not null)
+                {
+                    _error = rejection.IsKnown ? rejection.Message : Shared["Common.UnexpectedError"].Value;
+                    ShowSaved();
+                    return;
+                }
+
+                _saved = sent;
+            }
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _error = ex.Message;
-            return false;
+            Logger.LogError(ex, "The disciplines of a student could not be saved");
+            if (OnFailure?.Invoke(ex) != true)
+                _error = Shared["Common.UnexpectedError"];
+            ShowSaved();
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 
@@ -205,11 +304,5 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    private async Task<string> GetDisplayNameAsync(PlatformActorId actor)
-    {
-        var identity = await Identities.ReadAsync(actor, CancellationToken.None);
-        return identity?.DisplayName ?? Shared["Facet.Student"].Value;
     }
 }

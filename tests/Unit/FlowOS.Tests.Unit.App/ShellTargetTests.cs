@@ -52,6 +52,8 @@ public sealed class ShellTargetTests
     [InlineData("/settings?active=profile")]
     [InlineData("/settings?active=notifications")]
     [InlineData("/me/teachers")]
+    [InlineData("/me/settings/disciplines")]
+    [InlineData("/me/settings/disciplines?direction=movement")]
     [InlineData("/me/teachers?tab=nearby")]
     [InlineData("/me/teachers?teacher=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b&sees=1")]
     [InlineData("/me/memberships")]

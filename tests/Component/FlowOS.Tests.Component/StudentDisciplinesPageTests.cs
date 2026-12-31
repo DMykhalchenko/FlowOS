@@ -17,9 +17,7 @@ public sealed class StudentDisciplinesPageTests : FlowOSTestContext
     public StudentDisciplinesPageTests()
     {
         ViewAs(AppFacet.Student);
-        Services.AddSingleton(Substitute.For<IStudentClient>());
-        Services.AddSingleton(Substitute.For<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>());
-        Services.AddSingleton(Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>());
+        Services.AddSingleton(Substitute.For<IMyDisciplinesClient>());
     }
 
     [Fact]

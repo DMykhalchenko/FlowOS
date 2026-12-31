@@ -10,7 +10,7 @@ public static class ShellTarget
     private const string Plans = "/me/plans";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» (#13892) and «Мої абонементи» (#13905) of the shared library, which have no layout of their own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", Plans, "/me/teachers", Messages, "/me/memberships", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", Messages, "/me/memberships", "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications" };
