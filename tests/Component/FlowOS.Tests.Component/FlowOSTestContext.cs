@@ -743,6 +743,8 @@ public abstract class FlowOSTestContext : BunitContext
         // MainLayout mounts the «Запропонувати» sheet (#11658); it asks for the teachers only when opened.
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Relationships.IProposeSessionClient>());
         Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
+        Services.AddScoped<FlowOS.Web.Feed.IMenuReader, FlowOS.Web.Feed.MenuReader>();
+        Services.AddScoped<FlowOS.Web.Feed.IMenuSearch, FlowOS.Web.Feed.MenuSearchReader>();
         // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).
         Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         Services.AddScoped<FlowOS.Web.PlatformServices.IPushAskDeviceState>(sp => new FlowOS.Web.Notifications.JsPushAskDeviceState(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()));

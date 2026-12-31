@@ -80,10 +80,12 @@
 
 /* column-reverse is the whole trick: a scroller whose origin is its END opens on the newest message, keeps a person who is reading the newest
    pinned to it as one arrives, and keeps their place when older messages are added above — all without a line of script. The inner wrapper
-   restores the reading order. */
+   restores the reading order. The browser holds the topmost element it sees, so the key above the messages and the days never are that element:
+   they stay at the start while the messages move (#13898). */
 .ic-stream { flex: 1; display: flex; flex-direction: column-reverse; padding: 6px 12px; overflow-x: hidden; overflow-y: auto; max-height: 62vh; background-color: var(--paper); background-image: radial-gradient(color-mix(in srgb, var(--sumi) 4%, transparent) 1px, transparent 1px); background-size: 14px 14px; }
 .ic-stream-inner { display: flex; flex-direction: column; gap: 4px; }
 .ic-older {
+    overflow-anchor: none;
     align-self: center;
     min-height: 44px;
     padding: 0 16px;
@@ -96,6 +98,7 @@
 }
 .ic-older:disabled { cursor: default; color: var(--sumi-3); }
 .ic-day {
+    overflow-anchor: none;
     align-self: center;
     margin: 12px 0;
     padding: 4px 12px;

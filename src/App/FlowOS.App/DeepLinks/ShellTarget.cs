@@ -22,7 +22,7 @@ public static class ShellTarget
     {
         var path = PathOf(address);
         if (s_drawn.Contains(path))
-            return true;
+            return !IsFeedOfTheWeb(address);
 
         if (path.Equals(Settings, StringComparison.OrdinalIgnoreCase))
             return s_settings.Contains(address[path.Length..].TrimStart('/').Split('#')[0]);
@@ -33,6 +33,13 @@ public static class ShellTarget
         return Guid.TryParse(path[Conversation.Length..], out _)
             || (path.Equals(Conversation + "new", StringComparison.OrdinalIgnoreCase) && address[path.Length..].TrimStart('/').Split('#')[0] is "?support=1");
     }
+
+    // «Актуальне» is the one cell of the feed the app has, and it has no search: every other cell and what a search found are the web's page (#13900).
+    private static bool IsFeedOfTheWeb(string address) =>
+        PathOf(address).Equals("/me/feed", StringComparison.OrdinalIgnoreCase)
+        && address.Split('#')[0].Split('?', 2) is [_, var query]
+        && query.Split('&').Any(p => p.StartsWith("q=", StringComparison.OrdinalIgnoreCase)
+            || (p.StartsWith("group=", StringComparison.OrdinalIgnoreCase) && !p.Equals("group=actual", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>The address is of one conversation: on a phone it is the whole screen.</summary>
     public static bool IsConversation(string address) => PathOf(address).StartsWith(Conversation, StringComparison.OrdinalIgnoreCase);

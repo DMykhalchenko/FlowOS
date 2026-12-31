@@ -1,3 +1,5 @@
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Web;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,7 +22,8 @@ internal abstract class FlowOSWebFactory(string connectionString) : WebApplicati
 {
     protected string ConnectionString { get; } = connectionString;
 
-    // The test host starts no periodic workers or listeners (#13880); a test that waits for delivery asks for them.
+    // The test host starts no periodic workers or listeners (#13880); a test that waits for delivery asks for the outbox
+    // ones. The others would tick against schemas the test never migrated.
     public bool RunsBackgroundWork { get; init; }
 
     private readonly string _keyRoot =
@@ -39,6 +42,8 @@ internal abstract class FlowOSWebFactory(string connectionString) : WebApplicati
                 .SetApplicationName("FlowOS");
 
             ConfigureContexts(services);
+            if (RunsBackgroundWork)
+                services.RemoveBackgroundWork(typeof(OutboxDrainWorker), typeof(OutboxNotifyListener));
         });
     }
 

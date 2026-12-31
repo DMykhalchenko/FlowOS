@@ -126,6 +126,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyActionsClient>(sp => new HttpMyActionsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Student.ITrustReflectionClient>(sp => new HttpTrustReflectionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Feed.IMyCalendarClient>(sp => new HttpMyCalendarClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        // «Меню» (#13900): its places and its search. What was read last is kept for the next opening, and the layout drops it when the person changes.
+        builder.Services.AddSingleton(sp => new HttpMenuClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Feed.IMenuReader>(sp => sp.GetRequiredService<HttpMenuClient>());
+        builder.Services.AddSingleton<FlowOS.Web.Feed.IMenuSearch>(sp => sp.GetRequiredService<HttpMenuClient>());
+        builder.Services.AddScoped<LauncherMenuCache>();
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 
