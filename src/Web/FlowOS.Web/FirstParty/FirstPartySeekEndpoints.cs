@@ -61,6 +61,8 @@ internal static class FirstPartySeekEndpoints
         if (!flags.IsEnabled(ReleaseFlags.RelationshipsSeek))
             return FirstPartyApiEndpoints.Refused(SeekRequestsOff.Error, StatusCodes.Status404NotFound);
 
+        // The names of the disciplines are the server's.
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
         try
         {
             return await act(caller);

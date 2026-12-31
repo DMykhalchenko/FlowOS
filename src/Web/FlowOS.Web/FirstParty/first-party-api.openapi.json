@@ -2537,7 +2537,7 @@
     },
     "/api/me/requests": {
       "get": {
-        "summary": "The caller's requests for a class: the live ones and those that ended.",
+        "summary": "The caller's requests for a class: the live ones and those that ended, with the disciplines named in the language Accept-Language asks for.",
         "tags": [
           "first-party"
         ],
@@ -4920,7 +4920,7 @@
     },
     "/api/me/classes/{slotId}": {
       "get": {
-        "summary": "The facts of a class the person has not booked, and what they can do about it.",
+        "summary": "The facts of a class the person has not booked, and what they can do about it. What the hall has is named in the language Accept-Language asks for.",
         "tags": [
           "first-party"
         ],
@@ -4986,7 +4986,7 @@
     },
     "/api/me/classes/{slotId}/booking": {
       "get": {
-        "summary": "The facts of the person's own booking of a class, for the booked sheet. No booking of theirs is 404, whether or not the class exists.",
+        "summary": "The facts of the person's own booking of a class, for the booked sheet. No booking of theirs is 404, whether or not the class exists. What the hall has is named in the language Accept-Language asks for.",
         "tags": [
           "first-party"
         ],
