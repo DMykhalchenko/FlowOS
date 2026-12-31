@@ -1,0 +1,12 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Дисципліни» of a student (D52-X102; boards MyDisciplines, DeskMyDisciplines): the head and the board. The web and the app draw it (#13938). *@
+@using FlowOS.Web.Components.Shared.Settings
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="dsp">
+    <FlowHelpKey Head="true" MarkOnly="true" OwnRow="true" />
+    <div class="dsp-eyebrow">@Admin["MySeek.Eyebrow"]</div>
+    <h1 class="dsp-title">@Localizer["Disciplines.SectionDisciplines"]</h1>
+    <StudentDisciplinesBoard />
+</div>

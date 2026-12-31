@@ -62,6 +62,8 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
         { "GET", "/api/me/support" },
         { "POST", "/api/me/support/messages" },
+        { "GET", "/api/me/disciplines" },
+        { "PUT", "/api/me/disciplines" },
         { "GET", "/api/me/teachers" },
         { "GET", "/api/me/teachers/nearby" },
         { "GET", "/api/me/teachers/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
@@ -694,6 +696,41 @@ public sealed class FirstPartyApiEndpointTests
         using var page = await Json(await SendAsync(client, "GET", "/api/me/teachers", ann.Access));
 
         Assert.True(page.RootElement.GetProperty("settingsOnly").GetBoolean());
+    }
+
+    // #13938 — the choice is the token person's, kept whole, and only words of the catalogue get into it. A person with no student profile yet gets one with the first choice.
+    [Fact]
+    public async Task TheDisciplines_AreReadAndChangedForTheTokensPersonOnly()
+    {
+        const string path = "/api/me/disciplines";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+        var bob = await SignInAsync(factory, client);
+
+        using var before = await Json(await SendAsync(client, "GET", path, ann.Access));
+        Assert.Empty(Chosen(before));
+        Assert.NotEmpty(before.RootElement.GetProperty("directions").EnumerateArray());
+        var keys = before.RootElement.GetProperty("disciplines").EnumerateArray().Select(d => d.GetProperty("key").GetString()!).ToArray();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(keys[0], keys[1])).StatusCode);
+        using (var mine = await Json(await SendAsync(client, "GET", path, ann.Access)))
+            Assert.Equal([keys[0], keys[1]], Chosen(mine));
+        using (var theirs = await Json(await SendAsync(client, "GET", path, bob.Access)))
+            Assert.Empty(Chosen(theirs));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await SaveAsync(keys[0], "a word of my own")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path, ann.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path, ann.Access, "{\"chosen\":[null]}")).StatusCode);
+        await RefusedAsync(await SaveAsync(), "student.at_least_one_discipline_required");
+        await RefusedAsync(await SaveAsync(keys[..11]), "student.too_many_disciplines");
+        using var after = await Json(await SendAsync(client, "GET", path, ann.Access));
+        Assert.Equal([keys[0], keys[1]], Chosen(after));
+
+        Task<HttpResponseMessage> SaveAsync(params string[] chosen) => PutJsonAsync(client, path, ann.Access, JsonSerializer.Serialize(new { chosen }));
+        static string?[] Chosen(JsonDocument page) => [.. page.RootElement.GetProperty("chosen").EnumerateArray().Select(c => c.GetString())];
+        static async Task RefusedAsync(HttpResponseMessage response, string code) =>
+            Assert.Equal((HttpStatusCode.Conflict, code), (response.StatusCode, (await Json(response)).RootElement.GetProperty("error").GetString()));
     }
 
     // #13921 — a plan is its student's alone: for another person, its teacher included, it does not exist here.

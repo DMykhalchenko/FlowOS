@@ -31,11 +31,11 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Measure | Count |
 |---|---|
 | Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 284 |
-| Injections in total | 1506 |
-| a · framework-neutral (Razor class library has them) | 4 types, 621 injections |
-| a · UI service declared in Web | 66 types, 288 injections |
+| Injections in total | 1512 |
+| a · framework-neutral (Razor class library has them) | 4 types, 624 injections |
+| a · UI service declared in Web | 66 types, 289 injections |
 | b · platform / host | 13 types, 121 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 476 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 478 injections |
 | `I*Client` interfaces declared in Web | 62 |
 | `I*Client` injected at least once | 48 |
 | `I*Client` whose interface body names a module type | 15 |
@@ -66,9 +66,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 355 | framework |
+| `IStringLocalizer` | 357 | framework |
 | `ILogger` | 133 | framework |
-| `NavigationManager` | 91 | framework |
+| `NavigationManager` | 92 | framework |
 | `TimeProvider` | 42 | framework |
 
 ### a-ui (generated)
@@ -82,7 +82,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IPlatformAdminGate` | 13 | web |
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
-| `IAccountIdentityReader` | 5 | web |
+| `IAccountIdentityReader` | 6 | web |
 | `IOfflineSnapshotStore` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
@@ -192,14 +192,14 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Module | Clients naming it |
 |---|---|
 | CRM | 4 |
-| Relationships | 3 |
 | Platform | 3 |
+| Relationships | 3 |
 | Practitioner | 3 |
 | Payments | 1 |
-| Scheduling | 1 |
 | Notifications | 1 |
-| Booking | 1 |
 | Attendance | 1 |
+| Booking | 1 |
+| Scheduling | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
@@ -521,6 +521,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What both draw.** `MeFeedbackBody` holds the form and the sent screen; the state is the address's query on both. The web's page reads who the sender is and still posts the native form to `/public/feedback`, so it works without a circuit. The app gives the body `Send` instead.
 - **The client.** `HttpFeedbackClient` over `POST /api/me/feedback`: a `FeedbackDraft` goes, a `FeedbackReceipt` (the number and the error number) comes back. The person is the token's.
 - **One intake.** `FeedbackIntake` stores the report and writes its text into the conversation «Підтримка FlowOS»; the web's endpoint and the app's both call it. The first word of that message («Помилка», «Ідея») is the server's, so the client names the language of the interface.
+
+## The person's disciplines in the app (net11 3.9p, #13938)
+
+- **What both draw.** `MyDisciplinesView` of the library: the head and `StudentDisciplinesBoard`. The web's page `/me/settings/disciplines` and the app's own `DisciplinesPage` at the same address hold it. The web's page is in the host, not in the library: the app's router reads the library too, and one address in both stops the app at start (`AppRoutesAreUniqueGuardTests`).
+- **One client.** The board asked for the profile, the catalogue and the account's name. It now asks `IMyDisciplinesClient`: one read (what is chosen, the directions, the disciplines) and one write. The catalogue comes with the page, so the app carries no second copy of it.
+- **The API.** `HttpMyDisciplinesClient` over `GET` and `PUT /api/me/disciplines`. The profile keeps the words it is given, so the endpoint takes only those of the catalogue or ones the person already has; anything else is 400. A refusal of the domain is 409 with its code.
+- **A write at a time.** A write carries the whole choice, and on a phone it takes a while. A tap made meanwhile waits for it and goes with the next write, so the last choice is the last written. A write that failed puts the marks back to what is saved and says so where the person tapped: in the open sheet, or over the list.
+- **«Назад».** Opening a direction is one step of the history, and closing it takes that step back; one opened by a link gives its place to the list. This is so on the web too.
 
 ## Localization (net11 Л0, #11850)
 

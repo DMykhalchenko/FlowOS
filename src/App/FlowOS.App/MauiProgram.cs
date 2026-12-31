@@ -148,6 +148,9 @@ public static class MauiProgram
         builder.Services.AddSingleton(sp => new HttpMyTeachersClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.People.IMyTeachersClient>(sp => sp.GetRequiredService<HttpMyTeachersClient>());
         builder.Services.AddSingleton<FlowOS.Web.People.IMyTeachersPageReader>(sp => sp.GetRequiredService<HttpMyTeachersClient>());
+
+        // «Дисципліни» (#13938).
+        builder.Services.AddSingleton<FlowOS.Web.Student.IMyDisciplinesClient>(sp => new HttpMyDisciplinesClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         // «Меню» (#13900): its places and its search. What was read last is kept for the next opening, and the layout drops it when the person changes.
         builder.Services.AddSingleton(sp => new HttpMenuClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Feed.IMenuReader>(sp => sp.GetRequiredService<HttpMenuClient>());
