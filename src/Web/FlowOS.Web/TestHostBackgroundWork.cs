@@ -20,9 +20,9 @@ internal static class TestHostBackgroundWork
     }
 
     // For a test host that runs as Production, Staging or Container: its factory asks, the application never does.
-    public static void RemoveBackgroundWork(this IServiceCollection services)
+    public static void RemoveBackgroundWork(this IServiceCollection services, params Type[] kept)
     {
-        foreach (var descriptor in services.Where(IsBackgroundWork).ToList())
+        foreach (var descriptor in services.Where(d => IsBackgroundWork(d) && !kept.Contains(TypeOf(d))).ToList())
             services.Remove(descriptor);
     }
 
@@ -31,11 +31,14 @@ internal static class TestHostBackgroundWork
         if (descriptor.ServiceType != typeof(IHostedService) || descriptor.IsKeyedService)
             return false;
 
-        // A factory registration names its type only in the delegate's return type.
-        var type = descriptor.ImplementationType ?? descriptor.ImplementationFactory?.GetType().GenericTypeArguments[^1];
+        var type = TypeOf(descriptor);
         return type is not null
             && (typeof(PeriodicWorker).IsAssignableFrom(type)
                 || type == typeof(OutboxNotifyListener)
                 || type == typeof(FlowOS.Web.WhatsNew.ReleasePublicationWorker));
     }
+
+    // A factory registration names its type only in the delegate's return type.
+    private static Type? TypeOf(ServiceDescriptor descriptor) =>
+        descriptor.ImplementationType ?? descriptor.ImplementationFactory?.GetType().GenericTypeArguments[^1];
 }
