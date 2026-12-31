@@ -1,0 +1,41 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Мої запити» of the app (net11 3.9o, #13932), at the web's own address, over the body the web draws. `?request=` is the opened request and `?new=1` the form, so the phone's «back» closes either.
+   The release flag is the server's: while it is off the server says so, and the shell leaves for the feed (ShellLayout). *@
+@page "/me/requests"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.Web.Components.Shared
+
+@if (Actor is not null)
+{
+    <div class="shell-body">
+        <MySeekRequestsBody OnOpen="@(id => OpenSheet("request", id))" OnClose="CloseAsync" />
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "request")] private Guid? Request { get; set; }
+
+    [SupplyParameterFromQuery(Name = "new")] private string? New { get; set; }
+
+    private bool _drawn;
+    private bool _creating;
+
+    protected override string Address => "/me/requests";
+
+    protected override bool SheetOpen => Request is not null || New is not null;
+
+    // The keys of both sheets are the dock's.
+    protected override bool SheetCoversDock => false;
+
+    // «Створити» is a link of «Дії»: the form opened from the page that is already on screen is one step of the history, as a pressed row is.
+    protected override void OnParametersSet()
+    {
+        var creating = New is not null;
+        if (_drawn && creating && !_creating)
+            OpenedHere = true;
+        _creating = creating;
+        _drawn = true;
+        base.OnParametersSet();
+    }
+}

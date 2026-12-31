@@ -186,7 +186,7 @@ src/Web/FlowOS.Web/Components/Shared/MembershipsExpiring.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/MenuSearch.razor	4	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/MyPaymentsBody.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/MyPlansBody.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/MySeekRequestsBody.razor	2	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/MySeekRequestsBody.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/NeedsActionRow.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/OfferHallSheet.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/OgImagePicker.razor	1	0	0
@@ -217,7 +217,7 @@ src/Web/FlowOS.Web/Components/Shared/RentLedgerSummary.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/RequestNoteField.razor	0	0	1
 src/Web/FlowOS.Web.UI/Components/Shared/ResetLink.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/RewardRuleSheet.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/SeekRequestSheet.razor	11	1	0
+src/Web/FlowOS.Web.UI/Components/Shared/SeekRequestSheet.razor	11	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/SeekTeacherSheet.razor	2	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/AccessInviteSheet.razor	0	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/AccessSettingsBody.razor	2	0	0

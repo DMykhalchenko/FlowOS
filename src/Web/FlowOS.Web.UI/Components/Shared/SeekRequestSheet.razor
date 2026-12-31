@@ -9,7 +9,7 @@
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Relationships
 @implements IDisposable
-@inject ISeekFormClient Seek
+@inject ISeekRequestSender Seek
 @inject ICityReference Cities
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject ShellDockState Dock
@@ -137,6 +137,8 @@ else if (_catalogue == Catalogue.Cities)
 
     private enum Catalogue { None, Disciplines, Cities }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
     [Parameter, EditorRequired] public PlatformActorId Person { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
@@ -145,7 +147,7 @@ else if (_catalogue == Catalogue.Cities)
     [Parameter] public EventCallback<Guid> OnSent { get; set; }
 
     private readonly HashSet<string> _none = [];
-    private SeekFormTarget _target = null!;
+    private IReadOnlyList<SeekDisciplineChip> _offered = [];
     private SeekFormState _state = SeekFormState.Empty;
     private Catalogue _catalogue;
     private string _cityQuery = string.Empty;
@@ -154,7 +156,7 @@ else if (_catalogue == Catalogue.Cities)
     private int _dockToken;
     private bool? _dockEnabled;
 
-    protected override void OnInitialized() => _target = Seek.General();
+    protected override void OnInitialized() => _offered = SeekDisciplineChips.General(Taxonomy);
 
     private bool CanSend => !_busy && _state.IsCompleteFor(SeekTargetKind.General);
 
@@ -177,9 +179,9 @@ else if (_catalogue == Catalogue.Cities)
         Offered.FirstOrDefault(e => e.Name == key) is { } entry ? DisciplineDisplayName.Resolve(entry) : key;
 
     private IEnumerable<SeekDisciplineChip> DisciplineChips =>
-        _state.Discipline is { } picked && _target.Disciplines.All(d => d.Key != picked)
-            ? _target.Disciplines.Append(new SeekDisciplineChip(picked, CatalogueLabel(picked)))
-            : _target.Disciplines;
+        _state.Discipline is { } picked && _offered.All(d => d.Key != picked)
+            ? _offered.Append(new SeekDisciplineChip(picked, CatalogueLabel(picked)))
+            : _offered;
 
     private IEnumerable<City> CityChips
     {
@@ -228,7 +230,8 @@ else if (_catalogue == Catalogue.Cities)
         _busy = true;
         try
         {
-            var id = await Seek.SendAsync(Person, _target, _state, CancellationToken.None);
+            var id = await Seek.SendAsync(
+                Person, new SeekRequestDraft(_state.Discipline, _state.Format, _state.Days, _state.Parts, _state.Level, _state.City, _state.District), CancellationToken.None);
             await OnSent.InvokeAsync(id);
         }
         catch (InvalidOperationException ex)
@@ -237,8 +240,11 @@ else if (_catalogue == Catalogue.Cities)
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogError(ex, "Sending the seek request failed");
-            _errorKey = "generic";
+            if (OnFailure?.Invoke(ex) != true)
+            {
+                Logger.LogError(ex, "Sending the seek request failed");
+                _errorKey = "generic";
+            }
         }
         finally
         {

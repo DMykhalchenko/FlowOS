@@ -63,6 +63,11 @@ public static class MauiProgram
             using var taxonomy = typeof(MauiProgram).Assembly.GetManifestResourceStream("disciplines.json")!;
             return ShellDisciplines.Read(taxonomy);
         });
+        builder.Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(_ =>
+        {
+            using var cities = typeof(MauiProgram).Assembly.GetManifestResourceStream("cities.json")!;
+            return ShellCities.Read(cities);
+        });
 
         // Sign-in and the pipeline of requests that carry the person's tokens (net11 3.6, ADR-0032). The base address and the client id are the defaults of FirstPartyHttpOptions.
         var http = new FirstPartyHttpOptions();
@@ -130,6 +135,10 @@ public static class MauiProgram
         builder.Services.AddSingleton(sp => new HttpEnrollmentClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.LearningPaths.IEnrollmentClient>(sp => sp.GetRequiredService<HttpEnrollmentClient>());
         builder.Services.AddSingleton<FlowOS.Web.LearningPaths.IPlanStepsReader>(sp => sp.GetRequiredService<HttpEnrollmentClient>());
+        // «Мої запити» (#13932): the list and the form «Створити» are one client.
+        builder.Services.AddSingleton(sp => new HttpMySeekRequestsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Relationships.IMySeekRequestsClient>(sp => sp.GetRequiredService<HttpMySeekRequestsClient>());
+        builder.Services.AddSingleton<FlowOS.Web.Relationships.ISeekRequestSender>(sp => sp.GetRequiredService<HttpMySeekRequestsClient>());
         // «Мої абонементи» (#13905): the library's page; a link it hands on is the site's, not the web view's.
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IStudentMembershipsClient>(sp => new HttpStudentMembershipsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));

@@ -30,17 +30,17 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Measure | Count |
 |---|---|
-| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 285 |
-| Injections in total | 1526 |
-| a · framework-neutral (Razor class library has them) | 4 types, 629 injections |
-| a · UI service declared in Web | 66 types, 293 injections |
+| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 284 |
+| Injections in total | 1513 |
+| a · framework-neutral (Razor class library has them) | 4 types, 623 injections |
+| a · UI service declared in Web | 66 types, 290 injections |
 | b · platform / host | 13 types, 122 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 202 types, 482 injections |
-| `I*Client` interfaces declared in Web | 63 |
-| `I*Client` injected at least once | 49 |
+| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 478 injections |
+| `I*Client` interfaces declared in Web | 62 |
+| `I*Client` injected at least once | 48 |
 | `I*Client` whose interface body names a module type | 15 |
 | `I*Client` whose interface body names only Web and shared-kernel types | 2 |
-| `I*Client` whose interface body names neither | 46 |
+| `I*Client` whose interface body names neither | 45 |
 | Modules named by at least one client interface | 9 |
 | … of those, module types named come from: Application | 9 |
 | … of those, module types named come from: Application + Domain | 4 |
@@ -66,25 +66,25 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 360 | framework |
-| `ILogger` | 134 | framework |
-| `NavigationManager` | 93 | framework |
+| `IStringLocalizer` | 356 | framework |
+| `ILogger` | 133 | framework |
+| `NavigationManager` | 92 | framework |
 | `TimeProvider` | 42 | framework |
 
 ### a-ui (generated)
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `StudioTime` | 82 | web |
-| `ShellDockState` | 56 | web |
+| `StudioTime` | 81 | web |
+| `ShellDockState` | 55 | web |
 | `ShellNotices` | 16 | web |
 | `IRequestContext` | 13 | web |
 | `IPlatformAdminGate` | 13 | web |
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
 | `IAccountIdentityReader` | 6 | web |
-| `ShellActionsState` | 5 | web |
 | `IOfflineSnapshotStore` | 4 | web |
+| `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
 | `IViewportProbe` | 3 | web |
 | `IGuideCatalogue` | 3 | web |
@@ -165,9 +165,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Type | Injections | Declared in |
 |---|---|---|
 | `IReleaseFlagGate` | 50 | buildingblocks |
-| `IDisciplineTaxonomyReader` | 18 | buildingblocks |
+| `IDisciplineTaxonomyReader` | 17 | buildingblocks |
 | `ICatalogueReader` | 13 | buildingblocks |
-| `ICityReference` | 13 | buildingblocks |
+| `ICityReference` | 12 | buildingblocks |
 | `SendPhoneVerificationCodeHandler` | 2 | module:Platform |
 | `ResolveOrCreateUnlinkedClientHandler` | 1 | module:CRM |
 | `ResolveOrCreateLinkedClientHandler` | 1 | module:CRM |
@@ -192,14 +192,14 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Module | Clients naming it |
 |---|---|
 | CRM | 4 |
-| Relationships | 3 |
 | Platform | 3 |
 | Practitioner | 3 |
+| Relationships | 3 |
 | Notifications | 1 |
-| Payments | 1 |
-| Scheduling | 1 |
 | Booking | 1 |
 | Attendance | 1 |
+| Scheduling | 1 |
+| Payments | 1 |
 
 ### c-data: clients naming a module Infrastructure type (generated)
 
@@ -258,8 +258,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IPosterClient` | Presentation/PosterClient.cs | 2 | — | 0 |
 | `IProfileHeroClient` | Profile/ProfileHeroClient.cs | 0 | — | 0 |
 | `ICollaborationRecommendationClient` | Relationships/ICollaborationRecommendationClient.cs | 2 | Relationships | 0 |
-| `ISeekFormClient` | Relationships/ISeekFormClient.cs | 3 | Relationships | 0 |
-| `IMySeekRequestsClient` | Relationships/MySeekRequestsClient.cs | 1 | — | 0 |
+| `ISeekFormClient` | Relationships/ISeekFormClient.cs | 2 | Relationships | 0 |
 | `IPublicDemandClient` | Relationships/PublicDemandClient.cs | 2 | Relationships | 0 |
 | `IPublicTeacherSeekClient` | Relationships/PublicTeacherSeekClient.cs | 1 | — | 0 |
 | `ISeriesDatesClient` | Relationships/SeriesDatesClient.cs | 1 | — | 0 |
@@ -508,6 +507,14 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The release flag.** `Release.Relationships.TeachersPage` comes with the page (`SettingsOnly`): while it is off, the app shows the older list, as the web does.
 - **«Назад».** The view keeps the addresses it opened. Closing a card or a sheet steps back to the one it was opened from; one opened by a link gives its place to the list. This is so on the web too.
 - **What failed.** The page and the sharing sheet ask the shell first (`ScreenFailure`). A write that did not reach the server keeps the sheet open and says so; before, it ended the circuit.
+
+## The person's requests for a class in the app (net11 3.9o, #13932)
+
+- **What both draw.** `MySeekRequestsBody` and the form `SeekRequestSheet` moved to the library. The app has a page of its own at `/me/requests`; it only says how a sheet is opened and closed, so «back» closes a request (`?request=`) and the form (`?new=1`).
+- **The client.** `HttpMySeekRequestsClient` over `GET` and `POST /api/me/requests` and `POST …/{id}/renew`, `…/{id}/withdraw`. The handlers refuse a request that is not the caller's, and that answers 404. A refusal of the domain is 409 with its code, and the form says it in words.
+- **The form's one write.** `SeekRequestSheet` sends a `SeekRequestDraft` through `ISeekRequestSender`. The public form `/шукаю` keeps `ISeekFormClient`, which also knows the links of a space and of a teacher; on the web one class is both, so there is one rule of what is complete.
+- **The release flag.** It is the server's: while «Шукаю» is off the API answers `seek_off` and the shell leaves for the feed, as the web's page does.
+- **Two lists inside the app.** The cities (`ShellCities`, the repository's `cities.json`) are new. The disciplines now carry which ones are private: the rule moved to `DisciplinePrivacy`, one for the host and the app, so the form offers the same list on both.
 
 ## Localization (net11 Л0, #11850)
 
