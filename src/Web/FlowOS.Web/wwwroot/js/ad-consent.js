@@ -7,6 +7,11 @@ const SEVEN_DAYS = 7 * 24 * 60 * 60;
 
 const answerKey = recipient => `flowos.ad-consent.${recipient}`;
 
+// An old in-app browser has getRandomValues and no randomUUID, and a visitor of an ad often comes in one.
+const newKey = () => typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+
 export function answered(recipient) {
     try {
         return sessionStorage.getItem(answerKey(recipient)) !== null;
@@ -25,7 +30,7 @@ export function remember(recipient) {
 
 export function visitor() {
     const found = document.cookie.split('; ').find(c => c.startsWith(`${COOKIE}=`));
-    const key = found ? found.slice(COOKIE.length + 1) : crypto.randomUUID();
+    const key = found ? found.slice(COOKIE.length + 1) : newKey();
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${COOKIE}=${key}; Max-Age=${SEVEN_DAYS}; Path=/; SameSite=Lax${secure}`;
     return { key, userAgent: navigator.userAgent };

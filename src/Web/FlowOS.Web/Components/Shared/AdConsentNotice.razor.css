@@ -16,11 +16,6 @@
     border-radius: 22px;
 }
 
-/* One question at a time at the foot: the cookie choice comes first, it precedes navigation; this one shows once it is answered. */
-body:has(.cc:not([hidden])) .adc {
-    display: none;
-}
-
 .adc-title {
     margin: 0;
     font: 700 16px var(--sans);
