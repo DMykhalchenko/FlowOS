@@ -644,6 +644,19 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The clients.** `HttpStudentPaymentHistoryClient` over `GET /api/me/payments` and `HttpStudentShopOrderClient` over `/api/me/orders`. The person is the one of the token; someone else's order answers `409 not_cancellable`, as one that is not waiting. No route opens a checkout.
 - **After the web.** The page reads again when the person comes back from the browser and keeps what is on the screen while it does, or when the read fails.
 
+## The person's memberships in the app (net11 3.9l, #13905)
+
+- **What the app draws.** The library's `MyMembershipsPage` on `/me/memberships`: the same component as the web, with the list, the panel of one membership and the steps of a shared one.
+- **The layout.** `Pages/Student/_Imports.razor` of the library names no layout any more. Each router gives its own (`MainLayout` on the web, `ShellLayout` in the app), so a student page is drawn by either without a wrapper.
+- **The client.** `HttpStudentMembershipsClient` over `GET /api/me/memberships`, `GET /api/me/memberships/{id}`, `POST …/invites`, `POST …/children`, `DELETE …/members/{memberId}` and `POST …/leave`. The person is the one of the token; the detail of a membership that is not theirs is empty, a change to it is 404. A refusal of the domain is 409 with its code.
+- **The release flag.** Inviting is behind `Release.Memberships.Shared`, and the app has no configuration of its own. The server answers it with the detail (`SharedMembershipView.TakesInvites`), and refuses an invite or a child while it is off.
+- **The invite link.** It is an address of the site, so the page asks `IPublicOrigin`; the app answers with the server's address (`ShellPublicOrigin`), not with its own `https://0.0.0.1`.
+- **«Назад».** A panel opened from the list is closed by a step back in the history, so «back» on the list leaves the page. A panel opened by a link gives its place to the list, as before. This is so on the web too.
+- **The return from the web.** Renewal, payments and the profile of a teacher open over the app. On the return the layout tells the page (`ScreenReturn`), and it reads again without losing what the person was in the middle of.
+- **A link to a new tab.** On Android the web view hands it straight to the browser with the view's own address, which leads nowhere. `own-links.js` takes the `target` off a link of the app's own origin, so the router decides where it opens.
+- **From «Актуальне».** A row that leads to a page the app has (a membership that is ending) opens it in the app; the rest opens on the web.
+- **What failed.** The page asks the shell first (`ScreenFailure`): no network and a stopped session are the shell's screens. A shared membership whose people were not read says so and has «retry»; before, it said «loading» for good.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

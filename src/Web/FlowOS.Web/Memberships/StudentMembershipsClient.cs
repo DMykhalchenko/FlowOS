@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -120,7 +121,7 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         return new StudentMembershipDetail(
             owner ? [] : await MembershipVisits.ReadAsync(sp, Of(mine), cancellationToken).ConfigureAwait(false),
             price is > 0 ? new MembershipPurchaseView(membership.PurchasedAt, price.Value) : null,
-            new SharedMembershipView(owner, membership.Seats, owner ? string.Empty : await NameAsync(membership.ClientId).ConfigureAwait(false), members, membership.AllowsChildren));
+            new SharedMembershipView(owner, membership.Seats, owner ? string.Empty : await NameAsync(membership.ClientId).ConfigureAwait(false), members, membership.AllowsChildren, TakesInvites(sp)));
     }
 
     public async Task<string> CreateInviteAsync(PlatformActorId actorId, Guid membershipId, CancellationToken cancellationToken)
@@ -128,6 +129,9 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var (membership, mine) = await OwnCardAsync(sp, actorId, new MembershipId(membershipId), cancellationToken).ConfigureAwait(false);
+        if (!TakesInvites(sp))
+            throw new InvalidOperationException("membership.not_shared");
+
         var code = await sp.GetRequiredService<CreateMembershipInviteHandler>()
             .HandleAsync(new CreateMembershipInviteCommand(membership.TenantId, membership.Id, mine, actorId), cancellationToken).ConfigureAwait(false);
         return code.Value;
@@ -140,6 +144,8 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         var (membership, mine) = await OwnCardAsync(sp, actorId, new MembershipId(membershipId), cancellationToken).ConfigureAwait(false);
         if (membership.ClientId != mine)
             throw new InvalidOperationException("membership.not_found");
+        if (!TakesInvites(sp))
+            throw new InvalidOperationException("membership.not_shared");
 
         membership.EnsureRoomFor(isChild: true);
         var parts = name.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -151,6 +157,8 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             .HandleAsync(new AddMembershipChildCommand(membership.TenantId, membership.Id, new MembershipClientId(child.Id), mine), cancellationToken)
             .ConfigureAwait(false);
     }
+
+    private static bool TakesInvites(IServiceProvider sp) => sp.GetService<IReleaseFlagGate>()?.IsEnabled(ReleaseFlags.MembershipsShared) == true;
 
     public async Task RemoveMemberAsync(PlatformActorId actorId, Guid membershipId, Guid? memberClientId, CancellationToken cancellationToken)
     {

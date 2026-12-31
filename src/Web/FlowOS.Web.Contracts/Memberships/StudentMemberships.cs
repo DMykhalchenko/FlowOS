@@ -66,8 +66,8 @@ public static class MembershipEnding
 /// </summary>
 public sealed record SharedMemberView(Guid ClientId, string Name, bool IsChild, bool IsOwner, int Visits, MembershipVisitView? Last);
 
-/// <summary>DEC-451 — what a shared membership's panel adds. <see cref="Members"/> is empty for a member, who sees only their own visits.</summary>
-public sealed record SharedMembershipView(bool IsOwner, int Seats, string OwnerName, IReadOnlyList<SharedMemberView> Members, bool AllowsChildren = false);
+/// <summary>DEC-451 — what a shared membership's panel adds. <see cref="Members"/> is empty for a member, who sees only their own visits; <see cref="TakesInvites"/> is the release of inviting.</summary>
+public sealed record SharedMembershipView(bool IsOwner, int Seats, string OwnerName, IReadOnlyList<SharedMemberView> Members, bool AllowsChildren = false, bool TakesInvites = false);
 
 public interface IStudentMembershipsClient
 {

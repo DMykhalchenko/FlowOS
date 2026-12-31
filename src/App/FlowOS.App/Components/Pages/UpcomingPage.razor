@@ -22,7 +22,7 @@
 {
     <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
         <Master>
-            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="Browser.OpenPageAsync" />
+            <UpcomingBookings @ref="_list" ActorId="actor" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="OpenActionAsync" />
         </Master>
         <Detail>
             @if (Event is { } slot)
@@ -101,6 +101,10 @@
         _signingOut = true;
         await Session.SignOutAsync(CancellationToken.None);
     }
+
+    // What waits for the person is done on its page: in the app when the app has it (#13905). A row that leads to this very list is done in the list of the web, which has more in it.
+    private Task OpenActionAsync(string href) =>
+        href.Split('?', '#')[0] == "/me/feed" ? Browser.OpenPageAsync(href) : FollowAsync(href);
 
     // A key of the card: a page the app has opens here, over the card in the history.
     private Task FollowAsync(string href)
