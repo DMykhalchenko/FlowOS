@@ -15,7 +15,8 @@ public sealed class SpaceLogoGroundGuardTests
     private static readonly HashSet<string> LightInBothThemes = ["CatalogCard.razor", "PractitionerPublicProfilePage.razor", "PractitionerDetail.razor", "PosterSheet.razor"];
 
     // Components that draw a logo given to them under a neutral name.
-    private static readonly string[] Shared = ["PhotoOrInitials.razor", "PublicDeskFrame.razor", "AssistRow.razor", "MyTeachersView.razor"];
+    private static readonly string[] Shared =
+        ["PhotoOrInitials.razor", "PublicDeskFrame.razor", "AssistRow.razor", "MyTeachersView.razor", "InboxMessagesTab.razor", "InboxConversation.razor", "FavoriteRow.razor", "TrustReflectionSheet.razor"];
 
     private static readonly Regex Img = new(@"<img\b(?:""[^""]*""|[^>""])*>", RegexOptions.Singleline);
 
@@ -32,7 +33,7 @@ public sealed class SpaceLogoGroundGuardTests
             .Where(x => DrawsALogo(x.File, x.Tag))
             .ToList();
 
-        Assert.True(logos.Count >= 16, $"only {logos.Count} logo images were found: the scan no longer sees them");
+        Assert.True(logos.Count >= 20, $"only {logos.Count} logo images were found: the scan no longer sees them");
         Assert.All(Shared, file => Assert.Contains(logos, x => x.File == file));
 
         var bare = logos.Where(x => !x.Tag.Contains("space-logo", StringComparison.Ordinal) || Regex.IsMatch(x.Tag, @"class=""dp-space-logo""")).Select(x => $"{x.File}: {x.Tag}").ToList();

@@ -23,7 +23,7 @@ else
 
     private RenderFragment Content => __builder =>
     {
-        <span class="fav-disc @(Space ? "fav-disc--space" : null)" aria-hidden="true">@if (!string.IsNullOrEmpty(MediaRef)) {<img data-initials="@Initials" class="fav-photo" src="@($"/media/{MediaRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials}</span>
+        <span class="fav-disc @(Space ? "fav-disc--space" : null)" aria-hidden="true">@if (!string.IsNullOrEmpty(MediaRef)) {<img data-initials="@Initials" class="@(Space ? "fav-photo space-logo" : "fav-photo")" src="@($"/media/{MediaRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials}</span>
         <span class="fav-text">
             <span class="fav-name">@Name</span>
             @if (!string.IsNullOrEmpty(Meta))
