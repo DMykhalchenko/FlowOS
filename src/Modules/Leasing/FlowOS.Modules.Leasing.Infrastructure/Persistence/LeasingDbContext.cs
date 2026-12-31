@@ -51,7 +51,7 @@ public sealed class LeasingDbContext : DbContext
             b.Property(r => r.Arrangement).HasConversion<string>().HasMaxLength(16).HasColumnName("arrangement");
             b.Property(r => r.MaxHourPriceKopecks).HasColumnName("max_hour_price_kopecks");
             b.Property(r => r.People).HasColumnName("people");
-            b.Property<List<string>>("_needs").HasColumnName("needs");
+            b.PrimitiveCollection<List<string>>("_needs").HasColumnName("needs");
             b.Property(r => r.Discipline).HasMaxLength(HallSeekRequest.MaxDisciplineLength).HasColumnName("discipline");
 
             b.Property(r => r.Status).HasConversion<string>().HasMaxLength(16).HasColumnName("status");
@@ -202,7 +202,7 @@ public sealed class LeasingDbContext : DbContext
             b.Property(t => t.MinimumMinutes).HasColumnName("minimum_minutes");
             b.Property(t => t.OwnScheduleWins).HasColumnName("own_schedule_wins");
             // uuid[] through the private backing list; the public view of it is a read-only projection.
-            b.Property<List<Guid>>("_freeFor").HasColumnName("free_for_actor_ids");
+            b.PrimitiveCollection<List<Guid>>("_freeFor").HasColumnName("free_for_actor_ids");
             b.Ignore(t => t.FreeForActorIds);
             // Seven segments, Sunday first; an empty column is a studio that has stated no hours (RentalHours.Closed).
             b.Property(t => t.Hours)

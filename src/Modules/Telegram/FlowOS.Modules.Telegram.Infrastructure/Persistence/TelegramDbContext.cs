@@ -4,7 +4,6 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
@@ -134,28 +133,9 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.WebhookSecret).HasColumnName("webhook_secret").HasMaxLength(256);
             b.Property(x => x.BotToken).HasColumnName("bot_token").HasMaxLength(256);
             b.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(10);
-            var enabledCommandsProp = b.Property(x => x.EnabledCommands)
-             .HasColumnName("enabled_commands");
-            // #1907 — EF's type-mapping source reasons about this property by its declared clr type
-            // (IReadOnlyList<string>, a collection). With no built-in converter for the
-            // IReadOnlyList<string> -> string[] pair, it falls back to its own primitive-collection-to-
-            // JSON-string mapping and then fails composing THAT with our converter (exact-type-match
-            // composition; 'string[]' isn't 'IEnumerable<string>') — on every provider but Npgsql, which
-            // has its own text[] handling that never reaches this path. Only Npgsql needs the conversion
-            // and the real array column type; InMemory stores the IReadOnlyList<string> natively once we
-            // stay out of its way.
-            if (Database.ProviderName != "Microsoft.EntityFrameworkCore.InMemory")
-            {
-                enabledCommandsProp
-                    .HasColumnType("text[]")
-                    .HasConversion(
-                        v => v.ToArray(),
-                        v => (IReadOnlyList<string>)v.ToList());
-            }
-            enabledCommandsProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
-                (a, b) => a != null && b != null && a.SequenceEqual(b),
-                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
-                v => (IReadOnlyList<string>)v.ToList()));
+            // The field, not the property: a list is mapped as a primitive collection by every provider with no converter (#1907, #13886).
+            b.PrimitiveCollection<List<string>>("_enabledCommands").HasColumnName("enabled_commands").HasColumnType("text[]");
+            b.Ignore(x => x.EnabledCommands);
             b.Property(x => x.IsEnabled).HasColumnName("is_enabled");
             b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
