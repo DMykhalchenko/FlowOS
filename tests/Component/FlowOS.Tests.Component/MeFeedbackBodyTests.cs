@@ -61,6 +61,25 @@ public sealed class MeFeedbackBodyTests : FlowOSTestContext
 
         Assert.Empty(_sent);
         Assert.NotNull(cut.Find("#mf-message-err"));
+        JSInterop.VerifyFocusAsyncInvoke();
+    }
+
+    [Fact]
+    public async Task TheWordsOfABlankMessage_GoWhenItIsWritten_AndComeBackOnlyOnASend()
+    {
+        var cut = Draw("/me/feedback");
+        await PressAsync(cut);
+
+        cut.Find("textarea").Input(" ");
+        Assert.NotNull(cut.Find("#mf-message-err"));
+
+        cut.Find("textarea").Input("W");
+        Assert.Empty(cut.FindAll("#mf-message-err"));
+
+        cut.Find("textarea").Input("");
+        Assert.Empty(cut.FindAll("#mf-message-err"));
+        await PressAsync(cut);
+        Assert.NotNull(cut.Find("#mf-message-err"));
     }
 
     [Fact]

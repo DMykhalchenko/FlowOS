@@ -122,6 +122,8 @@
 
 .mf-field.err textarea {
     border-color: var(--ouchre);
+    /* The field is focused when it is refused (D45-V3); its message comes into view with it, over the keyboard. */
+    scroll-margin-bottom: 40px;
 }
 
 .mf-err {
