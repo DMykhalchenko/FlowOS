@@ -162,6 +162,11 @@ public static class IntegrationsInfrastructureExtensions
         // #13976 — Meta conversions of a space or a teacher.
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdsConversionConnectionRepository, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdsConversionConnectionRepository>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.EraseTeacherAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdClickPermissionRepository, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.AllowAdClickHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRetentionWorker>(
+            "integrations-ad-click-permission-retention",
+            FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRetentionWorker.SweepInterval);
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.TeacherAdsConversionConnectionEmptinessProbe>();
 
         services.AddScoped<ISpaceAlarmSourceRepository, EfSpaceAlarmSourceRepository>();

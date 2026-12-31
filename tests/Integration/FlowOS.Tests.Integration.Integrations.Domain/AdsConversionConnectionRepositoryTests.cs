@@ -97,7 +97,7 @@ public sealed class AdsConversionConnectionRepositoryTests(SharedPostgresContain
 
         await using var db = Db();
         var probe = new TeacherAdsConversionConnectionEmptinessProbe(db);
-        var erase = new EraseTeacherAdsConversionsHandler(new AdsConversionConnectionRepository(db));
+        var erase = new EraseTeacherAdsConversionsHandler(new AdsConversionConnectionRepository(db), new AdClickPermissionRepository(db));
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(erased, default));
 
         await erase.HandleAsync(new EraseTeacherAdsConversionsCommand(erased), default);

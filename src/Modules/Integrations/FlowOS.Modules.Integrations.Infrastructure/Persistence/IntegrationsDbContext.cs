@@ -30,6 +30,8 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<SpaceAlarmSource> SpaceAlarmSources => Set<SpaceAlarmSource>();
     public DbSet<SpaceAdsConversionConnection> SpaceAdsConversionConnections => Set<SpaceAdsConversionConnection>();
     public DbSet<TeacherAdsConversionConnection> TeacherAdsConversionConnections => Set<TeacherAdsConversionConnection>();
+    public DbSet<SpaceAdClickPermission> SpaceAdClickPermissions => Set<SpaceAdClickPermission>();
+    public DbSet<TeacherAdClickPermission> TeacherAdClickPermissions => Set<TeacherAdClickPermission>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -266,6 +268,33 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(e => e.DomainEvents);
             b.Ignore(e => e.IsConnected);
+        });
+
+        // #13976 — a visitor's permission with the ad click mark, erased after seven days.
+        builder.Entity<SpaceAdClickPermission>(b =>
+        {
+            b.ToTable("space_ad_click_permissions", "integrations");
+            b.HasKey(e => new { e.TenantId, e.VisitorKey });
+            b.Property(e => e.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(e => e.VisitorKey).HasColumnName("visitor_key");
+            b.Property(e => e.ClickMark).HasColumnName("click_mark").HasMaxLength(MetaClickMark.MaxLength);
+            b.Property(e => e.UserAgent).HasColumnName("user_agent").HasMaxLength(AdClickPermission.UserAgentMaxLength);
+            b.Property(e => e.GivenAt).HasColumnName("given_at");
+            b.Property(e => e.ExpiresAt).HasColumnName("expires_at");
+            b.HasIndex(e => e.ExpiresAt);
+        });
+
+        builder.Entity<TeacherAdClickPermission>(b =>
+        {
+            b.ToTable("teacher_ad_click_permissions", "integrations");
+            b.HasKey(e => new { e.ActorId, e.VisitorKey });
+            b.Property(e => e.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(e => e.VisitorKey).HasColumnName("visitor_key");
+            b.Property(e => e.ClickMark).HasColumnName("click_mark").HasMaxLength(MetaClickMark.MaxLength);
+            b.Property(e => e.UserAgent).HasColumnName("user_agent").HasMaxLength(AdClickPermission.UserAgentMaxLength);
+            b.Property(e => e.GivenAt).HasColumnName("given_at");
+            b.Property(e => e.ExpiresAt).HasColumnName("expires_at");
+            b.HasIndex(e => e.ExpiresAt);
         });
 
         builder.Entity<ZoomConnection>(b =>

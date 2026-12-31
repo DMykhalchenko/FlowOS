@@ -17,9 +17,10 @@ public sealed class AdsConversionsGdprErasureHandlerTests
     private static readonly PlatformActorId Actor = new(Guid.NewGuid());
 
     private readonly IAdsConversionConnectionRepository _connections = Substitute.For<IAdsConversionConnectionRepository>();
+    private readonly IAdClickPermissionRepository _permissions = Substitute.For<IAdClickPermissionRepository>();
 
     private Task HandleAsync(string payload) =>
-        new AdsConversionsGdprErasureHandler(new EraseTeacherAdsConversionsHandler(_connections))
+        new AdsConversionsGdprErasureHandler(new EraseTeacherAdsConversionsHandler(_connections, _permissions))
             .HandleAsync(OutboxMessage.For(null, typeof(PrivacyRequestCompleted).FullName!, payload, Now), CancellationToken.None);
 
     private static string Completed(PrivacyRequestType type) =>
@@ -30,6 +31,7 @@ public sealed class AdsConversionsGdprErasureHandlerTests
     {
         await HandleAsync(Completed(PrivacyRequestType.AccountDeletion));
 
+        await _permissions.Received(1).DeleteAllForAsync(new AdsRecipient.Teacher(Actor), Arg.Any<CancellationToken>());
         await _connections.Received(1).RemoveForTeacherAsync(Actor, Arg.Any<CancellationToken>());
         await _connections.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -40,6 +42,7 @@ public sealed class AdsConversionsGdprErasureHandlerTests
         await HandleAsync(Completed(PrivacyRequestType.DataExport));
 
         Assert.Empty(_connections.ReceivedCalls());
+        Assert.Empty(_permissions.ReceivedCalls());
     }
 
     [Fact]
