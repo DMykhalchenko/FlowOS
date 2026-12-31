@@ -188,10 +188,11 @@
         @* Board MyStudentCard (DEC-417, #12666): «Абонемент» — the teacher's own abonement the next visit is drawn from, and the visits left on it. *@
         @if (_abonement is { } abonement)
         {
-            <div class="tc-line" data-testid="my-student-card-abonement">
+            <button type="button" class="tc-line tc-line--act" @onclick="OpenAbonement" data-testid="my-student-card-abonement">
                 <span class="tc-line-k">@Shared["MyStudentCard.Abonement"]</span>
                 <span class="tc-line-v">@AbonementText(abonement)</span>
-            </div>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
         }
 
         @* Board MyStudentCard (DEC-417, #12666): «Продати абонемент» — the teacher's own abonements on sale; the sheet is TeacherSellNoPay. Dark behind Release.Memberships.TeacherSales. *@
@@ -242,7 +243,12 @@
 
 @if (_visitsOpen && _row is { } visiting && _teacher is { } reader)
 {
-    <StudentVisitsSheet TeacherId="reader" StudentId="visiting.ActorId" StudentName="@NameOf(visiting)" Total="visiting.ActCount" OnClose="CloseVisits" />
+    <StudentVisitsSheet Load="@(ct => PeopleClient.GetTeacherStudentVisitsAsync(reader, visiting.ActorId, Clock.GetUtcNow(), ct))" CountKey="MyStudentVisits.Together" StudentName="@NameOf(visiting)" Total="visiting.ActCount" OnClose="CloseVisits" />
+}
+
+@if (_abonementOpen && _abonement is { } sold && _row is { } holder && _teacher is { } seller)
+{
+    <StudentAbonementSheet Abonement="sold" TeacherId="seller" StudentId="holder.ActorId" StudentName="@NameOf(holder)" OnClose="CloseAbonement" />
 }
 
 @if (_inviteOpen && _row is { } inviting)
@@ -432,6 +438,12 @@
     private void OpenVisits() => _visitsOpen = true;
 
     private void CloseVisits() => _visitsOpen = false;
+
+    private bool _abonementOpen;
+
+    private void OpenAbonement() => _abonementOpen = true;
+
+    private void CloseAbonement() => _abonementOpen = false;
 
     private void CloseMore() => _moreOpen = false;
 

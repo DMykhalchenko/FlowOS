@@ -1,23 +1,20 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
-@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.People
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Components.Shared
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
-@inject IPeopleClient PeopleClient
-@inject TimeProvider Clock
 @inject ILogger<StudentVisitsSheet> Logger
 
-@* «Відвідування» (board MyStudentVisits, #13592): the classes this student had with this teacher, newest first, grouped by month. A list to read: no keys; a row opens its class. From 768 px a sub-step of
-   the card's panel with «‹ Name» on top (D52-D1). *@
+@* «Відвідування» (boards MyStudentVisits #13592 and StudentCardVisits #13873): the classes this student had with this teacher, or in this space — the card that opens it says which —, newest first, grouped by month.
+   A list to read: no keys; a row opens its class. From 768 px a sub-step of the card's panel with «‹ Name» on top (D52-D1). *@
 <FlowSheet CssClass="svs" HidesDock="true" Label="@Shared["MyStudentCard.Visits"].Value" OnClose="OnClose">
     <div class="svs-back">
         <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@($"‹ {StudentName}")" Click="_ => OnClose.InvokeAsync()" />
     </div>
     <h2 class="svs-title">@Shared["MyStudentCard.Visits"]</h2>
-    <p class="svs-sub" data-testid="student-visits-sub">@StudentName · @ProfileMetaFormatter.Plural(Shared, "MyStudentVisits.Together", Total)</p>
+    <p class="svs-sub" data-testid="student-visits-sub">@StudentName · @ProfileMetaFormatter.Plural(Shared, CountKey, Total)</p>
 
     @if (_failed)
     {
@@ -55,12 +52,13 @@
 @code {
     [Parameter, EditorRequired] public string StudentName { get; set; } = string.Empty;
 
-    /// <summary>The same count the card's row shows: the classes the two attended together.</summary>
+    /// <summary>The same count the card's row shows.</summary>
     [Parameter] public int Total { get; set; }
 
-    [Parameter, EditorRequired] public PlatformActorId TeacherId { get; set; }
+    /// <summary>The plural key that says what the count is of: classes together, or classes in the space.</summary>
+    [Parameter, EditorRequired] public string CountKey { get; set; } = string.Empty;
 
-    [Parameter, EditorRequired] public PlatformActorId StudentId { get; set; }
+    [Parameter, EditorRequired] public Func<CancellationToken, Task<IReadOnlyList<StudentVisit>>> Load { get; set; } = default!;
 
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -72,7 +70,7 @@
     {
         try
         {
-            _visits = await PeopleClient.GetTeacherStudentVisitsAsync(TeacherId, StudentId, Clock.GetUtcNow(), CancellationToken.None);
+            _visits = await Load(CancellationToken.None);
         }
         catch (Exception ex)
         {

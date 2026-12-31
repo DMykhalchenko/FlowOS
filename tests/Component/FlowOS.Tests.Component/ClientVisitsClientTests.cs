@@ -2,16 +2,23 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.CRM;
+using FlowOS.Web.People;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
+using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+using Booking = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Tests.Component;
 
@@ -224,6 +231,102 @@ public sealed class ClientVisitsClientTests
         services.AddSingleton(slots);
         services.AddScoped<GetStudentVisitsInTenantQueryHandler>();
         services.AddScoped<GetSlotsByIdsQueryHandler>();
+        return new ClientVisitsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
+
+    // #13873 (board StudentCardVisits) — the list behind «Відвідування ›»: came by either of the two subjects, missed only when marked, cancelled only by the person, newest first, with the hall by its name.
+    [Fact]
+    public async Task TheList_SaysHowEachClassWent_NewestFirst_AndNothingElse()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var hall = HallId.New();
+        var came = Slot(Now.AddDays(-1), "Came", hall);
+        var asWalkIn = Slot(Now.AddDays(-2), "Walk-in");
+        var missed = Slot(Now.AddDays(-3), "Missed");
+        var cancelled = Slot(Now.AddDays(-5), "Cancelled by the student");
+        var bySpace = Slot(Now.AddDays(-7), "Cancelled by the space");
+        var unmarked = Slot(Now.AddDays(-9), "Not marked");
+        var ahead = Slot(Now.AddDays(4), "Ahead, cancelled");
+        var confidential = Slot(Now.AddDays(-4), "Confidential");
+        confidential.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        var ofATeacher = ScheduleSlot.CreateHistoricalFixture(Tenant, "A teacher's own in the hall", new TimeRange(Now.AddDays(-6), Now.AddDays(-6).AddHours(1)), 10, "Hatha", hallId: null, ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+
+        var occurrence = ActOccurrence.Open(Tenant, new AttendanceSlotId(missed.Id.Value), TrustSubjectRef.From(PlatformActorId.New()), missed.ScheduledRange.EndUtc);
+        occurrence.RecordPartNotFulfilled(TrustSubjectRef.From(PlatformActorId.New()), ActRole.Student, TrustSubjectRef.From(actor));
+
+        var attendance = Substitute.For<IActOccurrenceRepository>();
+        attendance.ListAttendedSlotIdsBySubjectInTenantAsync(Tenant, TrustSubjectRef.From(actor), Arg.Any<CancellationToken>()).Returns([came.Id.Value, confidential.Id.Value]);
+        attendance.ListAttendedSlotIdsBySubjectInTenantAsync(Tenant, TrustSubjectRef.From(Tenant, new AttendanceClientId(client.Id)), Arg.Any<CancellationToken>()).Returns([asWalkIn.Id.Value]);
+        attendance.FindBySlotAsync(new AttendanceSlotId(missed.Id.Value), Tenant, Arg.Any<CancellationToken>()).Returns(occurrence);
+
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindAllByClientAsync(Tenant, new BookingClientId(client.Id), Arg.Any<CancellationToken>())
+            .Returns([Seat(client, came), Seat(client, missed), Seat(client, unmarked), OwnCancel(Seat(client, cancelled), cancelled), OwnCancel(Seat(client, ahead), ahead), SpaceCancel(Seat(client, bySpace), bySpace)]);
+        bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([OwnCancel(ActorSeat(actor, ofATeacher), ofATeacher)]);
+
+        var visits = await ListReader(attendance, bookings, SlotRepository([came, asWalkIn, missed, cancelled, bySpace, unmarked, ahead, confidential, ofATeacher]), new Dictionary<Guid, string> { [hall.Value] = "Bright hall" })
+            .GetVisitsAsync(Tenant, client, Now, CancellationToken.None);
+
+        Assert.Equal(
+            [("Came", "Bright hall", StudentVisitOutcome.Came), ("Walk-in", null, StudentVisitOutcome.Came), ("Missed", null, StudentVisitOutcome.Missed), ("Cancelled by the student", null, StudentVisitOutcome.Cancelled)],
+            visits.Select(v => (v.Title, v.Place, v.Outcome)));
+    }
+
+    // A person with no account is read only by the space's own client id.
+    [Fact]
+    public async Task TheListOfAPersonWithNoAccount_AsksForNoAccount()
+    {
+        var client = Client(linkedActor: null);
+        var attendance = Substitute.For<IActOccurrenceRepository>();
+        attendance.ListAttendedSlotIdsBySubjectInTenantAsync(default, default, default).ReturnsForAnyArgs([]);
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindAllByClientAsync(default, default, default).ReturnsForAnyArgs([]);
+
+        Assert.Empty(await ListReader(attendance, bookings, SlotRepository([]), []).GetVisitsAsync(Tenant, client, Now, CancellationToken.None));
+
+        await attendance.Received(1).ListAttendedSlotIdsBySubjectInTenantAsync(Tenant, TrustSubjectRef.From(Tenant, new AttendanceClientId(client.Id)), Arg.Any<CancellationToken>());
+        await bookings.DidNotReceiveWithAnyArgs().FindByActorSubjectAsync(default, default);
+    }
+
+    private static ScheduleSlot Slot(DateTimeOffset start, string title, HallId? hall = null) =>
+        ScheduleSlot.CreateHistoricalFixture(Tenant, title, new TimeRange(start, start.AddHours(1)), 10, "Hatha", hallId: hall);
+
+    private static Booking Seat(ClientDto client, ScheduleSlot slot)
+    {
+        var start = slot.ScheduledRange.StartUtc;
+        var seat = Booking.Create(Tenant, new BookingClientId(client.Id), new BookingSlotId(slot.Id.Value), false, false, true, start, start.AddDays(-9));
+        seat.Confirm(10, false, start.AddDays(-9));
+        return seat;
+    }
+
+    private static Booking ActorSeat(PlatformActorId actor, ScheduleSlot slot)
+    {
+        var start = slot.ScheduledRange.StartUtc;
+        var seat = Booking.CreateForActorOnTenantSlot(actor, Tenant, new BookingSlotId(slot.Id.Value), true, false, true, start, start.AddDays(-9));
+        seat.Confirm(10, false, start.AddDays(-9));
+        return seat;
+    }
+
+    private static Booking OwnCancel(Booking seat, ScheduleSlot slot)
+    {
+        seat.Cancel(slot.ScheduledRange.StartUtc.AddDays(-5), slot.ScheduledRange.StartUtc, TimeSpan.FromHours(2), "student_cancelled");
+        return seat;
+    }
+
+    private static Booking SpaceCancel(Booking seat, ScheduleSlot slot)
+    {
+        seat.CancelBySpace(slot.ScheduledRange.StartUtc.AddDays(-1), slot.ScheduledRange.StartUtc);
+        return seat;
+    }
+
+    private static IClientVisitsClient ListReader(IActOccurrenceRepository attendance, IBookingRepository bookings, IScheduleSlotRepository slots, Dictionary<Guid, string> hallNames)
+    {
+        var halls = Substitute.For<IHallNameLookup>();
+        halls.GetNamesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(hallNames);
+        var services = new ServiceCollection()
+            .AddSingleton(attendance).AddSingleton(bookings).AddSingleton(slots).AddSingleton(halls)
+            .AddScoped<GetAttendedSlotIdsBySubjectInTenantQueryHandler>().AddScoped<GetSlotsByIdsQueryHandler>();
         return new ClientVisitsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 }
