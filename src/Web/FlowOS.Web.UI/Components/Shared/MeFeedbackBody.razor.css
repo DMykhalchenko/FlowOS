@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Authenticated feedback form (#5404) — scoped styles for MeFeedbackPage. Mirrors
-   docs/ui/pages/me/feedback/mockup.html. §4a Form archetype, ORDINARY shell-based shape (the confirm
+/* Authenticated feedback form (#5404) — scoped styles for MeFeedbackBody. §4a Form archetype, ORDINARY shell-based shape (the confirm
    action is the ShellDock Save key, not a page-local foot action like the public /feedback page's
-   .fb-dock — see MeFeedbackPage.razor's own note and component-canon.md §4a). Tokens only, AA in
+   .fb-dock — see MeFeedbackBody.razor's own note and component-canon.md §4a). Tokens only, AA in
    both themes. */
 
 .mf-shell {
@@ -174,6 +173,11 @@
     font-size: 12px;
     line-height: 1.45;
     color: var(--sumi-2);
+}
+
+/* The plate of a send that failed, over the keys (D45-V6). The app only: the web answers with its own page. */
+.mf-failed {
+    margin-top: 16px;
 }
 
 /* Board FeedbackSent: a left-aligned acknowledgement, then the numbers the sender may quote. */

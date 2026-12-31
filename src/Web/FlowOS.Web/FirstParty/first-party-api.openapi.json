@@ -2535,6 +2535,359 @@
         ]
       }
     },
+    "/api/me/requests": {
+      "get": {
+        "summary": "The caller's requests for a class: the live ones and those that ended, with the disciplines named in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SeekRequest"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "seek_off: the release flag of «Шукаю» is off, and the app leaves the page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "The caller asks all teachers for a class. A request that repeats a live one is joined to it.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeekRequestDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no body, or no such format or level.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "seek_off: the release flag of «Шукаю» is off, and the app leaves the page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: relationships.seek_when_required, seek_when_ambiguous, seek_city_unknown, seek_district_not_in_city, interest_discipline_unknown, seek_request_limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/requests/{id}/renew": {
+      "post": {
+        "summary": "The request lives another 30 days.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "404": {
+            "description": "not_found: no such request of the caller's. seek_off: the release flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: relationships.interest_request_not_renewable, interest_request_not_open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/requests/{id}/withdraw": {
+      "post": {
+        "summary": "The caller takes the request back.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "404": {
+            "description": "not_found: no such request of the caller's. seek_off: the release flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: relationships.interest_request_not_open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/feedback": {
+      "post": {
+        "summary": "The caller's report about FlowOS. Its text becomes the first message of their conversation with support, in the language Accept-Language asks for.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report is stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no text or one longer than 4000, an unknown kind, or a hand-over that names no space.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/conversations": {
       "get": {
         "summary": "The caller's conversations, those of their space, and with «Підтримка FlowOS». The last line and the names are in the language Accept-Language asks for.",
@@ -4632,7 +4985,7 @@
     },
     "/api/me/classes/{slotId}": {
       "get": {
-        "summary": "The facts of a class the person has not booked, and what they can do about it.",
+        "summary": "The facts of a class the person has not booked, and what they can do about it. What the hall has is named in the language Accept-Language asks for.",
         "tags": [
           "first-party"
         ],
@@ -4698,7 +5051,7 @@
     },
     "/api/me/classes/{slotId}/booking": {
       "get": {
-        "summary": "The facts of the person's own booking of a class, for the booked sheet. No booking of theirs is 404, whether or not the class exists.",
+        "summary": "The facts of the person's own booking of a class, for the booked sheet. No booking of theirs is 404, whether or not the class exists. What the hall has is named in the language Accept-Language asks for.",
         "tags": [
           "first-party"
         ],
@@ -9074,6 +9427,229 @@
           },
           "isRequired": {
             "type": "boolean"
+          }
+        }
+      },
+      "SeekRequestDraft": {
+        "type": "object",
+        "required": [
+          "format",
+          "days",
+          "parts"
+        ],
+        "properties": {
+          "discipline": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of the catalogue."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "Individual",
+              "Group",
+              "Online"
+            ]
+          },
+          "days": {
+            "type": "string",
+            "description": "Names joined by a comma: «Tuesday, Thursday»."
+          },
+          "parts": {
+            "type": "string",
+            "description": "Morning, Day and Evening joined by a comma, or None when a time is named."
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Beginner",
+              "Experienced",
+              null
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The slug of the catalogue; needed unless the class is online."
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SeekRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "format",
+          "days",
+          "parts",
+          "state",
+          "expiresAtUtc",
+          "teacherConfirmed",
+          "isLive"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "discipline": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "In the caller's language."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "Individual",
+              "Group",
+              "Online"
+            ]
+          },
+          "days": {
+            "type": "string",
+            "description": "Names joined by a comma: «Tuesday, Thursday»."
+          },
+          "parts": {
+            "type": "string",
+            "description": "Morning, Day and Evening joined by a comma, or None when a time is named."
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "time"
+          },
+          "place": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Beginner",
+              "Experienced",
+              null
+            ]
+          },
+          "teacherName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "Live",
+              "Ending",
+              "SessionAppeared",
+              "Faded",
+              "DeclinedBySpace"
+            ]
+          },
+          "expiresAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "teacherConfirmed": {
+            "type": "boolean"
+          },
+          "toSpace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The space it was addressed to."
+          },
+          "isLive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FeedbackDraft": {
+        "type": "object",
+        "required": [
+          "kind",
+          "message"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Bug",
+              "Complaint",
+              "Idea"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "screen": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Where the form was opened."
+          },
+          "space": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The space the report is about."
+          },
+          "handOver": {
+            "type": "boolean",
+            "description": "The sender lets FlowOS pass the text on to that space, without their contact."
+          }
+        }
+      },
+      "FeedbackReceipt": {
+        "type": "object",
+        "required": [
+          "number"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "The number to quote, «F-2041»."
+          },
+          "traceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The technical number of the request."
           }
         }
       }

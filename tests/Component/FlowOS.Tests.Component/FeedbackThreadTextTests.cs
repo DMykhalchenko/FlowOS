@@ -20,7 +20,7 @@ public sealed class FeedbackThreadTextTests
     [Fact]
     public void TheTypeThePersonsWordsAndTheScreen_AreOneLine()
     {
-        var text = FeedbackEndpoints.ThreadText(Localizer(), FeedbackKind.Bug, "Paid for the class, no booking", "Class payment");
+        var text = FeedbackIntake.ThreadText(Localizer(), FeedbackKind.Bug, "Paid for the class, no booking", "Class payment");
 
         Assert.Equal("Bug · Paid for the class, no booking Screen: Class payment", text);
     }
@@ -31,7 +31,7 @@ public sealed class FeedbackThreadTextTests
     [InlineData(FeedbackKind.Unspecified, "Bug")]
     public void EachTypeHasItsWord_AndAReportWithNoScreenHasNoScreenSentence(FeedbackKind kind, string word)
     {
-        var text = FeedbackEndpoints.ThreadText(Localizer(), kind, "Words", null);
+        var text = FeedbackIntake.ThreadText(Localizer(), kind, "Words", null);
 
         Assert.Equal($"{word} · Words", text);
     }
@@ -39,7 +39,7 @@ public sealed class FeedbackThreadTextTests
     [Fact]
     public void ALongReport_IsCutWithAnEllipsis_BelowTheMessageLimit()
     {
-        var text = FeedbackEndpoints.ThreadText(Localizer(), FeedbackKind.Bug, new string('я', 4000), "Screen");
+        var text = FeedbackIntake.ThreadText(Localizer(), FeedbackKind.Bug, new string('я', 4000), "Screen");
 
         Assert.EndsWith("…", text, StringComparison.Ordinal);
         Assert.True(text.Length <= 1900, $"{text.Length} characters");

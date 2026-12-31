@@ -78,18 +78,36 @@
     }
 }
 
-/* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944). */
+/* The sent screen of a report draws «‹ Актуальне» and the wordmark itself on a phone (board FeedbackSent), by the rule of MainLayout. */
+@media (max-width: 767.98px) {
+    .sh--sent .sh-head {
+        display: none;
+    }
+
+    .sh--sent .sh-main {
+        padding-top: env(safe-area-inset-top);
+    }
+}
+
+/* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).
+   A sheet that brought keys of its own keeps the dock, which holds them (#13932); a picker over such a sheet says it hides the dock, and nobody else here listens to that. */
 @media (max-width: 599px) {
-    .sh:has(.sh-main .fsh-sheet) ::deep .dock-wrap,
-    .sh:has(.sh-main .fsh-sheet) ::deep .dock-fade {
+    .sh:has(.sh-main .fsh-sheet):not(:has(.dock-wrap.has-context)) ::deep .dock-wrap,
+    .sh:has(.sh-main .fsh-sheet):not(:has(.dock-wrap.has-context)) ::deep .dock-fade {
         display: none;
     }
 }
 
-/* The panel of a membership or a payment stands beside its list on a wide screen (`fsh-sheet--beside-list`), so the list ends before it. The web counts its rail in (`.flow-shell--rail`); the app has none. */
+.sh:has(.sh-main .fsh-sheet--nodock) ::deep .dock-wrap,
+.sh:has(.sh-main .fsh-sheet--nodock) ::deep .dock-fade {
+    display: none;
+}
+
+/* The panel of a membership, a payment or a request stands beside its list on a wide screen (`fsh-sheet--beside-list`), so the list ends before it. The web counts its rail in (`.flow-shell--rail`); the app has none. */
 @media (min-width: 1024px) {
     .sh:has(.fsh-sheet--beside-list) ::deep .mm,
-    .sh:has(.fsh-sheet--beside-list) ::deep .mp {
+    .sh:has(.fsh-sheet--beside-list) ::deep .mp,
+    .sh:has(.fsh-sheet--beside-list) ::deep .msr {
         max-width: min(760px, calc(100vw - 476px));
     }
 }

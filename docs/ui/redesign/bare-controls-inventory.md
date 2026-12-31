@@ -26,7 +26,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` | 11 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Errors/ServerErrorPage.razor` | 1 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Pages/Feedback/MeFeedbackPage.razor` | 1 | 2 | 1 | radio 1, checkbox 1 | FlowButton, FlowRadio, FlowCheckbox/FlowSwitch, FlowTextarea |
+| `src/Web/FlowOS.Web.UI/Components/Shared/MeFeedbackBody.razor` | 1 | 2 | 1 | radio 1, checkbox 1 | FlowButton, FlowRadio, FlowCheckbox/FlowSwitch, FlowTextarea |
 | `src/Web/FlowOS.Web/Components/Pages/Help/HelpArticleView.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Help/HelpFrame.razor` | 0 | 1 | 0 | search 1 | FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Notifications/ChatSearchBar.razor` | 2 | 0 | 0 | — | FlowButton |
@@ -188,7 +188,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Shared/MembershipsExpiring.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/MenuSearch.razor` | 4 | 1 | 0 | search 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web.UI/Components/Shared/MyPaymentsBody.razor` | 3 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Shared/MySeekRequestsBody.razor` | 2 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/MySeekRequestsBody.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/NeedsActionRow.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/OfferHallSheet.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor` | 1 | 0 | 0 | — | FlowButton |

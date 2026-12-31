@@ -91,6 +91,8 @@ public static class HostWebExtensions
         services.AddScoped<IJwtTokenService, TelegramJwtService>();
 
         services.AddScoped<IssueTelegramMiniAppTokenHandler>();
+        // A report about FlowOS, from the web's form and from the app (#13942).
+        services.AddScoped<FlowOS.Web.Public.FeedbackIntake>();
 
         return services;
     }

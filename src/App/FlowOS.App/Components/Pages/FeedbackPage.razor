@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Відгук про FlowOS» of the app (net11 3.9r, #13942), at the web's own address, over the body the web draws. The app has no form to post, so it sends the report over the first-party API. *@
+@page "/me/feedback"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using FlowOS.ClientHttp
+@using FlowOS.Web.Components.Shared
+@inject HttpFeedbackClient Feedback
+@inject NavigationManager Navigation
+@inject Microsoft.JSInterop.IJSRuntime JS
+
+<div class="shell-body">
+    <MeFeedbackBody Send="@(draft => Feedback.SendAsync(draft, CancellationToken.None))" OnBack="LeaveAsync" />
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+
+    // The form is a step from where it was opened. The sent screen took the form's place, so its way out leads on, to «Актуальне».
+    private async Task LeaveAsync()
+    {
+        if (Done is null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+            catch (Microsoft.JSInterop.JSException)
+            {
+                // «Актуальне» is still reached by its own address, below.
+            }
+        }
+
+        Navigation.NavigateTo("/me/feed", replace: true);
+    }
+}

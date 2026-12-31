@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -12,7 +13,10 @@ public sealed class HttpOpenClassClient(HttpClient http) : IOpenClassClient
 {
     public async Task<OpenClassDto?> GetAsync(PlatformActorId actor, Guid slotId, CancellationToken cancellationToken)
     {
-        using var response = await http.GetAsync($"/api/me/classes/{slotId}", cancellationToken).ConfigureAwait(false);
+        // What the hall has is named by the server, so the language of the interface goes with the request.
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/me/classes/{slotId}");
+        request.Headers.AcceptLanguage.ParseAdd(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
         if (!response.IsSuccessStatusCode)

@@ -65,6 +65,8 @@ public static class FirstPartyApiEndpoints
         FirstPartyMembershipEndpoints.Map(app);
         FirstPartyPlanEndpoints.Map(app);
         FirstPartyTeacherEndpoints.Map(app);
+        FirstPartySeekEndpoints.Map(app);
+        FirstPartyFeedbackEndpoints.Map(app);
         return app;
     }
 
@@ -196,6 +198,7 @@ public static class FirstPartyApiEndpoints
         if (caller is null)
             return refusal!;
 
+        SpeakAsAsked(http);
         return await booked.GetAsync(caller.ActorId, slotId, http.RequestAborted) is { } mine
             ? Results.Json(mine, FirstPartyJson.Options)
             : Refused("not_found", StatusCodes.Status404NotFound);
@@ -209,6 +212,7 @@ public static class FirstPartyApiEndpoints
         if (caller is null)
             return refusal!;
 
+        SpeakAsAsked(http);
         return await classes.GetAsync(caller.ActorId, slotId, http.RequestAborted) is { } open
             ? Results.Json(open, FirstPartyJson.Options)
             : Refused("not_found", StatusCodes.Status404NotFound);

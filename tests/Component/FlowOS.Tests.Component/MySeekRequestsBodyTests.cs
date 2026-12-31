@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Relationships;
@@ -29,7 +30,7 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), clock));
         Services.AddSingleton<IMySeekRequestsClient>(_client);
-        Services.AddSingleton<ISeekFormClient>(_seek);
+        Services.AddSingleton<ISeekRequestSender>(_seek);
         Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
             """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі", "aliases": [] } ] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
@@ -397,10 +398,9 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
 
-        var (student, target, state) = Assert.Single(_seek.Sent);
+        var (student, draft) = Assert.Single(_seek.Sent);
         Assert.Equal(_person, student);
-        Assert.Equal(SeekTargetKind.General, target.Kind);
-        Assert.Equal(("Hatha", SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, "kyiv"), (state.Discipline, state.Format, state.Days, state.Parts, state.City));
+        Assert.Equal(new SeekRequestDraft("Hatha", SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, null, "kyiv", null), draft);
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(2, cut.FindAll("button.msr-row").Count);
@@ -432,31 +432,62 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
     private static void Tap(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text) =>
         cut.FindAll(".srf-chip").Single(c => c.TextContent.Trim() == text).Click();
 
-    private sealed class FakeSeekClient : ISeekFormClient
+    // #13932: the app says how a sheet is opened and closed, so its «back» is one step of the history.
+    [Fact]
+    public async Task TheHost_OpensAndClosesTheSheets_WhenItSaysHow()
     {
-        public List<(PlatformActorId Student, SeekFormTarget Target, SeekFormState State)> Sent { get; } = [];
+        var row = Row(MySeekRequestState.Live);
+        _client.Rows = [row];
+        _client.AfterAct = [];
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/me/requests?request={row.Id}");
+        var opened = new List<Guid>();
+        var closed = 0;
+        var cut = RenderBody(body => body.Add(b => b.OnOpen, opened.Add).Add(b => b.OnClose, () => closed++));
+        cut.WaitForAssertion(() => Assert.NotNull(Dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => cut.Find("button.msr-row").Click());
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.First().OnClick.InvokeAsync());
+
+        Assert.Equal([row.Id], opened);
+        Assert.Equal(("withdraw", row.Id), Assert.Single(_client.Acts));
+        Assert.Equal(1, closed);
+        Assert.EndsWith($"?request={row.Id}", nav.Uri);
+    }
+
+    // #13932: a session that has ended is the shell's to say, so the page keeps quiet; any other failure is the page's.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedRead_IsOfferedToTheHostFirst(bool answered)
+    {
+        _client.FailRead = true;
+        Exception? told = null;
+
+        var cut = RenderBody(null, failure =>
+        {
+            told = failure;
+            return answered;
+        });
+
+        cut.WaitForAssertion(() => Assert.NotNull(told));
+        cut.WaitForAssertion(() => Assert.Equal(answered ? 0 : 1, cut.FindAll("[data-action='retry']").Count));
+    }
+
+    private sealed class FakeSeekClient : ISeekRequestSender
+    {
+        public List<(PlatformActorId Student, SeekRequestDraft Draft)> Sent { get; } = [];
         public string? Refuse { get; set; }
         public Action? AfterSend { get; set; }
 
-        public Task<SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<SeekFormTarget?>(null);
-
-        public Task<SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken) => Task.FromResult<SeekFormTarget?>(null);
-
-        public SeekFormTarget General() => new(
-            SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
-            [new SeekDisciplineChip("Hatha", "Hatha"), new SeekDisciplineChip("Yin", "Yin")]);
-
-        public Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)
+        public Task<Guid> SendAsync(PlatformActorId student, SeekRequestDraft draft, CancellationToken cancellationToken)
         {
             if (Refuse is { } code)
                 throw new InvalidOperationException(code);
-            Sent.Add((student, target, state));
+            Sent.Add((student, draft));
             AfterSend?.Invoke();
             return Task.FromResult(Guid.NewGuid());
         }
-
-        public Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken) =>
-            Task.FromResult<SeekFormSent?>(null);
     }
 
     private readonly Guid _personId = Guid.NewGuid();
@@ -469,20 +500,25 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         new Claim("platform_actor_id", _personId.ToString()),
     ], "test"))));
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody() =>
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(
+        Action<ComponentParameterCollectionBuilder<MySeekRequestsBody>>? host = null, ScreenFailure? onFailure = null) =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
-            .AddChildContent<MySeekRequestsBody>());
+            .AddChildContent<CascadingValue<ScreenFailure?>>(cascade => cascade
+                .Add(c => c.Value, onFailure)
+                .AddChildContent<MySeekRequestsBody>(body => host?.Invoke(body))));
 
     private sealed class FakeClient : IMySeekRequestsClient
     {
         public IReadOnlyList<MySeekRequestRow> Rows { get; set; } = [];
         public IReadOnlyList<MySeekRequestRow>? AfterAct { get; set; }
         public bool FailActs { get; set; }
+        public bool FailRead { get; set; }
         public List<(string, Guid)> Acts { get; } = [];
         public PlatformActorId? ActedAs { get; private set; }
 
-        public Task<IReadOnlyList<MySeekRequestRow>> GetAsync(PlatformActorId student, CancellationToken cancellationToken) => Task.FromResult(Rows);
+        public Task<IReadOnlyList<MySeekRequestRow>> GetAsync(PlatformActorId student, CancellationToken cancellationToken) =>
+            FailRead ? throw new HttpRequestException("no answer") : Task.FromResult(Rows);
 
         public Task RenewAsync(PlatformActorId student, Guid requestId, CancellationToken cancellationToken) => Act("renew", student, requestId);
 
