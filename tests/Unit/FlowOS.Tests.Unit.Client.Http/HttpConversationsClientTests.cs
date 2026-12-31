@@ -64,12 +64,39 @@ public sealed class HttpConversationsClientTests
         Assert.Equal($"/api/me/conversations/{Id}?before=a%2Bb%2Fc%3D", asked);
     }
 
+    // #13941 — the person is the token's: the request names only whom they write to.
+    [Fact]
+    public async Task ANewConversation_IsAskedForAndStartedAtItsCounterpart()
+    {
+        List<string> asked = [];
+        var server = new ScriptedServer(request =>
+        {
+            asked.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
+            return ScriptedServer.Json(HttpStatusCode.OK, request.Method == HttpMethod.Get
+                ? $"{{\"existingConversationId\":\"{Id}\",\"counterpartName\":\"Марія\"}}"
+                : $"{{\"id\":\"{Id}\"}}");
+        });
+        var client = Build(server);
+        var other = Guid.NewGuid();
+
+        Assert.Equal(new NewConversationView(Id, "Марія", null), (await client.PrepareNewAsync(Me, null, other, CancellationToken.None)).Value);
+        Assert.Equal(Id, (await client.StartAsync(Me, null, other, "привіт", CancellationToken.None)).Value);
+        Assert.Equal(new NewConversationView(Id, "Марія", null), (await client.PrepareNewWithSpaceAsync(Me, other, CancellationToken.None)).Value);
+        Assert.Equal(Id, (await client.StartWithSpaceAsync(Me, other, "привіт", null, CancellationToken.None)).Value);
+
+        Assert.Equal(
+            [$"GET /api/me/people/{other}/conversation", $"POST /api/me/people/{other}/messages", $"GET /api/me/spaces/{other}/conversation", $"POST /api/me/spaces/{other}/messages"],
+            asked);
+    }
+
     [Fact]
     public async Task WhatTheWebDraws_HasNoRoute()
     {
         var client = Build(Ok(Array.Empty<string>()));
 
-        await Assert.ThrowsAsync<NotSupportedException>(() => client.StartAsync(Me, null, Guid.NewGuid(), "привіт", CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.StartAsync(Me, Guid.NewGuid(), Id, "привіт", CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.PrepareNewAsync(Me, Guid.NewGuid(), Id, CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.StartWithSpaceAsync(Me, Id, "привіт", new ConversationContextRef(ConversationCardKinds.Teacher, Me), CancellationToken.None));
         await Assert.ThrowsAsync<NotSupportedException>(() => client.SendAsync(Me, Guid.NewGuid(), Id, "привіт", null, CancellationToken.None));
     }
 

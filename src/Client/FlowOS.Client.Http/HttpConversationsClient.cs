@@ -75,21 +75,34 @@ public sealed class HttpConversationsClient(HttpClient http) : IConversationsCli
         return await ConversationAnswers.ReadIdAsync(response, cancellationToken).ConfigureAwait(false);
     }
 
-    // A new conversation is started from pages the app does not draw; their addresses open on the web.
+    // «Написати» (#13941): the person writes as themselves; writing for a space is the web's.
     public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>
-        NoRoute<ConversationsResult<NewConversationView>>();
+        actingForSpaceId is null ? PrepareAsync($"/api/me/people/{counterpartPersonId}", cancellationToken) : NoRoute<ConversationsResult<NewConversationView>>();
 
     public Task<ConversationsResult<Guid>> StartAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken) =>
-        NoRoute<ConversationsResult<Guid>>();
+        actingForSpaceId is null ? StartAsync($"/api/me/people/{counterpartPersonId}", text, cancellationToken) : NoRoute<ConversationsResult<Guid>>();
 
     public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
-        NoRoute<ConversationsResult<NewConversationView>>();
+        PrepareAsync($"/api/me/spaces/{counterpartSpaceId}", cancellationToken);
 
     public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, ConversationContextRef? context, CancellationToken cancellationToken) =>
-        NoRoute<ConversationsResult<Guid>>();
+        context is null ? StartAsync($"/api/me/spaces/{counterpartSpaceId}", text, cancellationToken) : NoRoute<ConversationsResult<Guid>>();
 
+    // The people a space may write to are asked for by the picker, which the app does not draw.
     public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
         NoRoute<ConversationsResult<IReadOnlyList<NewChatCandidate>>>();
+
+    private async Task<ConversationsResult<NewConversationView>> PrepareAsync(string counterpart, CancellationToken cancellationToken)
+    {
+        using var response = await GetAsync($"{counterpart}/conversation", cancellationToken).ConfigureAwait(false);
+        return await ConversationAnswers.ReadAsync<NewConversationView>(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ConversationsResult<Guid>> StartAsync(string counterpart, string? text, CancellationToken cancellationToken)
+    {
+        using var response = await PostAsync($"{counterpart}/messages", new { text }, cancellationToken).ConfigureAwait(false);
+        return await ConversationAnswers.ReadIdAsync(response, cancellationToken).ConfigureAwait(false);
+    }
 
     private static string Address(Guid conversationId, string part = "") => $"/api/me/conversations/{conversationId}{part}";
 

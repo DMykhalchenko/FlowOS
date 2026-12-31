@@ -58,6 +58,10 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/search" },
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
+        { "GET", "/api/me/people/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/conversation" },
+        { "POST", "/api/me/people/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
+        { "GET", "/api/me/spaces/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/conversation" },
+        { "POST", "/api/me/spaces/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
         { "GET", "/api/me/support" },
         { "POST", "/api/me/support/messages" },
         { "GET", "/api/me/disciplines" },
@@ -1044,6 +1048,64 @@ public sealed class FirstPartyApiEndpointTests
             using var list = await Json(await SendAsync(client, "GET", "/api/me/conversations", second.Access));
             return Assert.Single(list.RootElement.EnumerateArray(), r => r.GetProperty("conversationId").GetGuid() == id).GetProperty("unreadCount").GetInt32();
         }
+    }
+
+    // #13941 — «Написати»: the pair's one conversation, started by the token's person as themselves; whom they may not write to does not exist for them.
+    [Fact]
+    public async Task ANewConversation_IsStartedByThePersonAsThemselves_AndOnlyWithWhomTheyMayWriteTo()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var stranger = await SignInAsync(factory, client);
+        using var schedule = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = schedule.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot}\"}}")).StatusCode);
+        Guid space;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var principal = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Shell.IPersonPrincipalReader>().ReadAsync(new PlatformActorId(host.UserId));
+            space = Guid.Parse(principal!.FindFirst("tenant_id")!.Value);
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Commands.EstablishTeacherEdgeHandler>()
+                .HandleAsync(new(new PlatformActorId(host.UserId), new PlatformActorId(student.UserId)), CancellationToken.None);
+        }
+
+        foreach (var (counterpart, kind) in new[] { ($"/api/me/people/{host.UserId}", "Person"), ($"/api/me/spaces/{space}", "Space") })
+        {
+            using (var empty = await Json(await SendAsync(client, "GET", counterpart + "/conversation", student.Access)))
+            {
+                Assert.Equal(JsonValueKind.Null, empty.RootElement.GetProperty("existingConversationId").ValueKind);
+                Assert.False(string.IsNullOrWhiteSpace(empty.RootElement.GetProperty("counterpartName").GetString()));
+            }
+
+            var blank = await PostJsonAsync(client, counterpart + "/messages", student.Access, "{\"text\":\" \"}");
+            Assert.Equal(HttpStatusCode.Conflict, blank.StatusCode);
+            Assert.StartsWith("conversations.", (await Json(blank)).RootElement.GetProperty("error").GetString(), StringComparison.Ordinal);
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, counterpart + "/messages", student.Access, "[]")).StatusCode);
+
+            using var first = await Json(await PostJsonAsync(client, counterpart + "/messages", student.Access, "{\"text\":\"Добрий день\"}"));
+            var id = first.RootElement.GetProperty("id").GetGuid();
+            using (var again = await Json(await PostJsonAsync(client, counterpart + "/messages", student.Access, "{\"text\":\"І ще одне\"}")))
+                Assert.Equal(id, again.RootElement.GetProperty("id").GetGuid());
+            using (var known = await Json(await SendAsync(client, "GET", counterpart + "/conversation", student.Access)))
+                Assert.Equal(id, known.RootElement.GetProperty("existingConversationId").GetGuid());
+            using var thread = await Json(await SendAsync(client, "GET", $"/api/me/conversations/{id}", student.Access));
+            Assert.Equal(kind, thread.RootElement.GetProperty("header").GetProperty("counterpartKind").GetString());
+            Assert.Equal(["Добрий день", "І ще одне"], thread.RootElement.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
+
+            // For a stranger the same address answers as one nobody has.
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", counterpart + "/conversation", stranger.Access)).StatusCode);
+            var nobody = counterpart[..counterpart.LastIndexOf('/')] + $"/{Guid.NewGuid()}/messages";
+            var refused = await PostJsonAsync(client, counterpart + "/messages", stranger.Access, "{\"text\":\"Хто ви?\"}");
+            var unknown = await PostJsonAsync(client, nobody, stranger.Access, "{\"text\":\"Хто ви?\"}");
+            Assert.False(refused.IsSuccessStatusCode);
+            Assert.Equal((unknown.StatusCode, await unknown.Content.ReadAsStringAsync()), (refused.StatusCode, await refused.Content.ReadAsStringAsync()));
+        }
+
+        // Not to oneself, and not to the space one leads.
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, $"/api/me/people/{host.UserId}/messages", host.Access, "{\"text\":\"Собі\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, $"/api/me/spaces/{space}/messages", host.Access, "{\"text\":\"Собі\"}")).StatusCode);
     }
 
     [Fact]
