@@ -430,6 +430,28 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("#skf-city-err"));
     }
 
+    // Boards SeekFormGeneral → SeekFormDistricts → SeekFormDistrictPicked (#13955).
+    [Fact]
+    public void GeneralForm_ADistrictFromTheList_BecomesAChip_AndGoesWithTheRequest()
+    {
+        Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(SeekPlacesTests.Table) as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
+        FlagOn();
+        SignedIn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/шукаю?format=Group&days=2&parts=4&city=kyiv");
+        var cut = Render<SeekFormPage>();
+        List<string> Districts() => [.. cut.FindAll(".fpc-chip").Select(c => c.TextContent.Trim())];
+        Assert.Equal(["Поділ", "Печерськ", "Оболонь", "Позняки", "Another district ›", "anywhere"], Districts());
+
+        cut.Find(".fpc-chip--more").Click();
+        cut.FindAll(".fps-row").Single(r => r.TextContent.Trim() == "Троєщина").Click();
+
+        Assert.Empty(cut.FindAll(".fps-row"));
+        Assert.Equal(["Поділ", "Печерськ", "Оболонь", "Позняки", "Троєщина", "Another district ›", "anywhere"], Districts());
+        Assert.Equal("Троєщина", Assert.Single(cut.FindAll(".fpc-chip[aria-checked='true']")).TextContent.Trim());
+        cut.Find(".skf-key").Click();
+        Assert.Equal("troieshchyna", Assert.Single(_client.Sent).State.District);
+    }
+
     [Fact]
     public void SpaceForm_ACityInTheAddress_IsNotCarried()
     {

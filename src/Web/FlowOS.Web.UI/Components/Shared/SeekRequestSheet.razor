@@ -56,16 +56,9 @@
             </div>
             @if (PickedCity is { Districts.Count: > 0 } picked)
             {
-                <div class="srf-chips" role="radiogroup" aria-label="@Localizer["Seek.District"]">
-                    @foreach (var district in picked.Districts)
-                    {
-                        var on = _state.District == district.Slug;
-                        <button type="button" role="radio" class="srf-chip @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
-                                @onclick="@(() => _state = _state with { District = district.Slug })">@Tick(on)@district.NameUk</button>
-                    }
-                    <button type="button" role="radio" class="srf-chip @(_state.District is null ? "is-on" : null)" aria-checked="@(_state.District is null ? "true" : "false")"
-                            @onclick="@(() => _state = _state with { District = null })">@Tick(_state.District is null)@Localizer["Seek.District.Any"]</button>
-                </div>
+                <FlowPlaceChips Label="@Localizer["Seek.District"].Value" Places="SeekPlaces.DistrictsInViewOf(picked, _state.District)" Selected="@_state.District"
+                                OnPick="@(slug => _state = _state with { District = slug })" AnyLabel="@Localizer["Seek.District.Any"].Value"
+                                MoreLabel="@(SeekPlaces.HasDistrictsOutOfView(picked) ? Localizer["Seek.OtherDistrict"].Value + " ›" : null)" OnMore="@(() => _catalogue = Catalogue.Districts)" />
             }
         }
 
@@ -130,12 +123,17 @@ else if (_catalogue == Catalogue.Cities)
         </div>
     </FlowSheet>
 }
+else if (_catalogue == Catalogue.Districts && PickedCity is { } city)
+{
+    <FlowPlaceSheet Title="@Localizer["Seek.OtherDistrict"].Value" Subtitle="@city.NameUk" SearchLabel="@Localizer["Seek.FindDistrict"].Value"
+                    Places="SeekPlaces.AllDistricts(city)" Selected="@_state.District" OnPick="TakeDistrict" OnClose="CloseCatalogue" />
+}
 
 @code {
     // The three cities board SeekFormGeneral draws; a fourth appears once picked from the catalogue (board SeekFormGeneralPicked).
     private static readonly string[] BoardCities = ["kyiv", "lviv", "dnipro"];
 
-    private enum Catalogue { None, Disciplines, Cities }
+    private enum Catalogue { None, Disciplines, Cities, Districts }
 
     [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
 
@@ -212,6 +210,12 @@ else if (_catalogue == Catalogue.Cities)
     private void PickFromCatalogue(string name)
     {
         _state = _state with { Discipline = name };
+        CloseCatalogue();
+    }
+
+    private void TakeDistrict(string slug)
+    {
+        _state = _state with { District = slug };
         CloseCatalogue();
     }
 

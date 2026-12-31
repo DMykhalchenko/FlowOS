@@ -93,6 +93,33 @@ public sealed class JsonCityReferenceTests
         Assert.Empty(lviv.Districts);
     }
 
+    // Owner 2026-12-31 (#13955): the ten of the board plus fifteen. A slug is stored on a space and in a request, so it is written here to be changed on purpose only.
+    [Theory]
+    [InlineData("vynohradar", "Виноградар", "на Виноградарі")]
+    [InlineData("kurenivka", "Куренівка", "на Куренівці")]
+    [InlineData("syrets", "Сирець", "на Сирці")]
+    [InlineData("nyvky", "Нивки", "на Нивках")]
+    [InlineData("shuliavka", "Шулявка", "на Шулявці")]
+    [InlineData("vidradnyi", "Відрадний", "на Відрадному")]
+    [InlineData("borshchahivka", "Борщагівка", "на Борщагівці")]
+    [InlineData("teremky", "Теремки", "на Теремках")]
+    [InlineData("demiivka", "Деміївка", "на Деміївці")]
+    [InlineData("troieshchyna", "Троєщина", "на Троєщині")]
+    [InlineData("darnytsia", "Дарниця", "на Дарниці")]
+    [InlineData("osokorky", "Осокорки", "на Осокорках")]
+    [InlineData("kharkivskyi-masyv", "Харківський масив", "на Харківському масиві")]
+    [InlineData("berezniaky", "Березняки", "на Березняках")]
+    [InlineData("rusanivka", "Русанівка", "на Русанівці")]
+    public void TheShippedKyivList_HasTheDistrictsTheOwnerAdded(string slug, string nameUk, string locativeUk)
+    {
+        Assert.True(Shipped().TryGetBySlug("kyiv", out var kyiv));
+        Assert.Equal(25, kyiv.Districts.Count);
+        Assert.True(kyiv.TryGetDistrict(slug, out var district));
+        Assert.Equal(nameUk, district.NameUk);
+        Assert.Equal(locativeUk, district.LocativeUk);
+        Assert.False(string.IsNullOrWhiteSpace(district.NameEn));
+    }
+
     [Fact]
     public void AMalformedDistrict_IsRefusedAtLoad()
     {

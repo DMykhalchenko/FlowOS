@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-K36 (boards SeekFormDistricts, DeskMySeekRequestsDistricts) — the whole list of places behind «Інший район ›»: the title, the city, a field that narrows the list, rows with ✓ on the picked one.
+   A tap picks; the caller closes the sheet. *@
+@using FlowOS.Web.Relationships
+
+<FlowSheet Label="@Title" LabelledBy="fps-title" OnClose="OnClose" HidesDock="true">
+    <h2 class="fps-title" id="fps-title">@Title</h2>
+    @if (Subtitle is not null)
+    {
+        <p class="fps-sub">@Subtitle</p>
+    }
+    <label class="fps-box">
+        <span class="fps-glass"><FlowIcon Name="search" Size="18" Decorative="true" /></span>
+        <input class="fps-input" type="search" autocomplete="off" maxlength="100" placeholder="@SearchLabel" aria-label="@SearchLabel"
+               value="@_typed" @oninput="@(e => _typed = e.Value as string ?? string.Empty)" />
+    </label>
+    <div class="fps-list" role="radiogroup" aria-label="@Title">
+        @foreach (var place in Places.Where(p => p.Answers(_typed.Trim())))
+        {
+            var on = place.Slug == Selected;
+            <button type="button" role="radio" class="fps-row" aria-checked="@(on ? "true" : "false")" @onclick="@(() => OnPick.InvokeAsync(place.Slug))">
+                <span>@place.Name</span>
+                @if (on)
+                {
+                    <svg class="fps-tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+                }
+            </button>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    private string _typed = string.Empty;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string? Subtitle { get; set; }
+
+    [Parameter, EditorRequired] public string SearchLabel { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public IReadOnlyList<PlaceChoice> Places { get; set; } = [];
+
+    [Parameter] public string? Selected { get; set; }
+
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+}

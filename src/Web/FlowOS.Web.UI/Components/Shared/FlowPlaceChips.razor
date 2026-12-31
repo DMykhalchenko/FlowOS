@@ -1,0 +1,45 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-K36 (boards SeekFormGeneral, MySeekRequestsForm, SeekHallSheet) — a city or a district as chips: the few in view, the key into the whole list, and «будь-де» where the place may be left open.
+   The list itself is FlowPlaceSheet; the caller draws it beside its own sheet, never inside it. *@
+@using FlowOS.Web.Relationships
+
+<div class="fpc @(Large ? "fpc--large" : null)" role="radiogroup" aria-label="@Label">
+    @foreach (var place in Places)
+    {
+        <button type="button" role="radio" class="fpc-chip" name="@Name" aria-checked="@(Selected == place.Slug ? "true" : "false")" @onclick="@(() => OnPick.InvokeAsync(place.Slug))">@Tick(Selected == place.Slug)@place.Name</button>
+    }
+    @if (MoreLabel is not null)
+    {
+        <button type="button" class="fpc-chip fpc-chip--more" aria-haspopup="dialog" @onclick="OnMore">@MoreLabel</button>
+    }
+    @if (AnyLabel is not null)
+    {
+        <button type="button" role="radio" class="fpc-chip" aria-checked="@(Selected is null ? "true" : "false")" @onclick="@(() => OnPick.InvokeAsync(null))">@Tick(Selected is null)@AnyLabel</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PlaceChoice> Places { get; set; } = [];
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string? Selected { get; set; }
+
+    /// <summary>The slug that was pressed, or null for «будь-де».</summary>
+    [Parameter] public EventCallback<string?> OnPick { get; set; }
+
+    [Parameter] public string? MoreLabel { get; set; }
+
+    [Parameter] public EventCallback OnMore { get; set; }
+
+    [Parameter] public string? AnyLabel { get; set; }
+
+    /// <summary>The size of the public page's chips; the sheets draw them smaller.</summary>
+    [Parameter] public bool Large { get; set; }
+
+    [Parameter] public string? Name { get; set; }
+
+    private static MarkupString Tick(bool on) => on
+        ? new MarkupString("<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
+        : default;
+}
