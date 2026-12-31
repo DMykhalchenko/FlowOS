@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -39,6 +40,13 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me" },
         { "GET", "/api/me/person" },
         { "GET", "/api/me/actions" },
+        { "GET", "/api/me/settings/profile" },
+        { "PUT", "/api/me/settings/name" },
+        { "PUT", "/api/me/settings/city" },
+        { "GET", "/api/me/settings/notices?zone=Europe/Kyiv" },
+        { "POST", "/api/me/settings/notices/link" },
+        { "PUT", "/api/me/settings/quiet-hours" },
+        { "PUT", "/api/me/settings/quiet-hours/pass-through" },
         { "GET", "/api/me/calendar" },
         { "GET", "/api/me/calendar/followed" },
         { "GET", "/api/me/conversations" },
@@ -625,6 +633,103 @@ public sealed class FirstPartyApiEndpointTests
             using var answer = await Json(await SendAsync(client, "GET", "/api/me/support", token));
             return answer.RootElement.TryGetProperty("existingConversationId", out var id) ? id.ValueKind : JsonValueKind.Null;
         }
+    }
+
+    [Fact]
+    public async Task TheNameAndTheCity_AreTheCallersOwn_AndARefusalIsWordsForThem()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        foreach (var user in new[] { person.UserId, other.UserId })
+        {
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Student.IStudentClient>().SetDisciplinePreferencesAsync(new PlatformActorId(user), "Олена", ["yoga"], CancellationToken.None);
+        }
+
+        Assert.Equal(("Олена Бондар", null), await SaveAsync(person.Access, "name", " Олена Бондар "));
+        Assert.Equal(("Львів", null), await SaveAsync(person.Access, "city", "Львів"));
+        var (kept, refusal) = await SaveAsync(person.Access, "name", " ");
+        Assert.Equal("Олена Бондар", kept);
+        Assert.Equal("Введіть ім’я.", refusal);
+
+        Assert.Equal(("Олена Бондар", "Львів"), await ReadAsync(person.Access));
+        Assert.Equal(("Олена", ""), await ReadAsync(other.Access));
+
+        async Task<(string? Value, string? Refusal)> SaveAsync(string token, string field, string value)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Put, "/api/me/settings/" + field) { Content = JsonContent.Create(new { value }) };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.AcceptLanguage.ParseAdd("uk");
+            using var answer = await Json(await client.SendAsync(request));
+            return (answer.RootElement.GetProperty("value").GetString(), answer.RootElement.TryGetProperty("refusal", out var words) ? words.GetString() : null);
+        }
+
+        async Task<(string? Name, string? City)> ReadAsync(string token)
+        {
+            using var answer = await Json(await SendAsync(client, "GET", "/api/me/settings/profile", token));
+            return (answer.RootElement.GetProperty("name").GetString(), answer.RootElement.GetProperty("city").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task TheQuietHours_AreTheCallersOwn_AndComeBackByTheClockAskedFor()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.OK, (await PutJsonAsync(client, "/api/me/settings/quiet-hours", person.Access,
+            "{\"isEnabled\":true,\"start\":\"23:00:00\",\"end\":\"08:00:00\",\"zone\":\"Asia/Tokyo\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutJsonAsync(client, "/api/me/settings/quiet-hours/pass-through", person.Access,
+            "{\"kinds\":\"ClassChange, Message\",\"zone\":\"Asia/Tokyo\"}")).StatusCode);
+
+        // Neither zone moves its clock in summer: Tokyo is one hour ahead of Singapore.
+        Assert.Equal((true, "22:00:00", "07:00:00", "ClassChange, Message"), await ReadAsync(person.Access));
+        Assert.False((await ReadAsync(other.Access)).On);
+
+        async Task<(bool On, string? Start, string? End, string? Passes)> ReadAsync(string token)
+        {
+            using var answer = await Json(await SendAsync(client, "GET", "/api/me/settings/notices?zone=Asia/Singapore", token));
+            var hours = answer.RootElement.GetProperty("quietHours");
+            return (hours.GetProperty("isEnabled").GetBoolean(), hours.GetProperty("start").GetString(), hours.GetProperty("end").GetString(), hours.GetProperty("passThrough").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task ATelegramLinkForASpaceTheCallerIsNoClientOf_IsNotMade()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+
+        using var answer = await Json(await PostJsonAsync(client, "/api/me/settings/notices/link", person.Access, $"{{\"channel\":\"Telegram\",\"spaceId\":\"{Guid.NewGuid()}\"}}"));
+
+        Assert.False(answer.RootElement.TryGetProperty("address", out var address) && address.ValueKind == JsonValueKind.String);
+        Assert.Equal(JsonValueKind.String, answer.RootElement.GetProperty("refusal").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("PUT", "name", "{}")]
+    [InlineData("PUT", "city", "not json")]
+    [InlineData("GET", "notices", "")]
+    [InlineData("GET", "notices?zone=Nowhere/Land", "")]
+    [InlineData("POST", "notices/link", "{\"channel\":\"Pigeon\"}")]
+    [InlineData("PUT", "quiet-hours", "{\"isEnabled\":true,\"zone\":\"Europe/Kyiv\"}")]
+    [InlineData("PUT", "quiet-hours/pass-through", "{\"kinds\":\"Message\",\"zone\":\"Nowhere/Land\"}")]
+    public async Task ASettingThatCannotBeRead_IsRefused(string method, string path, string body)
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var request = new HttpRequestMessage(new HttpMethod(method), "/api/me/settings/" + path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", person.Access);
+        if (body.Length > 0)
+            request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(request)).StatusCode);
     }
 
     [Theory]

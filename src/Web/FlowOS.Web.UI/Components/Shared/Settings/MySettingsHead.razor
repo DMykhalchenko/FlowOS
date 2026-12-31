@@ -1,0 +1,21 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The head of one category of the person's settings on a phone (#13890): «‹ Налаштування» over the title (board SettingsProfile), or the title under «Профіль», the card it was opened from (board NotifSettings). *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<header class="msh">
+    @if (OnBack.HasDelegate)
+    {
+        <button type="button" class="msh-back" data-testid="settings-back" @onclick="OnBack"><span aria-hidden="true">‹ </span>@Localizer["Settings.Title"]</button>
+    }
+    else
+    {
+        <p class="msh-over">@Localizer["Settings.Section.Profile"]</p>
+    }
+    <h1 class="msh-title">@Title</h1>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnBack { get; set; }
+}

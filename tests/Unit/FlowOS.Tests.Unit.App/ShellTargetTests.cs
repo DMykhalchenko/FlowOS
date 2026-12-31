@@ -32,10 +32,16 @@ public sealed class ShellTargetTests
     [InlineData("/me/messages")]
     [InlineData("/me/messages/c/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages/c/new?support=1")]
+    [InlineData("/settings")]
+    [InlineData("/settings?active=profile")]
+    [InlineData("/settings?active=notifications")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
     [InlineData("/me/settings")]
+    [InlineData("/settings?active=security")]
+    [InlineData("/settings?active=privacy")]
+    [InlineData("/settings?place=teach")]
     [InlineData("/me/messages/c/new")]
     [InlineData("/me/messages/c/new?with=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/messages/c/new?team=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]

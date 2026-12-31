@@ -1,0 +1,123 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the two categories the app has, `?active=profile` and `?active=notifications`. A category it does not have, and the
+   photo, are the web's: the router opens their address there (ShellTarget). *@
+@page "/settings"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Settings
+@using Microsoft.Extensions.Localization
+@inject ShellBrowser Browser
+@inject ShellPerson Person
+@inject IShellNotificationPermission Notifications
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
+
+@if (Actor is { } actor)
+{
+    <div class="shell-body">
+        @if (OnProfile)
+        {
+            <MySettingsHead Title="@Localizer["Settings.List.Profile"]" OnBack="CloseAsync" />
+            <MyProfileFields @ref="_profile" ActorId="actor" OnFailure="EndWhenSignedOut" OnPhoto="OpenPhotoAsync" OnSaved="() => Person.ReadAsync(actor, CancellationToken.None)" />
+        }
+        else if (OnNotices)
+        {
+            <MySettingsHead Title="@Localizer["Settings.Section.Notifications"]" />
+            <MyNotices @ref="_notices" ActorId="actor" TimeZoneId="@TimeZoneInfo.Local.Id" Push="_push" OnEnablePush="AskAsync" OnChat="Browser.OpenChatAsync" OnFailure="EndWhenSignedOut" OnSheet="SheetMoved" />
+        }
+        else
+        {
+            <SettingsGroupList Title="@Localizer["Settings.Title"]" Groups="Groups" />
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "active")] private string? Active { get; set; }
+
+    private MyProfileFields? _profile;
+    private MyNotices? _notices;
+    private DevicePushState _push;
+    private string? _shown;
+    private bool _drawn;
+    private bool _sheetOver;
+
+    private bool OnProfile => string.Equals(Active, SettingsCategoryIds.Profile, StringComparison.OrdinalIgnoreCase);
+
+    private bool OnNotices => string.Equals(Active, SettingsTree.Notifications, StringComparison.OrdinalIgnoreCase);
+
+    protected override string Address => FacetRoutes.Settings;
+
+    protected override bool SheetOpen => OnProfile || OnNotices;
+
+    // A category is a page and not a sheet: the dock stays under it, and steps aside for a sheet of its own.
+    protected override bool SheetCoversDock => _sheetOver;
+
+    private IReadOnlyList<SettingsGroupView> Groups =>
+    [
+        new(Localizer["Settings.List.Account"],
+        [
+            Row("Settings.List.Profile", Category(SettingsCategoryIds.Profile)),
+            Row("Settings.Row.Security", Category(SettingsCategoryIds.Security)),
+            Row("SecuritySettings.SectionPrivacy", Category(SettingsTree.Privacy)),
+            Row("Settings.List.Feedback", LauncherAccountTiles.FeedbackHref),
+        ]),
+    ];
+
+    private SettingsRowView Row(string label, string href) => new(Localizer[label], href, IsActive: false, IsLocked: false);
+
+    private static string Category(string id) => $"{FacetRoutes.Settings}?active={id}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _push = Notifications.Read();
+        Browser.InFront += ReadAgain;
+        await base.OnInitializedAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!SheetOpen)
+            _sheetOver = false;
+        base.OnParametersSet();
+        // A row is a link, so the page learns of the category from the address; one it began with has no list behind it.
+        if (SheetOpen && _shown is null && _drawn)
+            OpenedHere = true;
+        else if (!SheetOpen)
+            OpenedHere = false;
+        _shown = SheetOpen ? Active : null;
+    }
+
+    protected override void OnAfterRender(bool firstRender) => _drawn = true;
+
+    private void SheetMoved(bool open)
+    {
+        _sheetOver = open;
+        TellBack();
+    }
+
+    private async Task AskAsync()
+    {
+        await Notifications.AskAsync();
+        _push = Notifications.Read();
+    }
+
+    private Task OpenPhotoAsync() => Browser.OpenPageAsync(Category(SettingsCategoryIds.Profile));
+
+    // The photo was changed on the web, a channel was connected in its chat, or notices were turned on in the settings of the phone.
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        _push = Notifications.Read();
+        StateHasChanged();
+        if (_profile is { } profile)
+            await profile.ReloadAsync();
+        if (_notices is { } notices)
+            await notices.ReloadAsync();
+    });
+
+    protected override void Leave() => Browser.InFront -= ReadAgain;
+}

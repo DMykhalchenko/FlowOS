@@ -95,6 +95,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<IShellPushTokens>(sp => new HttpShellPushTokens(sp.GetRequiredService<AuthenticatedHttp>().Client));
 #if ANDROID
         builder.Services.AddSingleton<IShellPushTokenSource, FcmPushTokenSource>();
+        builder.Services.AddSingleton<IShellNotificationPermission, AndroidNotificationPermission>();
+#else
+        builder.Services.AddSingleton<IShellNotificationPermission, NoNotificationPermission>();
 #endif
         builder.Services.AddSingleton<IShellPush, ShellPushRegistration>();
         builder.Services.AddSingleton<ShellSession>();
@@ -104,6 +107,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Feed.INextClassClient>(sp => new HttpNextClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPersonFactsReader>(sp => new HttpPersonFactsReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<ShellPerson>();
+        builder.Services.AddSingleton<FlowOS.Web.Settings.IMySettingsClient>(sp => new HttpMySettingsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyEventsClient>(sp => new HttpMyEventsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<ShellNewEvents>();
         // «Повідомлення» (#13892): the library's page over the first-party API. A team chat and its settings are the web's, so the settings answer «none».

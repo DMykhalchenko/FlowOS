@@ -3,6 +3,7 @@
     <application android:allowBackup="false" android:icon="@mipmap/flow_icon" android:roundIcon="@mipmap/flow_icon" android:supportsRtl="true"></application>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries>
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />

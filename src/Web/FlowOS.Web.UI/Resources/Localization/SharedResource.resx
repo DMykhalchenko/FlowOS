@@ -1302,6 +1302,48 @@ TraceId: {TraceId}</value>
   <data name="Notifications.QuietHours.TimeZone" xml:space="preserve">
     <value>Times in</value>
   </data>
+  <data name="Notifications.Where" xml:space="preserve">
+    <value>Where to</value>
+  </data>
+  <data name="Notifications.InFlowOS" xml:space="preserve">
+    <value>In FlowOS</value>
+  </data>
+  <data name="Notifications.InFlowOS.Hint" xml:space="preserve">
+    <value>“Events” and “Needs action”</value>
+  </data>
+  <data name="Notifications.Always" xml:space="preserve">
+    <value>always</value>
+  </data>
+  <data name="Notifications.Email.Hint" xml:space="preserve">
+    <value>sign-in, receipts, legal</value>
+  </data>
+  <data name="Notifications.Email.Required" xml:space="preserve">
+    <value>required only</value>
+  </data>
+  <data name="Push.Device.Hint" xml:space="preserve">
+    <value>when FlowOS is closed</value>
+  </data>
+  <data name="Notifications.QuietHours.Daily" xml:space="preserve">
+    <value>every day</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.Title" xml:space="preserve">
+    <value>Let through in quiet hours</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.Line" xml:space="preserve">
+    <value>let through: {0}</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.ClassStart" xml:space="preserve">
+    <value>The start of my class</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.ClassChange" xml:space="preserve">
+    <value>A substitution or a cancellation</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.DeadlineReply" xml:space="preserve">
+    <value>A reply with a deadline</value>
+  </data>
+  <data name="Notifications.QuietHours.Pass.Message" xml:space="preserve">
+    <value>A message</value>
+  </data>
   <data name="Notifications.Digest.Title" xml:space="preserve">
     <value>Summary</value>
   </data>

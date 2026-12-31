@@ -28,10 +28,15 @@ public abstract class SheetPage : ComponentBase, IDisposable
 
     protected abstract bool SheetOpen { get; }
 
+    /// <summary>The open sheet lies over the dock.</summary>
+    protected virtual bool SheetCoversDock => true;
+
     protected override async Task OnInitializedAsync() =>
         Actor = Guid.TryParse((await Authentication).User.FindFirst(ShellSession.ActorClaim)?.Value, out var actor) ? actor : null;
 
-    protected override void OnParametersSet() => Back.Set(this, SheetOpen ? () => InvokeAsync(CloseAsync) : null);
+    protected override void OnParametersSet() => TellBack();
+
+    protected void TellBack() => Back.Set(this, SheetOpen ? () => InvokeAsync(CloseAsync) : null, SheetCoversDock);
 
     protected void OpenSheet(string sheet, Guid id)
     {

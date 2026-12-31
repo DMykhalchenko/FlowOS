@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The list is built for the web's page of fixed height, with sides of its own. Here the page around it scrolls and has the sides, and four rows need no scroller. */
+.shell-body ::deep .sgl {
+    padding: 0;
+}
+
+.shell-body ::deep .sgl-scroll {
+    flex: none;
+    overflow: visible;
+    padding-bottom: 0;
+}

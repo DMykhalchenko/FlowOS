@@ -1,0 +1,116 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Тихі години» (#13890, board QuietHours): the hours and what comes through them. Every change is saved as it is made, as in the rest of the settings, so the sheet has no «Зберегти»; the switch and the two time
+   fields are those of the web's row, which the board leaves out. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.Taxonomy
+@using FlowOS.Web.Settings
+@inject IMySettingsClient Client
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<QuietHoursSheet> Logger
+
+<FlowSheet LabelledBy="qh-title" OnClose="OnClose">
+    <div class="qh">
+        <h2 class="qh-title" id="qh-title">@Shared["Notifications.QuietHours.Title"]</h2>
+        @if (Hours.IsEnabled)
+        {
+            <p class="qh-span"><span class="qh-hours">@Span(Hours)</span> <span class="qh-daily">@Shared["Notifications.QuietHours.Daily"]</span></p>
+        }
+        <div class="qh-row">
+            <span class="qh-name">@Shared["Notifications.QuietHours.Enable"]</span>
+            <FlowSwitch Checked="Hours.IsEnabled" Disabled="_saving" aria-label="@Shared["Notifications.QuietHours.Enable"]" data-testid="quiet-hours-on"
+                        OnToggle="() => SaveWindowAsync(!Hours.IsEnabled, Hours.Start, Hours.End)" />
+        </div>
+        @if (Hours.IsEnabled)
+        {
+            <div class="qh-window">
+                <FlowTimeField Label="@Shared["Notifications.QuietHours.From"]" Value="@Clock(Hours.Start)" MinuteStep="5" Disabled="_saving"
+                               ValueChanged="v => SaveTimeAsync(v, from: true)" />
+                <FlowTimeField Label="@Shared["Notifications.QuietHours.To"]" Value="@Clock(Hours.End)" MinuteStep="5" Disabled="_saving"
+                               ValueChanged="v => SaveTimeAsync(v, from: false)" />
+            </div>
+        }
+        @if (_refusal is { } refusal)
+        {
+            <p class="qh-refusal" role="alert">@refusal</p>
+        }
+        @if (Hours.IsEnabled)
+        {
+            <h3 class="qh-cat">@Shared["Notifications.QuietHours.Pass.Title"]</h3>
+            @foreach (var kind in Kinds)
+            {
+                var passes = Hours.PassThrough.HasFlag(kind);
+                <div class="qh-row" @key="kind">
+                    <span class="qh-name">@Shared[NameKey(kind)]</span>
+                    <FlowSwitch Checked="passes" Disabled="_saving" aria-label="@Shared[NameKey(kind)]" data-pass="@kind"
+                                OnToggle="() => SavePassAsync(passes ? Hours.PassThrough & ~kind : Hours.PassThrough | kind)" />
+                </div>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    internal static readonly IReadOnlyList<QuietHoursPassThrough> Kinds =
+        [QuietHoursPassThrough.ClassStart, QuietHoursPassThrough.ClassChange, QuietHoursPassThrough.DeadlineReply, QuietHoursPassThrough.Message];
+
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public QuietHoursDto Hours { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string TimeZoneId { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<QuietHoursDto> OnChanged { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private bool _saving;
+    private string? _refusal;
+
+    internal static string Span(QuietHoursDto hours) => $"{Clock(hours.Start)} – {Clock(hours.End)}";
+
+    internal static string NameKey(QuietHoursPassThrough kind) => $"Notifications.QuietHours.Pass.{kind}";
+
+    private static string Clock(TimeOnly time) => time.ToString("HH\\:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    private Task SaveTimeAsync(string? value, bool from) =>
+        TimeOnly.TryParseExact(value, "HH\\:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time)
+            ? SaveWindowAsync(Hours.IsEnabled, from ? time : Hours.Start, from ? Hours.End : time)
+            : Task.CompletedTask;
+
+    private Task SaveWindowAsync(bool on, TimeOnly start, TimeOnly end) =>
+        SaveAsync(() => Client.SaveQuietHoursAsync(new PlatformActorId(ActorId), on, start, end, TimeZoneId, CancellationToken.None));
+
+    private Task SavePassAsync(QuietHoursPassThrough passes) =>
+        SaveAsync(() => Client.SavePassThroughAsync(new PlatformActorId(ActorId), passes, TimeZoneId, CancellationToken.None));
+
+    // One at a time: the switches of what passes are one value.
+    private async Task SaveAsync(Func<Task<QuietHoursSaved>> save)
+    {
+        if (_saving)
+            return;
+
+        _saving = true;
+        _refusal = null;
+        try
+        {
+            var saved = await save();
+            _refusal = saved.Refusal;
+            await OnChanged.InvokeAsync(saved.QuietHours);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The quiet hours could not be saved.");
+            _refusal = Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -40,6 +40,20 @@ public sealed class ShellBackTests
     }
 
     [Fact]
+    public void ACategoryOfTheSettings_IsClosedByBack_AndLeavesTheDock()
+    {
+        _back.Set(_classes, Close, coversDock: false);
+        Assert.True(_back.HasOpen);
+        Assert.False(_back.CoversDock);
+
+        _back.Set(_classes, Close);
+        Assert.True(_back.CoversDock);
+
+        _back.Set(_classes, null);
+        Assert.False(_back.CoversDock);
+    }
+
+    [Fact]
     public void OnlyAChange_IsTold()
     {
         var told = 0;
