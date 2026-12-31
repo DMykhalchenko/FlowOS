@@ -28,6 +28,7 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed")]
     [InlineData("/me/feed/")]
     [InlineData("/Me/Notifications")]
+    [InlineData("/calendar")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]

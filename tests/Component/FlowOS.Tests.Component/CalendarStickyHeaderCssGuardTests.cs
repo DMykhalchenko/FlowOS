@@ -93,7 +93,7 @@ public sealed class CalendarStickyHeaderCssGuardTests
     }
 
     private static string ReadShared(string fileName) =>
-        StripComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", fileName)));
+        StripComments(File.ReadAllText(WebSources.Resolve(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", fileName))));
 
     private static string ReadCalendarPageCss() =>
         StripComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "CalendarPage.razor.css")));

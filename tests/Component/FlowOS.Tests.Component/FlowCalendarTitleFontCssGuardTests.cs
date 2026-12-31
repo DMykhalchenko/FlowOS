@@ -12,7 +12,7 @@ public sealed partial class FlowCalendarTitleFontCssGuardTests
     [Fact]
     public void TheDesktopTitle_IsCormorant24_ThroughTheDisplayToken()
     {
-        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor.css"));
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowCalendar.razor.css"));
 
         Assert.Matches(TitleRule(), css);
     }

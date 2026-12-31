@@ -598,6 +598,16 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The photo of an edge** is an address (`PhotoSrc`), the host's own path; the app's client makes it whole.
 - **Where it opens.** `/me/feed?close={id}`, as on the web, and a link or an event with `/me/close/{id}` leads there (`ShellTarget`). `MyAction.ReflectOn` names the class; a host that does not take `OnReflect` opens the row's page of the web.
 
+## The calendar in the app (net11 3.9h, #13874)
+
+- **What moved.** `FlowCalendar` and `CalendarDayRow` (host → library), unchanged in markup. Words and dates are written in the language of the interface (`CurrentUICulture`): in the app the other culture is the device's. «Now» is read from `StudioTime`.
+- **The rows.** The web's rows are the items of many feed sources, and most of them cannot cross the network. `CalendarClass` (`FlowOS.Web.Contracts/Feed`) is what the calendar reads of any of them, as plain data; `CalendarClassTests` fails when a member of `IEventFeedItem` is neither carried nor named as left out.
+- **The client.** `IMyCalendarClient`; the app's is `GET /api/me/calendar` (own classes, and whether the person creates classes) and `/api/me/calendar/followed`, a window of at most 43 days. The host answers with the loaders of `/calendar`, for the roles and the space a sign-in gives the person of the token (`IPersonPrincipalReader`).
+- **The dock.** The app draws `FlowDock` with `WithMenu="false"`: there is no launcher sheet, so there is no key for it. An open sheet carries its own keys, and the dock is not drawn while one is open (`ShellBack.HasOpen`).
+- **The page's layout** is the library's (`app.css`, `.flow-content:has(.cal-shell)`), so the app's scroller carries that name on this page.
+- **Where a class opens.** `/calendar?event={id}` for a booked class or one to book, `?close={id}` for the question about a finished one. A class the person leads or hosts, and «Створити заняття», open on the web.
+- **The names of disciplines** come from `config/disciplines/taxonomy.json`, built into the app (`ShellDisciplines`).
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

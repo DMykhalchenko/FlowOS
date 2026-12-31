@@ -5,7 +5,7 @@ Board: `canvas/DatePhone.html`, `canvas/CalendarMonth.html`, `canvas/DateTimeDes
 | field | value |
 |---|---|
 | **Type** | `FlowCalendarGrid` |
-| **Source** | *(none — `Components/Shared/FlowCalendarGrid.razor` was **deleted** by #1958)*. Live source: `src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor` (`Mode=Week`). |
+| **Source** | *(none — `Components/Shared/FlowCalendarGrid.razor` was **deleted** by #1958)*. Live source: `src/Web/FlowOS.Web.UI/Components/Shared/FlowCalendar.razor` (`Mode=Week`). |
 | **Status** | **folded** → see [`FlowCalendar`](../FlowCalendar/spec.md) |
 
 The week view → FlowCalendar `Mode=Week`.

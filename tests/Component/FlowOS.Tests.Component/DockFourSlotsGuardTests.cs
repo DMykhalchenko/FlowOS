@@ -41,7 +41,7 @@ public sealed class DockFourSlotsGuardTests
     [Fact]
     public void Calendar_RegistersItsDockFilterInOnInitialized_AndTheSheetReservesItsScrollbar()
     {
-        var calendar = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor");
+        var calendar = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowCalendar.razor");
         var sheetCss = ReadText("src", "Web", "FlowOS.Web.UI", "Components", "Shared", "LauncherSheet.razor.css");
 
         Assert.Matches(@"_weekStart = CurrentWeekStart\(\);\s*//[^\n]*\n\s*SyncDockFilter\(\);", calendar);

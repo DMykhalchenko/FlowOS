@@ -5,7 +5,7 @@ namespace FlowOS.App.DeepLinks;
 public static class ShellTarget
 {
     // The pages the app draws itself (the @page lines of Components/Pages). The router also finds the pages of the shared library, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/not-found" };
 
     // The page of the web → what holds the same sheet open over the list.
     private static readonly (string Path, string Sheet)[] s_sheets = [("/me/event/", "event"), ("/me/close/", "close")];

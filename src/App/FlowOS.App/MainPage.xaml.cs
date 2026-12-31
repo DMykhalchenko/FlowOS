@@ -29,6 +29,7 @@ public partial class MainPage : ContentPage
         ShellLinks.Arrived -= OnLinkArrived;
         ShellRoot.ReloadRequested -= OnReloadRequested;
         Services().GetRequiredService<ShellBack>().Forget();
+        Services().GetRequiredService<ShellColumnBack>().Forget();
     }
 
     // Where a link in the page goes (the shell's IExternalNavigator): the app's own origin stays in the web view; the product's own host is routed inside the app,

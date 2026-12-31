@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.App.Auth
 @using FlowOS.App.PlatformServices
+@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using Microsoft.Extensions.Localization
 @inherits LayoutComponentBase
@@ -8,10 +9,13 @@
 @inject ShellNewEvents NewEvents
 @inject ShellBrowser Browser
 @inject ShellSession Session
+@inject ShellBack Back
+@inject ShellColumnBack ColumnBack
 @inject NavigationManager Navigation
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
-@* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope leads to a screen the app does not have yet. *@
+@* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope leads to a screen the app does not have yet.
+   The dock is the web's own (#13874) with the screens the app has: «Актуальне», «Календар» and the «Дії» of the open one; «Меню» has no screen here. An open sheet carries its keys itself, so the dock steps aside for it. *@
 <div class="sh">
     @if (HeadShown)
     {
@@ -26,7 +30,12 @@
             }
         </header>
     }
-    <main class="sh-main">@Body</main>
+    @* The calendar fills its page and pins its head by the rules the library keeps for `.flow-content` (app.css), so its page carries that name here too. *@
+    <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") ? "flow-content" : null)">@Body</main>
+    @if (_actor is not null && !Back.HasOpen)
+    {
+        <FlowDock @ref="_dock" WithMenu="false" OnColumn="ColumnMoved" />
+    }
     <FlowNotices />
 </div>
 
@@ -34,6 +43,7 @@
     [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
 
     private Guid? _actor;
+    private FlowDock? _dock;
 
     // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
     private bool HeadShown => _actor is not null || Session.RestoreUnanswered || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
@@ -46,6 +56,7 @@
         Browser.CameBack += ReadAgain;
         Session.Changed += Redraw;
         Browser.InFront += CountAgain;
+        Back.Changed += Redraw;
     }
 
     // The state is cascaded, so a sign-in and a sign-out both come here.
@@ -89,7 +100,11 @@
             _ = InvokeAsync(() => NewEvents.ReadAsync(person, CancellationToken.None));
     }
 
-    private bool OnEvents => new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/').Equals("/me/notifications", StringComparison.OrdinalIgnoreCase);
+    private void ColumnMoved(bool open) => ColumnBack.Set(this, open ? () => InvokeAsync(() => _dock?.StepBack()) : null);
+
+    private bool OnEvents => OnPage("/me/notifications");
+
+    private bool OnPage(string path) => new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/').Equals(path, StringComparison.OrdinalIgnoreCase);
 
     private string EventsName => NewEvents.Count > 0 ? Shared["Nav.EventsUnread", NewEvents.Count] : Shared["Nav.Events"];
 
@@ -101,5 +116,7 @@
         Browser.CameBack -= ReadAgain;
         Session.Changed -= Redraw;
         Browser.InFront -= CountAgain;
+        Back.Changed -= Redraw;
+        ColumnBack.Set(this, null);
     }
 }

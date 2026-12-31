@@ -2037,15 +2037,13 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         // #3546: anchored to STUDIO noon today, not to UtcNow ± hours. The old fixture put "Past" two
         // hours before now, which for the three hours after midnight in Kyiv is the previous studio day —
         // outside the week the component windows, so only two of the three rows ever rendered and the
-        // wait timed out. The marked row is derived here rather than hardcoded, so the assertion states
-        // the rule (nearest to now wins) instead of a name that depends on the clock.
-        var now = DateTimeOffset.UtcNow;
+        // wait timed out. The calendar reads «now» from StudioTime (#13874), so the clock is pinned to that
+        // noon and the marked row is the same at every hour the suite runs.
         var noon = StudioNoonUtc();
+        PinClock(noon.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
         var past = new TestCalItem(Guid.NewGuid(), "Past", noon.AddHours(-2), noon.AddHours(-1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
         var future = new TestCalItem(Guid.NewGuid(), "Future", noon.AddHours(3), noon.AddHours(4), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
         var nearest = new TestCalItem(Guid.NewGuid(), "Nearest", noon.AddMinutes(10), noon.AddMinutes(70), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
-        var expected = new[] { past, future, nearest }
-            .MinBy(i => Math.Abs((i.StartUtc - now).Ticks))!.Title;
 
         var cut = RenderWeek([past, future, nearest]);
 
@@ -2053,7 +2051,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var marked = cut.FindAll(".fcal-week-item[data-fcal-week-now]");
         Assert.Single(marked);
-        Assert.Contains(expected, marked[0].TextContent);
+        Assert.Contains("Nearest", marked[0].TextContent);
     }
 
     // #7226 — no fallback text: an empty week with no host message renders the barrel and no note.

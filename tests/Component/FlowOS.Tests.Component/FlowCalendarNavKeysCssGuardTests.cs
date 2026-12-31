@@ -11,7 +11,7 @@ public sealed class FlowCalendarNavKeysCssGuardTests
     [Fact]
     public void DesktopNavKeys_AreRaisedRoundKeys_PressedInWithTheGlyphPress()
     {
-        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowCalendar.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         var desktop = Regex.Matches(css, @"\.fcal-nav-btn\s*\{([^{}]*)\}").Select(m => m.Groups[1].Value).Single(b => b.Contains("width: 40px"));
 

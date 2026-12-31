@@ -5,7 +5,7 @@ Board: `canvas/CalendarMonth.html`, `canvas/DatePhone.html`, `canvas/DeskCalMont
 | field | value |
 |---|---|
 | **Type** | `FlowMonthGrid` |
-| **Source** | *(none — `Components/Shared/FlowMonthGrid.razor` was **deleted** by #1958)*. Live source: `src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor` (`Mode=Month`). |
+| **Source** | *(none — `Components/Shared/FlowMonthGrid.razor` was **deleted** by #1958)*. Live source: `src/Web/FlowOS.Web.UI/Components/Shared/FlowCalendar.razor` (`Mode=Month`). |
 | **Status** | **folded** → see [`FlowCalendar`](../FlowCalendar/spec.md) |
 
 The month grid → FlowCalendar `Mode=Month`.

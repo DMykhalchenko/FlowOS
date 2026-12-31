@@ -1,0 +1,161 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The calendar of the app (net11 3.9h, #13874), at the web's own address and drawn by the web's own component. A class of the person, or one they may book, opens over it (`?event=`), as over «Актуальне», and `?close=` is the
+   question about a finished one; a class they lead or host, and a new class, are the web's until the app has those screens. *@
+@page "/calendar"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
+@inject ShellBrowser Browser
+@inject IMyCalendarClient Calendar
+@inject INextClassClient NextClasses
+@inject IDisciplineTaxonomyReader Disciplines
+@inject ILogger<CalendarPage> Logger
+
+<div class="cal-shell">
+    @if (Actor is { } actor && _load is { } load)
+    {
+        <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
+            <Master>
+                <FlowCalendar TItem="CalendarClass" Mode="CalendarMode.Month" Role="@(_creates ? CalendarRole.Creator : CalendarRole.Consumer)" CreateHref="/admin/schedule/new" CreateReturnUrl="/calendar"
+                              LoadItems="load" LoadFollowed="_loadFollowed" OnItemSelected="SelectAsync" ShowSources="@(!_creates)" ElementOf="ElementOf" />
+            </Master>
+            <Detail>
+                @if (Event is { } slot)
+                {
+                    <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                        <NotBooked>
+                            <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                        </NotBooked>
+                    </BookedClass>
+                }
+            </Detail>
+        </FlowMasterDetail>
+        @if (Close is { } finished)
+        {
+            <TrustReflectionSheet @key="finished" Actor="actor" OccurrenceId="finished" KeysInside="true" OnFailure="EndWhenSignedOut" OnClose="CloseAsync" OnDone="CloseAndReloadAsync"
+                                  ReadNextClass="ReadNextClassAsync" OnBook="OpenOffered" />
+        }
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
+
+    [SupplyParameterFromQuery(Name = "close")] private Guid? Close { get; set; }
+
+    protected override string Address => "/calendar";
+
+    protected override bool SheetOpen => Event is not null || Close is not null;
+
+    // The calendar reads its window again when it is given another loader, and only then.
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<CalendarClass>>>? _load;
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<CalendarClass>>>? _loadFollowed;
+
+    private bool _creates;
+    private BookedClass? _sheet;
+    private int _returns;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Browser.CameBack += ReadAgain;
+        await base.OnInitializedAsync();
+        Reload();
+    }
+
+    private void Reload()
+    {
+        if (Actor is not { } id)
+            return;
+
+        var actor = new PlatformActorId(id);
+        _load = (from, to) => EndingWhenSignedOut(async () =>
+        {
+            var read = await Calendar.GetAsync(actor, from, to, CancellationToken.None);
+            if (_creates != read.Creates)
+            {
+                _creates = read.Creates;
+                StateHasChanged();
+            }
+
+            return read.Classes;
+        });
+        _loadFollowed = (from, to) => EndingWhenSignedOut(() => Calendar.GetFollowedAsync(actor, from, to, CancellationToken.None));
+    }
+
+    // The calendar says itself that a read failed and offers another; a session that is over is the page's to end.
+    private async Task<IReadOnlyList<CalendarClass>> EndingWhenSignedOut(Func<Task<IReadOnlyList<CalendarClass>>> read)
+    {
+        try
+        {
+            return await read();
+        }
+        catch (Exception e)
+        {
+            if (!EndWhenSignedOut(e))
+                Logger.LogWarning(e, "The calendar could not be read.");
+            throw;
+        }
+    }
+
+    private string? ElementOf(string discipline) => Disciplines.TryGetElement(discipline, out var element) ? element : null;
+
+    private async Task SelectAsync(CalendarClass item)
+    {
+        if (item.ReflectOn is { } finished)
+            OpenSheet("close", finished);
+        else if (item.CalendarRole is CalendarEventRole.Teaching or CalendarEventRole.OwnSpace)
+            await Browser.OpenPageAsync($"/me/event/{item.Id}");
+        else
+            OpenSheet("event", item.Id);
+    }
+
+    private async Task CloseAndReloadAsync()
+    {
+        await CloseAsync();
+        Reload();
+    }
+
+    // The same sheet becomes the booked class, and the calendar behind it marks it.
+    private async Task ShowBookingAsync(bool owed)
+    {
+        if (_sheet is { } sheet)
+            await sheet.ReloadAsync(awaitDebt: owed);
+        Reload();
+    }
+
+    // The question is answered, so the class takes its place in the history. Nothing is booked by itself.
+    private void OpenOffered(NextClass next)
+    {
+        Navigation.NavigateTo($"/calendar?event={next.SlotId}", replace: true);
+        Reload();
+    }
+
+    // An addition to what the class gave: a read that fails leaves it out.
+    private async Task<NextClass?> ReadNextClassAsync()
+    {
+        try
+        {
+            return Actor is { } actor ? await NextClasses.GetAsync(new PlatformActorId(actor), CancellationToken.None) : null;
+        }
+        catch (Exception e)
+        {
+            if (!EndWhenSignedOut(e))
+                Logger.LogWarning(e, "The next class could not be read.");
+            return null;
+        }
+    }
+
+    // A class was made, moved, paid or booked on the web, or nothing at all: only the server knows.
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        await ShowBookingAsync(owed: false);
+        _returns++;
+        StateHasChanged();
+    });
+
+    protected override void Leave() => Browser.CameBack -= ReadAgain;
+}

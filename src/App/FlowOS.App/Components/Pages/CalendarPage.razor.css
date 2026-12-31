@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The phone part of the web's page (its CalendarPage.razor.css): the page already keeps 16 px at each side, and the sheet needs a real height above it. The rest of the chain is the library's (app.css, `.flow-content`). */
+.cal-shell {
+    container: cal / inline-size;
+    padding-bottom: var(--space-4);
+}
+
+.cal-shell:has(.fmd-detail-open) {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}

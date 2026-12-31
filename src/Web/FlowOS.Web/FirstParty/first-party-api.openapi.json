@@ -387,6 +387,159 @@
         ]
       }
     },
+    "/api/me/calendar": {
+      "get": {
+        "summary": "The caller's own classes of a window: booked or waited for, led, hosted.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes, and whether the caller teaches or hosts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCalendar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No window, or one longer than 43 days.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/calendar/followed": {
+      "get": {
+        "summary": "The public classes of the people and spaces the caller follows, in a window.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarClass"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No window, or one longer than 43 days.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/reflections/{occurrenceId}": {
       "get": {
         "summary": "The question about a finished class of the caller («Як пройшло?»), in the language Accept-Language asks for.",
@@ -2944,6 +3097,301 @@
                 }
               }
             }
+          }
+        }
+      },
+      "MyCalendar": {
+        "type": "object",
+        "required": [
+          "creates",
+          "classes"
+        ],
+        "properties": {
+          "creates": {
+            "type": "boolean",
+            "description": "The caller teaches or hosts, so the calendar offers a new class."
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarClass"
+            }
+          }
+        }
+      },
+      "CalendarClass": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts CalendarClass as FirstPartyJson writes it.",
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "feedTime",
+          "startUtc",
+          "endUtc",
+          "studioName",
+          "hasTime",
+          "hasDiscipline",
+          "capacityTotal",
+          "viewerPastMark",
+          "studioNameIsEntityName",
+          "paymentMark",
+          "payOnSiteOnly",
+          "bookedChildOnly",
+          "isGuestInstructor",
+          "leaderReplaced",
+          "seekingReplacement",
+          "eyebrowIsRowData",
+          "isIndividual",
+          "classFormat",
+          "isCancelled",
+          "isDraft",
+          "isMovedPending",
+          "isInAlarm",
+          "calendarSource"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Other",
+              "Schedule",
+              "Payment",
+              "Student",
+              "Content",
+              "Membership",
+              "Trust",
+              "LearningPath",
+              "Enrollment"
+            ]
+          },
+          "feedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "studioName": {
+            "type": "string"
+          },
+          "hasTime": {
+            "type": "boolean"
+          },
+          "hasDiscipline": {
+            "type": "boolean"
+          },
+          "accentElement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructorPhotoUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of a photo under /media/."
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capacityTotal": {
+            "type": "integer"
+          },
+          "capacityBooked": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bookingId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "viewerPastMark": {
+            "type": "string",
+            "enum": [
+              "Unknown",
+              "Attended",
+              "Missed"
+            ]
+          },
+          "runAttendedCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disciplineKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secondDisciplineKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "studioNameIsEntityName": {
+            "type": "boolean"
+          },
+          "paymentMark": {
+            "type": "string",
+            "enum": [
+              "None",
+              "Paid",
+              "AwaitingPayment",
+              "Membership",
+              "Refunded"
+            ]
+          },
+          "paymentDueKopecks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "payOnSiteOnly": {
+            "type": "boolean"
+          },
+          "payByUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "viewerQueuePlace": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bookedChildren": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "bookedChildOnly": {
+            "type": "boolean"
+          },
+          "isGuestInstructor": {
+            "type": "boolean"
+          },
+          "leaderReplaced": {
+            "type": "boolean"
+          },
+          "seekingReplacement": {
+            "type": "boolean"
+          },
+          "eyebrowIsRowData": {
+            "type": "boolean"
+          },
+          "isIndividual": {
+            "type": "boolean"
+          },
+          "classFormat": {
+            "type": "string",
+            "enum": [
+              "InPerson",
+              "Online",
+              "Hybrid"
+            ]
+          },
+          "isCancelled": {
+            "type": "boolean"
+          },
+          "isDraft": {
+            "type": "boolean"
+          },
+          "originalStartUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resumeAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "isMovedPending": {
+            "type": "boolean"
+          },
+          "isInAlarm": {
+            "type": "boolean"
+          },
+          "queueCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "calendarSource": {
+            "type": "string",
+            "enum": [
+              "Own",
+              "FollowedTeacher",
+              "FollowedStudio",
+              "Nearby"
+            ]
+          },
+          "calendarRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Teaching",
+              "OwnSpace",
+              "Attending",
+              "Following",
+              null
+            ]
+          },
+          "reflectOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The row is the question about this finished class; id is then no class to open."
           }
         }
       }

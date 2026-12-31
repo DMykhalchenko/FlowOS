@@ -13,7 +13,7 @@ public sealed partial class CalendarWeekPhoneLinesCssGuardTests
     [Fact]
     public void ThePhoneWeek_DrawsNoLineUnderItsRows()
     {
-        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor.css"));
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowCalendar.razor.css"));
 
         Assert.Matches(PhoneRowLineOff(), css);
     }
@@ -22,7 +22,7 @@ public sealed partial class CalendarWeekPhoneLinesCssGuardTests
     public void TheGuard_CanSayNo_TheRowLineItSwitchesOffExists()
     {
         // The control: the line is really drawn by .fcal-week-item::after outside the phone rule, and the pattern does not match a rule that leaves it on.
-        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor.css"));
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowCalendar.razor.css"));
 
         Assert.Matches(@"\.fcal-week-item::after\s*\{[^}]*height:\s*1px", css);
         Assert.DoesNotMatch(PhoneRowLineOff(), ".fcal-shell--phone .fcal-week-item::after { opacity: .5; }");

@@ -45,6 +45,17 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
             .Add(c => c.OnOpen, EventCallback.Empty));
     }
 
+    // #13874 — a photo is the key of a file of the server; the app, which is not that server, brings its whole address.
+    [Theory]
+    [InlineData("faces/a.webp", "/media/faces/a.webp")]
+    [InlineData("https://flowos.in.ua/media/faces/a.webp", "https://flowos.in.ua/media/faces/a.webp")]
+    public void ThePhotoOfARow_IsTheServersFile_OrTheAddressItCameWith(string photo, string expected)
+    {
+        var cut = Render<CalendarDayRow>(p => p.Add(c => c.AvatarRef, photo).Add(c => c.Title, "Оля").Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.StartsWith(expected, cut.Find("image").GetAttribute("href"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ADayRowOfAClass_IsTheClassRow()
     {

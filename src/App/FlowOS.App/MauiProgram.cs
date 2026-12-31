@@ -51,6 +51,16 @@ public static class MauiProgram
         builder.Services.AddScoped<ShellDockState>();
         builder.Services.AddScoped<SheetHostState>();
         builder.Services.AddScoped<ShellNotices>();
+        builder.Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
+        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue, ShellHelp>();
+        builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
+        // What the open screen hands to the «Дії» key of the dock.
+        builder.Services.AddScoped<ShellActionsState>();
+        builder.Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>(_ =>
+        {
+            using var taxonomy = typeof(MauiProgram).Assembly.GetManifestResourceStream("disciplines.json")!;
+            return ShellDisciplines.Read(taxonomy);
+        });
 
         // Sign-in and the pipeline of requests that carry the person's tokens (net11 3.6, ADR-0032). The base address and the client id are the defaults of FirstPartyHttpOptions.
         var http = new FirstPartyHttpOptions();
@@ -64,6 +74,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IPendingSignInStore, ShellPendingSignInStore>();
         builder.Services.AddSingleton<ShellBrowser>();
         builder.Services.AddSingleton<ShellBack>();
+        builder.Services.AddSingleton<ShellColumnBack>();
         builder.Services.AddSingleton<ISignInBrowser, SystemBrowserSignIn>();
         builder.Services.AddSingleton<IShellIdentity>(sp => sp.GetRequiredService<ExternalAuthStateProvider>());
         builder.Services.AddSingleton(sp => new FirstPartyDevice(
@@ -95,6 +106,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ShellNewEvents>();
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyActionsClient>(sp => new HttpMyActionsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Student.ITrustReflectionClient>(sp => new HttpTrustReflectionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Feed.IMyCalendarClient>(sp => new HttpMyCalendarClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPublicScheduleClient>(sp => new HttpPublicScheduleClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IEventDetailClient>(sp => new HttpEventDetailClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
 

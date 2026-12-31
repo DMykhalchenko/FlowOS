@@ -10,7 +10,7 @@ public sealed class FlowCalendarMonthCellCssGuardTests
     [Fact]
     public void TheDeskMonthCell_RestoresTheContentFloorOfItsRow()
     {
-        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "FlowCalendar.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         var desk = Regex.Match(css, @"@media \(min-width: 768px\)\s*\{.*?\.fcal-shell--month \.fcal-cell\s*\{([^}]*)\}", RegexOptions.Singleline);
         Assert.True(desk.Success);

@@ -10,6 +10,8 @@
 >
 > **No exemption, and the surplus goes behind «Ще» (owner 2026-10-21, 21:39 — «предел держит код, прокрутка дока не допускается»).** A first version let a surface name itself in an `OverLimitWaiver` and let the pill scroll sideways; EventDetail kept five keys and the guard stayed green (the guard was strict only in `Development`, and the component tests run in `Test`). Now `ShellDockState` throws on more than three keys everywhere except Staging and Production (where it logs), there is no waiver and the pill does not scroll (`DockKeyLimitGuardTests`). A surface whose state has more actions than three keys puts the rest on the card as rows — never behind a key: **«Ще» (`DockKeyLimit`, `DockMoreSheet`) existed only as a stopgap on the screens not yet redone by their boards and was removed by #8251** (owner 2026-10-21, 22:48; EventDetail, SlotDetail, ClientDetail, StudentDetail). `DockKeyLimitGuardTests.NothingHidesDockKeysBehindAMoreKey` keeps it from coming back under another name.
 
+> **The app (#13874):** its shell draws the same dock with `WithMenu="false"`: «Актуальне» · «Календар» · «Дії» of the open screen. The app has no «Меню» screen yet, so the key is not there. The dock is not drawn while a sheet is open: in the app the keys are the sheet's own foot. The phone's «back» closes the open «Дії» / «Фільтр» column one step at a time (`OnColumn`, `StepBack`) and only then leaves the screen.
+
 | field | value |
 |---|---|
 | **Type** | `FlowDock` |
