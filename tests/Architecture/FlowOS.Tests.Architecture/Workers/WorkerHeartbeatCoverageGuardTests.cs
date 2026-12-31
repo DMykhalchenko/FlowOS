@@ -215,13 +215,20 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
     [Fact]
     public void ATestHostStartsNoWorkerOrListener_UnlessItAsksFor()
     {
-        using var quiet = _factory.WithWebHostBuilder(builder => builder.UseSetting("Testing:BackgroundWork", "false"));
+        // No host with working workers is started here: against no database it would fill the log with the errors #13880 removed.
+        // The flag-on side is read from the registrations; the quiet host leaves the removal to Program.cs alone.
+        using var factory = new ScopeGraphWebFactory { RunsBackgroundWork = true };
+        using var quiet = factory.WithWebHostBuilder(builder => builder.UseSetting("Testing:BackgroundWork", "false"));
 
-        var started = _factory.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
+        var registered = _factory.CapturedServices
+            .Where(d => d.ServiceType == typeof(IHostedService) && !d.IsKeyedService)
+            .Select(d => d.ImplementationType ?? d.ImplementationFactory?.GetType().GenericTypeArguments[^1])
+            .OfType<Type>()
+            .ToList();
         var startedQuiet = quiet.Services.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
 
-        Assert.Contains(started, typeof(PeriodicWorker).IsAssignableFrom);
-        Assert.Contains(typeof(OutboxNotifyListener), started);
+        Assert.Contains(registered, typeof(PeriodicWorker).IsAssignableFrom);
+        Assert.Contains(typeof(OutboxNotifyListener), registered);
         Assert.DoesNotContain(startedQuiet, typeof(PeriodicWorker).IsAssignableFrom);
         Assert.DoesNotContain(typeof(OutboxNotifyListener), startedQuiet);
     }

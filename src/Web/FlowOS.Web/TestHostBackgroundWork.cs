@@ -16,6 +16,12 @@ internal static class TestHostBackgroundWork
         if (!environment.IsEnvironment("Test") || configuration.GetValue<bool>(Setting))
             return;
 
+        services.RemoveBackgroundWork();
+    }
+
+    // For a test host that runs as Production, Staging or Container: its factory asks, the application never does.
+    public static void RemoveBackgroundWork(this IServiceCollection services)
+    {
         foreach (var descriptor in services.Where(IsBackgroundWork).ToList())
             services.Remove(descriptor);
     }

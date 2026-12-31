@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -40,6 +41,7 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
         var rows = new List<StudentPaymentRowDto>(payments.Count);
         var gifts = await GiftsAsync(sp, person, payments, cancellationToken).ConfigureAwait(false);
         var bought = await PurchasedAsync(sp, clients.Select(c => new MembershipClientId(c.Id.Value)).ToList(), payments, cancellationToken).ConfigureAwait(false);
+        var receipts = sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.PaymentsProviderReceipt);
         var studioNames = new Dictionary<Guid, string>();
         var teacherNames = await TeacherNamesAsync(sp, payments, cancellationToken).ConfigureAwait(false);
         foreach (var p in payments)
@@ -52,7 +54,8 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
                 StudentPaymentRowKind.Payment, p.PaymentId, p.AtUtc, p.Description, p.TenantId, payeeName, isTeacher,
                 isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null, p.CardLastDigits,
                 await GiftRowAsync(sp, gifts, p, cancellationToken).ConfigureAwait(false),
-                PurchaseRow(bought, p)));
+                PurchaseRow(bought, p),
+                receipts && HasReceipt(p) ? PaymentReceiptEndpoints.PathOf(p.TenantId, p.PaymentId) : null));
         }
 
         // A class that was drawn from a membership: the booking says which membership covered it, and the visit is taken when the class is over, so only a class that has ended counts.
@@ -69,6 +72,9 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
             : [];
         return Page(rows, beforeMonth, studioTime, debts);
     }
+
+    // #11064 (D52-X1, boards MyPaymentDetail, …RefundReceipt) — only a card payment settled through monobank acquiring has a receipt, a refunded one too.
+    private static bool HasReceipt(PersonPaymentDto payment) => payment is { AcceptedMethod: null, Provider: PaymentProvider.Monobank };
 
     // Which of these payments bought a gift of this person's. Nothing is asked of Memberships when no payment is for a membership.
     private static async Task<Dictionary<Guid, BuyerGiftSummary>> GiftsAsync(IServiceProvider sp, PlatformActorId person, IReadOnlyList<PersonPaymentDto> payments, CancellationToken cancellationToken)

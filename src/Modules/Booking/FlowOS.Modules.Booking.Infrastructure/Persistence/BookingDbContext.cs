@@ -32,7 +32,7 @@ public sealed class BookingDbContext : DbContext
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             // Origins are stored as the validated strings WidgetOrigin produced; the typed view is derived.
-            b.Property<List<string>>("_origins").HasColumnName("origins").HasColumnType("text[]");
+            b.PrimitiveCollection<List<string>>("_origins").HasColumnName("origins").HasColumnType("text[]");
             b.Ignore(s => s.Origins);
             b.Ignore(s => s.Colour);
             b.Property(s => s.ColourHex).HasColumnName("colour_hex").HasMaxLength(7);

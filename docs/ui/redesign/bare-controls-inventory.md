@@ -187,7 +187,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Shared/MembershipIssueSheet.razor` | 6 | 1 | 0 | text 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Shared/MembershipsExpiring.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/MenuSearch.razor` | 4 | 1 | 0 | search 1 | FlowButton, FlowInput |
-| `src/Web/FlowOS.Web/Components/Shared/MyPaymentsBody.razor` | 3 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/MyPaymentsBody.razor` | 3 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/MySeekRequestsBody.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/NeedsActionRow.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/OfferHallSheet.razor` | 2 | 0 | 0 | — | FlowButton |

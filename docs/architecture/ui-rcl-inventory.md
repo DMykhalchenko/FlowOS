@@ -627,6 +627,13 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The push of this phone** is asked of the system (`IShellNotificationPermission`, the rule in `ShellNotificationRule`): allowed, not asked yet, refused. A build without push has no such row.
 - **«Назад»** leaves a category for the list and the list for the screen before it. A sheet over the page tells the shell (`OnSheet`), and the dock steps aside for it (`ShellBack.CoversDock`).
 
+## The person's payments in the app (net11 3.9k, #13903)
+
+- **What moved.** `MyPaymentsBody` (host → library, `Components/Shared/`). The web's page `/me/payments` and the app's own page draw the same body. The address of a receipt comes with the row (`StudentPaymentRowDto.ReceiptHref`): the server knows the provider and the release flag, the body does not.
+- **What the host answers.** `OnOpen` / `OnClose` (the app's «back» closes the sheet), `OnSheet` (the question before an order is cancelled is a sheet that is not in the address), `OnWeb` (the card payment and the receipt open on the web), `OnFailure` (a session that ended). Without them the body behaves as it did on the web.
+- **The clients.** `HttpStudentPaymentHistoryClient` over `GET /api/me/payments` and `HttpStudentShopOrderClient` over `/api/me/orders`. The person is the one of the token; someone else's order answers `409 not_cancellable`, as one that is not waiting. No route opens a checkout.
+- **After the web.** The page reads again when the person comes back from the browser and keeps what is on the screen while it does, or when the read fails.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

@@ -1,3 +1,4 @@
+using FlowOS.Web;
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -234,5 +235,6 @@ internal sealed class RobotsWebFactory(string environmentName) : WebApplicationF
         builder.UseEnvironment(environmentName);
         builder.ConfigureAppConfiguration(config =>
             config.AddInMemoryCollection(FakeConnectionStrings));
+        builder.ConfigureTestServices(services => services.RemoveBackgroundWork());
     }
 }
