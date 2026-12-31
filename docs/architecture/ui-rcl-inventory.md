@@ -608,6 +608,17 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **Where a class opens.** `/calendar?event={id}` for a booked class or one to book, `?close={id}` for the question about a finished one. A class the person leads or hosts, and «Створити заняття», open on the web.
 - **The names of disciplines** come from `config/disciplines/taxonomy.json`, built into the app (`ShellDisciplines`).
 
+## Messages in the app (net11 3.9i, #13892)
+
+- **What the app draws.** The library's own page `/me/messages` (`InboxMessagesTab`, `InboxConversation`), not a copy: the app's router finds it, and `ShellTarget.Draws` says which addresses it may show. Of the conversations that do not exist yet the app starts only the person's own with «Підтримка FlowOS».
+- **What moved.** `DraftStore` (host → library, `Drafts/`). `MediaAddress` makes an address of a photo whole for a page that is not served by the site; `ScreenFailure` is a cascaded question a screen asks its host before it shows a failure of its own.
+- **The clients.** `HttpConversationsClient`, `HttpTeamChatClient` and `HttpUserTemplatesClient` over `/api/me/conversations`, `/api/me/team-chats` and `/api/me/templates`. The person is the one of the token; someone else's conversation answers 404, as one that does not exist.
+- **What opens on the web.** A team chat, and a conversation the person leads for a space. The list shows them; the server answers `409 opens_on_web`, the app steps back to the list and opens the page over it.
+- **New messages.** There is no live connection: while the app is in front, `ShellLiveSignals` asks every 15 seconds. A re-read that fails keeps what is on the screen.
+- **«Назад».** «‹» takes back the step that opened the conversation, or gives its place to the list when a link opened it. A sheet the page opened over itself (the templates) is no step of the history, so `SheetHostState.CloseInPlace` tells the shell how to close it.
+- **The keyboard.** The page is resized above it (`WindowSoftInputModeAdjust="Resize"` and `SafeAreaEdges="All"`): the web view does not resize itself.
+- **Words of a day** are written in `CurrentUICulture`: in the app the other culture is the device's.
+
 ## Localization (net11 Л0, #11850)
 
 Snapshot of `main` at `43f619f4`, a text scan of `src/` and `pro/`. Built-in .NET 11 validation localization was not tried here.

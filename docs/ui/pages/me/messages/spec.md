@@ -12,6 +12,8 @@
 | **Board** | `canvas/InboxChats.html`, `canvas/ChatTeam.html`, `canvas/ChatTeacher.html`, `canvas/NewChat.html`, `canvas/DeskChatTeam.html`, `canvas/DeskChatTeacher.html`, `canvas/DeskNewChat.html`, `canvas/InboxMsgsEmpty.html`, `canvas/SwipeConvos.html`, `canvas/ConvoTpl.html`, `canvas/Broadcast.html` — via [`board-index.md`](../../../redesign/board-index.md) |
 | **Status** | boards drawn, **owner approval pending** (#9140 layer 1); the code is layer 2 |
 
+> **The app (#13892)** draws this page's phone boards with the same components: the list, a conversation with a person, a space or «Підтримка FlowOS», the templates and the search. A team chat and a conversation led for a space open on the web. New messages come within 15 seconds while the app is in front.
+
 ## The Telegram look and the team chat (DEC-397, #9400) — read this first
 
 **Boards:** `canvas/InboxChats.html` (the list, 390), `canvas/ChatTeam.html` / `DeskChatTeam.html` (the team chat of a space), `canvas/ChatTeacher.html` / `DeskChatTeacher.html` (a conversation of two) — ratified in #9416. They replaced `InboxMsgs`, `Convo`, `DeskInbox` and `TabletInbox`, which are **deleted** (owner 03.11, #9432): where a rule below still names an old board, the new ones win. The entries — the pencil «новий чат» (`NewChat`, `DeskNewChat`), «Написати» in a leader's card (`LeaderSheetWrite`) and on a collaboration (`CollaborationSheet`) — and the setting of the team chat (`NotifSettingsTeam`) are drawn in #9432.
