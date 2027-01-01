@@ -59,6 +59,9 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
+        if (IsGift(address))
+            return true;
+
         if (!IsConversation(path))
             return false;
 
@@ -95,6 +98,12 @@ public static class ShellTarget
     public static bool IsPurchase(string address) =>
         PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
+
+    /// <summary>A gift is mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps the gift through its own sign-in (board GiftRedeemSignIn).</summary>
+    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !IsGift(address));
+
+    /// <summary>The address is of activating a gift by its link (#14024): a step of its own, like buying a plan (boards GiftRedeem*).</summary>
+    public static bool IsGift(string address) => IsPageOf("/gift/", address);
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 

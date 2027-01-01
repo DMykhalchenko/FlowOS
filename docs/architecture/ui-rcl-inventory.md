@@ -653,6 +653,14 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **What stays on the web.** A gift (`?gift=1`), the address a payment returns to (`?purchase=`, which may be a gift) and the plans of a teacher (`/p/{slug}/buy/…`): `ShellTarget` sends them to the browser.
 - **The screen** is a step of its own: no head and no dock of the app (`ShellTarget.IsPurchase`, `sh--step`). «‹ Назад» is the step back; opened by a link, it leads to «Мої абонементи».
 
+## Activating a gift in the app (net11 3.9ab, #14024)
+
+- **One view, two hosts.** `GiftRedeemView` draws every state of `/gift/{code}` from a `GiftSheet`. The page of the site keeps the sign-in, the limit of lookups across the prerender and the head of the document; the app's half is `GiftActivation`.
+- **The read and the press.** `IGiftRedemptionClient` (its contract is in `FlowOS.Web.Contracts` now); over HTTP it is `GET /api/me/gift/{code}` and `POST …/activation`. The person is the token's, never a parameter.
+- **The code is a credential.** The segment before it is called `gift` so that `SecretPathRedactionEnricher` and the trace processor mask it with no rule of their own; the client names neither the code nor the address in an error. Looks and presses spend the same count by address as the page of the site (60 in 15 minutes); past it the API answers 429 `gift_lookups_spent` before it looks the code up, and the screen shows «Забагато спроб». The general limit of requests stays `rate_limited` and reads as a failure to try again.
+- **Signed out, a gift is the site's** (`ShellTarget.DrawsFor`): the app's sign-in does not come back to a link, and a gift is mostly opened by somebody new.
+- **What stays on the web.** Buying a gift (`/s/{slug}/buy/{plan}?gift=1`), the terms and the refund rules.
+
 ## A web view too old for the app (#13981)
 
 - **The limit is Chrome 111** (`ShellWebView.Lowest`). `blazor.webview.js` does not parse below 80; the library's colours are made with `color-mix`, known from 111, so between 80 and 110 the app would start and be drawn wrong. Raise the number when the library starts to need something newer.

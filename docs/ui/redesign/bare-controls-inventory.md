@@ -108,7 +108,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor` | 1 | 4 | 0 | radio 1, text 3 | FlowButton, FlowRadio, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Public/DataDeletionPage.razor` | 7 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/FeedbackPage.razor` | 1 | 7 | 1 | radio 4, text 1, email 1, checkbox 1 | FlowButton, FlowRadio, FlowInput, FlowCheckbox/FlowSwitch, FlowTextarea |
-| `src/Web/FlowOS.Web/Components/Pages/Public/GiftRedeemPage.razor` | 2 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/GiftRedeemView.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/HelpIndexPage.razor` | 1 | 1 | 0 | search 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor` | 5 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerDirectoryPage.razor` | 14 | 2 | 0 | search 2 | FlowButton, FlowInput |

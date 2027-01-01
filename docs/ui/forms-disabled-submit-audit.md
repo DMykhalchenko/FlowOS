@@ -137,8 +137,8 @@ The audit of every `disabled="@…"` and `Disabled="@…"` in `src/Web/**/*.razo
 | `Pages/Public/BookingPage.razor:330` | `GuestCodeLocked` | locked by a rule or a state of the record |
 | `Pages/Public/BookingPage.razor:354` | `(_guestSending \|\| GuestCodeLocked)` | locked by a rule or a state of the record |
 | `Pages/Public/BookingPage.razor:1136` | `_queueJoining` | «виконується» — an action in progress (D41-S5) |
-| `Pages/Public/GiftRedeemPage.razor:48` | `_activating` | a state of the control, not the validity of a form |
-| `Pages/Public/GiftRedeemPage.razor:71` | `_activating` | a state of the control, not the validity of a form |
+| `Shared/GiftRedeemView.razor:37` (in `FlowOS.Web.UI`) | `Busy` | a state of the control, not the validity of a form |
+| `Shared/GiftRedeemView.razor:69` (in `FlowOS.Web.UI`) | `Busy` | a state of the control, not the validity of a form |
 | `Pages/Public/MembershipPurchasePage.razor:103` | `(_isSubmitting \|\| _context is { IsBookingOpen: false })` | outside the time (booking closed or a past day) |
 | `Pages/Public/MembershipPurchasePage.razor:155` | `(_isSubmitting \|\| _context is { IsBookingOpen: false })` | outside the time (booking closed or a past day) |
 | `Pages/Public/PractitionerPublicProfilePage.razor:493` | `_publishing` | a state of the control, not the validity of a form |

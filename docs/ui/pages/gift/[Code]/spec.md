@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/gift/{Code}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/GiftRedeemPage.razor` (#11551) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/GiftRedeemPage.razor` (#11551); what it draws is `GiftRedeemView` of `FlowOS.Web.UI`, shared with the app (#14024) |
 | **Layout** | `ReadingLayout` — no site header, no footer; the page draws the board's top row with the wordmark alone, no «‹ Назад» (a link from a message has nowhere to go back to) |
 | **Auth** | **anon** to read; the one converting key signs in first (`/account/sign-in?returnUrl=/gift/{Code}`) and comes back |
 | **Archetype** | Tenant-Mobile (conversion surface), the frame of `../../s/[Slug]/buy/[PlanId]/spec.md`; from 768 px the same page in a 560 px column |
@@ -16,7 +16,9 @@ Related: D52-X39, D52-X39c, D52-X39d, D52-X39e, D52-X39f, DEC-426
 
 ## Component inventory
 
-`GiftCard` (shared with the purchase page) and the page's own head, two term rows and foot keys.
+`GiftRedeemView`: `GiftCard` (shared with the purchase page), its own head, two term rows and foot keys.
+
+**In the app** (#14024): the same view at the same address, a step with no head and no dock. Only for a person who is signed in; for one who is not, the link opens the page of the site, which keeps the gift through the sign-in. «Обрати заняття» opens the sheet of classes of the space (`/s/{slug}?sheet=sched`), because the app has no `/s/{slug}/classes`.
 
 ## Required states
 
