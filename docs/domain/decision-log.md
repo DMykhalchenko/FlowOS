@@ -10220,6 +10220,7 @@ broken one (#4788).
 - Supplemented: **Supplemented by DEC-298 (D33-P1):** the guest form of an instructor's event has no «Обліковий запис» switch and the toggle «Новини <імʼя викладача>».
 - Supplemented: **Supplemented by DEC-290 (D32-A6, K-A6):** the consent given at sign-in is recorded through `ConsentRecord` with the channel `sign-in`; DEC-293 keeps «consent by the act» until #1411 decides.
 - Supplemented: **Supplemented by DEC-288 (D30-K1, K5):** in the widget the form has no account switch and the consent channel is `widget`.
+- Refined: **Refined by DEC-457:** «Новини простору» is on by default, and a switch left on is not recorded as a given consent.
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #6213, #1411, #7408, DEC-032, DEC-133, DEC-240, DEC-276
 - Decision:
@@ -10490,6 +10491,7 @@ broken one (#4788).
 ## DEC-298
 - Title: The guest forms of an instructor event and of a membership purchase (D33 P1–P2, K-P1, K-P2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-P1, D33-P2 and §11a (K-P1, K-P2).
+- Refined: **Refined by DEC-457:** «Новини <імʼя викладача>» is on by default.
 - Owner: Danylo
 - Related: #7286, #7518, #7535, DEC-119, DEC-276, DEC-281, D23-K7
 - Decision:
@@ -13042,3 +13044,21 @@ broken one (#4788).
 - Refines: DEC-331 (item 1 and K1: one link «Приватність і реклама», for this case only, and a refusal of marketing in the cookie notice counts here too; GA and GTM stay off there), DEC-332 (item 4: the ad click mark is kept up to 7 days after the permission), DEC-324 (item 4: the statement gets its one exception).
 - Consequences: rules, legal grounds, the drafts of the policy and of the processing terms, and the open App Review question are in `docs/architecture/meta-conversions.md`.
 - Impacted Docs: `docs/architecture/meta-conversions.md`, `docs/architecture/meta-integration-v2.md`, `docs/ui/components/CookieConsent/spec.md`, the privacy policy.
+
+## DEC-457
+- Title: The news switches of a booking form are on by default (#14021)
+- Status: Decided (owner, 2027-01-01, recorded in #14021): item 1. Items 2-6 are the author's reading; the owner's approving review of the PR that adds this entry ratifies them
+- Priority: P2
+- Owner: Danylo
+- Related: #14021, #4977, #7495, #13976, DEC-281, DEC-288, DEC-298, DEC-456
+- Context: «Новини простору» and «Новини {викладач}» were off by default (DEC-281 item 2, DEC-298 item 1), and few people turn them on.
+- Decision:
+  1. The news switches in the booking forms are **on by default, and the person may turn them off**: «Новини простору» in the guest form of a space and in the widget, «Новини {викладач}» on a teacher's event.
+  2. The ground of a mailing to a person who left the switch on is art. 10 part 3 of the Law 675-VIII «Про електронну комерцію» (commercial messages without consent while the person can refuse further ones), not part 2 (consent). The record therefore never calls it a given consent: it tells «left on» from «turned on by the person». The law was read in public copies on 2027-01-01 and was not compared with the official revision.
+  3. A person who turned the switch off and came back to the form (a wrong code, a sign-in) finds it off.
+  4. A person who withdrew «Новини простору» earlier is not subscribed again by a switch they did not touch.
+  5. Every mailing to these people carries the way to refuse (#7495), for a space and for a teacher alike.
+  6. For a visitor from the EEA, the UK or Switzerland, or of an unknown country, the switch starts **off**, by the same test as the ad switch of DEC-456 item 7: there a box that is already on is not a consent.
+- Refines: DEC-281 (**Refined:** item 2, the default and its ground); DEC-298 (**Refined:** item 1, the default of «Новини {викладач}»).
+- Consequences: the policy and the help article say the same (the policy words follow version 11 of #13976); the record of the consent gains «how it was set».
+- Impacted Docs: the boards `SpaceBook`, `DeskSpaceBook`, `EventBook`, `WidgetBook` and their variants; `decisions-D28-consents-limits.md`; the specs of the booking forms, with the code.
