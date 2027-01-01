@@ -14,7 +14,9 @@ public interface ITeacherGiftClient
     /// <summary>The teacher's plans sold as a gift; empty while <c>Release.Memberships.TeacherGift</c> is off.</summary>
     Task<IReadOnlyList<TeacherMembershipPlanDto>> GetGiftablePlansAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
 
-    Task<TeacherGiftOrderDto> OrderAsync(PlatformActorId teacherId, Guid planId, PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken);
+    /// <param name="order">The order as the caller named it before sending (#14051): sent again after a lost answer, it is the order already placed.</param>
+    Task<TeacherGiftOrderDto> OrderAsync(
+        PlatformActorId teacherId, Guid planId, PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken, Guid? order = null);
 
     /// <summary>The buyer's own order, or null. Read whatever the flag says: what was ordered stays readable.</summary>
     Task<TeacherGiftOrderDto?> GetOrderAsync(Guid orderId, PlatformActorId buyer, CancellationToken cancellationToken);

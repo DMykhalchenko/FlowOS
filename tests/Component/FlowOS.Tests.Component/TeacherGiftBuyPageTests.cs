@@ -81,7 +81,7 @@ public sealed class TeacherGiftBuyPageTests : FlowOSTestContext
     public void Ordering_SendsTheBuyersWords_AndOpensTheOrder()
     {
         var order = Order();
-        _gifts.OrderAsync(new PlatformActorId(Teacher), Plan.Id, new PlatformActorId(Buyer), "Марія", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(order);
+        _gifts.OrderAsync(new PlatformActorId(Teacher), Plan.Id, new PlatformActorId(Buyer), "Марія", Arg.Any<string?>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>()).Returns(order);
         var cut = RenderPage(signedIn: true);
         cut.Find("input[name=gift-recipient]").Change("Марія");
 
