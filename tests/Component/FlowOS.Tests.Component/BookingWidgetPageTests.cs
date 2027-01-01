@@ -313,7 +313,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
 
         ToCodeStep(cut);
@@ -330,6 +330,35 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bw-confirm"));
     }
 
+    // DEC-457 — the switch stands with the consent line: on where the visitor's country allows it, and the booking carries what the visitor did with it.
+    [Theory]
+    [InlineData("UA", false, true, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis.LeftOn)]
+    [InlineData("UA", true, false, null)]
+    [InlineData(null, false, false, null)]
+    [InlineData(null, true, true, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis.TurnedOn)]
+    public void TheNewsSwitch_StartsByTheCountry_AndTheBookingCarriesWhatTheVisitorDid(
+        string? country, bool press, bool on, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis? carried)
+    {
+        if (country is not null)
+            UseVisitorCountry(country);
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
+
+        ToCodeStep(cut);
+        if (press)
+            cut.Find(".bw-news [role=switch]").Click();
+        Assert.Equal(on ? "true" : "false", cut.Find(".bw-news [role=switch]").GetAttribute("aria-checked"));
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+        _booking.Received(1).BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), carried, Arg.Any<CancellationToken>());
+    }
+
     // Owner ruling 2026-10-10: a number keyed to one account books as that account — no name asked, the
     // code goes out at once, and the confirmed state says what the account's own booking would.
     [Fact]
@@ -341,7 +370,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         _booking.SubmitPhoneAsync("0671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetPhoneResult(WidgetPhoneStep.CodeSent, null, "+380671234567"));
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, null, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, null, Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Membership, null));
 
         cut.Find(".bw-class").Click();
@@ -390,7 +419,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#bw-error")));
         Assert.NotEmpty(cut.FindAll("input[name=widget-code]"));
         _booking.DidNotReceive().BookAsync(
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<WidgetPhoneProof>(), Arg.Any<string?>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<WidgetPhoneProof>(), Arg.Any<string?>(), Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>());
     }
 
     // DEC-282 item 3 (D28-C1) — the line says how many tries are left; at none the confirm is off until a new code is asked for.
@@ -453,7 +482,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused(refusal));
 
         ToCodeStep(cut);
@@ -473,7 +502,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused("booking.class_is_full"));
 
         ToCodeStep(cut);
@@ -528,7 +557,8 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
 
     private static void AssertNoAccountControls(IRenderedComponent<BookingWidgetPage> cut)
     {
-        Assert.Empty(cut.FindAll("[role=switch]"));
+        // The one switch of the form is «Новини простору» with the consent line (DEC-457); none makes an account.
+        Assert.Equal(cut.FindAll(".bw-news [role=switch]").Count, cut.FindAll("[role=switch]").Count);
         Assert.Empty(cut.FindAll("input[type=checkbox]"));
         Assert.Empty(cut.FindAll("input[type=email]"));
         Assert.Empty(cut.FindAll("input[name*=mail i]"));
@@ -542,7 +572,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
 
         ToCodeStep(cut);
@@ -564,7 +594,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused("booking.duplicate_active_booking"));
 
         ToCodeStep(cut);
@@ -577,7 +607,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         // The code is spent: the form must not ask for it again. A retry books on the proof.
         Assert.Empty(cut.FindAll("input[name=widget-code]"));
         cut.Find("#bw-form").Submit();
-        cut.WaitForAssertion(() => _booking.Received(2).BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => _booking.Received(2).BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>()));
         _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
@@ -622,7 +652,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused("booking.some_future_invariant"));
 
         ToCodeStep(cut);
@@ -656,7 +686,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: [hatha, yin]);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", Arg.Any<Guid>(), proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", Arg.Any<Guid>(), proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Free, null));
         ToCodeStep(cut);
         cut.Find("input[name=widget-code]").Change("123456");
@@ -671,7 +701,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Equal("Book", cut.Find("button.bw-confirm").TextContent.Trim());
         cut.Find("#bw-form").Submit();
 
-        cut.WaitForAssertion(() => _booking.Received(1).BookAsync("sintez", yin.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => _booking.Received(1).BookAsync("sintez", yin.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>()));
         _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
@@ -707,7 +737,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Free, null));
 
         ToCodeStep(cut);
@@ -756,7 +786,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var proof = Proof();
         AttributionInfo? recorded = null;
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Do<AttributionInfo?>(a => recorded = a), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Do<AttributionInfo?>(a => recorded = a), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
 
         ToCodeStep(cut);
@@ -794,7 +824,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
 
         ToCodeStep(cut);
@@ -802,7 +832,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.Find("#bw-form").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
-        _booking.Received(1).BookAsync("sintez", hatha.SlotId, proof, "Olha", new AttributionInfo("widget", "flowos", null, null, null, null), Arg.Any<CancellationToken>());
+        _booking.Received(1).BookAsync("sintez", hatha.SlotId, proof, "Olha", new AttributionInfo("widget", "flowos", null, null, null, null), Arg.Any<FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis?>(), Arg.Any<CancellationToken>());
     }
 
     private void OpenedFrom(string zone) =>

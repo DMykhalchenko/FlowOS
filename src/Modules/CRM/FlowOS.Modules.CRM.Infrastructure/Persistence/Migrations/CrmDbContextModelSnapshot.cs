@@ -17,7 +17,7 @@ partial class CrmDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230182347_AddClientGuardian";
+    public override string LastMigrationId => "20270101125334_AddMarketingRefusedAt";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -263,6 +263,10 @@ partial class CrmDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("MarketingConsent")
                     .HasColumnType("jsonb")
                     .HasColumnName("marketing_consent");
+
+                b.Property<DateTimeOffset?>("MarketingRefusedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("marketing_refused_at");
 
                 b.Property<Guid?>("MergedIntoClientId")
                     .HasColumnType("uuid")

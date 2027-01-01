@@ -474,6 +474,21 @@ button.bw-confirm {
 }
 
 /* D30-K1 (board WidgetBook): the line that booking is the consent, small and quiet under the fields. */
+/* Board WidgetBook: the news switch is a ruled row above the consent line (DEC-457). */
+.bw-news {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    margin: 10px 4px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.bw-news span {
+    flex: 1;
+}
+
 .bw-consent {
     margin: 10px 4px 0;
     font-size: 11px;

@@ -28,7 +28,7 @@ public sealed class MarketingConsentHandlerTests
     public async Task AWithdrawalByLink_TakesEffectAtOnce()
     {
         var client = AClient("e@example.com");
-        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
+        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn, Now);
         var repo = await WithAsync(client);
 
         await new WithdrawMarketingConsentHandler(repo, new FixedClock(Now)).HandleAsync(new WithdrawMarketingConsentCommand(Space, client.Id), default);
@@ -56,7 +56,7 @@ public sealed class MarketingConsentHandlerTests
         var repo = await WithAsync(client);
 
         await new GiveMarketingConsentHandler(repo, new FixedClock(Now))
-            .HandleAsync(new GiveMarketingConsentCommand(Space, client.Id, 4, MarketingConsentChannel.Widget), default);
+            .HandleAsync(new GiveMarketingConsentCommand(Space, client.Id, 4, MarketingConsentChannel.Widget, MarketingConsentBasis.TurnedOn), default);
 
         Assert.Equal(new MarketingConsent(Now, 4, MarketingConsentChannel.Widget), client.MarketingConsent);
     }

@@ -21,6 +21,7 @@
 @inject IEventDetailClient EventDetail
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IVenuelessBookingClient BookingClient
+@inject FlowOS.Web.Booking.NewsSwitchDefault NewsDefault
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
@@ -129,13 +130,13 @@
                             <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
                                 @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
                             </button>
-                            @* Consent by an explicit action (D28): the teacher is followed only when this is on — off by default. *@
+                            @* D28, DEC-457: the teacher is followed only when this is on — on by default, and the visitor may turn it off. *@
                             <div class="vlb-follow">
                                 <span class="vlb-follow-tx">
                                     <span class="vlb-follow-name">@Localizer["VenuelessBooking.FollowLabel"]</span>
                                     <span class="vlb-follow-hint">@Localizer["VenuelessBooking.FollowHint"]</span>
                                 </span>
-                                <FlowSwitch Checked="_followTeacher" aria-label="@Localizer["VenuelessBooking.FollowLabel"]" OnToggle="() => _followTeacher = !_followTeacher" />
+                                <FlowSwitch Checked="FollowOn" aria-label="@Localizer["VenuelessBooking.FollowLabel"]" OnToggle="() => _newsChoice = !FollowOn" />
                             </div>
                             <button type="button" class="vlb-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
                                 @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Sheet.Book"])
@@ -150,7 +151,7 @@
                             <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
                             @* A sign-in posts NO name (an empty one is how the door and this page tell it from a registration); still posted empty — the binder 400s a missing field. *@
                             <input type="hidden" name="FullName" value="@(_guestStanding == PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
-                            <input type="hidden" name="FollowTeacher" value="@(_followTeacher ? "true" : string.Empty)" />
+                            <input type="hidden" name="FollowTeacher" value="@FlowOS.Web.Booking.NewsSwitch.Posted(_newsChoice, NewsDefault.On)" />
                             <AdClickField Page="AdPage" />
 
                             <p class="vlb-code-prompt">@CodeSentPrompt</p>
@@ -179,7 +180,7 @@
 
         @if (_waysOpen)
         {
-            <SignInWaysSheet Title="@Localizer["Booking.Ways.Title"]" Subtitle="@WaysSubtitle" ReturnUrl="@($"/events/{SlotId}/book")"
+            <SignInWaysSheet Title="@Localizer["Booking.Ways.Title"]" Subtitle="@WaysSubtitle" ReturnUrl="@SignInReturnPath"
                              OnClose="@(() => _waysOpen = false)" />
         }
     </div>
@@ -249,7 +250,9 @@ else
     private int? _guestAttemptsLeft;
     private DateTimeOffset? _resendAvailableAt;
     private bool GuestCodeLocked => _guestAttemptsLeft == 0 || _guestErrorKey == PhoneCodeCopy.AttemptsExceededKey;
-    private bool _followTeacher;
+    // DEC-457 — «Новини {teacher}»: null while the visitor has not touched the switch.
+    private bool? _newsChoice;
+    private bool FollowOn => FlowOS.Web.Booking.NewsSwitch.IsOn(_newsChoice, NewsDefault.On);
     private PublicBookingPhoneStanding? _guestStanding;
 
     [SupplyParameterFromQuery(Name = "guestPhone")] public string? GuestPhoneQuery { get; set; }
@@ -257,7 +260,7 @@ else
     [SupplyParameterFromQuery(Name = "guestError")] public string? GuestErrorQuery { get; set; }
     [SupplyParameterFromQuery(Name = "guestAttemptsLeft")] public string? GuestAttemptsLeftQuery { get; set; }
     [SupplyParameterFromQuery(Name = "guestClaimTo")] public string? GuestClaimToQuery { get; set; }
-    [SupplyParameterFromQuery(Name = "guestFollow")] public string? GuestFollowQuery { get; set; }
+    [SupplyParameterFromQuery(Name = FlowOS.Web.Booking.NewsSwitch.QueryName)] public string? GuestNewsQuery { get; set; }
     [SupplyParameterFromQuery(Name = "booked")] public Guid? BookedQuery { get; set; }
 
     // «{Teacher} бачить ваші імʼя й телефон» — the name as it stands (a nominative the sentence takes), the plain word when the class names none.
@@ -430,7 +433,10 @@ else
 
 
     private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
-    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/events/{SlotId}/book")}";
+    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString(SignInReturnPath)}";
+
+    // DEC-457 item 3 — a visitor who turned «Новини» off and comes back from a sign-in that did not finish finds it off.
+    private string SignInReturnPath => _newsChoice == false ? $"/events/{SlotId}/book?{FlowOS.Web.Booking.NewsSwitch.QueryName}={FlowOS.Web.Booking.NewsSwitch.Off}" : $"/events/{SlotId}/book";
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
@@ -484,12 +490,12 @@ else
     // phone step is rebuilt from the query the redirect carried, as the booking page of a studio class rebuilds its own.
     private void RestoreGuestStep()
     {
+        _newsChoice = FlowOS.Web.Booking.NewsSwitch.Restore(GuestNewsQuery);
         if (string.IsNullOrWhiteSpace(GuestPhoneQuery))
             return;
 
         _guestPhone = GuestPhoneQuery;
         _guestFullName = GuestNameQuery;
-        _followTeacher = string.Equals(GuestFollowQuery, "true", StringComparison.Ordinal);
         _guestErrorKey = string.IsNullOrWhiteSpace(GuestErrorQuery) ? null : GuestErrorQuery;
         _guestStep = GuestStep.Phone;
 

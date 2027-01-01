@@ -31,6 +31,19 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+    // DEC-457 — a visitor of these tests has no request, so no country, and a «Новини» switch starts off; a test about the default names a country here before it renders.
+    protected void UseVisitorCountry(string country)
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        context.Request.Headers["CF-IPCountry"] = country;
+        Services.AddScoped(_ => new FlowOS.Web.Booking.NewsSwitchDefault(new VisitorRequest(context)));
+    }
+
+    private sealed class VisitorRequest(Microsoft.AspNetCore.Http.HttpContext? context) : Microsoft.AspNetCore.Http.IHttpContextAccessor
+    {
+        public Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; } = context;
+    }
+
     // #13976 — what the page told after a booking or a purchase.
     internal FakeAdConversions AdConversions { get; } = new();
 
@@ -153,6 +166,8 @@ public abstract class FlowOSTestContext : BunitContext
 
     protected FlowOSTestContext()
     {
+        // DEC-457 — no request, no country: the «Новини» switch of a booking form starts off unless a test calls UseVisitorCountry.
+        Services.AddScoped(_ => new FlowOS.Web.Booking.NewsSwitchDefault(new VisitorRequest(null)));
         // #10677 — the signed-in shell asks the browser to keep a push subscription alive (PushSubscriptionKeeper); a test that does not care lets it answer nothing.
         JSInterop.SetupVoid("flowosEnsurePushOnStart").SetVoidResult();
         // #10677 layer 2b — the «Потребує дії» block asks what this device says about push; by default a test device cannot do push, so no row.
