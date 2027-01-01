@@ -17,6 +17,22 @@ public sealed class TeacherMembershipTests
         return plan.Sell(PlatformActorId.New(), Today, Now);
     }
 
+    // #14053 — «came» taken off a closed class gives the visit back, once.
+    [Fact]
+    public void ReturnVisit_GivesTheVisitBackOnce()
+    {
+        var teacher = PlatformActorId.New();
+        var membership = Sold(teacher);
+        var attendance = Guid.NewGuid();
+        membership.TryRedeemVisit(attendance, teacher, Today, Now);
+
+        Assert.True(membership.ReturnVisit(attendance, Now));
+        Assert.False(membership.ReturnVisit(attendance, Now));
+        Assert.Equal(2, membership.RemainingVisits);
+        Assert.Single(membership.DomainEvents.OfType<TeacherMembershipVisitReturned>());
+        Assert.True(membership.TryRedeemVisit(attendance, teacher, Today, Now));
+    }
+
     [Fact]
     public void Create_RaisesEventCarryingTheTeacher()
     {

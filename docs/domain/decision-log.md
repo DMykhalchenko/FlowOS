@@ -11918,6 +11918,7 @@ broken one (#4788).
 - Owner: Danylo
 - Related: #9161, #3241, #3254, DEC-017, DEC-043, DEC-137, DEC-148
 - Impacted Docs: `docs/domain/invariants.md` (INV-ACT-015), `docs/ui/redesign/board-index.md`, the EventDetail spec.
+- Amended by: DEC-459 (items 3 and 4).
 - Next Action: layer 1/4 of #9161 draws the board of the correction; layers 2–4 build the domain, the application side and the surface.
 
 ## DEC-391
@@ -13081,3 +13082,19 @@ broken one (#4788).
 - Amends: DEC-147 (who conducts; the Host is no longer only the fallback).
 - Consequences: a presence marked by a Host carries the same weight as one marked by the teacher.
 - Impacted Docs: `invariants.md` (INV-ACT-004, INV-ACT-005).
+
+## DEC-459
+
+- Title: «Came» comes off a closed class while the person has not answered, and the drawn visit goes back
+- Status: **RATIFIED BY THE OWNER 2027-01-01** — both points of the proposal on #14053 were accepted as written
+- Priority: P2
+- Owner: Danylo
+- Related: #14053, #9161, DEC-017, DEC-147, DEC-390, DEC-458
+- Context: DEC-390 locked a Present mark once the close had written trust for it, and once a visit was drawn. Every booked person with an account had both the moment the class closed, so a class closed with a wrong mark could not be put right.
+- Decision:
+  1. «Came» may be taken off after the close while the person has not answered about the class: no attestation of their own and no signal they issued. Who and when are unchanged — those who may correct a closed class, within the same 48 hours.
+  2. The trust edges and the teacher–student link the close wrote stay as history, with no compensating entry (DEC-017 unchanged).
+  3. The visit drawn for that attendance goes back to the abonement it came from, and the points of the visit are reversed. A term the first visit fixed stays fixed.
+  4. A part with an own payment asked for or settled stays locked, as before.
+- Amends: DEC-390 (items 3 and 4).
+- Impacted Docs: `invariants.md` (INV-ACT-015), boards `AttendSealed`, `AttendSealedDark`, `DeskAttendSealed`.
