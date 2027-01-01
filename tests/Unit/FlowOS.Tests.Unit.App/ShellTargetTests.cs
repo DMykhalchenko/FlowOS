@@ -141,6 +141,20 @@ public sealed class ShellTargetTests
     public void ThePageOfATeacher_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsTeacher(path));
 
     [Theory]
+    [InlineData("/practitioners", true)]
+    [InlineData("/practitioners?feed=teachers", true)]
+    [InlineData("/classes", true)]
+    [InlineData("/classes/", true)]
+    [InlineData("/classes/kyiv/yoga?view=week", true)]
+    [InlineData("/classes?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true)]
+    [InlineData("/me/feed", false)]
+    [InlineData("/calendar", false)]
+    [InlineData("/me/teachers", false)]
+    [InlineData("/p/olena-koval", false)]
+    [InlineData("/practitioner/find-space", false)]
+    public void TheCatalogue_HasThePublicHead_AndNoDock(string path, bool catalogue) => Assert.Equal(catalogue, ShellTarget.IsCatalogue(path));
+
+    [Theory]
     [InlineData("/p/olena-koval?book=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", "/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/p/olena-koval?book=soon", null)]
     [InlineData("/p/olena-koval", null)]
