@@ -2,6 +2,8 @@
 
 > **D33 (DEC-298, owner 2026-10-13):** what the membership applies to and what not, «Для кого», «Як оплатити» («На місці» only when the space accepts it), the refund rules of the space.
 
+> **#13976 (DEC-456; board `BuyPlanAdConsent`):** to a visitor whom a Meta ad of this space brought, the consent line ends with the link «Приватність і реклама». It opens the window of the one switch; nobody else gets the link, and the page asks nothing. Who sees it: `docs/architecture/meta-conversions.md` §3.
+
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/buy/{PlanId:guid}` |
