@@ -197,6 +197,20 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
         Assert.Equal(0, _saves);
     }
 
+    // #14053 (DEC-458) — the class is a teacher's, and the one adding is a Host of the studio.
+    [Fact]
+    public async Task AStudioHost_AddsAPerson_ToATeachersClass()
+    {
+        var host = PlatformActorId.New();
+        _attendance.ActsAsHostAsync(Studio.Value, _slot, host.Value, Arg.Any<CancellationToken>()).Returns(true);
+        Opened(conductor: Teacher);
+
+        var result = await AttachAsync(actor: host);
+
+        Assert.NotEqual(PhoneAddConfirmKind.Refused, result.Kind);
+        Assert.Single(_occurrence!.Parts, p => p.Role == ActRole.Student);
+    }
+
     [Fact]
     public async Task TheHostOfTheClass_CannotBeAddedAsItsStudent()
     {

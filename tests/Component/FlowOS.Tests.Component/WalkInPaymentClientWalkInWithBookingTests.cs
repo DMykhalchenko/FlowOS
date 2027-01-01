@@ -2,9 +2,11 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -42,6 +44,18 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
         await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, BookingPaymentOrderId.For(h.BookingId), Arg.Any<CancellationToken>());
         await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
         await h.Orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    // #14053 (DEC-458) — the class is a teacher's; a Host of the studio who asks the walk-in to pay stamps the request on the part.
+    [Fact]
+    public async Task AStudioHost_AsksAWalkInToPay_OnATeachersClass()
+    {
+        var h = new Harness(withBooking: false, ledByAnother: true);
+
+        // The order itself is minted past the stamp by services this harness does not wire.
+        await Record.ExceptionAsync(() => h.Client.RequestAsync(h.SlotId, ClassPaymentSubject.WalkIn(h.PartId), h.Conductor, CancellationToken.None));
+
+        Assert.NotNull(h.Occurrence.Parts.Single(part => part.Id.Value == h.PartId).OwnPaymentRequestedAt);
     }
 
     [Fact]
@@ -108,12 +122,13 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
         public TenantId Tenant { get; } = TenantId.New();
         public Guid SlotId { get; }
         public Guid PartId { get; }
+        public ActOccurrence Occurrence { get; }
         public Guid BookingId { get; private set; }
         public PlatformActorId Conductor { get; } = PlatformActorId.New();
         public IOrderRepository Orders { get; } = Substitute.For<IOrderRepository>();
         public WalkInPaymentClient Client { get; }
 
-        public Harness(bool withBooking, bool bookingCancelled = false, bool rentedActor = false)
+        public Harness(bool withBooking, bool bookingCancelled = false, bool rentedActor = false, bool ledByAnother = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
@@ -123,11 +138,13 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
             // The walk-in is DEC-057's surrogate: the part's subject IS the CRM client id, the same id the booking carries.
             var clientId = Guid.NewGuid();
             var host = TrustSubjectRef.From(Conductor);
-            var occurrence = ActOccurrence.OpenOnSchedule(Tenant, new AttendanceSlotId(SlotId), host, start.AddHours(1));
+            var occurrence = ActOccurrence.OpenOnSchedule(
+                Tenant, new AttendanceSlotId(SlotId), host, start.AddHours(1), conductor: ledByAnother ? TrustSubjectRef.From(PlatformActorId.New()) : null);
+            Occurrence = occurrence;
             var surrogate = rentedActor
                 ? TrustSubjectRef.From(PlatformActorId.New())
                 : TrustSubjectRef.From(Tenant, new AttendanceClientId(clientId));
-            occurrence.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
+            occurrence.RecordStudentPresent(surrogate, host, CommitKind.WalkIn, ledByAnother);
             PartId = occurrence.Parts.Single(p => p.Subject == surrogate).Id.Value;
 
             var bookings = Substitute.For<IBookingRepository>();
@@ -165,6 +182,7 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
 
             var attendance = Substitute.For<IAttendanceAdminClient>();
             attendance.MayConductAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(true);
+            attendance.ActsAsHostAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(ledByAnother);
 
             var slots = Substitute.For<IScheduleSlotRepository>();
             slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
@@ -183,6 +201,8 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
                 .AddSingleton(Substitute.For<FlowOS.Web.CRM.ICrmAdminClient>())
                 .AddSingleton(bookings)
                 .AddSingleton(occurrences)
+                .AddSingleton(Substitute.For<IClientRepository>())
+                .AddScoped<RecordOwnPaymentRequestedHandler>()
                 .AddSingleton(Orders)
                 .AddSingleton(Substitute.For<IPaymentRepository>())
                 .AddScoped<GetPaymentStatusByOrderIdQueryHandler>()
