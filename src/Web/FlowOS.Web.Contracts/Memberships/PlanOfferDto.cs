@@ -14,13 +14,15 @@ public sealed record PlanOfferDto(
     DateTimeOffset? OpensAtUtc,
     bool AcceptsAtTheSpace,
     bool AcceptsCard,
-    // The plan is sold as a gift too; only the web has that.
+    // The plan is sold as a gift too.
     bool IsGiftable,
     string? BuyerName,
     string? BuyerPhoneMasked,
     // The person holds a membership of this space until this moment.
     DateTimeOffset? ActiveUntilUtc,
-    PlanAttemptDto? Attempt);
+    PlanAttemptDto? Attempt,
+    // The person's own newest purchase of this plan, when it is a gift whose payment by card is not finished.
+    PlanGiftDto? Gift = null);
 
 /// <summary>The person's newest purchase of this plan for themselves: the terms they agreed to, never the plan's of today. One whose card was refused, or whose payment expired, is not told.</summary>
 public sealed record PlanAttemptDto(
@@ -28,4 +30,21 @@ public sealed record PlanAttemptDto(
     // A payment by card was begun and is not finished: it is continued, never started anew.
     bool CardBegun,
     // Of the membership the purchase gave, while it is active.
-    DateTimeOffset? ValidUntilUtc);
+    DateTimeOffset? ValidUntilUtc,
+    // The money landed and the membership is not given yet: there is nothing left to pay.
+    bool Paid = false);
+
+/// <summary>#14033 — a gift the person buys: the purchase with its words, and once the money landed the gift itself.</summary>
+public sealed record PlanGiftDto(
+    MembershipPurchaseDto Purchase,
+    // A payment by card was begun and nothing refused it. An unfinished purchase without one was refused by the bank, or its payment expired.
+    bool CardBegun,
+    // Opens the gift for whoever holds it, so it is answered to its buyer only, and only while the gift can be activated.
+    string? Code,
+    DateTimeOffset? ValidUntilUtc,
+    // The money landed and the gift is not made yet: there is nothing left to pay, so the payment is neither continued nor offered anew.
+    bool Paid = false)
+{
+    // A record writes out every member, and the code must not reach a log.
+    public override string ToString() => $"{nameof(PlanGiftDto)} {Purchase.Id} {Purchase.Status}";
+}

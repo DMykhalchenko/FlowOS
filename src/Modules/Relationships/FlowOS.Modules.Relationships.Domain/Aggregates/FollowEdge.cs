@@ -29,6 +29,9 @@ public sealed class FollowEdge : IPlatformOwned, IHasDomainEvents
     public FollowedRef Followed => new(FollowedKind, FollowedId);
     public DateTimeOffset EstablishedAt { get; private set; }
 
+    // DEC-457 (#14021) — the edge came from a «Новини» switch that was on by default and the person did not touch; false = the person's own act.
+    public bool LeftOn { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -36,16 +39,17 @@ public sealed class FollowEdge : IPlatformOwned, IHasDomainEvents
 
     private FollowEdge() { }
 
-    private FollowEdge(FollowEdgeId id, PlatformActorId follower, FollowedRef followed, DateTimeOffset establishedAt)
+    private FollowEdge(FollowEdgeId id, PlatformActorId follower, FollowedRef followed, DateTimeOffset establishedAt, bool leftOn)
     {
         Id = id;
         FollowerId = follower;
         FollowedKind = followed.Kind;
         FollowedId = followed.Id;
         EstablishedAt = establishedAt;
+        LeftOn = leftOn;
     }
 
-    public static FollowEdge Open(PlatformActorId follower, FollowedRef followed)
+    public static FollowEdge Open(PlatformActorId follower, FollowedRef followed, bool leftOn = false)
     {
         // Self-follow is only a question when both ends are PEOPLE. A studio is a place, and «you cannot be
         // your own place» is not a rule anyone needs — a tenant id and an actor id are different keyspaces
@@ -53,13 +57,16 @@ public sealed class FollowEdge : IPlatformOwned, IHasDomainEvents
         if (followed.IsActor && follower.Value == followed.Id)
             throw new InvalidOperationException("follow.cannot_follow_self");
 
-        var edge = new FollowEdge(FollowEdgeId.New(), follower, followed, DateTimeOffset.UtcNow);
+        var edge = new FollowEdge(FollowEdgeId.New(), follower, followed, DateTimeOffset.UtcNow, leftOn);
         edge._domainEvents.Add(new FollowEstablished(edge.Id, follower, followed, edge.EstablishedAt));
         return edge;
     }
 
     public static FollowEdge Open(PlatformActorId follower, PlatformActorId followed)
         => Open(follower, FollowedRef.ForActor(followed));
+
+    // DEC-457 — an own act of following takes over an edge a switch left on; the reverse never happens.
+    public void ConfirmByFollower() => LeftOn = false;
 
     // Follower removes their own outgoing follow.
     public void Sever()

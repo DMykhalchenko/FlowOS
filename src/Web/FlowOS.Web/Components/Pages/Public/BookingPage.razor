@@ -46,6 +46,7 @@
    directly injected on the circuit like CreateBookingHandler above, not resolved per-scope. *@
 @inject ResolveOrCreateUnlinkedClientHandler ResolveUnlinkedClient
 @inject FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler GiveMarketingConsent
+@inject FlowOS.Web.Booking.NewsSwitchDefault NewsDefault
 @* DEC-282 (D28-T1, T2; board SpaceBookTaken) — the lost last seat: the queue position is read here, and a guest with no account joins the queue as the unlinked client the booking just made. *@
 @inject FlowOS.Modules.Booking.Application.Queries.IWaitlistRepository Waitlist
 @inject FlowOS.Modules.Booking.Application.Commands.JoinWaitlistHandler JoinGuestWaitlist
@@ -296,7 +297,7 @@ else if (_state == BookState.SignInRequired)
                                 <span class="bk-guest-register-name">@Localizer["Booking.Guest.News"]</span>
                                 <span class="bk-guest-register-hint">@Localizer["Booking.Guest.NewsHint"]</span>
                             </span>
-                            <FlowSwitch Checked="_guestNews" aria-label="@Localizer["Booking.Guest.News"]" OnToggle="() => _guestNews = !_guestNews" />
+                            <FlowSwitch Checked="NewsOn" aria-label="@Localizer["Booking.Guest.News"]" OnToggle="() => _newsChoice = !NewsOn" />
                         </div>
                     }
 
@@ -329,7 +330,7 @@ else if (_state == BookState.SignInRequired)
                        SignIn) exactly like FullName above: the [FromForm] binder 400s a MISSING field, so omitting
                        it broke every SignIn POST (CI on #8042). It binds as a string (see BookingGuestRegisterRequest),
                        so an empty value is accepted and read as null → the door's auto-resolve. *@
-                    <input type="hidden" name="MarketingNews" value="@(_guestNews && !OwnedByPractitioner ? "true" : string.Empty)" />
+                    <input type="hidden" name="MarketingNews" value="@(OwnedByPractitioner ? string.Empty : FlowOS.Web.Booking.NewsSwitch.Posted(_newsChoice, NewsDefault.On))" />
                     <input type="hidden" name="PaymentWay"
                            value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _payWay.ToString())" />
 
@@ -386,7 +387,7 @@ else if (_state == BookState.SignInRequired)
         @if (_waysOpen)
         {
             @* #7319 3a-1 (boards PublicLoginWays, SpaceBook): every way starts at once and returns to THIS booking. *@
-            <SignInWaysSheet Title="@Localizer["Booking.Ways.Title"]" Subtitle="@WaysSubtitle" ReturnUrl="@BookingPath"
+            <SignInWaysSheet Title="@Localizer["Booking.Ways.Title"]" Subtitle="@WaysSubtitle" ReturnUrl="@SignInReturnPath"
                              OnClose="@(() => _waysOpen = false)" />
         }
     </div>
@@ -845,6 +846,9 @@ else
     [SupplyParameterFromQuery(Name = "guestPhone")]
     public string? GuestPhoneQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = FlowOS.Web.Booking.NewsSwitch.QueryName)]
+    public string? GuestNewsQuery { get; set; }
+
     [SupplyParameterFromQuery(Name = "guestName")]
     public string? GuestNameQuery { get; set; }
 
@@ -1103,7 +1107,10 @@ else
     // OnParametersSetAsync used to build inline before the SignInRequired state existed to render it.
     private string BookingPath => $"/s/{Slug}/book/{SlotId}";
 
-    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString(BookingPath)}";
+    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString(SignInReturnPath)}";
+
+    // DEC-457 item 3 — a visitor who turned «Новини» off and comes back from a sign-in that did not finish finds it off.
+    private string SignInReturnPath => _newsChoice == false ? $"{BookingPath}?{FlowOS.Web.Booking.NewsSwitch.QueryName}={FlowOS.Web.Booking.NewsSwitch.Off}" : BookingPath;
 
     // The line under the sheet's title: the class being booked and when, as the board writes it.
     private string WaysSubtitle => Slot is null
@@ -1146,7 +1153,9 @@ else
     private string? _queueError;
 
     // DEC-281 item 2 — «Новини простору», off by default.
-    private bool _guestNews;
+    // DEC-457 — «Новини простору»: null while the visitor has not touched the switch.
+    private bool? _newsChoice;
+    private bool NewsOn => FlowOS.Web.Booking.NewsSwitch.IsOn(_newsChoice, NewsDefault.On);
 
     // The switch only ever turns the account OFF; a practitioner's class never offers it, so _guestRegister stays at its default, true.
     private RenderFragment TakenPlate(bool signedIn) => @<text>
@@ -1722,6 +1731,7 @@ else
             // BEFORE signing the visitor in: a fresh circuit (this one) has none of the previous one's
             // in-memory state, so the OTP step is rebuilt from the query it carried back, same convention
             // CompletePhoneSignupPage uses for the identical reason.
+            _newsChoice = FlowOS.Web.Booking.NewsSwitch.Restore(GuestNewsQuery);
             if (!string.IsNullOrWhiteSpace(GuestPhoneQuery))
             {
                 _guestPhone = GuestPhoneQuery;
@@ -2711,10 +2721,10 @@ else
                 CancellationToken.None);
             _guestClient = crmClientId;
 
-            // DEC-281 item 2 — «Новини простору», only when the guest switched it on.
-            if (_guestNews && !OwnedByPractitioner)
+            // DEC-281 item 2, DEC-457 — «Новини простору», unless the guest switched it off.
+            if (!OwnedByPractitioner && FlowOS.Web.Booking.NewsSwitch.Basis(_newsChoice, NewsDefault.On) is { } newsBasis)
                 await GiveMarketingConsent.HandleAsync(new GiveMarketingConsentCommand(
-                    Slot.TenantId, crmClientId, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording.CurrentVersion, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage), CancellationToken.None);
+                    Slot.TenantId, crmClientId, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording.CurrentVersion, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage, newsBasis), CancellationToken.None);
 
             var suspended = (await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None))
                 == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;

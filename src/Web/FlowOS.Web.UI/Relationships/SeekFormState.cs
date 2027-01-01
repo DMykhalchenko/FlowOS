@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Web.Relationships;
@@ -79,6 +81,21 @@ internal sealed record SeekFormState(
         Enum.TryParse<SeekLevel>(level, ignoreCase: false, out var l) && Levels.Contains(l) ? l : null,
         string.IsNullOrWhiteSpace(city) ? null : city.Trim(),
         string.IsNullOrWhiteSpace(district) ? null : district.Trim());
+
+    public static SeekFormState Of(SeekRequestDraft draft) => new(draft.Discipline, draft.Format, draft.Days, draft.Parts, draft.Level, draft.City, draft.District);
+
+    public SeekRequestDraft ToDraft() => new(Discipline, Format, Days, Parts, Level, City, District);
+
+    /// <summary>The choice with what this form cannot offer dropped: a discipline that is not on it, a place the catalogue does not know, any place on a link that already says where.</summary>
+    public SeekFormState On(SeekFormView form, IDisciplineTaxonomyReader taxonomy, ICityReference cities)
+    {
+        var general = form.Kind == SeekTargetKind.General;
+        var offered = general ? taxonomy.GetAll().Where(e => !e.Confidential).Select(e => e.Name) : form.Disciplines.Select(d => d.Key);
+        var state = Discipline is { } what && !offered.Contains(what, StringComparer.Ordinal) ? this with { Discipline = null } : this;
+        if (!general || !cities.TryGetBySlug(City ?? string.Empty, out var known))
+            return state with { City = null, District = null };
+        return known.TryGetDistrict(District, out _) ? state : state with { District = null };
+    }
 
     public static string AppendTo(string path, IEnumerable<KeyValuePair<string, string>> query)
     {

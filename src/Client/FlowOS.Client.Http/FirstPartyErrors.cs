@@ -20,8 +20,17 @@ public static class FirstPartyErrors
         [DomainErrorCodes.Relationships.SeekDistrictNotInCity] = DomainErrorCodes.Relationships.SeekDistrictNotInCity,
         [DomainErrorCodes.Relationships.InterestDisciplineUnknown] = DomainErrorCodes.Relationships.InterestDisciplineUnknown,
         [DomainErrorCodes.Relationships.SeekRequestLimit] = DomainErrorCodes.Relationships.SeekRequestLimit,
+        [DomainErrorCodes.Relationships.TooManyOpenRequests] = DomainErrorCodes.Relationships.TooManyOpenRequests,
+        [DomainErrorCodes.Relationships.InterestRequestUnavailable] = DomainErrorCodes.Relationships.InterestRequestUnavailable,
         [DomainErrorCodes.Relationships.InterestRequestNotOpen] = DomainErrorCodes.Relationships.InterestRequestNotOpen,
         [DomainErrorCodes.Relationships.InterestRequestNotRenewable] = DomainErrorCodes.Relationships.InterestRequestNotRenewable,
+        [DomainErrorCodes.Membership.PlanNotAvailable] = DomainErrorCodes.Membership.PlanNotAvailable,
+        [DomainErrorCodes.Membership.PlanNotGiftable] = DomainErrorCodes.Membership.PlanNotGiftable,
+        [DomainErrorCodes.Gift.RecipientNameInvalid] = DomainErrorCodes.Gift.RecipientNameInvalid,
+        [DomainErrorCodes.Gift.WishTooLong] = DomainErrorCodes.Gift.WishTooLong,
+        [DomainErrorCodes.Payment.LiqPayPublicKeyMissing] = DomainErrorCodes.Payment.LiqPayPublicKeyMissing,
+        [DomainErrorCodes.Payment.LiqPayDemoCredential] = DomainErrorCodes.Payment.LiqPayDemoCredential,
+        ["payment.provider_not_connected"] = "payment.provider_not_connected",
     };
 
     public static async Task<Exception> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)

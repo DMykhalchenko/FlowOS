@@ -125,7 +125,7 @@ public sealed class SeekFormClientTests
         var other = await Client().GetSentAsync(new PlatformActorId(Guid.NewGuid()), request.Id.Value, SpaceTarget(Space), CancellationToken.None);
 
         Assert.NotNull(own);
-        Assert.Equal(SeekDays.Monday, own.State.Days);
+        Assert.Equal(SeekDays.Monday, own.Request.Days);
         Assert.Equal(request.ExpiresAtUtc, own.ExpiresAtUtc);
         Assert.Null(other);
     }

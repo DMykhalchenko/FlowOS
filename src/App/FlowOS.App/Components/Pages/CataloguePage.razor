@@ -12,7 +12,7 @@
 {
     <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
         <Master>
-            <CatalogueView @ref="_list" SeekHref="@DockPageActionTargets.NewRequest" MediaHost="@MediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
+            <CatalogueView @ref="_list" MediaHost="@MediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
         </Master>
         <Detail>
             @if (Event is { } slot)

@@ -28,6 +28,7 @@ internal sealed class FollowEdgeConfiguration : IEntityTypeConfiguration<FollowE
         b.Property(e => e.FollowedId).HasColumnName("followed_id");
 
         b.Property(e => e.EstablishedAt).HasColumnName("established_at");
+        b.Property(e => e.LeftOn).HasColumnName("left_on");
 
         // One follow per (follower, WHAT they follow). The kind is part of the key: an actor id and a tenant
         // id are different keyspaces that merely happen to be Guids, so the pair alone is not unique enough.

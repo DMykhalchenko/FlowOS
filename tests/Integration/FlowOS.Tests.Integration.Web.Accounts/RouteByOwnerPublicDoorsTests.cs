@@ -126,7 +126,7 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
         var verified = await client.VerifyAsync(phone, CodeSentTo(phone), CancellationToken.None);
         Assert.NotNull(verified.Proof);
 
-        var result = await client.BookAsync(hall.Slug, hall.SlotId, verified.Proof, "Olha Koval", attribution: null, CancellationToken.None);
+        var result = await client.BookAsync(hall.Slug, hall.SlotId, verified.Proof, "Olha Koval", attribution: null, news: null, CancellationToken.None);
 
         Assert.False(result.Booked);
         Assert.Equal(WidgetBookingClient.HandOffRequired, result.Refusal);

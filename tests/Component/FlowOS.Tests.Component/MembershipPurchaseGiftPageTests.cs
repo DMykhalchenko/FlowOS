@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Drafts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,6 +82,7 @@ public sealed partial class MembershipPurchasePageTests
         Assert.Equal("8 classes as a gift", cut.Find(".mp-offer-title").TextContent);
         Assert.EndsWith("60 days", cut.Find(".mp-priceline").TextContent);
         Assert.Single(cut.FindAll(".mp-ways [role=radio]"));
+        Assert.NotNull(cut.FindComponent<PurchaseConsent>().FindComponent<AdPrivacyLink>());
         Assert.Empty(cut.FindAll(".mp-whom"));
         Assert.Contains("the recipient", cut.Find("[data-testid=gift-terms]").TextContent);
         cut.Find("input[name=gift-recipient]").Change("Марія");

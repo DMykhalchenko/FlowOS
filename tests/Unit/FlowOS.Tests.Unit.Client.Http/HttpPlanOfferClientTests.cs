@@ -43,7 +43,35 @@ public sealed class HttpPlanOfferClientTests
         Assert.Null(await Build(HttpStatusCode.NotFound, "{\"error\":\"not_found\"}").Client.GetAsync(Anyone, "lotus", Guid.NewGuid(), CancellationToken.None));
 
         var error = await Assert.ThrowsAsync<FirstPartyApiException>(() =>
-            Build(HttpStatusCode.Conflict, "{\"error\":\"membership.plan_not_available\"}").Client.BuyAtTheSpaceAsync(Anyone, "lotus", Guid.NewGuid(), CancellationToken.None));
-        Assert.Equal("membership.plan_not_available", error.Error);
+            Build(HttpStatusCode.Conflict, "{\"error\":\"try_later\"}").Client.BuyAtTheSpaceAsync(Anyone, "lotus", Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal("try_later", error.Error);
+    }
+
+    // #14033 — the words go in the body, never in the address.
+    [Fact]
+    public async Task AGift_IsBoughtAndReadByItsOwnAddress()
+    {
+        var (plan, purchase) = (Guid.NewGuid(), new MembershipPurchaseDto(Guid.NewGuid(), "Completed", "Абонемент 8", 8, false, 30, 240_000, null, RequestedAt: At, Gift: new MembershipPurchaseGiftDto("Оля", "Вітаю", 6)));
+        var sent = new PlanGiftDto(purchase, false, "GIFT-CODE", At);
+        var (client, server) = Build(HttpStatusCode.OK, JsonSerializer.Serialize(sent, FirstPartyJson.Options));
+
+        Assert.Equivalent(sent, await client.BuyAsGiftAsync(Anyone, "lotus", plan, "Оля", "Вітаю", CancellationToken.None), strict: true);
+        Assert.Equivalent(sent, await client.GetGiftAsync(Anyone, "lotus", plan, purchase.Id, CancellationToken.None), strict: true);
+
+        Assert.Equal($"/api/me/studios/lotus/plans/{plan}/gift", server.Seen[0].Path);
+        Assert.Equal(new PlanGiftRequest("Оля", "Вітаю"), JsonSerializer.Deserialize<PlanGiftRequest>(server.Seen[0].Body!, FirstPartyJson.Options));
+        Assert.Equal($"/api/me/studios/lotus/plans/{plan}/gift/{purchase.Id}", server.Seen[1].Path);
+    }
+
+    [Theory]
+    [InlineData("membership.plan_not_giftable")]
+    [InlineData("gift.recipient_name_invalid")]
+    [InlineData("payment.provider_not_connected")]
+    public async Task ARefusedGift_SaysTheDomainsOwnCode(string code)
+    {
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Build(HttpStatusCode.Conflict, $"{{\"error\":\"{code}\"}}").Client.BuyAsGiftAsync(Anyone, "lotus", Guid.NewGuid(), "Оля", null, CancellationToken.None));
+
+        Assert.Equal(code, error.Message);
     }
 }

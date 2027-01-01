@@ -18,6 +18,7 @@ using FlowOS.Web.Integrations;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
+using MarketingConsentBasis = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis;
 using MarketingConsentChannel = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel;
 using MarketingConsentWording = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording;
 
@@ -237,10 +238,14 @@ public static class PublicBookingGuestRegisterEndpoints
                 $"{BookingPageUrl(request.Slug, request.SlotId)}?guestError={Uri.EscapeDataString(DomainErrorCodes.Booking.DuplicateActiveBooking)}");
         }
 
-        // DEC-281 item 2 — «Новини простору» is its own consent, off unless the guest switched it on; it sits on the studio's Client, so a practitioner's class (handled above, no Client) never gets here.
-        if (string.Equals(request.MarketingNews, "true", StringComparison.OrdinalIgnoreCase))
+        // DEC-281 item 2, DEC-457 — «Новини простору» is its own permission, on unless the guest switched it off; it sits on the studio's Client, so a practitioner's class (handled above,
+        // no Client) never gets here. «Left on» is believed only where the switch starts on: a form rendered elsewhere cannot subscribe this visitor.
+        var newsBasis = NewsSwitch.BasisOf(request.MarketingNews);
+        if (newsBasis == MarketingConsentBasis.LeftOn && !NewsSwitchDefault.ForRequest(ctx.Request))
+            newsBasis = null;
+        if (newsBasis is { } basis)
             await giveMarketingConsent.HandleAsync(new GiveMarketingConsentCommand(
-                slot.TenantId, crmClientId, MarketingConsentWording.CurrentVersion, MarketingConsentChannel.PublicPage), cancellationToken);
+                slot.TenantId, crmClientId, MarketingConsentWording.CurrentVersion, MarketingConsentChannel.PublicPage, basis), cancellationToken);
 
         try
         {
@@ -395,7 +400,8 @@ public static class PublicBookingGuestRegisterEndpoints
         var url = BookingPageUrl(request.Slug, request.SlotId)
             + $"?guestPhone={Uri.EscapeDataString(request.PhoneNumber ?? string.Empty)}"
             + $"&guestName={Uri.EscapeDataString(request.FullName ?? string.Empty)}"
-            + $"&guestError={Uri.EscapeDataString(error)}";
+            + $"&guestError={Uri.EscapeDataString(error)}"
+            + $"&{NewsSwitch.QueryName}={NewsSwitch.Carried(request.MarketingNews)}";
         if (attemptsLeft is { } left)
             url += $"&guestAttemptsLeft={left}";
         if (!string.IsNullOrWhiteSpace(request.Email))
@@ -414,7 +420,7 @@ internal sealed record BookingGuestRegisterRequest(
     // this binder was confirmed to accept. The form posts the enum name ("FirstFree"/"Single"/"Membership")
     // or empty for a SignIn; empty/absent/unparsed all mean null → the door's prior auto-resolve.
     string? PaymentWay = null,
-    // DEC-281 item 2 — «Новини простору»: "true" when the guest switched it on, empty otherwise. A string for the same binder reason as PaymentWay.
+    // DEC-281 item 2, DEC-457 — «Новини простору»: "true" when the guest turned it on, "left" when they left it on, empty when off (NewsSwitch). A string for the same binder reason as PaymentWay.
     string? MarketingNews = null,
     // #7789 — the note for the leader of the class. POST body only: a refusal redirect does not carry it back, so that no URL (and no log of one) holds a person's own words.
     string? Note = null,

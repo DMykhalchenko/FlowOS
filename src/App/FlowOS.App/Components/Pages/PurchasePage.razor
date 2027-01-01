@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Buying a plan of a space in the app (net11 3.9z, #14003), at the site's own address and in the site's view (boards BuyPlan, BuyPlanTerms). A card and a gift are the web's. *@
+@* Buying a plan of a space in the app (net11 3.9z, #14003), at the site's own address and in the site's view (boards BuyPlan, BuyPlanTerms). A plan is bought for oneself or as a gift (#14033); a card is taken on the web. *@
 @page "/s/{Space}/buy/{PlanId:guid}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inherits SheetPage
@@ -9,13 +9,15 @@
 
 @if (Actor is { } actor)
 {
-    <PlanPurchase @ref="_purchase" ActorId="actor" Space="@Space" PlanId="PlanId" OnBack="@(() => LeavePageAsync("/me/memberships"))" OnWeb="Browser.OpenPageAsync" />
+    <PlanPurchase @ref="_purchase" ActorId="actor" Space="@Space" PlanId="PlanId" AsGift="@(Gift == "1")" OnBack="@(() => LeavePageAsync("/me/memberships"))" OnWeb="Browser.OpenPageAsync" />
 }
 
 @code {
     [Parameter] public string Space { get; set; } = "";
 
     [Parameter] public Guid PlanId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "gift")] private string? Gift { get; set; }
 
     private PlanPurchase? _purchase;
 

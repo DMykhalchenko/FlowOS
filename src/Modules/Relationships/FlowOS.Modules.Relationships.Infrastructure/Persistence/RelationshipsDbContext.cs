@@ -18,6 +18,7 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<TeacherStudentEdge> TeacherStudentEdges => Set<TeacherStudentEdge>();
     public DbSet<FollowEdge> FollowEdges => Set<FollowEdge>();
     public DbSet<FollowBlock> FollowBlocks => Set<FollowBlock>();
+    public DbSet<FollowRefusal> FollowRefusals => Set<FollowRefusal>();
     public DbSet<TeacherClientAct> TeacherClientActs => Set<TeacherClientAct>();
     public DbSet<TeacherClientProfile> TeacherClientProfiles => Set<TeacherClientProfile>();
     public DbSet<SessionInterestRequest> SessionInterestRequests => Set<SessionInterestRequest>();
@@ -37,6 +38,7 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new TeacherStudentEdgeConfiguration());
         builder.ApplyConfiguration(new FollowEdgeConfiguration());
         builder.ApplyConfiguration(new FollowBlockConfiguration());
+        builder.ApplyConfiguration(new FollowRefusalConfiguration());
         builder.ApplyConfiguration(new TeacherClientActConfiguration());
         builder.ApplyConfiguration(new TeacherClientProfileConfiguration());
         builder.ApplyConfiguration(new SessionInterestRequestConfiguration());

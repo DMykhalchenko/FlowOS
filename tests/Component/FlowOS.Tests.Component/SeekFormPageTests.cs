@@ -128,8 +128,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     {
         FlagOn();
         SignedIn();
-        _client.SentView = new SeekFormSent(
-            new SeekFormState("Yin Yoga", SessionFormat.Group, SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, SeekLevel.Beginner),
+        _client.SentView = new SeekRequestSent(
+            new SeekRequestDraft("Yin Yoga", SessionFormat.Group, SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, SeekLevel.Beginner, null, null),
             new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
         var id = Guid.NewGuid();
         var cut = RenderAt($"/s/dykhannia/шукаю?sent={id}");
@@ -315,7 +315,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     {
         FlagOn();
         SignedIn();
-        _client.SentView = new SeekFormSent(new SeekFormState("Yin Yoga", SessionFormat.Online, SeekDays.Saturday, PartsOfDay.Morning, null),
+        _client.SentView = new SeekRequestSent(
+            new SeekRequestDraft("Yin Yoga", SessionFormat.Online, SeekDays.Saturday, PartsOfDay.Morning, null, null, null),
             new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
         var cut = RenderAt($"/p/maria/шукаю?sent={Guid.NewGuid()}");
 
@@ -335,7 +336,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     {
         FlagOn();
         SignedIn();
-        _client.SentView = new SeekFormSent(new SeekFormState(null, SessionFormat.Group, SeekDays.Monday, PartsOfDay.Evening, null),
+        _client.SentView = new SeekRequestSent(
+            new SeekRequestDraft(null, SessionFormat.Group, SeekDays.Monday, PartsOfDay.Evening, null, null, null),
             new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
         var cut = RenderAt($"/p/maria/шукаю?sent={Guid.NewGuid()}");
 
@@ -349,7 +351,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     {
         FlagOn();
         SignedIn();
-        _client.SentView = new SeekFormSent(new SeekFormState(null, SessionFormat.Online, SeekDays.Monday, PartsOfDay.Evening, null),
+        _client.SentView = new SeekRequestSent(
+            new SeekRequestDraft(null, SessionFormat.Online, SeekDays.Monday, PartsOfDay.Evening, null, null, null),
             new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
         var cut = RenderAt($"/s/dykhannia/шукаю?sent={Guid.NewGuid()}");
 
@@ -405,8 +408,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     {
         FlagOn();
         SignedIn();
-        _client.SentView = new SeekFormSent(
-            new SeekFormState(null, SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, null, "kyiv"), new DateTimeOffset(2099, 1, 3, 0, 0, 0, TimeSpan.Zero));
+        _client.SentView = new SeekRequestSent(
+            new SeekRequestDraft(null, SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, null, "kyiv", null), new DateTimeOffset(2099, 1, 3, 0, 0, 0, TimeSpan.Zero));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/шукаю?sent={Guid.NewGuid()}");
         var cut = Render<SeekFormPage>();
 
@@ -470,7 +473,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         public List<(PlatformActorId Student, SeekFormTarget Target, SeekFormState State)> Sent { get; } = [];
         public Guid NextId { get; } = Guid.NewGuid();
         public string? Refuse { get; set; }
-        public SeekFormSent? SentView { get; set; }
+        public SeekRequestSent? SentView { get; set; }
         public Guid? SentAsked { get; private set; }
 
         public Task<SeekFormTarget?> FindSpaceAsync(string slug, CancellationToken cancellationToken)
@@ -502,7 +505,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
             return Task.FromResult(NextId);
         }
 
-        public Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken)
+        public Task<SeekRequestSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken)
         {
             SentAsked = requestId;
             return Task.FromResult(student == Viewer ? SentView : null);

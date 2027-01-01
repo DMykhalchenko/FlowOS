@@ -107,6 +107,13 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/plan-paths/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/steps" },
         { "GET", "/api/me/requests" },
         { "POST", "/api/me/requests" },
+        { "GET", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/catalogue/spaces/lotus/request" },
+        { "POST", "/api/me/catalogue/spaces/lotus/request" },
+        { "GET", "/api/me/catalogue/spaces/lotus/request/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/catalogue/teachers/olena/request" },
+        { "POST", "/api/me/catalogue/teachers/olena/request" },
+        { "GET", "/api/me/catalogue/teachers/olena/request/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/feedback" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/renew" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/withdraw" },
@@ -141,6 +148,8 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
         { "GET", "/api/me/gift/Ab3_efgh-j0123456789AB" },
         { "POST", "/api/me/gift/Ab3_efgh-j0123456789AB/activation" },
+        { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift" },
+        { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "PUT", "/api/me/push-token" },
         { "DELETE", "/api/me/push-token" },
     };
@@ -666,6 +675,64 @@ public sealed class FirstPartyApiEndpointTests
         db.Add(purchase.IssueGift(code, now, TimeZoneInfo.Utc, now, buyer));
         await db.SaveChangesAsync();
         return code.Value;
+    }
+
+    // #14033 — a gift is bought by the token's person and read by them only. The stand has no Pro and takes no card, so the payment is refused and the purchase stays unpaid.
+    [Fact]
+    public async Task AGift_IsToldToItsBuyerOnly_AndAPlanNotSoldAsOneIsRefused()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Gift", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        Guid plain, gift;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var stand = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None))!;
+            var plans = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+            var (ordinary, giftable) = (Plan(stand.Id, null), Plan(stand.Id, 6));
+            plans.AddRange(ordinary, giftable);
+            await plans.SaveChangesAsync();
+            (plain, gift) = (ordinary.Id.Value, giftable.Id.Value);
+        }
+
+        static string At(Guid plan) => $"/api/me/studios/demo-stand/plans/{plan}/gift";
+        const string Words = "{\"recipientName\":\"Оля\",\"wish\":\"Вітаю\"}";
+
+        Assert.Equal("membership.plan_not_giftable", await RefusalAsync(At(plain), Words, HttpStatusCode.Conflict));
+        Assert.Equal("gift.recipient_name_invalid", await RefusalAsync(At(gift), "{\"recipientName\":\" \"}", HttpStatusCode.Conflict));
+        Assert.Equal("invalid_request", await RefusalAsync(At(gift), "not json", HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "POST", At(gift), student.Access)).StatusCode);
+        Assert.Equal("not_found", await RefusalAsync(At(Guid.NewGuid()), Words, HttpStatusCode.NotFound));
+        Assert.Equal("platform.pro_required", await RefusalAsync(At(gift), Words, HttpStatusCode.Conflict));
+
+        Guid bought;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var purchases = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+            bought = (await purchases.Set<FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase>().ToListAsync()).Single(p => p.PlanId.Value == gift).Id.Value;
+        }
+
+        using (var mine = await Json(await SendAsync(client, "GET", $"{At(gift)}/{bought}", student.Access)))
+        {
+            Assert.Equal("Оля", mine.RootElement.GetProperty("purchase").GetProperty("gift").GetProperty("recipientName").GetString());
+            Assert.False(mine.RootElement.GetProperty("cardBegun").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, mine.RootElement.GetProperty("code").ValueKind);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"{At(gift)}/{bought}", other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"{At(plain)}/{bought}", student.Access)).StatusCode);
+
+        async Task<string?> RefusalAsync(string path, string body, HttpStatusCode status)
+        {
+            var answer = await PostJsonAsync(client, path, student.Access, body);
+            Assert.Equal(status, answer.StatusCode);
+            using var read = await Json(answer);
+            return read.RootElement.GetProperty("error").GetString();
+        }
+
+        static FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan Plan(TenantId tenant, int? months) =>
+            FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan.Create(tenant, "Абонемент 8", 8, false, 30, 240_000, giftValidMonths: months);
     }
 
     private static async Task<JsonDocument> JsonInAsync(HttpClient client, string language, string path, string access)
@@ -1450,6 +1517,48 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal((HttpStatusCode.Conflict, "relationships.interest_request_not_open"), (again.StatusCode, (await Json(again)).RootElement.GetProperty("error").GetString()));
     }
 
+    // #14038 — the form of a link: whose it is, one request through it however often it is sent, and what was sent for its author alone.
+    [Fact]
+    public async Task ARequestThroughALink_GoesToWhoseItIs_Once_AndIsReadBackByItsAuthorOnly()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Relationships:Seek", "true"));
+        var client = factory.CreateClient();
+        var author = (await SignInAsync(factory, client)).Access;
+        var other = (await SignInAsync(factory, client)).Access;
+        var space = $"/api/me/catalogue/spaces/{DemoBookableStandScenario.TenantSlug}/request";
+
+        using var form = await Json(await SendAsync(client, "GET", space, author));
+        Assert.Equal(("Space", DemoBookableStandScenario.TenantSlug), (form.RootElement.GetProperty("kind").GetString(), form.RootElement.GetProperty("slug").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(form.RootElement.GetProperty("name").GetString()));
+        Assert.Equal(["areaLine", "disciplines", "kind", "logoRef", "name", "slug"], form.RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+
+        const string Choice = """{"format":"Group","days":"Tuesday, Thursday","parts":"Evening"}""";
+        using var sent = await Json(await PostJsonAsync(client, space, author, Choice));
+        using var repeated = await Json(await PostJsonAsync(client, space, author, Choice));
+        var id = sent.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal(id, repeated.RootElement.GetProperty("id").GetGuid());
+        using var mine = await Json(await SendAsync(client, "GET", "/api/me/requests", author));
+        Assert.Equal(id, mine.RootElement.EnumerateArray().Single().GetProperty("id").GetGuid());
+
+        using var told = await Json(await SendAsync(client, "GET", $"{space}/{id}", author));
+        var request = told.RootElement.GetProperty("request");
+        Assert.Equal(("Group", "Tuesday, Thursday", "Evening"), (request.GetProperty("format").GetString(), request.GetProperty("days").GetString(), request.GetProperty("parts").GetString()));
+        Assert.True(told.RootElement.GetProperty("expiresAtUtc").GetDateTimeOffset() > default(DateTimeOffset));
+
+        foreach (var (path, person) in new[] { ($"{space}/{id}", other), ($"/api/me/requests/{id}", author), ($"{space}/{Guid.NewGuid()}", author) })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, person)).StatusCode);
+
+        foreach (var of in new[] { "spaces", "teachers" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"/api/me/catalogue/{of}/nobody-here/request", author)).StatusCode);
+            var refused = await PostJsonAsync(client, $"/api/me/catalogue/{of}/nobody-here/request", author, Choice);
+            Assert.Equal((HttpStatusCode.NotFound, "not_found"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
+        }
+
+        var bad = await PostJsonAsync(client, space, author, """{"format":99,"days":"Monday","parts":"Day"}""");
+        Assert.Equal((HttpStatusCode.BadRequest, "invalid_request"), (bad.StatusCode, (await Json(bad)).RootElement.GetProperty("error").GetString()));
+    }
+
     // #13942 — a report from the app is the token's person's: their name and confirmed address come from the account, and its text opens their conversation with support in the language of the app.
     [Theory]
     [InlineData("uk", "Ідея · Додайте темну тему")]
@@ -1529,9 +1638,11 @@ public sealed class FirstPartyApiEndpointTests
         var client = factory.CreateClient();
         var person = (await SignInAsync(factory, client)).Access;
 
-        foreach (var (method, path) in new[] { ("GET", ""), ("POST", ""), ("POST", $"/{Guid.NewGuid()}/renew"), ("POST", $"/{Guid.NewGuid()}/withdraw") })
+        foreach (var (method, path) in new[] { ("GET", ""), ("POST", ""), ("POST", $"/{Guid.NewGuid()}/renew"), ("POST", $"/{Guid.NewGuid()}/withdraw"), ("GET", $"/{Guid.NewGuid()}") }
+            .Select(r => (r.Item1, Path: "/api/me/requests" + r.Item2))
+            .Concat(new[] { "spaces", "teachers" }.SelectMany(of => new[] { ("GET", $"/api/me/catalogue/{of}/any/request"), ("POST", $"/api/me/catalogue/{of}/any/request"), ("GET", $"/api/me/catalogue/{of}/any/request/{Guid.NewGuid()}") })))
         {
-            var refused = await SendAsync(client, method, "/api/me/requests" + path, person);
+            var refused = await SendAsync(client, method, path, person);
             Assert.Equal((HttpStatusCode.NotFound, "seek_off"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
         }
     }

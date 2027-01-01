@@ -131,6 +131,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Relationships.Domain.Aggregates.CollaborationRecommendation"] = "Relationships.CollaborationRecommendation",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.ContactRequest"] = "Relationships.ContactRequest",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge"] = "Relationships.FollowEdge",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowRefusal"] = "Relationships.FollowEdge",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest"] = "Relationships.SessionInterestRequest",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest"] = "Relationships.TeacherSeek",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekResponse"] = "Relationships.TeacherSeek",

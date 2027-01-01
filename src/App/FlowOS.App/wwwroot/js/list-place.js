@@ -21,5 +21,10 @@
             if (place !== null && main) main.scrollTop = place;
             place = null;
         },
+        // A page that is drawn at once never leaves the scroller short, so it would open where the page before it was left.
+        top: function () {
+            const main = page();
+            if (main) main.scrollTop = 0;
+        },
     };
 })();

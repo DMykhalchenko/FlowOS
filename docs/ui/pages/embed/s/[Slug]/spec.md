@@ -4,6 +4,8 @@
 
 > **D30 (DEC-288, owner 2026-10-13):** the widget reads the space accent (`WidgetColour` overrides it), shows only free seats («Київ · лише вільні місця»), has the form of `/s` without the account switch and offers «Створити акаунт» after the booking; no path without a code.
 
+> **«Новини простору» (DEC-457, #14021; board `WidgetBook`):** one switch above the consent line of the guest form, on the same default as the booking page (`NewsSwitchDefault`); a booking made with it on records the card's permission with the channel `Widget`, and a refused booking records nothing. A class of a teacher in a rented hall is handed to the booking page, so the widget never asks it.
+
 | field | value |
 |---|---|
 | **Route** | `/embed/s/{Slug}` — query: `lang=uk\|en`, `theme=light\|dark`, `host=<origin>`, `tz=<IANA zone>`, `utm_*` |

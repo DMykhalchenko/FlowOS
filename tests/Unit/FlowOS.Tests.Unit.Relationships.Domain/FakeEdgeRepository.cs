@@ -104,6 +104,23 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
+    public List<FollowRefusal> FollowRefusals { get; } = [];
+
+    public Task<FollowRefusal?> FindFollowRefusalAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken ct)
+        => Task.FromResult(FollowRefusals.FirstOrDefault(e => e.FollowerId == follower && e.FollowedId == followed));
+
+    public Task AddFollowRefusalAsync(FollowRefusal refusal, CancellationToken ct)
+    {
+        FollowRefusals.Add(refusal);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowRefusalAsync(FollowRefusal refusal, CancellationToken ct)
+    {
+        FollowRefusals.Remove(refusal);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken ct)
     {
         SaveChangesCallCount++;
