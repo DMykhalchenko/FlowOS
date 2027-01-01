@@ -50,7 +50,7 @@ public sealed class AdPermissionsClient(IServiceScopeFactory scopeFactory, TimeP
             {
                 SpaceAdClickPermission space => new AdsRecipient.Space(space.TenantId),
                 TeacherAdClickPermission teacher => new AdsRecipient.Teacher(teacher.ActorId),
-                _ => throw new InvalidOperationException("ads_conversions.recipient_unmapped"),
+                _ => throw new InvalidOperationException($"No recipient for {permission.GetType().Name}"),
             };
             await refuse.HandleAsync(new RefuseAdClickCommand(recipient, visitorKey), cancellationToken).ConfigureAwait(false);
         }
