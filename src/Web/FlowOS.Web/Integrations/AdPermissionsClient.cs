@@ -38,6 +38,24 @@ public sealed class AdPermissionsClient(IServiceScopeFactory scopeFactory, TimeP
             .HandleAsync(new RefuseAdClickCommand(recipient, visitorKey), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task WithdrawAllAsync(Guid visitorKey, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var refuse = services.GetRequiredService<RefuseAdClickHandler>();
+        foreach (var permission in await services.GetRequiredService<IAdClickPermissionRepository>()
+            .ListCurrentAsync(visitorKey, time.GetUtcNow(), cancellationToken).ConfigureAwait(false))
+        {
+            AdsRecipient recipient = permission switch
+            {
+                SpaceAdClickPermission space => new AdsRecipient.Space(space.TenantId),
+                TeacherAdClickPermission teacher => new AdsRecipient.Teacher(teacher.ActorId),
+                _ => throw new InvalidOperationException("ads_conversions.recipient_unmapped"),
+            };
+            await refuse.HandleAsync(new RefuseAdClickCommand(recipient, visitorKey), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     // The name stands even when the page of the space or the teacher is closed by now: the visitor allowed it under that name.
     private static async Task<(AdsRecipient Recipient, string? Name)> RecipientOfAsync(IServiceProvider services, AdClickPermission permission, CancellationToken cancellationToken)
     {

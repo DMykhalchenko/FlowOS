@@ -81,10 +81,20 @@
 
     var state = readStored() || denied();
 
+    // #13976: a booking made before the refusal may still wait to be told to Meta. Only a browser with the ad visitor key has any, and the server takes
+    // the key away once its rows are deleted, so a request that failed is made again on the next page.
+    function forgetAds() {
+        if (!state.decided || state.marketing || !/(?:^|;\s*)flowos_ad_visitor=/.test(document.cookie)) return;
+        fetch('/public/ads/refuse', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(function () { });
+    }
+
+    forgetAds();
+
     function commit(next) {
         state = normalize(next);
         state.decided = true;
         persist(state);
+        forgetAds();
         hide();
         try {
             window.dispatchEvent(new CustomEvent('flowos:consent-changed', { detail: state }));
