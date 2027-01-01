@@ -125,7 +125,7 @@ The page or the door that made the booking or the order records a waiting row, o
 | refused (a bad token, a malformed event, no right) | the same: a refused event is not kept |
 | a timeout, 5xx, 429, Meta's «try later» codes | the row waits for the next pass under the same event id, so Meta can drop a double; this owner is not asked again in the same pass |
 
-A row older than 7 days is erased unsent. Because a sent event erases the permission (rule 6), a second purchase made later by the same visitor is not counted unless they come by an ad again.
+A row older than 7 days is erased unsent. Because a sent event erases the permission (rule 6), a second purchase made later by the same visitor is not counted unless they come by an ad again. A visitor with two waiting rows keeps the permission after the first is sent; if the second is then dropped unsent, the click mark stays until the permission expires, at most 7 days.
 
 Sending needs the public address of the host (`Account:BaseUrl`). Without it the rows wait and are erased after 7 days.
 
@@ -135,6 +135,6 @@ Sending needs the public address of the host (`Account:BaseUrl`). Without it the
 2. The settings sheet for a space, then for a teacher.
 3. The notice, the permission, the short-lived click mark.
 4. The sender on a confirmed booking and a settled membership purchase; tests of rules 1, 3, 5 and 6 and of tenant isolation.
-5. The policy in uk and en, a help article, a test event on staging, a control that changes the answer later, and the notice on the phone booking sheet: an ad that leads straight to `/s/{slug}/book/{slotId}` opens the sheet over the notice below 768 px, so nobody can answer it there and nothing is counted. Both controls need a board first. An ad that leads to the owner's page is asked and counted.
+5. The policy in uk and en, a help article, a test event on staging, a control that changes the answer later, and the notice on the phone booking sheet: an ad that leads straight to `/s/{slug}/book/{slotId}` opens the sheet over the notice below 768 px, so nobody can answer it there and nothing is counted. Both controls are drawn: the question stands in the sheet (`SpaceBookAdConsent`, `EventBookAdConsent`), and the permission is withdrawn on `/privacy` (`LegalDocAdConsent`), one row per recipient this browser has allowed. An ad that leads to the owner's page is asked and counted.
 
-Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `AdConsent`, and the row in `IntegrationsMore`.
+Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `AdConsent`, `SpaceBookAdConsent`, `EventBookAdConsent`, `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, and the row in `IntegrationsMore`.
