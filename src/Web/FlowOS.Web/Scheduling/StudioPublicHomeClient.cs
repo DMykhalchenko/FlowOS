@@ -252,7 +252,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             await CatalogScheduleReader.RentalOfAsync(sp, tenant, now, cancellationToken).ConfigureAwait(false),
             conditionsRead.UnderNameKeys,
             tenant.Gallery.Count > 0 ? tenant.CoverFocusX : 0.5,
-            tenant.Gallery.Count > 0 ? tenant.CoverFocusY : 0.5);
+            tenant.Gallery.Count > 0 ? tenant.CoverFocusY : 0.5,
+            (await FlowOS.Web.Shop.PublicShopClient.ShelfAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false)).Count > 0);
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.

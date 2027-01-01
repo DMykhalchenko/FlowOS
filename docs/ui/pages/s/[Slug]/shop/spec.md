@@ -96,4 +96,4 @@ A verified phone may place several orders, each with its own code, and each hold
 ## Discrepancies / backlog
 
 - No per-product detail route in this slice; if a future slice adds richer product info (description, multiple images), it gets its own route rather than overloading this card.
-- No link from `/s/{Slug}` or `/s/{Slug}/classes` to this new route yet — the issue's AC covers reachability by direct URL only. Cross-linking is a small follow-up once this page exists to link to.
+- The page of the space leads here when the shelf has something (#14026: the round key «Магазин» and the desktop tab). `/s/{Slug}/classes` and the catalogue have no link to the shop: no board draws one.
