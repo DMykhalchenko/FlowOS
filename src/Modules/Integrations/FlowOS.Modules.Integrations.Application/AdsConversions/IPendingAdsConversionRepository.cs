@@ -15,6 +15,9 @@ public interface IPendingAdsConversionRepository
 
     Task<bool> AnyForVisitorAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken);
 
+    /// <summary>What one browser left for one recipient.</summary>
+    Task DeleteForVisitorAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken);
+
     Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken);
 
     Task<int> DeleteRecordedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken);

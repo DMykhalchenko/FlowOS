@@ -51,7 +51,7 @@
 
     [Parameter] public ClassCatalogueLink? Guide { get; set; }
 
-    /// The host's own links, drawn last in the quiet row; null when it has none, or an empty row would be left.
+    /// The host's own links, drawn last in the quiet row; a fragment that draws nothing leaves no row.
     [Parameter] public RenderFragment? Also { get; set; }
 
     private string TopClass => "cml-top" + (MonthHref is null ? "" : " cml-top--key") + (SeekPath is null ? "" : " cml-top--seek");

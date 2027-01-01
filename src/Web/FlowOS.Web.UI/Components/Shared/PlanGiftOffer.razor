@@ -39,7 +39,7 @@ else if (Unfinished is { } begun)
     {
         <div class="mp-toast" role="status" data-testid="gift-restored"><span><b>@Localizer["Purchase.Gift.RestoredTitle"]</b> @Localizer["Purchase.Gift.RestoredBody"]</span></div>
     }
-    <PurchaseConsent />
+    <PurchaseConsent Also="ConsentAlso" />
     @Key
 </div>
 
@@ -66,6 +66,9 @@ else if (Unfinished is { } begun)
 
     /// <summary>Why the last press did not buy.</summary>
     [Parameter] public RenderFragment? Refusal { get; set; }
+
+    /// <summary>The host's own end of the consent line.</summary>
+    [Parameter] public RenderFragment? ConsentAlso { get; set; }
 
     /// <summary>The one key: what it does is the host's.</summary>
     [Parameter, EditorRequired] public RenderFragment Key { get; set; } = default!;

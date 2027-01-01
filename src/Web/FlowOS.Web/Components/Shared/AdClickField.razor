@@ -1,0 +1,32 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13976: what a form posted without the circuit carries of the visit (AdDoor). Always posted, empty for everybody whom no ad of this owner brought: the binder answers 400 to a missing field. *@
+@using FlowOS.Web.Integrations
+@inject IAdPrivacyClient Client
+@inject ILogger<AdClickField> Logger
+
+<input type="hidden" name="AdClick" value="@_value" />
+
+@code {
+    [Parameter, EditorRequired] public AdPage Page { get; set; } = default!;
+
+    private string _value = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (await Client.OwnerOfAsync(Page, CancellationToken.None) is not { } owner)
+                return;
+
+            _value = AdDoor.FieldOf(owner);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The ad click could not be put into the form; the booking is not counted");
+        }
+    }
+}

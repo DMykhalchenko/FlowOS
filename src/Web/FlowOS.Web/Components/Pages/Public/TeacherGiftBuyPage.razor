@@ -122,7 +122,7 @@
             <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="teacher-gift-error">@_error</p>
         }
         <div class="tgb-foot">
-            <p class="tgb-consent">@Localizer["TeacherGift.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["TeacherGift.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>
+            <p class="tgb-consent">@Localizer["TeacherGift.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["TeacherGift.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" /></p>
             <button type="button" class="tgb-key" disabled="@_busy" @onclick="OrderAsync" data-testid="teacher-gift-order">@Localizer["TeacherGift.Order", Money(plan.PriceKopecks)]</button>
         </div>
     }
@@ -132,9 +132,11 @@
     }
 </div>
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Teacher(Slug))" />
+<AdPrivacyWindow Page="AdPage" />
 
 @code {
+    private FlowOS.Web.Integrations.AdPage AdPage => new FlowOS.Web.Integrations.AdPage.Teacher(Slug);
+
     private const string DraftScreen = "teacher-gift-buy";
 
     [Parameter] public string Slug { get; set; } = "";
