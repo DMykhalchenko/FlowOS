@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Routes** | `/help` (the list), `/help/{slug}` (one article) |
-| **Page files** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/HelpIndexPage.razor`, `HelpArticlePage.razor`; shared, in `Components/Pages/Help/`: `HelpFrame.razor` (list column + page), `HelpArticleView.razor` (the article), `HelpShotFigure.razor` (a picture with its marker) |
+| **Page files** | `src/Web/FlowOS.Web/Components/Pages/Public/HelpIndexPage.razor`, `HelpArticlePage.razor`; the app's `src/App/FlowOS.App/Components/Pages/HelpPage.razor` (#14041); shared, in `FlowOS.Web.UI/Components/Pages/Help/`: `HelpIndexView.razor` (the list), `HelpArticleBody.razor` (an article or «Такої статті немає»), `HelpReader.razor` (the app's read), `HelpFrame.razor` (list column + page), `HelpArticleView.razor` (the article), `HelpShotFigure.razor` (a picture with its marker) |
 | **Layout** | `ReadingLayout` — no app chrome; a signed-out reader sees the same page |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Public reading page |

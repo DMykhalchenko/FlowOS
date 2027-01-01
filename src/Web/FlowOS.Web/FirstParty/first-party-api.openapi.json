@@ -7418,6 +7418,137 @@
         }
       }
     },
+    "/api/me/help": {
+      "get": {
+        "summary": "The help: every published article with its pictures, the same for every caller. An article of a release that is off is not in it.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The articles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpLibrary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/help/{slug}/vote": {
+      "post": {
+        "summary": "The answer to «Чи допомогла стаття?». Counted by article; the caller is not kept.",
+        "tags": [
+          "first-party"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "helpful"
+                ],
+                "properties": {
+                  "helpful": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Counted."
+          },
+          "400": {
+            "description": "`invalid_request`: no answer in the body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no published article of this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/whats-new": {
       "get": {
         "summary": "«Що нового»: the changelog, the audiences the caller's roles belong to and the day of their last visit. Marks nothing.",
@@ -14207,6 +14338,181 @@
             ],
             "format": "date",
             "description": "The day of the visit before this one."
+          }
+        }
+      },
+      "HelpLibrary": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts HelpLibrary as FirstPartyJson writes it.",
+        "required": [
+          "articles",
+          "classCatalogue"
+        ],
+        "properties": {
+          "articles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HelpLibraryArticle"
+            }
+          },
+          "classCatalogue": {
+            "type": "boolean",
+            "description": "Whether /classes exists."
+          }
+        }
+      },
+      "HelpLibraryArticle": {
+        "type": "object",
+        "description": "One task in three to six steps.",
+        "required": [
+          "slug",
+          "title",
+          "role",
+          "section",
+          "route",
+          "minutes",
+          "updated",
+          "related",
+          "steps",
+          "introMarkdown"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Learning",
+              "Teaching",
+              "Space"
+            ]
+          },
+          "section": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string",
+            "description": "The page the article speaks of; «{name}» stands for any one segment, and a query must be on the page too."
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "string",
+            "format": "date"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HelpLibraryStep"
+            }
+          },
+          "introMarkdown": {
+            "type": "string"
+          }
+        }
+      },
+      "HelpLibraryStep": {
+        "type": "object",
+        "description": "A step; `route` when it is taken on another page than the article's.",
+        "required": [
+          "number",
+          "title",
+          "text",
+          "shots"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HelpLibraryShot"
+            }
+          }
+        }
+      },
+      "HelpLibraryShot": {
+        "type": "object",
+        "description": "A picture of the step, under /help/shots/ of the site, for one width of the screen and one theme.",
+        "required": [
+          "width",
+          "theme",
+          "file",
+          "imageWidth",
+          "imageHeight",
+          "marker"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "enum": [
+              390,
+              1440
+            ]
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "imageWidth": {
+            "type": "integer"
+          },
+          "imageHeight": {
+            "type": "integer"
+          },
+          "marker": {
+            "type": "object",
+            "description": "The control of the step, in the pixels of the picture.",
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              }
+            }
           }
         }
       }

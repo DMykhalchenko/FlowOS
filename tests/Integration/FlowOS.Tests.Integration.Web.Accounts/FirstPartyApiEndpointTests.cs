@@ -54,6 +54,8 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/privacy" },
         { "POST", "/api/me/privacy/copy" },
         { "POST", "/api/me/privacy/correction" },
+        { "GET", "/api/me/help" },
+        { "POST", "/api/me/help/create-series/vote" },
         { "GET", "/api/me/whats-new" },
         { "POST", "/api/me/whats-new/viewed" },
         { "GET", "/api/me/payments" },
@@ -1093,6 +1095,42 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13952 — «Безпека» is the token person's; the number comes masked, and who sees a contact is changed for them alone.
+    [Fact]
+    public async Task TheHelp_IsWhatTheSitePublishes_AndAnAnswerIsCountedForAKnownArticleOnly()
+    {
+        const string path = "/api/me/help";
+        var counted = new List<(object? Article, object? Helpful)>();
+        using var listener = new System.Diagnostics.Metrics.MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument.Name == "flowos_help_article_votes")
+                l.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            var named = tags.ToArray().ToDictionary(x => x.Key, x => x.Value);
+            lock (counted)
+                counted.Add((named["slug"], named["helpful"]));
+        });
+        listener.Start();
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        var published = factory.Services.GetRequiredService<FlowOS.Web.Help.IHelpCatalogue>();
+        var files = new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(Program).Assembly);
+        var held = files.All.Where(a => published.Find(a.Slug) is null).Select(a => a.Slug).ToList();
+        Assert.NotEmpty(held);
+        using (var read = await Json(await SendAsync(client, "GET", path, ann.Access)))
+            Assert.Equal(published.All.Select(a => a.Slug), read.RootElement.GetProperty("articles").EnumerateArray().Select(a => a.GetProperty("slug").GetString()));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/create-series/vote", ann.Access, """{"helpful":false}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/create-series/vote", ann.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/no-such-article/vote", ann.Access, """{"helpful":true}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, $"{path}/{held[0]}/vote", ann.Access, """{"helpful":true}""")).StatusCode);
+        Assert.Equal(("create-series", (object?)false), Assert.Single(counted));
+    }
+
     [Fact]
     public async Task WhatIsNew_IsReadByTheTokensPerson_AndTheirVisitIsNobodyElses()
     {

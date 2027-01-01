@@ -1,0 +1,81 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The help of a screen with no articles of its own (#14041): reads them once, then draws the site's list or article (boards HelpIndex, HelpArticle, HelpArticleNotHelped). *@
+@using FlowOS.Web.Help
+@inject ReadHelpCatalogue Catalogue
+@inject IHelpLibraryClient Client
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<HelpReader> Logger
+
+@if (Slug is null)
+{
+    <HelpIndexView OnBack="OnLeave" Waiting="@(Catalogue.IsRead ? null : Pending)" />
+}
+else if (Catalogue.IsRead)
+{
+    <HelpArticleBody @key="Slug" Article="Catalogue.Find(Slug)" OnBack="OnList" OnVote="Vote" />
+}
+else
+{
+    <HelpFrame OnBack="OnList">@Pending</HelpFrame>
+}
+
+@code {
+    /// <summary>The article, or null for the list.</summary>
+    [Parameter] public string? Slug { get; set; }
+
+    /// <summary>«‹» of the list.</summary>
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    /// <summary>«‹ Довідка» of an article.</summary>
+    [Parameter] public EventCallback OnList { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private bool _failed;
+
+    private RenderFragment Pending => __builder =>
+    {
+        @if (_failed)
+        {
+            <FlowErrorState Title="@Shared["Error.BoundaryTitle"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+        }
+        else
+        {
+            <div aria-busy="true"><FlowSkeleton Lines="6" /></div>
+        }
+    };
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            await Catalogue.ReadAsync();
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The help could not be read.");
+            _failed = true;
+        }
+    }
+
+    // The reader is thanked at once: the answer is a number in a counter, and one that did not arrive is not worth a question to them.
+    private void Vote(string slug, bool helpful) => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            await Client.VoteAsync(slug, helpful, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The answer about the article {Slug} was not counted.", slug);
+        }
+    });
+}

@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.ClassCatalogue;
+
+namespace FlowOS.Web.Help;
+
+/// <summary>The help of a host with no articles of its own (#14041): empty until the library was read, and from then on the same as the site's. Read once for the life of the app; a failed read is tried again by whoever asks next.</summary>
+public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site) : IHelpCatalogue, IHelpShotCatalogue, IClassCatalogueLinks
+{
+    private sealed record Shelf(HelpArticleIndex Index, IReadOnlyDictionary<(string Slug, int Step), IReadOnlyList<HelpShot>> Shots, bool ClassCatalogue);
+
+    private static readonly Shelf s_empty = new(new([]), new Dictionary<(string, int), IReadOnlyList<HelpShot>>(), false);
+
+    private readonly object _gate = new();
+    private Task? _reading;
+    private volatile Shelf _shelf = s_empty;
+
+    public event Action? Changed;
+
+    public bool IsRead => !ReferenceEquals(_shelf, s_empty);
+
+    public IReadOnlyList<HelpArticle> All => _shelf.Index.All;
+
+    public IReadOnlyList<string> Failed => [];
+
+    public string? Window => null;
+
+    public string Root => site + "/help/shots/";
+
+    /// <summary>Those who ask at once share one read, so none of them may cancel it for the others.</summary>
+    public Task ReadAsync()
+    {
+        lock (_gate)
+        {
+            if (IsRead)
+                return Task.CompletedTask;
+
+            return _reading is { IsCompleted: false } reading ? reading : _reading = ReadOnceAsync();
+        }
+    }
+
+    private async Task ReadOnceAsync()
+    {
+        var library = await client.ReadAsync(CancellationToken.None).ConfigureAwait(false);
+        _shelf = new(
+            new([.. library.Articles.Select(a => new HelpArticle(
+                a.Slug, a.Title, a.Role, a.Section, a.Route, a.Minutes, a.Updated, a.Related,
+                [.. a.Steps.Select(s => new HelpStep(s.Number, s.Title, s.Text, string.Empty, s.Route))], a.IntroMarkdown))]),
+            library.Articles
+                .SelectMany(a => a.Steps.Select(s => (Key: (a.Slug, s.Number), Shots: (IReadOnlyList<HelpShot>)[.. s.Shots.Select(p => new HelpShot(a.Slug, s.Number, p.Width, p.Theme, p.File, p.ImageWidth, p.ImageHeight, p.Marker))])))
+                .ToDictionary(x => x.Key, x => x.Shots),
+            library.ClassCatalogue);
+        Changed?.Invoke();
+    }
+
+    public HelpArticle? Find(string slug) => All.FirstOrDefault(a => a.Slug == slug);
+
+    public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => _shelf.Index.OfRole(role);
+
+    public HelpArticle? ForRoute(string path) => _shelf.Index.ForRoute(path);
+
+    public IReadOnlyList<HelpArticle> Search(string query) => _shelf.Index.Search(query);
+
+    public IReadOnlyList<HelpShot> For(string slug, int step) => _shelf.Shots.GetValueOrDefault((slug, step)) ?? [];
+
+    // Of the links into the catalogue the help asks this one question; the pages that ask the others bring the answer with what they read.
+    public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(_shelf.ClassCatalogue);
+
+    public Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+    public Task<ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+    public Task<ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+    public Task<ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+    public Task<string?> CityPathAsync(string city, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+}

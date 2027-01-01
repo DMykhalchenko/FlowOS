@@ -155,6 +155,25 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus/shop", true, false)]
     public void AGift_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn) => Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
 
+    // #14041 — the help is public on the site; the app reads it as the person, and only its own two addresses.
+    [Theory]
+    [InlineData("/help", true, true)]
+    [InlineData("/Help/", true, true)]
+    [InlineData("/help/create-series", true, true)]
+    [InlineData("/help", false, false)]
+    [InlineData("/help/create-series", false, false)]
+    [InlineData("/help/shots/create-series", true, false)]
+    [InlineData("/helper", true, false)]
+    [InlineData("/guides", true, false)]
+    public void TheHelp_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn) => Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
+
+    [Theory]
+    [InlineData("/help", true)]
+    [InlineData("/help/create-series?x=1#step", true)]
+    [InlineData("/help/a/b", false)]
+    [InlineData("/me/feed", false)]
+    public void AReadingPageOfTheHelp_IsKnownByItsAddress(string address, bool help) => Assert.Equal(help, ShellTarget.IsHelp(address));
+
     [Theory]
     [InlineData("/p/olena-koval", true)]
     [InlineData("/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true)]

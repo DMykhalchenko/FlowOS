@@ -21,5 +21,9 @@
             if (place !== null && main) main.scrollTop = place;
             place = null;
         },
+        toTop: function () {
+            const main = page();
+            if (main) main.scrollTop = 0;
+        },
     };
 })();

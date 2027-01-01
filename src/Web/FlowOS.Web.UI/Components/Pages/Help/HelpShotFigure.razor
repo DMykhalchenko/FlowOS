@@ -4,6 +4,7 @@
    position is an attribute (the CSP forbids inline style). Four variants — two widths, two themes — are all in the markup; the stylesheet
    shows the one that fits the viewport and the theme, and a hidden <img loading="lazy"> is not fetched. *@
 @using FlowOS.Web.Help
+@inject IHelpShotCatalogue Catalogue
 
 @foreach (var shot in Shots)
 {
@@ -12,7 +13,7 @@
     var cx = (shot.Marker.X + (shot.Marker.Width / 2.0)) * scale;
     var cy = (shot.Marker.Y + (shot.Marker.Height / 2.0)) * scale;
     <div class="hp-shot" data-width="@shot.Width" data-scheme="@shot.Theme">
-        <img src="@($"/help/shots/{shot.File}")" alt="@Alt" width="@DisplayWidth" height="@height" loading="lazy" />
+        <img src="@(Catalogue.Root + shot.File)" alt="@Alt" width="@DisplayWidth" height="@height" loading="lazy" />
         <svg class="hp-mark" viewBox="0 0 @DisplayWidth @height" aria-hidden="true">
             <circle class="hp-ring" cx="@Fmt(cx)" cy="@Fmt(cy)" r="22" />
             <circle class="hp-halo" cx="@Fmt(cx)" cy="@Fmt(cy)" r="15.5" />

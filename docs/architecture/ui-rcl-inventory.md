@@ -668,3 +668,12 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **What is shown.** `OldBrowserPage` instead of `MainPage` (boards `AppOldBrowser`, `AppOldBrowserDark`): the library's `AppOldBrowser` written out once as plain HTML by `HtmlRenderer`, with a stylesheet of its own, `wwwroot/old-browser.css`, that uses nothing an old web view would drop. There is no script and no Blazor on it.
 - **The key** opens the store's page of the package that Android names as the web view of this phone.
 - **The lowest Android is 8** (API 26, owner 2026-12-31). On a Galaxy J5 with Android 7.0 the store updated Chrome from 75 to 101 and offered nothing newer, so the page led nowhere there.
+
+## The help in the app (net11 3.9ad, #14041)
+
+- **One view, two hosts.** `HelpIndexPage` and `HelpArticlePage` left the library for the host (two pages of one address stop the app at start) and keep the address, the layout and the head of the document. The library draws `/help` in `HelpIndexView` and `/help/{slug}` in `HelpArticleBody`; where the articles came from is not their business: they ask `IHelpCatalogue` and `IHelpShotCatalogue`.
+- **The read.** `GET /api/me/help` answers every published article with its pictures, the same for every caller: an article of a flag that is off is not in it, and what only the capture run needs (selectors, actions, states) is not sent. `ReadHelpCatalogue` reads it once for the life of the app and then answers as the site's `EmbeddedHelpCatalogue` does: both search, group and match a page through `HelpArticleIndex`. A failed read is asked again at the next step of the person, or by the key on the page.
+- **The pictures** are the site's files; `IHelpShotCatalogue.Root` says what stands before their name.
+- **The answer to «Чи допомогла стаття?»** is `POST /api/me/help/{slug}/vote`, which moves the counter of the site. Only a published article is counted, and the caller is not kept.
+- **The app.** `HelpReader` is the loading, the failure and the two views; `HelpPage` is both addresses in one component, so «‹ Довідка» of an article returns to the list it was opened from. The help has no head or dock of the app (`ShellTarget.IsHelp`, `sh--step`). «?» stands first in the head of a page an article speaks of and opens `HelpSheet` over it; the phone's «back» closes it as any sheet drawn in place. For a signed-out person the links open the site, where the help is public.
+- **What stays on the web.** «Гіди», and «Чим допомогти?» (`Release.Help.Choice`): the app reads no release flag of the server.
