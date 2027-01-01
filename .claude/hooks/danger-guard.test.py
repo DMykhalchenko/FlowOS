@@ -64,6 +64,19 @@ with (
         r = run(command, **kw)
         return r.returncode == 2 and "danger-guard" in r.stderr
 
+    # A command on a second line is a command, not an operand of the first (flowos-ops#3505).
+    root = "r" + "m -rf /"
+    for command in (
+        "echo hi\n" + root,
+        "echo hi # don't\n" + root,
+        "cat <<EOF > f && " + root + "\nbody\nEOF",
+    ):
+        check(f"refused: {command!r}", refused(command))
+    check(
+        "a quoted second line is text",
+        not refused('git commit -m "notes\n' + root + '"'),
+    )
+
     def dirty():
         Path(repo, "a.txt").write_text("changed\n")
 

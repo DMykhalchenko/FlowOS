@@ -268,6 +268,35 @@ def run():
                 f"Bash read / unrelated write passes: {cmd[:50]}",
                 bash("b1", cmd).returncode == 0,
             )
+        # --- a script that names the file on one line and writes it on another (flowos-ops#3500)
+        for cmd in (
+            "python3 - <<'EOF'\np = 'AGENTS.md'\ns = open(p).read()\nopen(p, 'w').write(s)\nEOF",
+            "python3 - <<'EOF'\nfrom pathlib import Path\nf = Path('.claude/hooks/x.py')\nf.write_text('x')\nEOF",
+            "python3 - <<'EOF'\nfor p in ['CLAUDE.md']:\n    open(p, mode='w').write('x')\nEOF",
+            "python3 - <<'EOF'\nimport shutil\ndst = 'AGENTS.md'\nshutil.move('/tmp/new.md', dst)\nEOF",
+            "python3 - <<'EOF'\np = '/tmp/a'\np = '.mcp.json'\nopen(p, 'w')\nEOF",
+            "python3 -c \"p='AGENTS.md'; open(p,'w').write('x')\"",
+            "python3 - <<'EOF'\ndef sub(p):\n    open(p, 'w')\nsub('CLAUDE.md')\nEOF",
+            "python3 - <<'EOF'\nd = root()\nopen(d + '/AGENTS.md', 'w')\nx = 'AGENTS.md'\nEOF",
+            "node - <<'EOF'\nconst p = '.claude/settings.json'\nrequire('fs').writeFileSync(p, '{}')\nEOF",
+        ):
+            check(f"script write refused: {cmd!r:.60}", bash("b2", cmd).returncode == 2)
+        for cmd in (
+            "python3 - <<'EOF'\nout = '/tmp/x'\nrules = open('AGENTS.md').read()\nopen(out, 'w').write(rules)\nEOF",
+            "python3 - <<'EOF'\np = 'docs/x.md'\ns = open(p).read().replace('see AGENTS.md', 'x')\nopen(p, 'w').write(s)\nEOF",
+            "python3 - <<'EOF'\nnames = ['AGENTS.md']\nprint(open(names[0]).read())\nEOF",
+            "python3 - <<'EOF'\ns = open('AGENTS.md').read()\nopen(tmp + '/copy.txt', 'w').write(s)\nEOF",
+            "python3 - <<'EOF'\nrun(['python3', '.claude/hooks/x.py'])\nopen(os.path.join(tmp, 'out'), 'w')\nEOF",
+            "cat > /tmp/body.md <<'EOF'\nthe rule names 'AGENTS.md'\nand open(p, 'w') is code\nEOF",
+        ):
+            check(
+                f"script that writes elsewhere passes: {cmd!r:.60}",
+                bash("b2", cmd).returncode == 0,
+            )
+        check(
+            "the refusal says only a typed line opens the grant",
+            "question card" in bash("b2", "echo x >> AGENTS.md").stderr,
+        )
         elsewhere = os.path.join(tmp, "scratch")
         os.makedirs(elsewhere)
         check(

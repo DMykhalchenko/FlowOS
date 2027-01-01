@@ -111,6 +111,25 @@ public abstract class SheetPage : ComponentBase, IDisposable
         }
     }
 
+    /// <summary>«‹» of a page that is the whole screen is the phone's «back»; one opened by a link from outside gives its place to <paramref name="otherwise"/>.</summary>
+    protected async Task LeavePageAsync(string otherwise)
+    {
+        try
+        {
+            if (await HasPageBehindAsync())
+            {
+                await JS.InvokeVoidAsync("history.back");
+                return;
+            }
+        }
+        catch (JSException)
+        {
+            // The other page is still reached by its own address, below.
+        }
+
+        Navigation.NavigateTo(otherwise, replace: true);
+    }
+
     // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
     protected bool EndWhenSignedOut(Exception e)
     {

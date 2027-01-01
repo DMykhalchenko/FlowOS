@@ -78,7 +78,7 @@ public sealed partial class MembershipPurchasePageTests
 
         cut.FindAll(".mp-tabs [role=radio]")[1].Click();
 
-        Assert.Equal("8 classes as a gift", cut.Find(".mp-title").TextContent);
+        Assert.Equal("8 classes as a gift", cut.Find(".mp-offer-title").TextContent);
         Assert.EndsWith("60 days", cut.Find(".mp-priceline").TextContent);
         Assert.Single(cut.FindAll(".mp-ways [role=radio]"));
         Assert.Empty(cut.FindAll(".mp-whom"));

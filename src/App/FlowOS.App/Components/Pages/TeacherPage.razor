@@ -6,15 +6,13 @@
 @inherits BookingSheetPage
 @using FlowOS.Web.Components.Pages.Public
 @using FlowOS.Web.Components.Shared
-@using Microsoft.JSInterop
-@inject IJSRuntime Page
 
 @if (Actor is { } actor)
 {
     <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
         <Master>
             <TeacherPageBody @ref="_body" ActorId="actor" Slug="@Slug" Tab="@Tab" MediaHost="@MediaHost" PanelOpen="@SheetOpen"
-                             OnBook="@(slot => OpenSheet("event", slot))" OnBack="LeavePageAsync" OnFailure="EndWhenSignedOut" />
+                             OnBook="@(slot => OpenSheet("event", slot))" OnBack="@(() => LeavePageAsync("/practitioners"))" OnFailure="EndWhenSignedOut" />
         </Master>
         <Detail>
             @if (Event is { } slot)
@@ -37,23 +35,4 @@
     private TeacherPageBody? _body;
 
     protected override Task ReloadListAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
-
-    // «‹» is the phone's «back»; a page opened by a link from outside gives its place to the catalogue.
-    private async Task LeavePageAsync()
-    {
-        try
-        {
-            if (await HasPageBehindAsync())
-            {
-                await Page.InvokeVoidAsync("history.back");
-                return;
-            }
-        }
-        catch (JSException)
-        {
-            // The catalogue is still reached by its own address, below.
-        }
-
-        Navigation.NavigateTo("/practitioners", replace: true);
-    }
 }

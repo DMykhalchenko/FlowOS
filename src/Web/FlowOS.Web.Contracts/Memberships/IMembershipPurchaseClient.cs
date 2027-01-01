@@ -148,9 +148,10 @@ public interface IMembershipPurchaseClient
     /// (ADR-0017), so opening a FRESH checkout for an attempt that already has one is either refused
     /// (<c>payment.order_id_exists</c>) or, with that guard relaxed, a double-charge generator wearing a
     /// bug fix. Throws for a demo tenant's placeholder credential — a null gives the page nothing it can
-    /// say out loud.
+    /// say out loud — and <c>payment.checkout_still_open</c> for a monobank attempt that is alive at the bank but
+    /// left no page to hand back.
     /// </remarks>
-    Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
+    Task<OnlineCheckoutResult?> ResumeCheckoutAsync(
         TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
 
     /// <summary>
