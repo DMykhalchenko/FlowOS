@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -288,5 +290,28 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
         cut.FindAll("[data-testid=eov-row-open]")[0].Click();
 
         Assert.Empty(cut.FindAll("[data-testid=eov-act-move], [data-testid=eov-act-withdraw-move]"));
+    }
+
+    // #14060 — the dock under the class holds the CLASS's keys («Розсилка · Змінити · Скасувати»); over a person's sheet they read as the person's. Board EventStudentActions draws none.
+    [Fact]
+    public async Task APersonsSheet_TakesTheClassKeysAway_AndClosingItBringsThemBack()
+    {
+        var sheets = Services.GetRequiredService<SheetHostState>();
+        sheets.Attach();
+        Services.GetRequiredService<ShellDockState>().Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty,
+            Keys: [new DockKey("Розсилка", "mail", EventCallback.Empty)]));
+        var dock = Render<FlowDock>();
+        Assert.Contains("Розсилка", dock.Markup);
+        var cut = Draw(null);
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+
+        Assert.DoesNotContain("Розсилка", dock.Markup);
+        Assert.Empty(dock.FindAll(".dock-wrap"));
+
+        var sheet = Assert.Single(sheets.Entries);
+        await cut.InvokeAsync(() => sheet.OnClose());
+
+        Assert.Contains("Розсилка", dock.Markup);
     }
 }

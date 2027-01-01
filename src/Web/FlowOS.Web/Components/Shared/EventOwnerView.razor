@@ -673,8 +673,8 @@
         }
         else
         {
-            @* FlowSheet draws at the shell root, so the nav dock cannot cover it (the detail pane is its own stacking context); it brings swipe, Escape and the scrim, and no ×. *@
-            <FlowSheet OnClose="CloseRow" Label="@Localizer["EventOwner.RowActions.Label", Named(row.Name)]">
+            @* FlowSheet draws at the shell root, so the nav dock cannot cover it (the detail pane is its own stacking context); it brings swipe, Escape and the scrim, and no ×. The dock holds the CLASS's keys here, so it goes while the person's sheet is up (#14060, board EventStudentActions). *@
+            <FlowSheet HidesDock="true" OnClose="CloseRow" Label="@Localizer["EventOwner.RowActions.Label", Named(row.Name)]">
                 <div class="eov-acts" data-testid="eov-acts">
                     <div class="eov-acts-head">
                         <span class="eov-face" aria-hidden="true">@Face(row.FaceRef, NameInitials.Of(row.Name))</span>

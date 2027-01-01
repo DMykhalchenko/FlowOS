@@ -141,11 +141,12 @@
 .fhc-more {
     padding: 0;
     position: relative;
-    z-index: 28;
     cursor: pointer;
 }
 
+/* Above its own scrim only while its menu is open: otherwise it floated over the detail sheet of the page (z-index 20, #14060). */
 .fhc-more--open {
+    z-index: 28;
     box-shadow: var(--glyph-sunk);
     color: var(--take-ink);
 }

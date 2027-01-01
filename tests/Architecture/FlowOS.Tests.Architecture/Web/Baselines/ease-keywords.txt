@@ -5,7 +5,7 @@ src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	8
 src/Web/FlowOS.Web.UI/Components/Pages/Public/LegalDocumentPage.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Pages/Public/TeacherView.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Pages/Public/PublicContentPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	1
+src/Web/FlowOS.Web.UI/Components/Pages/Public/SpaceClassesView.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Pages/Public/ShopShelf.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	1
 src/Web/FlowOS.Web.UI/Components/Shared/AuthSubmit.razor.css	2

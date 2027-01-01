@@ -56,6 +56,8 @@ public sealed class ShellTargetTests
     [InlineData("/classes")]
     [InlineData("/classes/kyiv?day=today&view=week")]
     [InlineData("/classes/online/yoga")]
+    [InlineData("/s/lotus/classes")]
+    [InlineData("/s/lotus/classes?view=month&month=2027-02&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/classes/kyiv/yoga/podil?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/me/payments")]
     [InlineData("/me/payments?payment=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
@@ -123,7 +125,8 @@ public sealed class ShellTargetTests
     [InlineData("/me/feed/?q=yoga&group=payments#top")]
     [InlineData("/classes/kyiv/yoga/podil/more")]
     [InlineData("/classes//yoga")]
-    [InlineData("/s/lotus/classes")]
+    [InlineData("/s/lotus/classes/more")]
+    [InlineData("/s//classes")]
     [InlineData("/s/")]
     [InlineData("/s/lotus/shop/more")]
     [InlineData("/s//shop")]
@@ -200,6 +203,14 @@ public sealed class ShellTargetTests
     [InlineData("/s/", false)]
     [InlineData("/spaces", false)]
     public void ThePageOfASpace_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsSpace(path));
+
+    [Theory]
+    [InlineData("/s/lotus/classes", true)]
+    [InlineData("/s/lotus/classes/?view=week", true)]
+    [InlineData("/s/lotus", false)]
+    [InlineData("/s/lotus/shop", false)]
+    [InlineData("/classes", false)]
+    public void TheScheduleOfASpace_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsSpaceClasses(path));
 
     [Theory]
     [InlineData("/practitioners", true)]

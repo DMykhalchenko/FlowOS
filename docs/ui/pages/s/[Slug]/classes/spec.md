@@ -18,7 +18,7 @@ Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `ca
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/classes` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor` (the head of the document, the map) over `src/Web/FlowOS.Web.UI/Components/Pages/Public/SpaceClassesView.razor` (what the visitor sees; the app draws it too, #14047) |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile (public discovery surface) — NOT the authenticated feed/calendar (`/me/feed`, `/calendar`); no admin chrome, no `FlowDock`, no Radzen |
