@@ -24,6 +24,36 @@ public sealed class StudioSheetRoutedScriptTests
     [InlineData("{}", "to /s/lotus replace -")]
     public void ClosingASheet_GoesBackToThePage_OrDrawsItInPlaceWhenTheLinkOpenedTheSheet(string state, string asked) => Assert.Equal(asked, Click(open: true, state, "shs-scrim", "/s/lotus"));
 
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void TheFullHeight_IsDroppedFromAClosedSheet_AndKeptOnAnOpenOne(string open, bool kept)
+    {
+        var js = new Engine();
+        js.Execute($$"""
+            var changed = null, full = true;
+            function Element() {}
+            function MutationObserver(told) { changed = told; this.observe = function () {}; }
+            var location = { origin: 'https://0.0.0.1', pathname: '/s/lotus', href: 'https://0.0.0.1/s/lotus', search: '' };
+            var history = { state: {} };
+            var window = { addEventListener: function () {} };
+            var sheet = { getClientRects: function () { return [{}]; }, removeAttribute: function (name) { if (name === 'data-full') full = false; } };
+            var layer = {
+                querySelector: function (what) { return what === '.shs' || full ? sheet : null; }, closest: function () { return null; }, contains: function () { return true; },
+                getAttribute: function (name) { return name === 'data-open' ? '{{open}}' : 'sched'; }
+            };
+            var document = {
+                currentScript: { hasAttribute: function (name) { return name === 'data-routed'; } }, documentElement: {}, addEventListener: function () {},
+                querySelector: function () { return '{{open}}' === 'true' ? layer : null; },
+                querySelectorAll: function () { return [layer]; }
+            };
+            """);
+        js.Execute(Script());
+        js.Execute("changed();");
+
+        Assert.Equal(kept, js.Evaluate("full").AsBoolean());
+    }
+
     private static string Click(bool open, string state, string kind, string href)
     {
         var js = new Engine();

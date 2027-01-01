@@ -53,7 +53,8 @@ public sealed class SpacePageReader(
     private static StudioPublicHome AsAnybodySees(StudioPublicHome home) => home with
     {
         Teachers = [.. home.Teachers.Select(t => t with { LinkedActorId = null })],
-        RentingTeachers = [.. home.RentingTeachersOrEmpty.Select(t => t with { LinkedActorId = null })],
+        // A renting teacher has no row in the space, so the site's home keys them by the account itself: here the row gets a key of its own.
+        RentingTeachers = [.. home.RentingTeachersOrEmpty.Select(t => t with { Id = Guid.NewGuid(), LinkedActorId = null })],
         UpcomingSlots = [.. home.UpcomingSlots.Select(s => s with { PractitionerOwnerId = null })],
     };
 

@@ -188,6 +188,11 @@
     if (routed) {
         // The page opened or closed a sheet: the focus goes into it, and back to what opened it.
         new MutationObserver(function () {
+            // A sheet pulled to the full height is closed at its own one: the page does not own that mark.
+            layers().forEach(function (layer) {
+                var panel = layer.getAttribute('data-open') === 'true' ? null : layer.querySelector('.shs[data-full]');
+                if (panel) panel.removeAttribute('data-full');
+            });
             var now = openLayer();
             if (now && !now.contains(document.activeElement)) focusSheet(now.querySelector('.shs'), 12);
             else if (!now && opener) {
