@@ -87,6 +87,7 @@ public static class HelpArticleParser
         return new HelpArticle(
             slug,
             Required(scalars, "title"),
+            Required(scalars, "description"),
             ParseRole(Required(scalars, "role")),
             Required(scalars, "section"),
             ParseRoute(Required(scalars, "route")),

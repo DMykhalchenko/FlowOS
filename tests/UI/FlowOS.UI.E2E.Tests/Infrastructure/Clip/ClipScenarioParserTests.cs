@@ -120,6 +120,7 @@ public sealed class ClipScenarioParserTests
         new(
             "demo-article",
             "Demo",
+            "What the demo article is about.",
             HelpRole.Teaching,
             "Classes",
             "/spaces/demo/classes",

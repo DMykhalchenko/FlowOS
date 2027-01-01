@@ -1,6 +1,7 @@
 ---
 slug: learning-plans
 title: Як скласти план навчання
+description: "Як викладачу скласти план навчання: кроки, рівні або години, спільний план для всіх чи особистий — для одного учня."
 role: teaching
 section: Учні
 route: /practitioner/learning-paths

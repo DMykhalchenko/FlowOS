@@ -1,6 +1,7 @@
 ---
 slug: sell-gift-membership
 title: Як продати абонемент у подарунок
+description: "Як студії продавати абонементи в подарунок: увімкнути у виді абонемента, прийняти оплату, стежити за активацією та повернути гроші."
 role: space
 section: Гроші
 route: /admin/memberships/plans/new
