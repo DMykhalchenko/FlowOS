@@ -63,7 +63,7 @@
                 </button>
             }
         }
-        else if (_page is { } about)
+        else if (Catalogue.ForRoute(_route) is { } about)
         {
             <button type="button" class="hcp-row hcp-row--page" @onclick="() => Sheet.Open(about.Slug)">
                 <span class="hcp-row-text">
@@ -90,7 +90,7 @@
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    private HelpArticle? _page;
+    private string _route = "/";
     private string _query = string.Empty;
     private ElementReference _title;
 
@@ -114,7 +114,9 @@
     protected override void OnInitialized()
     {
         Choice.Changed += OnChanged;
-        _page = Catalogue.ForRoute(Nav.ToBaseRelativePath(Nav.Uri).Insert(0, "/"));
+        // Told when the articles were read again (#14058): the page's article and what the search found are drawn anew under the open panel.
+        Sheet.Changed += OnChanged;
+        _route = Nav.ToBaseRelativePath(Nav.Uri).Insert(0, "/");
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -134,5 +136,9 @@
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Choice.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Choice.Changed -= OnChanged;
+        Sheet.Changed -= OnChanged;
+    }
 }
