@@ -69,6 +69,25 @@ public sealed class StudioPublicHomeHandoffTests
         pending.SetResult();
     }
 
+    // #13979 — studio A on screen, B asked and then A again while B is still read: B's late answer is not drawn under A's address.
+    [Fact]
+    public async Task TheAnswerForAStudioNoLongerAsked_IsDropped()
+    {
+        var home = new CountingStudioHomeClient();
+        await using var visitor = new Visitor(new PrerenderHandoff<StudioHomeSnapshot>(TimeProvider.System), home);
+        var page = visitor.Connect();
+        var other = home.Hold("other");
+
+        visitor.SetAgain(page, "other");
+        visitor.SetAgain(page, "demo");
+        other.SetResult();
+
+        page.WaitForAssertion(() => Assert.Equal(home.Reads, home.Answered));
+        Assert.Empty(page.FindAll(".sh-loading"));
+        Assert.Contains("Demo Studio", page.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Other Studio", page.Markup, StringComparison.Ordinal);
+    }
+
     // One browser: its own page state, the server's one handoff.
     private sealed class Visitor : FlowOSTestContext
     {
@@ -115,14 +134,23 @@ public sealed class StudioPublicHomeHandoffTests
         public int Reads { get; private set; }
 
         // The next reads wait until the test lets them go.
-        public TaskCompletionSource Hold() => _gate = new TaskCompletionSource();
+        public TaskCompletionSource Hold(string? slug = null)
+        {
+            _held = slug;
+            return _gate = new TaskCompletionSource();
+        }
+
+        private string? _held;
+
+        public int Answered { get; private set; }
 
         public async Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
         {
             Reads++;
-            if (_gate is { } gate)
+            if (_gate is { } gate && (_held is null || _held == tenantSlug))
                 await gate.Task;
-            return new StudioPublicHome("Demo Studio", tenantSlug, null, null, null, null, [], [], [], TenantId: Guid.NewGuid());
+            Answered++;
+            return new StudioPublicHome(tenantSlug == "demo" ? "Demo Studio" : "Other Studio", tenantSlug, null, null, null, null, [], [], [], TenantId: Guid.NewGuid());
         }
     }
 
