@@ -93,6 +93,22 @@ public sealed class SendPendingAdsConversionsHandlerTests
         Assert.True(_permissions.Has(ToSpace, Visitor));
     }
 
+    [Theory]
+    [InlineData(MetaSendOutcome.Accepted, 1)]
+    [InlineData(MetaSendOutcome.Refused, 0)]
+    [InlineData(MetaSendOutcome.Unreachable, 0)]
+    public async Task TheOwnerSeesTheMomentOfAnEvent_OnlyWhenMetaTookIt(MetaSendOutcome answer, int times)
+    {
+        _answer = answer;
+        Allow(ToTeacher);
+        await RecordAsync(ToTeacher, Guid.NewGuid());
+
+        await PassAsync();
+
+        await _connections.Received(times).RecordEventAsync(ToTeacher, TeacherDataset, Now.AddMinutes(-2), Arg.Any<CancellationToken>());
+        await _connections.DidNotReceive().RecordEventAsync(ToSpace, Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task APurchase_WaitsForTheMoney_ThenCarriesTheSum_Once()
     {

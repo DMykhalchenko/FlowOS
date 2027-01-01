@@ -92,6 +92,9 @@ public sealed class SendPendingAdsConversionsHandler(
         if (!await pending.AnyForVisitorAsync(recipient, conversion.VisitorKey, cancellationToken).ConfigureAwait(false))
             await permissions.DeleteUsedAsync(permission, cancellationToken).ConfigureAwait(false);
 
+        if (outcome is MetaSendOutcome.Accepted)
+            await connections.RecordEventAsync(recipient, datasetId, happened.At, cancellationToken).ConfigureAwait(false);
+
         return outcome;
     }
 
