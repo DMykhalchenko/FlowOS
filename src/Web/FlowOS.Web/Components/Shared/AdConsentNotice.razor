@@ -8,11 +8,13 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @implements IAsyncDisposable
 @* #13976 (DEC-456, boards AdConsent and DeskAdConsent): asked only of a visitor who came by a Meta ad (fbclid in the address) to a page
-   of an owner whose connection is on. No answer is «no»: nothing is kept until «Дозволити». *@
+   of an owner whose connection is on. No answer is «no»: nothing is kept until «Дозволити».
+   A booking below 1024 px is a sheet over the whole page, so there the question stands in the sheet (boards SpaceBookAdConsent, EventBookAdConsent): the page draws two
+   notices, and the width decides which of them asks. *@
 
 @if (_ask is { } ask)
 {
-    <section class="adc" aria-label="@Localizer["AdConsent.Region"]">
+    <section class="adc @(Place switch { AdConsentPlace.InSheet => "adc--sheet", AdConsentPlace.BesideSheet => "adc--beside", _ => null })" aria-label="@Localizer["AdConsent.Region"]">
         <h2 class="adc-title">@Localizer["AdConsent.Title"]</h2>
         <p class="adc-copy">@Localizer["AdConsent.Body", ask.RecipientName]</p>
         <div class="adc-keys">
@@ -20,7 +22,7 @@
             <FlowButton Style="FlowButtonStyle.Secondary" Class="adc-key" Text="@Localizer["AdConsent.Allow"]" Click="AllowAsync" />
         </div>
         <div class="adc-links">
-            <a class="adc-link" href="/privacy">@Localizer["AdConsent.What"]</a>
+            <a class="adc-link" href="@Localizer["AdConsent.WhatHref"]">@Localizer["AdConsent.What"]</a>
             <a class="adc-link" href="/privacy">@Localizer["AdConsent.Policy"]</a>
         </div>
     </section>
@@ -28,6 +30,8 @@
 
 @code {
     [Parameter, EditorRequired] public AdPage Page { get; set; } = default!;
+
+    [Parameter] public AdConsentPlace Place { get; set; } = AdConsentPlace.Page;
 
     private AdConsentAsk? _ask;
     private AdPage? _askedFor;
@@ -55,13 +59,13 @@
         // The notice is an addition to the page: a failure here is logged and the page stays as it is.
         try
         {
-            var page = Page;
-            var ask = await Consent.AskForAsync(page, CancellationToken.None);
-            if (ask is null)
+            _module = await OptionalJsModule.ImportAsync(JS, "ad-consent", Logger);
+            if (_module is null || (Place is not AdConsentPlace.Page && await _module.InvokeAsync<bool>("narrow") != (Place is AdConsentPlace.InSheet)))
                 return;
 
-            _module = await OptionalJsModule.ImportAsync(JS, "ad-consent", Logger);
-            if (_module is null || await _module.InvokeAsync<bool>("answered", ask.RecipientKey))
+            var page = Page;
+            var ask = await Consent.AskForAsync(page, CancellationToken.None);
+            if (ask is null || await _module.InvokeAsync<bool>("answered", ask.RecipientKey))
                 return;
 
             if (page != Page)

@@ -310,6 +310,7 @@ public sealed class SendPendingAdsConversionsHandlerTests
 
         public void Add(AdClickPermission permission) => throw new NotSupportedException();
         public void Remove(AdClickPermission permission) => throw new NotSupportedException();
+        public Task<IReadOnlyList<AdClickPermission>> ListCurrentAsync(Guid visitorKey, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;

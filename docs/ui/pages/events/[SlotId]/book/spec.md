@@ -8,6 +8,8 @@
 
 Trace ID: TRC-004, TRC-005
 
+> **The question about Meta (DEC-456, #13976):** a visitor who came by a Meta ad is asked once whether the owner may tell Meta about the booking. Below 1024 px, where the sheet covers the page, the question stands in the sheet under the price line and scrolls with it (board `EventBookAdConsent`); after an answer it goes at once and what is under it moves up. From 1024 px it is the notice over the page (`DeskAdConsent`). It blocks nothing.
+
 | field | value |
 |---|---|
 | **Route** | `/events/{SlotId:guid}/book` |

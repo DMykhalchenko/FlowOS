@@ -152,6 +152,7 @@ public sealed class AdClickPermissionTests
         public void Add(AdClickPermission permission) => Added.Add(permission);
         public List<AdClickPermission> Removed { get; } = [];
         public void Remove(AdClickPermission permission) => Removed.Add(permission);
+        public Task<IReadOnlyList<AdClickPermission>> ListCurrentAsync(Guid visitorKey, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
 
