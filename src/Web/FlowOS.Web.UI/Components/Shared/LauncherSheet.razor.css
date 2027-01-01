@@ -834,6 +834,11 @@
     background: var(--take);
 }
 
+/* #13924, board MenuPlacesLearnLevels: the person's own level is half full. */
+.dp-bar > i.is-now {
+    background: linear-gradient(90deg, var(--take) 50%, var(--glass-border) 50%);
+}
+
 /* From 13 steps a solid bar with its fill (one segment per step would be a hairline). */
 .dp-bar--solid {
     display: block;

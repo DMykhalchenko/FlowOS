@@ -82,6 +82,24 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
         Assert.Contains("fpa--none", cut.Find(".fpa").ClassName);
     }
 
+    // #13924 (boards DeskMyPlanLevels, DeskMyPlanHours) — «Готово» that only closes the sheet is the phone's key: in the panel the ✕ does it, so the other key stands alone.
+    [Fact]
+    public void TheDoneKeyOfASheet_IsNotInTheBar_AndABarOfItAloneIsHidden()
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var done = Key("Готово", () => { }, DockKeyKind.Primary) with { Role = DockRoles.Done };
+        dock.Enter(Keys(Key("Відкликати", () => { }), done));
+
+        var cut = Render<FlowPanelActions>();
+
+        Assert.Equal(["Відкликати"], cut.FindAll(".fpa .fpa-key").Select(k => k.TextContent.Trim()));
+        Assert.Contains("ar--one", cut.Find(".fpa .ar").ClassName);
+
+        cut.InvokeAsync(() => dock.Enter(Keys(done)));
+
+        cut.WaitForAssertion(() => Assert.Contains("fpa--none", cut.Find(".fpa").ClassName));
+    }
+
     // The exit factory itself carries the role, so no call site has to remember it (27 of them).
     [Fact]
     public void TheSharedExitFactory_CarriesTheExitRole()
