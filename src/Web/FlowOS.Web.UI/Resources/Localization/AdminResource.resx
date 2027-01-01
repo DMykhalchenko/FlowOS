@@ -10388,6 +10388,120 @@
   <data name="Settings.List.TeachZoom" xml:space="preserve">
     <value>Zoom</value>
   </data>
+  <data name="AdsConversions.Title" xml:space="preserve">
+    <value>Ad conversions</value>
+  </data>
+  <data name="AdsConversions.RowSub" xml:space="preserve">
+    <value>Meta</value>
+  </data>
+  <data name="AdsConversions.Intro" xml:space="preserve">
+    <value>Meta will see which ads brought bookings and membership purchases.</value>
+  </data>
+  <data name="AdsConversions.DatasetId" xml:space="preserve">
+    <value>Dataset ID</value>
+  </data>
+  <data name="AdsConversions.Token" xml:space="preserve">
+    <value>Access token</value>
+  </data>
+  <data name="AdsConversions.HowLink" xml:space="preserve">
+    <value>Where to get these</value>
+  </data>
+  <data name="AdsConversions.Privacy" xml:space="preserve">
+    <value>Data is sent only with the visitor's consent. It has no name, phone or class title.</value>
+  </data>
+  <data name="AdsConversions.Duty" xml:space="preserve">
+    <value>By connecting, you instruct FlowOS to send this data to your Meta account, and you are responsible for its use.</value>
+  </data>
+  <data name="AdsConversions.Terms" xml:space="preserve">
+    <value>Data processing terms</value>
+  </data>
+  <data name="AdsConversions.TermsAccepted" xml:space="preserve">
+    <value>Data processing terms · accepted {0}</value>
+  </data>
+  <data name="AdsConversions.HowTitle" xml:space="preserve">
+    <value>Where to get the ID and the token</value>
+  </data>
+  <data name="AdsConversions.How1" xml:space="preserve">
+    <value>Open Events Manager in your Meta account.</value>
+  </data>
+  <data name="AdsConversions.How2" xml:space="preserve">
+    <value>Choose a dataset and copy its ID.</value>
+  </data>
+  <data name="AdsConversions.How3" xml:space="preserve">
+    <value>In the dataset settings find Conversions API and generate an access token.</value>
+  </data>
+  <data name="AdsConversions.How4" xml:space="preserve">
+    <value>Come back here and paste the ID and the token.</value>
+  </data>
+  <data name="AdsConversions.Dataset" xml:space="preserve">
+    <value>Dataset · {0}</value>
+  </data>
+  <data name="AdsConversions.Works" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="AdsConversions.SentEyebrow" xml:space="preserve">
+    <value>Sent · 2</value>
+  </data>
+  <data name="AdsConversions.SentBooking" xml:space="preserve">
+    <value>Class booking</value>
+  </data>
+  <data name="AdsConversions.SentBookingSub" xml:space="preserve">
+    <value>without the class title</value>
+  </data>
+  <data name="AdsConversions.SentPurchase" xml:space="preserve">
+    <value>Membership purchase</value>
+  </data>
+  <data name="AdsConversions.SentPurchaseSub" xml:space="preserve">
+    <value>with the amount</value>
+  </data>
+  <data name="AdsConversions.NoEvents" xml:space="preserve">
+    <value>No events yet</value>
+  </data>
+  <data name="AdsConversions.Replace" xml:space="preserve">
+    <value>Replace the token</value>
+  </data>
+  <data name="AdsConversions.ReplaceKey" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="AdsConversions.ReplaceNote" xml:space="preserve">
+    <value>The old token is deleted from FlowOS once Meta accepts the new one.</value>
+  </data>
+  <data name="AdsConversions.Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="AdsConversions.DisconnectTitle" xml:space="preserve">
+    <value>Disconnect conversions?</value>
+  </data>
+  <data name="AdsConversions.DisconnectText" xml:space="preserve">
+    <value>Meta will no longer learn about bookings and purchases. The token is deleted from FlowOS. What was sent before stays in Meta.</value>
+  </data>
+  <data name="AdsConversions.Failed" xml:space="preserve">
+    <value>The change was not saved. Try again.</value>
+  </data>
+  <data name="AdsConversions.Terms1" xml:space="preserve">
+    <value>You decide to send Meta data about the bookings and purchases of people who came from your ads. You are the controller of this data; FlowOS is the processor and acts on your instruction.</value>
+  </data>
+  <data name="AdsConversions.Terms2" xml:space="preserve">
+    <value>FlowOS sends only the event, its time, the page address, the ad click mark, browser data and the purchase amount. There is one purpose: to measure and tune your ads in Meta.</value>
+  </data>
+  <data name="AdsConversions.Terms3" xml:space="preserve">
+    <value>FlowOS asks the visitor for permission before sending. Without permission no data is sent.</value>
+  </data>
+  <data name="AdsConversions.Terms4" xml:space="preserve">
+    <value>You confirm that the dataset and the token are yours or that you are allowed to use them, and that you have accepted the Meta Business Tools Terms.</value>
+  </data>
+  <data name="AdsConversions.Terms5" xml:space="preserve">
+    <value>You are responsible for how the data is used in Meta, for other people's access to your account and for answering your visitors' requests about this data. FlowOS will help with the answer.</value>
+  </data>
+  <data name="AdsConversions.Terms6" xml:space="preserve">
+    <value>FlowOS is responsible for asking permission, protecting the token, what the sent data contains and deleting it within 7 days.</value>
+  </data>
+  <data name="AdsConversions.Terms7" xml:space="preserve">
+    <value>You can disconnect at any time. FlowOS stops sending at once and deletes the token. What was sent before stays in Meta.</value>
+  </data>
+  <data name="AdsConversions.Terms8" xml:space="preserve">
+    <value>FlowOS may stop the sending if it breaks the law, these terms or Meta's rules, and will tell you why.</value>
+  </data>
   <data name="AlarmSource.Block" xml:space="preserve">
     <value>Air alarm</value>
   </data>

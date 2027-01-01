@@ -375,6 +375,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.AdsConversions.DatasetIdInvalid] = "Ідентифікатор набору даних складається лише з цифр. Скопіюйте його з Events Manager.",
         [DomainErrorCodes.AdsConversions.TokenRequired] = "Вставте токен доступу з Events Manager.",
         [DomainErrorCodes.AdsConversions.TermsNotAccepted] = "Щоб підключити конверсії, прийміть умови обробки даних.",
+        [DomainErrorCodes.AdsConversions.TokenRefused] = "Meta не прийняла токен. Створіть новий в Events Manager і вставте його сюди.",
+        [DomainErrorCodes.AdsConversions.MetaUnreachable] = "Meta зараз не відповідає. Токен не збережено. Спробуйте ще раз за кілька хвилин.",
+        [DomainErrorCodes.AdsConversions.ChangedMeanwhile] = "Підключення щойно змінили в іншому вікні. Закрийте лист і відкрийте його знову.",
+        [DomainErrorCodes.AdsConversions.NotAllowed] = "Конверсії простору підключає його власник або адміністратор.",
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "Це обов’язкове сповіщення, вимкнути його не можна.",
@@ -1361,6 +1365,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.AdsConversions.DatasetIdInvalid] = "A dataset ID has digits only. Copy it from Events Manager.",
         [DomainErrorCodes.AdsConversions.TokenRequired] = "Paste the access token from Events Manager.",
         [DomainErrorCodes.AdsConversions.TermsNotAccepted] = "Accept the data processing terms to connect conversions.",
+        [DomainErrorCodes.AdsConversions.TokenRefused] = "Meta did not accept the token. Create a new one in Events Manager and paste it here.",
+        [DomainErrorCodes.AdsConversions.MetaUnreachable] = "Meta is not answering right now. The token was not saved. Try again in a few minutes.",
+        [DomainErrorCodes.AdsConversions.ChangedMeanwhile] = "The connection was just changed in another window. Close the sheet and open it again.",
+        [DomainErrorCodes.AdsConversions.NotAllowed] = "Only the owner or an administrator connects the conversions of a space.",
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "This notification is mandatory — it cannot be turned off.",

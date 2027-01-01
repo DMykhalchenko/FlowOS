@@ -440,6 +440,10 @@ public static class DomainErrorFields
         [DomainErrorCodes.AdsConversions.DatasetIdInvalid] = Names.General,
         [DomainErrorCodes.AdsConversions.TokenRequired] = Names.General,
         [DomainErrorCodes.AdsConversions.TermsNotAccepted] = Names.General,
+        [DomainErrorCodes.AdsConversions.TokenRefused] = Names.General,
+        [DomainErrorCodes.AdsConversions.MetaUnreachable] = Names.General,
+        [DomainErrorCodes.AdsConversions.ChangedMeanwhile] = Names.General,
+        [DomainErrorCodes.AdsConversions.NotAllowed] = Names.General,
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals. General on purpose: none of them is a form line (no
         // Notifications form draws field errors), and a wrong logical name would put the text under the wrong input.

@@ -36,6 +36,7 @@
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Integrations.IZoomClient ZoomClient
+@inject FlowOS.Web.Integrations.IAdsConversionsClient AdsConversions
 @implements IDisposable
 
 @* The ONE settings surface (docs/ui/pages/settings/spec.md, epic #6941; #6951) — it replaced the three per-facet
@@ -126,6 +127,11 @@ else
 @if (_instagramSheetOpen && _teacherActorId is { } instagramActor)
 {
     <TeachInstagramSheet ActorId="instagramActor" Outcome="@_instagramOutcome" Reason="@_instagramReason" OnClose="CloseInstagramSheet" />
+}
+
+@if (_adsSheetOpen && _teacherActorId is { } adsActor)
+{
+    <AdsConversionsSheet Owner="@(new FlowOS.Web.Integrations.AdsConversionsOwner(new PlatformActorId(adsActor)))" OnChanged="OnAdsConversionsChanged" OnClose="CloseAdsSheet" />
 }
 
 @if (_zoomSheetOpen && _teacherActorId is { } zoomActor)
@@ -351,6 +357,10 @@ else
     private string? _zoomReason;
     private bool _zoomOutcomeConsumed;
     private const string ZoomAction = "zoom";
+
+    // #13976 (DEC-456): «Конверсії реклами» of the teacher, the sheet AdsConversionsSheet.
+    private bool _adsSheetOpen;
+    private const string AdsConversionsAction = "ads-conversions";
 
     private Guid? _teacherActorId;
     private SpaceSettingsFacts? _spaceFacts;
@@ -836,6 +846,9 @@ else
             _instagramSheetOpen = true;
         }
 
+        if (action == AdsConversionsAction && _teacherActorId is not null)
+            _adsSheetOpen = true;
+
         if (action == ZoomAction && _teacherActorId is not null)
         {
             _zoomOutcome = null;
@@ -859,6 +872,9 @@ else
                 Key: Admin[_bioLinkCopied ? "Share.Copied" : "Share.Copy"].Value));
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null)
             yield return (SettingsList.Instagram, new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction, Value: Connection(_teacherFacts?.InstagramConnected)));
+        // #13976 (boards TeachAds, DeskTeachAds): «Конверсії реклами» follows «Instagram», for every teacher, and exists only with the release flag on.
+        if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null && AdsConversions.IsEnabled)
+            yield return (SettingsList.AdsConversions, new SettingsRowView(Admin["AdsConversions.Title"].Value, "#", IsActive: false, IsLocked: false, Action: AdsConversionsAction, Value: Connection(_teacherFacts?.AdsConversionsConnected)));
         // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): «Zoom» follows «Instagram»; it opens its sheet (TeachZoom*), and exists only with the release flag on.
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null && ZoomClient.IsEnabled)
             yield return (SettingsList.Zoom, new SettingsRowView(Admin["Settings.List.TeachZoom"].Value, "#", IsActive: false, IsLocked: false, Action: ZoomAction, Value: Connection(_teacherFacts?.ZoomConnected)));
@@ -926,6 +942,18 @@ else
         { Kind: SpaceTariffKind.Pro, Until: { } until } => string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.State.TariffPro"].Value, until.ToString("dd.MM", System.Globalization.CultureInfo.CurrentCulture)),
         _ => null,
     };
+
+    private void OnAdsConversionsChanged(bool connected)
+    {
+        if (_teacherFacts is { } facts)
+            _teacherFacts = facts with { AdsConversionsConnected = connected };
+    }
+
+    private Task CloseAdsSheet()
+    {
+        _adsSheetOpen = false;
+        return Task.CompletedTask;
+    }
 
     private Task CloseZoomSheet()
     {

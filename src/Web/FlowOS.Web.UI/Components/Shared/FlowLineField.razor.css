@@ -229,6 +229,12 @@
     stroke-linejoin: round;
 }
 
+/* The error adds its words under the input: the eye keeps the place it has without them (18px label + 44px input - 4px - 24px). */
+.lf-invalid .lf-eye {
+    top: 34px;
+    bottom: auto;
+}
+
 /* Revealed state — reposition right padding when showing plain text */
 /* FlowOS#4238: flagged against the higher-specificity `.lf-input:-webkit-autofill:focus` above (L39)
    — no cascade risk, that rule only sets box-shadow/-webkit-text-fill-color/transition, disjoint from

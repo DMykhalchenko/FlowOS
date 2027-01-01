@@ -10388,6 +10388,120 @@
   <data name="Settings.List.TeachZoom" xml:space="preserve">
     <value>Zoom</value>
   </data>
+  <data name="AdsConversions.Title" xml:space="preserve">
+    <value>Конверсії реклами</value>
+  </data>
+  <data name="AdsConversions.RowSub" xml:space="preserve">
+    <value>Meta</value>
+  </data>
+  <data name="AdsConversions.Intro" xml:space="preserve">
+    <value>Meta бачитиме, які оголошення привели записи й покупки абонементів.</value>
+  </data>
+  <data name="AdsConversions.DatasetId" xml:space="preserve">
+    <value>ID набору даних</value>
+  </data>
+  <data name="AdsConversions.Token" xml:space="preserve">
+    <value>Токен доступу</value>
+  </data>
+  <data name="AdsConversions.HowLink" xml:space="preserve">
+    <value>Де це взяти</value>
+  </data>
+  <data name="AdsConversions.Privacy" xml:space="preserve">
+    <value>Дані передаються лише за згодою відвідувача. Імені, телефону й назви заняття серед них немає.</value>
+  </data>
+  <data name="AdsConversions.Duty" xml:space="preserve">
+    <value>Підключаючи, ви доручаєте FlowOS передавати ці дані у ваш акаунт Meta і відповідаєте за їх використання.</value>
+  </data>
+  <data name="AdsConversions.Terms" xml:space="preserve">
+    <value>Умови обробки даних</value>
+  </data>
+  <data name="AdsConversions.TermsAccepted" xml:space="preserve">
+    <value>Умови обробки даних · прийнято {0}</value>
+  </data>
+  <data name="AdsConversions.HowTitle" xml:space="preserve">
+    <value>Де взяти ID і токен</value>
+  </data>
+  <data name="AdsConversions.How1" xml:space="preserve">
+    <value>Відкрийте Events Manager у своєму акаунті Meta.</value>
+  </data>
+  <data name="AdsConversions.How2" xml:space="preserve">
+    <value>Оберіть набір даних і скопіюйте його ID.</value>
+  </data>
+  <data name="AdsConversions.How3" xml:space="preserve">
+    <value>У налаштуваннях набору знайдіть Conversions API і створіть токен доступу.</value>
+  </data>
+  <data name="AdsConversions.How4" xml:space="preserve">
+    <value>Поверніться сюди та вставте ID і токен.</value>
+  </data>
+  <data name="AdsConversions.Dataset" xml:space="preserve">
+    <value>Набір даних · {0}</value>
+  </data>
+  <data name="AdsConversions.Works" xml:space="preserve">
+    <value>працює</value>
+  </data>
+  <data name="AdsConversions.SentEyebrow" xml:space="preserve">
+    <value>Передаються · 2</value>
+  </data>
+  <data name="AdsConversions.SentBooking" xml:space="preserve">
+    <value>Запис на заняття</value>
+  </data>
+  <data name="AdsConversions.SentBookingSub" xml:space="preserve">
+    <value>без назви заняття</value>
+  </data>
+  <data name="AdsConversions.SentPurchase" xml:space="preserve">
+    <value>Покупка абонемента</value>
+  </data>
+  <data name="AdsConversions.SentPurchaseSub" xml:space="preserve">
+    <value>із сумою</value>
+  </data>
+  <data name="AdsConversions.NoEvents" xml:space="preserve">
+    <value>Подій ще не було</value>
+  </data>
+  <data name="AdsConversions.Replace" xml:space="preserve">
+    <value>Замінити токен</value>
+  </data>
+  <data name="AdsConversions.ReplaceKey" xml:space="preserve">
+    <value>Замінити</value>
+  </data>
+  <data name="AdsConversions.ReplaceNote" xml:space="preserve">
+    <value>Старий токен видалиться з FlowOS, коли Meta прийме новий.</value>
+  </data>
+  <data name="AdsConversions.Disconnect" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="AdsConversions.DisconnectTitle" xml:space="preserve">
+    <value>Відключити конверсії?</value>
+  </data>
+  <data name="AdsConversions.DisconnectText" xml:space="preserve">
+    <value>Meta більше не дізнаватиметься про записи й покупки. Токен видалиться з FlowOS. Передане раніше залишиться в Meta.</value>
+  </data>
+  <data name="AdsConversions.Failed" xml:space="preserve">
+    <value>Не вдалося зберегти зміни. Спробуйте ще раз.</value>
+  </data>
+  <data name="AdsConversions.Terms1" xml:space="preserve">
+    <value>Ви вирішуєте передавати Meta дані про записи й покупки людей, які прийшли з вашої реклами. Ви є володільцем цих даних, FlowOS є розпорядником і діє за вашим дорученням.</value>
+  </data>
+  <data name="AdsConversions.Terms2" xml:space="preserve">
+    <value>FlowOS передає лише подію, її час, адресу сторінки, позначку рекламного переходу, дані браузера й суму покупки. Мета одна: виміряти й налаштувати вашу рекламу в Meta.</value>
+  </data>
+  <data name="AdsConversions.Terms3" xml:space="preserve">
+    <value>FlowOS питає дозволу відвідувача перед передаванням. Без дозволу дані не передаються.</value>
+  </data>
+  <data name="AdsConversions.Terms4" xml:space="preserve">
+    <value>Ви підтверджуєте, що набір даних і токен належать вам або вам дозволено ними користуватися, і що ви прийняли умови бізнес-інструментів Meta.</value>
+  </data>
+  <data name="AdsConversions.Terms5" xml:space="preserve">
+    <value>Ви відповідаєте за використання даних у Meta, за доступ інших людей до вашого акаунта й за відповіді на запити ваших відвідувачів щодо цих даних. FlowOS допоможе з відповіддю.</value>
+  </data>
+  <data name="AdsConversions.Terms6" xml:space="preserve">
+    <value>FlowOS відповідає за запит дозволу, захист токена, склад переданих даних і видалення їх у строк до 7 днів.</value>
+  </data>
+  <data name="AdsConversions.Terms7" xml:space="preserve">
+    <value>Ви можете відключити передавання будь-коли. FlowOS одразу припиняє його й видаляє токен. Передане раніше залишається в Meta.</value>
+  </data>
+  <data name="AdsConversions.Terms8" xml:space="preserve">
+    <value>FlowOS може зупинити передавання, якщо воно порушує закон, ці умови або правила Meta, і повідомить вас про причину.</value>
+  </data>
   <data name="AlarmSource.Block" xml:space="preserve">
     <value>Тривога</value>
   </data>

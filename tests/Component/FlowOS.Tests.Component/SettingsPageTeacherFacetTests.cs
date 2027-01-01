@@ -117,6 +117,31 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.StartsWith("Zoom", labels[instagram + 1], StringComparison.Ordinal);
     }
 
+    // #13976 (boards TeachAds, DeskTeachAds): «Конверсії реклами» stands between «Instagram» and «Zoom», and opens the sheet of the teacher's own connection.
+    [Fact]
+    public void TeachPlace_HasTheAdConversionsRowAfterInstagram_AndItOpensTheTeachersOwnSheet()
+    {
+        Services.RemoveAll<FlowOS.Web.Integrations.IZoomClient>();
+        Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient(enabled: true));
+        Services.RemoveAll<FlowOS.Web.Integrations.IAdsConversionsClient>();
+        Services.AddSingleton<FlowOS.Web.Integrations.IAdsConversionsClient>(new FakeAdsConversionsClient(enabled: true));
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-item")));
+        var labels = cut.FindAll(".sgl-name").Select(r => r.TextContent).ToList();
+        var instagram = labels.FindIndex(l => l.StartsWith("Instagram", StringComparison.Ordinal));
+        Assert.StartsWith("Ad conversions", labels[instagram + 1], StringComparison.Ordinal);
+        Assert.StartsWith("Zoom", labels[instagram + 2], StringComparison.Ordinal);
+
+        cut.FindAll(".sgl-item")[labels.FindIndex(l => l.StartsWith("Ad conversions", StringComparison.Ordinal))].Click();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[name=ads-token]"));
+            Assert.Null(cut.FindComponent<FlowOS.Web.Components.Shared.Settings.AdsConversionsSheet>().Instance.Owner.Space);
+        });
+    }
+
     [Fact]
     public void TeachPlace_HasNoZoomRow_WithTheZoomFlagOff()
     {
@@ -127,6 +152,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var labels = cut.FindAll(".sgl-name").Select(r => r.TextContent).ToList();
         Assert.Contains(labels, l => l.StartsWith("Instagram", StringComparison.Ordinal));
         Assert.DoesNotContain(labels, l => l.StartsWith("Zoom", StringComparison.Ordinal));
+        Assert.DoesNotContain(labels, l => l.StartsWith("Ad conversions", StringComparison.Ordinal));
     }
 
     private static FlowOS.Web.SEO.TeacherVisibilityChecklist TeacherChecklist(params FlowOS.Web.SEO.VisibilityItem[] open) =>
