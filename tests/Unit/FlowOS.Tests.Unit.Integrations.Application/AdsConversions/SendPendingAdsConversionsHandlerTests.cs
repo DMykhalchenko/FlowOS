@@ -110,6 +110,18 @@ public sealed class SendPendingAdsConversionsHandlerTests
     }
 
     [Fact]
+    public async Task AFailureToSaveThatMoment_LeavesTheEventCountedAsSent_AndItIsNotSentAgain()
+    {
+        _connections.RecordEventAsync(Arg.Any<AdsRecipient>(), Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("down"));
+        Allow(ToTeacher);
+        await RecordAsync(ToTeacher, Guid.NewGuid());
+
+        Assert.Equal(new AdsConversionsPass(1, 0, 0), await PassAsync());
+        Assert.Equal(new AdsConversionsPass(0, 0, 0), await PassAsync());
+        Assert.Single(_sent);
+    }
+
+    [Fact]
     public async Task APurchase_WaitsForTheMoney_ThenCarriesTheSum_Once()
     {
         Allow(ToSpace);

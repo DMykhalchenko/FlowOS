@@ -93,9 +93,22 @@ public sealed class SendPendingAdsConversionsHandler(
             await permissions.DeleteUsedAsync(permission, cancellationToken).ConfigureAwait(false);
 
         if (outcome is MetaSendOutcome.Accepted)
-            await connections.RecordEventAsync(recipient, datasetId, happened.At, cancellationToken).ConfigureAwait(false);
+            await RecordSentAsync(recipient, datasetId, happened.At, cancellationToken).ConfigureAwait(false);
 
         return outcome;
+    }
+
+    // The event is sent and its row is gone, so a failure here loses only the line «Остання подія» and nothing is tried again.
+    private async Task RecordSentAsync(AdsRecipient recipient, string datasetId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await connections.RecordEventAsync(recipient, datasetId, at, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "The ad conversion was sent, but the time of the last event could not be saved.");
+        }
     }
 
     private static MetaConversionEvent EventOf(PendingAdsConversion conversion, AdsConversionFact.Happened happened, AdClickPermission permission) => new()
