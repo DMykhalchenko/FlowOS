@@ -1402,7 +1402,7 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             Assert.DoesNotContain(teacher.UserId.ToString(), page.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
         }
 
-        foreach (var absent in new[] { spacePath + "/draft", spacePath + "/no-such-page", teacherPath + "/draft", teacherPath + "/no-such-page", "/api/me/catalogue/spaces/no-such-space/pages/about", "/api/me/catalogue/teachers/nobody-has-this/pages/about" })
+        foreach (var absent in new[] { spacePath + "/draft", spacePath + "/no-such-page", teacherPath + "/draft", teacherPath + "/no-such-page", spacePath + "/Not_A-Slug", teacherPath + "/Not_A-Slug", "/api/me/catalogue/spaces/no-such-space/pages/about", "/api/me/catalogue/teachers/nobody-has-this/pages/about" })
             Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", absent, student.Access)).StatusCode);
 
         await using (var scope = factory.Services.CreateAsyncScope())

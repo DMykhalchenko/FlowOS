@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.ContentHub;
@@ -21,6 +22,10 @@ public sealed class PublicPlatformContentClient : IPublicPlatformContentClient
 
     public async Task<PublicContentPageDto?> GetPublishedPageAsync(PlatformActorId actorId, string pageSlug, CancellationToken ct)
     {
+        // An address that cannot be a page is a page that does not exist, as for a space.
+        try { Slug.Create(pageSlug); }
+        catch (InvalidOperationException) { return null; }
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPublishedPlatformPageBySlugQueryHandler>();
         return await handler.HandleAsync(new GetPublishedPlatformPageBySlugQuery(actorId, pageSlug), ct).ConfigureAwait(false);
