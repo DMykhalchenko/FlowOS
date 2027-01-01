@@ -17,6 +17,15 @@ public sealed class AdsConversionConnectionRepository(IntegrationsDbContext db) 
     public Task<TeacherAdsConversionConnection?> FindForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
         db.TeacherAdsConversionConnections.FirstOrDefaultAsync(c => c.ActorId == actorId, cancellationToken);
 
+    public async Task<AdsConversionConnection?> ReadAsync(AdsRecipient recipient, CancellationToken cancellationToken) => recipient switch
+    {
+        AdsRecipient.Space space => await db.SpaceAdsConversionConnections.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.TenantId == space.TenantId, cancellationToken).ConfigureAwait(false),
+        AdsRecipient.Teacher teacher => await db.TeacherAdsConversionConnections.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ActorId == teacher.ActorId, cancellationToken).ConfigureAwait(false),
+        _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
+    };
+
     public async Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         if (await FindForTeacherAsync(actorId, cancellationToken).ConfigureAwait(false) is { } connection)

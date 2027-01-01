@@ -352,7 +352,11 @@ else
 }
 
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
+@* Under a booking the page on top asks, and for its own recipient: a teacher's class in this hall is not the hall's. *@
+@if (!Embedded)
+{
+    <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
+}
 
 @code {
     // #10315 — the title names what is taught and where; the disciplines are the space's own (StudioBusinessFacts), shown by their display names.

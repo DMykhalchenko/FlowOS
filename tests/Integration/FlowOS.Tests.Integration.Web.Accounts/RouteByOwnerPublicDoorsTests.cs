@@ -11,6 +11,8 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Integrations.Application.AdsConversions;
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -28,6 +30,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Xunit;
 using SlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
@@ -170,9 +173,26 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
         var phone = NewPhone();
         // The door signs the new account in, and the app's own key ring lives under /var/flowos, which a test process cannot write.
         var keyDir = Path.Combine(Path.GetTempPath(), "flowos-route-by-owner-tests", Guid.NewGuid().ToString("N"));
-        using var app = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
-            services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDir)).SetApplicationName("FlowOS")));
-        using var http = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        // #13976 — the visitor of an ad who allowed it: this door has no circuit, so the key comes with the request's cookie.
+        var visitor = Guid.NewGuid();
+        var allowed = TeacherAdClickPermission.Of(hall.Practitioner, visitor);
+        var now = _factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
+        allowed.Give(MetaClickMark.FromClick("click", now), "Mozilla/5.0", now);
+        var permissions = Substitute.For<IAdClickPermissionRepository>();
+        permissions.FindAsync(new AdsRecipient.Teacher(hall.Practitioner), visitor, Arg.Any<CancellationToken>()).Returns(allowed);
+        var conversions = Substitute.For<IPendingAdsConversionRepository>();
+        conversions.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
+        using var app = _factory.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Release:Integrations:AdsConversions", "true");
+            b.ConfigureTestServices(services =>
+            {
+                services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDir)).SetApplicationName("FlowOS");
+                services.AddSingleton(permissions).AddSingleton(conversions);
+            });
+        });
+        using var http = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        http.DefaultRequestHeaders.Add("Cookie", $"flowos_ad_visitor={visitor}");
         http.DefaultRequestHeaders.Add("CF-Connecting-IP", "198.51.100.73");
 
         var send = await http.PostAsJsonAsync("/public/book/phone-otp/send", new { PhoneNumber = phone });
@@ -201,6 +221,9 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
         await AssertBookedAsTheActorAsync(hall, account.Id);
         // #7789 — the note is on the booking, and no URL carries it.
         Assert.Equal("Коліно\nболить", Assert.Single(await BookingsOfAsync(hall)).StudentNote);
+        var bookingId = Assert.Single(await BookingsOfAsync(hall)).Id.Value;
+        await conversions.Received(1).RecordAsync(
+            Arg.Is<PendingAdsConversion>(c => ((TeacherPendingAdsConversion)c).ActorId == hall.Practitioner && c.SubjectId == bookingId), Arg.Any<CancellationToken>());
         Assert.DoesNotContain("Note", response.Headers.Location!.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 

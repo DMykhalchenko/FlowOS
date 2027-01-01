@@ -102,6 +102,7 @@ public sealed partial class MembershipPurchasePageTests
         Assert.Equal(("Марія", "Більше руху", ActorId), (client.RequestedGift!.RecipientName, client.RequestedGift.Wish, client.RequestedGift.Buyer.Value));
         Assert.Equal("Передплата за послуги: абонемент Абонемент 8 (подарунок)", client.StartedDescription);
         Assert.True(cut.Find("input[name=gift-recipient]").HasAttribute("readonly"));
+        Assert.Equal(client.LastRequestedPurchaseId, Assert.Single(AdConversions.Requested).PurchaseId);
     }
 
     // D52-X66b (#12216) — a gift is paid only by card, so its payer has no on-site way: at the space's online-payment limit the card stays,

@@ -8,6 +8,7 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
+using FlowOS.Web.Integrations;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
@@ -52,6 +53,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
         IScheduleSlotRepository slotRepo,
         IsActorSlotInstructorHandler isSlotInstructor,
         ActorSlotBooker booker,
+        AdConversionRecorder adConversions,
         IPlatformConsentResolver consentResolver,
         IEventDetailClient eventDetail,
         IFollowClient follow,
@@ -161,6 +163,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
             }
 
             await PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
+            await adConversions.BookedAsync(AdVisitorCookie.Read(ctx.Request), request.SlotId, booking.Id);
 
             return Results.Redirect(AfterSignup(ctx, $"{BookingPageUrl(request.SlotId)}?booked={booking.Id}", accountCreated));
         }
