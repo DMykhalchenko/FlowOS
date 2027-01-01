@@ -9,7 +9,9 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Domain.Aggregates;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
 using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Shop;
@@ -202,6 +204,24 @@ public sealed class PublicShopOrderClientTests : IDisposable
         Assert.Equal(0, await StockAsync(shop));
     }
 
+    // #14039 — the answer was lost and the space cancelled the order before the next press.
+    [Fact]
+    public async Task AnOrderSentAgain_AfterItWasCancelled_IsNotToldAsPlaced_AndPlacesNothing()
+    {
+        var shop = await SeedAsync(stock: 2);
+        var person = await SeedAccountAsync(NewPhone());
+        var choice = shop.Choice(1) with { Order = Guid.NewGuid() };
+        await Client.PlaceAsPersonAsync(choice, person, CancellationToken.None);
+        await CancelAsync(shop, choice.Order!.Value);
+
+        var again = await Client.PlaceAsPersonAsync(choice, person, CancellationToken.None);
+
+        Assert.Null(again.Placed);
+        Assert.Equal(DomainErrorCodes.Shop.OrderNotFound, again.Refusal);
+        Assert.Equal(OrderStatus.Cancelled, Assert.Single(await OrdersAsync(shop)).Status);
+        Assert.Equal(2, await StockAsync(shop));
+    }
+
     // Signed out, but the number keys an account: the order is that account's own, so it shows in «Мої оплати».
     [Fact]
     public async Task AGuestWhosePhoneKeysAnAccount_OrdersAsThatAccount()
@@ -285,6 +305,13 @@ public sealed class PublicShopOrderClientTests : IDisposable
         user.PhoneNumberConfirmed = true;
         var updated = await users.UpdateAsync(user);
         Assert.True(updated.Succeeded, string.Join("|", updated.Errors.Select(e => e.Description)));
+    }
+
+    private async Task CancelAsync(ShopFixture shop, Guid order)
+    {
+        using var scope = _factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<CancelOrderHandler>()
+            .HandleAsync(new CancelOrderCommand(shop.Tenant, new OrderId(order)), CancellationToken.None);
     }
 
     private async Task SetStockAsync(ShopFixture shop, int stock)
