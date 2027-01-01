@@ -5,12 +5,12 @@ role: space
 section: Інтеграції
 route: /settings?place=space&active=integrations
 minutes: 2
-updated: 2026-11-09
+updated: 2026-12-31
 related: [rent-your-hall, invite-student]
 steps:
   - title: Відкрийте «Інтеграції»
     text: "Меню → ваш простір → «Налаштування» (шестерня біля назви) → «Інтеграції»."
-    selector: "a.sgl-row[href*='active=integrations']"
+    selector: "a.sgl-item[href*='active=integrations']"
     route: /settings?place=space
     at: /settings?place=space
   - title: Торкніться «Підключити» біля Telegram-бота

@@ -12,6 +12,8 @@
 >
 > **#10874 (boards ShareEmbed, DeskShareEmbed, SettingsPlaceTeach):** «Карти та соцмережі» has one copyable link per platform (Google, Facebook, Instagram, Visicom; marks `maps`, `facebook`, `instagram`, `visicom`; no Apple — owner 28.12), one per space. Teaching's «Сторінка» ends with «Посилання для біо»: `/p/{slug}`, copied with the mark `link` (the visit is judged by the site it came from). «Скопійовано» holds two seconds, here and on the share page.
 
+> **#13976 (DEC-456; boards `IntegrationsMore`, `IntegrationsAds*`, `TeachAds`, `DeskTeachAds`):** behind `Release.Integrations.AdsConversions`, «Конверсії реклами» is a row of a space's «Інші підключення» (its owner and administrators) and of Teaching's «Підключення» after «Instagram»; both open `AdsConversionsSheet`. States and rules: `docs/ui/pages/admin/settings/spec.md` → «Конверсії реклами».
+
 > **D27 (DEC-279, owner 2026-10-13):** «Доступи» — the owner and the administrators; a role policy protects the lists.
 
 > **D23 (DEC-256…DEC-261, owner 2026-10-13):** the order of the groups is unchanged; the categories of «Простір» are composed as in DEC-256 (профіль і сторінка · ведучі · зали й оренда · оплата · інтеграції · сповіщення учням · доступи · тариф і рахунки); the tariff is the owner's own.

@@ -230,7 +230,7 @@ src/Web/FlowOS.Web.UI/Components/Shared/Settings/AppearanceSettingsBody.razor	2	
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/BookingWidgetSettings.razor	9	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/IcalFeedRows.razor	4	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor	6	0	0
-src/Web/FlowOS.Web/Components/Shared/Settings/IntegrationsSettingsBody.razor	4	0	0
+src/Web/FlowOS.Web/Components/Shared/Settings/IntegrationsSettingsBody.razor	3	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/LeaderDetailFrame.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/LeaderCard.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/LeaderInviteSheet.razor	1	1	0

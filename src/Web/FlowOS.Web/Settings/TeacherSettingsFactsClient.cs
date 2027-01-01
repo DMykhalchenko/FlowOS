@@ -18,7 +18,8 @@ public sealed record TeacherSettingsFacts(
     bool? FeedOn = null,
     SpaceTariffFact? Tariff = null,
     // #10874 — the address of the teacher's own page, for the link in a bio.
-    string? PageSlug = null);
+    string? PageSlug = null,
+    bool? AdsConversionsConnected = null);
 
 public interface ITeacherSettingsFactsClient
 {
@@ -32,18 +33,20 @@ public sealed class TeacherSettingsFactsClient : ITeacherSettingsFactsClient
     private readonly IPractitionerGoogleCalendarClient _calendar;
     private readonly IPractitionerInstagramClient _instagram;
     private readonly IZoomClient _zoom;
+    private readonly IAdsConversionsClient _ads;
     private readonly IPublicCalendarFeedClient _feed;
     private readonly ISubscriptionBillingClient _billing;
     private readonly IPractitionerClient _profiles;
     private readonly ILogger<TeacherSettingsFactsClient> _logger;
 
     public TeacherSettingsFactsClient(
-        IPractitionerGoogleCalendarClient calendar, IPractitionerInstagramClient instagram, IZoomClient zoom, IPublicCalendarFeedClient feed,
+        IPractitionerGoogleCalendarClient calendar, IPractitionerInstagramClient instagram, IZoomClient zoom, IAdsConversionsClient ads, IPublicCalendarFeedClient feed,
         ISubscriptionBillingClient billing, IPractitionerClient profiles, ILogger<TeacherSettingsFactsClient> logger)
     {
         _calendar = calendar;
         _instagram = instagram;
         _zoom = zoom;
+        _ads = ads;
         _feed = feed;
         _billing = billing;
         _profiles = profiles;
@@ -56,7 +59,8 @@ public sealed class TeacherSettingsFactsClient : ITeacherSettingsFactsClient
         ZoomConnected: _zoom.IsEnabled ? await ReadAsync(nameof(TeacherSettingsFacts.ZoomConnected), async () => (bool?)((await _zoom.GetConnectionAsync(teacher, cancellationToken)).Status == ZoomConnectionStatus.Connected)) : null,
         FeedOn: isIndependent ? await ReadAsync(nameof(TeacherSettingsFacts.FeedOn), async () => (bool?)(await _feed.GetPractitionerStatusAsync(teacher, baseUri, cancellationToken)).IsActive) : null,
         Tariff: isIndependent ? await ReadAsync(nameof(TeacherSettingsFacts.Tariff), async () => SpaceSettingsFactsClient.Tariff(await _billing.GetForPractitionerAsync(teacher, cancellationToken))) : null,
-        PageSlug: await ReadAsync(nameof(TeacherSettingsFacts.PageSlug), async () => (await _profiles.GetOwnProfileAsync(teacher, cancellationToken))?.Slug));
+        PageSlug: await ReadAsync(nameof(TeacherSettingsFacts.PageSlug), async () => (await _profiles.GetOwnProfileAsync(teacher, cancellationToken))?.Slug),
+        AdsConversionsConnected: _ads.IsEnabled ? await ReadAsync(nameof(TeacherSettingsFacts.AdsConversionsConnected), async () => (await _ads.GetAsync(new AdsConversionsOwner(teacher), cancellationToken))?.IsConnected) : null);
 
     private static bool IsConnected(PractitionerIntegrationStatus status) =>
         status is PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Syncing;

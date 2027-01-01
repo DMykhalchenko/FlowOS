@@ -17,4 +17,7 @@ public interface IAdsConversionConnectionRepository
     void Add(AdsConversionConnection connection);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>False when somebody else changed the same connection first: two first connects at once, or a write over a row that moved on.</summary>
+    Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -1,0 +1,166 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #13976 — boards IntegrationsAds*: the sheet primitives of the Telegram and Instagram sheets. Tokens only. */
+.acs-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.acs-loading {
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.acs-sub {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.acs-state {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.acs-text {
+    margin: 14px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--sumi);
+}
+
+.acs-note {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.acs-note--tight {
+    margin-top: 4px;
+}
+
+.acs-note--last {
+    margin-top: 14px;
+}
+
+.acs-note--under {
+    margin-top: 8px;
+}
+
+.acs-field {
+    margin-top: 14px;
+}
+
+.acs-eyebrow {
+    margin: 18px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.acs-row {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+}
+
+.acs-name {
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.acs-small {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+/* The words of a FlowButton, with its «›» after them. */
+.acs-panel ::deep .acs-link {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 2px;
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+    color: var(--take-ink);
+}
+
+.acs-panel ::deep .acs-link--danger {
+    margin-top: 8px;
+    font-weight: 700;
+    color: var(--rose-ink);
+}
+
+@media (hover: hover) {
+    .acs-panel ::deep .acs-link:hover:not(:disabled) {
+        background: transparent;
+    }
+
+    .acs-panel ::deep .acs-link--danger:hover:not(:disabled) {
+        color: var(--rose-ink);
+    }
+}
+
+.acs-steps {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.acs-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.acs-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid var(--take);
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.acs-step-text {
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--sumi);
+}
+
+/* Boards DeskIntegrationsAds*: the panel is as tall as the screen and its key stands at the bottom edge, as in the Telegram panel. */
+@media (min-width: 1024px) {
+    .acs-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100% - 26px);
+    }
+
+    .acs-panel ::deep .fpa {
+        margin-top: auto;
+        position: sticky;
+        bottom: 0;
+    }
+}

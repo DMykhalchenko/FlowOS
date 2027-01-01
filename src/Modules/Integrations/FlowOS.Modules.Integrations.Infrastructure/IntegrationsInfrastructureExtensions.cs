@@ -162,6 +162,15 @@ public static class IntegrationsInfrastructureExtensions
         // #13976 — Meta conversions of a space or a teacher.
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdsConversionConnectionRepository, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdsConversionConnectionRepository>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.EraseTeacherAdsConversionsHandler>();
+        services.Configure<FlowOS.Modules.Integrations.Infrastructure.AdsConversions.MetaConversionsOptions>(configuration.GetSection("MetaConversions"));
+        services.AddHttpClient<FlowOS.Modules.Integrations.Application.AdsConversions.IMetaConversionsApi, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.MetaConversionsApiClient>("Integrations.MetaConversionsApiClient", http => http.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.AdsConversionTokenGate>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.GetSpaceAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.GetTeacherAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.ConnectSpaceAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.ConnectTeacherAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.DisconnectSpaceAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.DisconnectTeacherAdsConversionsHandler>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.TeacherAdsConversionConnectionEmptinessProbe>();
 
         services.AddScoped<ISpaceAlarmSourceRepository, EfSpaceAlarmSourceRepository>();
