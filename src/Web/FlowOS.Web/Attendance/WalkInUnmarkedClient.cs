@@ -44,7 +44,7 @@ public sealed class WalkInUnmarkedClient : IWalkInUnmarkedClient
         if (await StandingWalkInAsync(sp, tenant, bookingId, actor, cancellationToken).ConfigureAwait(false) is not { } booking)
             return WalkInUnmarkedResult.Failed(NotAllowed);
 
-        // The conductor of the class answers for the mark, as at the admission: the same gate, so a host who is not the one conducting cannot write down a presence.
+        // The conductor of the class answers for the mark, as at the admission: the same gate (its teacher, or a Host of the studio).
         if (!await _attendance.MayConductAsync(tenantId, booking.SlotId.Value, actor.Value, cancellationToken).ConfigureAwait(false))
             return WalkInUnmarkedResult.Failed("act.not_conductor");
 
@@ -63,7 +63,8 @@ public sealed class WalkInUnmarkedClient : IWalkInUnmarkedClient
         try
         {
             await sp.GetRequiredService<RecordStudentPresentHandler>().HandleAsync(
-                new RecordStudentPresentCommand(tenant, new ActOccurrenceId(occurrence), subject, TrustSubjectRef.From(actor), CommitKind.WalkIn),
+                new RecordStudentPresentCommand(tenant, new ActOccurrenceId(occurrence), subject, TrustSubjectRef.From(actor), CommitKind.WalkIn,
+                    ActingAsHost: await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
             return WalkInUnmarkedResult.Done;
         }

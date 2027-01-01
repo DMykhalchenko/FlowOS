@@ -824,13 +824,14 @@ This is a source of truth for:
 - Context: Attendance — conduct (DEC-147, proposed)
 - Aggregate: ActOccurrence
 - Rule: When a conductor is named (`Conductor` — the class's teacher at the start, with a platform account), every conduct write — the nine that call `EnsureConductor`: `RecordTeacherPresent`, `RecordStudentPresent`, `RecordAllStudentsPresent`, `AttachConfirmedWalkIn`, `RemoveWalkInPart`, `RecordOwnPaymentRequested`, `RecordPartNotFulfilled`, `HostResolvePresence` and `Seal(sealedBy, …)` — refuses any other actor, the host included. The corrections of a sealed roster are the same rule with the studio owner added (INV-ACT-015). With none named the aggregate refuses nobody and the Web client restricts conduct to a Host of the studio. The participant's own acts and the clock's `SealOnTimeout` are not conduct.
+- Amendment (DEC-458): a Host of the studio passes the same check beside the named conductor. Who is a Host is Identity's fact, so the caller states it (`actingAsHost`); the aggregate ignores it for a class with no studio.
 - Severity: Critical
 - Error Code: `act.not_conductor`
 
 ### INV-ACT-005
 - Context: Attendance — conduct (DEC-147, proposed)
 - Aggregate: ActOccurrence
-- Rule: A teacher who conducts never rules on the host's part, either way; a host part still `Pending` when the teacher seals is closed as `NotFulfilled` with `Timeout` provenance, so the host may still self-attest after the seal.
+- Rule: A teacher who conducts never rules on the host's part, either way; a host part still `Pending` when the teacher seals, or when a Host seals a class somebody else leads (DEC-458), is closed as `NotFulfilled` with `Timeout` provenance, so the host may still self-attest after the seal.
 - Severity: High
 - Error Code: `act.host_part_not_rulable_by_teacher`
 

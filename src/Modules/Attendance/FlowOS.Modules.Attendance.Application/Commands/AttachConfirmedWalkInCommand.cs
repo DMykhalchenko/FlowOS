@@ -15,7 +15,8 @@ public sealed record AttachConfirmedWalkInCommand(
     TrustSubjectRef Student,
     TrustSubjectRef RecordedBy,
     DateTimeOffset ConfirmedAt,
-    Guid? MembershipId = null);
+    Guid? MembershipId = null,
+    bool ActingAsHost = false);
 
 public sealed class AttachConfirmedWalkInHandler
 {
@@ -28,7 +29,7 @@ public sealed class AttachConfirmedWalkInHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.AttachConfirmedWalkIn(command.Student, command.RecordedBy, command.ConfirmedAt, command.MembershipId);
+        occurrence.AttachConfirmedWalkIn(command.Student, command.RecordedBy, command.ConfirmedAt, command.MembershipId, command.ActingAsHost);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

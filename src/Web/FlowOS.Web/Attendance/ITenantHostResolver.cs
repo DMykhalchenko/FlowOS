@@ -15,9 +15,9 @@ public interface ITenantHostResolver
     // skip the slot rather than anchor the class on nobody).
     Task<PlatformActorId?> ResolveHostActorAsync(TenantId tenantId, CancellationToken cancellationToken);
 
-    // DEC-147 (#6362) — is this person one of the studio's Host accounts. A studio may have several, and when a
-    // class has no teacher with a platform account ANY of them may conduct it, which the occurrence cannot tell
-    // (it holds subjects, not roles) — so this is where the host fallback is checked, server-side.
+    // DEC-147 (#6362) — is this person one of the studio's Host accounts. A studio may have several, and ANY of
+    // them may conduct any of its classes (DEC-458), which the occurrence cannot tell (it holds subjects, not
+    // roles) — so this is where it is checked, server-side.
     Task<bool> IsHostOfTenantAsync(TenantId tenantId, PlatformActorId actor, CancellationToken cancellationToken);
 }
 

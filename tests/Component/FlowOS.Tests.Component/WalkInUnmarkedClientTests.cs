@@ -32,10 +32,11 @@ public sealed class WalkInUnmarkedClientTests
     private readonly PlatformActorId _host = PlatformActorId.New();
     private readonly Guid _clientId = Guid.NewGuid();
     private readonly BookingEntity _booking;
-    private readonly ActOccurrence _occurrence;
+    private ActOccurrence _occurrence;
     private readonly List<ActionItem> _items = [];
     private bool _isAdmin = true;
     private bool _mayConduct = true;
+    private bool _isHost;
 
     public WalkInUnmarkedClientTests()
     {
@@ -74,6 +75,9 @@ public sealed class WalkInUnmarkedClientTests
         services.AddSingleton(bookings);
         services.AddSingleton(Substitute.For<IClientRepository>());
         services.AddSingleton(occurrences);
+        var hosts = Substitute.For<ITenantHostResolver>();
+        hosts.IsHostOfTenantAsync(_space, _host, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(_isHost));
+        services.AddSingleton(hosts);
         services.AddSingleton(new FindOccurrenceBySlotQueryHandler(occurrences));
         services.AddSingleton(new RecordStudentPresentHandler(occurrences));
         services.AddSingleton(new CancelWalkInBookingHandler(bookings, new FixedClock(Now)));
@@ -134,8 +138,23 @@ public sealed class WalkInUnmarkedClientTests
         Assert.Equal(BookingStatus.Confirmed, _booking.Status);
     }
 
+    // #14053 (DEC-458) — the class is a teacher's; the mark of a studio Host reaches the aggregate as a Host's.
     [Fact]
-    public async Task Mark_ByAHostWhoDoesNotConductTheClass_IsRefused()
+    public async Task Mark_ByAStudioHost_OnATeachersClass_IsWritten()
+    {
+        OpenItem();
+        _isHost = true;
+        _occurrence = ActOccurrence.OpenOnSchedule(
+            _space, new AttSlotId(_booking.SlotId.Value), TrustSubjectRef.From(_host), Now.AddHours(1), conductor: TrustSubjectRef.From(PlatformActorId.New()));
+
+        var result = await Client().MarkAsync(_space.Value, _booking.Id.Value, _host, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(_occurrence.Parts, p => p.Role == ActRole.Student);
+    }
+
+    [Fact]
+    public async Task Mark_ByWhoeverTheClassGateRefuses_IsRefused()
     {
         OpenItem();
         _mayConduct = false;

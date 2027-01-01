@@ -42,6 +42,7 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
     private readonly IAttendanceAdminClient _attendance = Substitute.For<IAttendanceAdminClient>();
     private readonly IActOccurrenceRepository _occurrences = Substitute.For<IActOccurrenceRepository>();
     private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+    private readonly ITenantHostResolver _hosts = Substitute.For<ITenantHostResolver>();
     private readonly IMembershipRepository _memberships = Substitute.For<IMembershipRepository>();
     private readonly ConductorPhoneAddRateLimiter _limiter = new(new ConfigurationBuilder().Build());
     private ActOccurrence? _occurrence;
@@ -88,6 +89,7 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
     private IServiceProvider Services() => new ServiceCollection()
         .AddSingleton(_occurrences)
         .AddSingleton(_clients)
+        .AddSingleton(_hosts)
         .AddScoped<FindOccurrenceBySlotQueryHandler>()
         .AddScoped<GetActOccurrenceQueryHandler>()
         .AddScoped<AttachConfirmedWalkInHandler>()
@@ -195,6 +197,20 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
         Assert.Equal("act.not_conductor", result.ErrorCode);
         Assert.DoesNotContain(_occurrence!.Parts, p => p.Role == ActRole.Student);
         Assert.Equal(0, _saves);
+    }
+
+    // #14053 (DEC-458) — the class is a teacher's, and the one adding is a Host of the studio.
+    [Fact]
+    public async Task AStudioHost_AddsAPerson_ToATeachersClass()
+    {
+        var host = PlatformActorId.New();
+        _hosts.IsHostOfTenantAsync(Studio, host, Arg.Any<CancellationToken>()).Returns(true);
+        Opened(conductor: Teacher);
+
+        var result = await AttachAsync(actor: host);
+
+        Assert.NotEqual(PhoneAddConfirmKind.Refused, result.Kind);
+        Assert.Single(_occurrence!.Parts, p => p.Role == ActRole.Student);
     }
 
     [Fact]

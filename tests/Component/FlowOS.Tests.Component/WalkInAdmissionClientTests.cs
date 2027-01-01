@@ -53,6 +53,18 @@ public sealed class WalkInAdmissionClientTests
         await h.Payments.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default);
     }
 
+    // #14053 (DEC-458) — the class is a teacher's, and the one admitting is a Host of the studio.
+    [Fact]
+    public async Task AStudioHost_AdmitsAPerson_ToATeachersClass()
+    {
+        var h = new Harness(hostOfATeachersClass: true);
+
+        var result = await h.Client.AdmitAsync(h.Admit(first: "Олена", last: "Коваль"), h.Conductor, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(h.Occurrence.Parts, p => p.Role == ActRole.Student);
+    }
+
     [Fact]
     public async Task AnExistingClientOfTheStudio_IsAdmittedWithoutCreatingAnotherOne()
     {
@@ -259,7 +271,7 @@ public sealed class WalkInAdmissionClientTests
         public Harness(
             int capacity = 10, int alreadyBooked = 0, int? countUnderLock = null, bool mayConduct = true, bool occurrenceOpened = true,
             bool bookingsCannotBeFoundAgain = false, string? cashRefusedWith = null, bool cashThrows = false,
-            bool practitionersClassInTheHall = false)
+            bool practitionersClassInTheHall = false, bool hostOfATeachersClass = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
@@ -268,7 +280,11 @@ public sealed class WalkInAdmissionClientTests
             slot.OpenBooking();
             SlotId = slot.Id.Value;
 
-            Occurrence = ActOccurrence.OpenOnSchedule(Tenant, new AttSlotId(SlotId), TrustSubjectRef.From(Conductor), start.AddHours(1));
+            Occurrence = ActOccurrence.OpenOnSchedule(
+                Tenant, new AttSlotId(SlotId), TrustSubjectRef.From(Conductor), start.AddHours(1),
+                conductor: hostOfATeachersClass ? TrustSubjectRef.From(PlatformActorId.New()) : null);
+            var hosts = Substitute.For<ITenantHostResolver>();
+            hosts.IsHostOfTenantAsync(Tenant, Conductor, Arg.Any<CancellationToken>()).Returns(hostOfATeachersClass);
 
             var occurrences = Substitute.For<IActOccurrenceRepository>();
             if (occurrenceOpened)
@@ -326,6 +342,7 @@ public sealed class WalkInAdmissionClientTests
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddSingleton(bookings)
+                .AddSingleton(hosts)
                 .AddSingleton(new ActorSlotBooker(null!, null!, RouteByOwner))
                 .AddScoped<GetEventDetailHandler>()
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()
