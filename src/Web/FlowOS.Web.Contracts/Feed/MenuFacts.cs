@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Web.LearningPaths;
+
 namespace FlowOS.Web.Feed;
 
 // What the tiles of «Меню» variant D say about the person's own places (D52-N13, boards MenuPlaces*). Each fact is read by the reader that already owns it — never a second query of the same thing.
 public sealed record MenuClassFact(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, string? Where = null, int? Booked = null, int? Capacity = null, Guid? SlotId = null);
 
 // `EnrollmentId` is what a tap on the plan opens: THAT plan's card in the learner's cell «Навчання».
-public sealed record MenuPlanFact(string Title, string? Owner, int Done, int Total, Guid EnrollmentId = default);
+// #13924 — `Done` of `Total` is steps, or levels passed (the one at `Done` is the person's), or minutes of the goal, by `Form`.
+public sealed record MenuPlanFact(string Title, string? Owner, int Done, int Total, Guid EnrollmentId = default, string Form = nameof(PathForm.Steps), string? LevelName = null);
 
 // `Now` is the class on right now, `Then` the one after it (today only); both absent when the studio has nothing more today.
 public sealed record MenuSpaceToday(MenuClassFact? Now, MenuClassFact? Then);
@@ -37,6 +41,20 @@ public static class MenuFactsRules
     public static bool IsLive(MenuClassFact fact, DateTimeOffset now) => fact.StartUtc <= now && fact.EndUtc > now;
 
     // «Мої плани»: a plan is shown while it is not complete, the one nearest to the end first (the owner's board: «3 з 8», «5 з 6»).
+    public static IReadOnlyList<MenuPlanFact> PlansOf(IEnumerable<StudentEnrollmentSummary> enrollments) =>
+        ActivePlans(enrollments.Where(e => e.Status == "Active").Select(PlanFact));
+
+    private static MenuPlanFact PlanFact(StudentEnrollmentSummary e)
+    {
+        var (done, total) = e.Form switch
+        {
+            nameof(PathForm.Levels) => (e.LevelIndex ?? 0, e.LevelCount),
+            nameof(PathForm.Hours) => (Math.Min(e.HoursMinutes, e.HoursGoalMinutes ?? 0), e.HoursGoalMinutes ?? 0),
+            _ => (e.RequiredComplete, e.RequiredTotal),
+        };
+        return new MenuPlanFact(e.LearningPathTitle, e.OwnerName, done, total, e.EnrollmentId, e.Form, e.LevelName);
+    }
+
     public static IReadOnlyList<MenuPlanFact> ActivePlans(IEnumerable<MenuPlanFact> plans) =>
         [.. plans.Where(p => p.Total > 0 && p.Done < p.Total).OrderByDescending(p => (double)p.Done / p.Total).ThenBy(p => p.Title, StringComparer.CurrentCulture)];
 }

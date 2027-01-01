@@ -141,3 +141,49 @@
 .end-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
 .end-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
 .end-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
+
+/* #13924, boards MyPlanLevels and MyPlanHours: a plan with no steps. */
+.end-hero--form { gap: 2px; padding-bottom: 0; }
+.end-hero--form::after { content: none; }
+.end-hero--form .end-hero-sub { font-size: 15px; }
+
+.end-fact,
+.end-level {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    border-bottom: 1px solid var(--line-row);
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.end-fact { margin: calc(-1 * var(--space-4)) 0 0; }
+.end-fact dt { flex: 1; }
+.end-fact dd { margin: 0; font-size: 14px; color: var(--sumi-2); white-space: nowrap; }
+
+.end-section { margin: 0 0 calc(4px - var(--space-4)); font-size: 12px; color: var(--sumi-2); }
+
+.end-levels { margin: 0; padding: 0; list-style: none; }
+.end-level-name { flex: 1; min-width: 0; }
+.end-level-word { font-size: 13.5px; color: var(--sumi-2); }
+.end-level--now { font-weight: 600; }
+.end-level--now .end-level-word { font-weight: 700; color: var(--take-ink); }
+.end-level--next { color: var(--sumi-3); }
+
+.end-bar {
+    display: block;
+    width: 100%;
+    height: 6px;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--line-row);
+}
+
+.end-bar::-webkit-progress-bar { background: var(--line-row); }
+.end-bar::-webkit-progress-value { background: var(--take-ink); }
+.end-bar::-moz-progress-bar { background: var(--take-ink); }
+
+.end-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
