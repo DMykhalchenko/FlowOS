@@ -57,15 +57,15 @@ No `AuthDock`, no action dock, no author chrome — this is a reading surface wi
 (the archetype question in `frontend-ux`: it is none of Feed/Form/Settings; it is a public document
 render, the same shape as the Content Hub public routes).
 
-## The permission for Meta (`/privacy` only)
+## Switching off the sending to Meta (`/privacy` only)
 
-DEC-456, #13976; boards `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, `LegalDocAdConsentOneLeft` and their `LegalDesk…` pairs.
-`AdPermissions.razor` stands at the head of the policy, above an announcement and «Що змінилося», and only in a browser whose permission
-is in force. It is loaded after the first render: the key is the browser's own random number, and the prerendered policy is the same for everyone.
+DEC-456 item 7, #13976; boards `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, `LegalDocAdConsentOneLeft` and their `LegalDesk…` pairs.
+`AdPermissions.razor` stands at the head of the policy, above an announcement and «Що змінилося», and only in a browser where a sending
+still waits. It is loaded after the first render: the key is the browser's own random number, and the prerendered policy is the same for everyone.
 
-- One row per recipient: the name and the day the permission ends (Kyiv).
-- «Відкликати» deletes that permission at once; its sentence takes the place of the row, the other rows stay. With nothing left the browser's key is deleted too.
-- A failure is said in the block and the row stays. It is not behind the release flag: what was given can be taken back.
+- One row per recipient: the name and the day until which the data is kept (Kyiv).
+- «Вимкнути» deletes what waits at once and switches this recipient off in this browser, the same switch as in the window «Приватність і реклама»; its sentence takes the place of the row, the other rows stay. With nothing left the browser's key is deleted too.
+- A failure is said in the block and the row stays. It is not behind the release flag: what was recorded can be taken back.
 
 ## Version and effective date are required, not decorative
 

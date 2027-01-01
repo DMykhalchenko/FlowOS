@@ -1,0 +1,119 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13976 (DEC-456, boards AdPrivacy, AdPrivacyOff, AdPrivacyTeacher, AdPrivacyBook, DeskAdPrivacy): what Meta learns when the visitor of an ad books or buys, and the one switch of it. It acts at once, before and
+   after a booking: switched off, what still waited to be sent is deleted too. *@
+@using FlowOS.Web.Integrations
+@inject IAdPrivacyClient Client
+@inject AdPrivacyDoor Door
+@inject IJSRuntime JS
+@inject ILogger<AdPrivacyWindow> Logger
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IAsyncDisposable
+
+<div class="apw">
+    @if (_owner is { } owner)
+    {
+        <FlowSheet Label="@Localizer["AdPrivacy.Link"]" LabelledBy="apw-title" OnClose="Close" CssClass="apw-sheet" HidesDock="true">
+            <FlowButton Style="FlowButtonStyle.Ghost" Class="apw-close" Text="×" AriaLabel="@Localizer["AdPrivacy.Close"]" Click="Close" />
+            <h2 class="apw-title" id="apw-title">@Localizer["AdPrivacy.Link"]</h2>
+            <p class="apw-who"><span class="apw-mark" aria-hidden="true">@NameInitials.Of(owner.Name, 2)</span>@owner.Name</p>
+            <p class="apw-text">@Localizer["AdPrivacy.Text." + Kind]</p>
+            <div class="apw-row">
+                <span class="apw-what">
+                    <span class="apw-name">@Localizer["AdPrivacy.Switch." + Kind]</span>
+                    <span class="apw-sub" id="apw-sub">@Localizer[_on ? "AdPrivacy.On" : "AdPrivacy.Off"]</span>
+                </span>
+                <FlowSwitch Checked="_on" Disabled="_busy" OnToggle="ToggleAsync" aria-label="@Localizer["AdPrivacy.Switch." + Kind]" aria-describedby="apw-sub" />
+            </div>
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["AdPrivacy.Failed"]</p>
+            }
+            @* In a tab of its own: under this window there may be a form with what the person has typed. *@
+            <a class="apw-more" href="@Localizer["AdPrivacy.WhatHref"]" target="_blank" rel="noopener">@Localizer["AdPrivacy.What"] ›</a>
+        </FlowSheet>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AdPage Page { get; set; } = default!;
+
+    private AdPrivacyOwner? _owner;
+    private IJSObjectReference? _module;
+    private bool _on;
+    private bool _busy;
+    private bool _failed;
+
+    private string Kind => _owner is { IsTeacher: true } ? "Teacher" : "Space";
+
+    protected override void OnInitialized() => Door.Opened += OnOpened;
+
+    private void OnOpened(AdPage page, AdPrivacyOwner owner)
+    {
+        if (page == Page)
+            _ = InvokeAsync(() => OpenAsync(owner));
+    }
+
+    private async Task OpenAsync(AdPrivacyOwner owner)
+    {
+        try
+        {
+            _module ??= await OptionalJsModule.ImportAsync(JS, "ad-privacy", Logger);
+            if (_module is null)
+                return;
+
+            _on = !await _module.InvokeAsync<bool>("isOff", owner.RecipientKey);
+            _failed = false;
+            _owner = owner;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The ad privacy window could not be opened");
+        }
+    }
+
+    private void Close() => _owner = null;
+
+    private async Task ToggleAsync()
+    {
+        if (_busy || _owner is not { } owner || _module is not { } module)
+            return;
+
+        var was = _on;
+        (_busy, _failed, _on) = (true, false, !was);
+        try
+        {
+            if (!was)
+                await module.InvokeVoidAsync("turnOn", owner.RecipientKey);
+            else if (await module.InvokeAsync<string?>("turnOff", owner.RecipientKey) is { } key && Guid.TryParse(key, out var visitor))
+                await Client.TurnOffAsync(owner.RecipientKey, visitor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The switch of ads in Meta could not be changed");
+            (_failed, _on) = (true, was);
+            if (was)
+                await OptionalJsModule.InvokeVoidAsync(module, Logger, "turnOn", owner.RecipientKey);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Door.Opened -= OnOpened;
+        if (_module is null)
+            return;
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
+        }
+    }
+}

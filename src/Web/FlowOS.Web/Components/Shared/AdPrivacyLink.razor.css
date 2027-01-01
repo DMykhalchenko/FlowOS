@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.apl[hidden] {
+    display: none;
+}
+
+/* A link to the eye: FlowButton without its box. */
+.apl ::deep .apl-key.apl-key.apl-key {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--sumi-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* SpacePublicAdLink, PublicProfileAdLink: 44px to a finger, and no taller to the eye than the line beside it. */
+.apl--hero {
+    display: flex;
+    margin: -8px 0 -10px;
+}
+
+.apl--hero ::deep .apl-key.apl-key.apl-key {
+    min-height: 44px;
+    font-size: 13px;
+    color: color-mix(in srgb, var(--cover-ink) 86%, transparent);
+}
+
+.apl--hero ::deep .apl-key.apl-key.apl-key:focus-visible {
+    outline-color: var(--cover-ink);
+}
+
+/* DeskSpacePublicAdLink, DeskPublicAdLink: the last in the row, at its right edge. */
+.apl--quiet {
+    display: flex;
+    margin-left: auto;
+}
+
+.apl--quiet ::deep .apl-key.apl-key.apl-key {
+    min-height: 44px;
+    font-size: 13px;
+}
+
+/* SpaceBookSignedInAdConsent */
+.apl--alone {
+    display: flex;
+    justify-content: center;
+    margin: -8px 0;
+}
+
+.apl--alone ::deep .apl-key.apl-key.apl-key {
+    min-height: 44px;
+    font-size: 13px;
+}

@@ -22,28 +22,33 @@ public sealed class AdConversionRecorderTests
     private static readonly DateTimeOffset Now = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Hall = TenantId.New();
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
-    private static readonly Guid Visitor = Guid.NewGuid();
+    private static readonly Guid VisitorKey = Guid.NewGuid();
+    private static readonly AdVisitor OfTheSpace = new($"space:{Hall.Value:N}", VisitorKey, "click", "Mozilla/5.0");
+    private static readonly AdVisitor OfTheTeacher = new($"teacher:{Teacher.Value:N}", VisitorKey, "click", "Mozilla/5.0");
     private static readonly Guid BookingId = Guid.NewGuid();
 
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private readonly IAdClickPermissionRepository _permissions = Substitute.For<IAdClickPermissionRepository>();
     private readonly IPendingAdsConversionRepository _pending = Substitute.For<IPendingAdsConversionRepository>();
+    private readonly IAdsConversionConnectionRepository _connections = Substitute.For<IAdsConversionConnectionRepository>();
 
     public AdConversionRecorderTests()
     {
-        // The visitor agreed to both, so only the owner of the class decides whose row is written.
-        var space = SpaceAdClickPermission.Of(Hall, Visitor);
-        space.Give(MetaClickMark.FromClick("click", Now), "Mozilla/5.0", Now);
-        var teacher = TeacherAdClickPermission.Of(Teacher, Visitor);
-        teacher.Give(MetaClickMark.FromClick("click", Now), "Mozilla/5.0", Now);
-        _permissions.FindAsync(new AdsRecipient.Space(Hall), Visitor, Arg.Any<CancellationToken>()).Returns(space);
-        _permissions.FindAsync(new AdsRecipient.Teacher(Teacher), Visitor, Arg.Any<CancellationToken>()).Returns(teacher);
+        // Both are connected and the browser is known to both, so only the owner of the class decides whose row is written.
+        var hall = SpaceAdsConversionConnection.For(Hall);
+        hall.Connect(MetaDatasetId.Parse("123456789012345"), "cipher", AcceptedProcessingTerms.Accept(2, Guid.NewGuid(), Now), Now);
+        _connections.FindForSpaceAsync(Hall, Arg.Any<CancellationToken>()).Returns(hall);
+        var teacher = TeacherAdsConversionConnection.For(Teacher);
+        teacher.Connect(MetaDatasetId.Parse("123456789012345"), "cipher", AcceptedProcessingTerms.Accept(2, Teacher.Value, Now), Now);
+        _connections.FindForTeacherAsync(Teacher, Arg.Any<CancellationToken>()).Returns(teacher);
+        _permissions.FindAsync(new AdsRecipient.Space(Hall), VisitorKey, Arg.Any<CancellationToken>()).Returns(SpaceAdClickPermission.Of(Hall, VisitorKey));
+        _permissions.FindAsync(new AdsRecipient.Teacher(Teacher), VisitorKey, Arg.Any<CancellationToken>()).Returns(TeacherAdClickPermission.Of(Teacher, VisitorKey));
     }
 
     private AdConversionRecorder Recorder(bool flagOn = true)
     {
         var services = new ServiceCollection();
-        services.AddSingleton(_slots).AddSingleton(_permissions).AddSingleton(_pending).AddSingleton<TimeProvider>(new Clock()).AddScoped<RecordAdsConversionHandler>();
+        services.AddSingleton(_slots).AddSingleton(_permissions).AddSingleton(_pending).AddSingleton<TimeProvider>(new Clock()).AddSingleton(_connections).AddScoped<AllowAdClickHandler>().AddScoped<RecordAdsConversionHandler>();
         IReleaseFlagGate gate = flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.IntegrationsAdsConversions) : new OnlyReleaseFlagGate();
         return new AdConversionRecorder(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), gate, NullLogger<AdConversionRecorder>.Instance);
     }
@@ -58,17 +63,17 @@ public sealed class AdConversionRecorderTests
     [Fact]
     public async Task ATeachersClassInARentedHall_IsTheTeachers_NeverTheHalls()
     {
-        await Recorder().BookedAsync(Visitor, ClassInTheHall(SlotOwner.Practitioner(Teacher)), BookingId);
+        await Recorder().BookedAsync(OfTheTeacher, ClassInTheHall(SlotOwner.Practitioner(Teacher)), BookingId);
 
         await _pending.Received(1).RecordAsync(
-            Arg.Is<PendingAdsConversion>(c => ((TeacherPendingAdsConversion)c).ActorId == Teacher && c.SubjectId == BookingId && c.Kind == AdsConversionKind.Booking && c.VisitorKey == Visitor),
+            Arg.Is<PendingAdsConversion>(c => ((TeacherPendingAdsConversion)c).ActorId == Teacher && c.SubjectId == BookingId && c.Kind == AdsConversionKind.Booking && c.VisitorKey == VisitorKey),
             Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task ASpacesOwnClass_IsTheSpaces()
     {
-        await Recorder().BookedAsync(Visitor, ClassInTheHall(SlotOwner.Studio(Hall)), BookingId);
+        await Recorder().BookedAsync(OfTheSpace, ClassInTheHall(SlotOwner.Studio(Hall)), BookingId);
 
         await _pending.Received(1).RecordAsync(Arg.Is<PendingAdsConversion>(c => ((SpacePendingAdsConversion)c).TenantId == Hall), Arg.Any<CancellationToken>());
     }
@@ -81,7 +86,7 @@ public sealed class AdConversionRecorderTests
         var slot = ClassInTheHall(SlotOwner.Studio(Hall));
         _slots.ClearReceivedCalls();
 
-        await Recorder(flagOn).BookedAsync(hasKey ? Visitor : null, slot, BookingId);
+        await Recorder(flagOn).BookedAsync(hasKey ? OfTheSpace : null, slot, BookingId);
 
         Assert.Empty(_slots.ReceivedCalls());
         Assert.Empty(_pending.ReceivedCalls());
@@ -92,17 +97,20 @@ public sealed class AdConversionRecorderTests
     {
         _pending.RecordAsync(Arg.Any<PendingAdsConversion>(), Arg.Any<CancellationToken>()).ThrowsAsync(new TimeoutException("db"));
 
-        await Recorder().BookedAsync(Visitor, ClassInTheHall(SlotOwner.Studio(Hall)), BookingId);
+        await Recorder().BookedAsync(OfTheSpace, ClassInTheHall(SlotOwner.Studio(Hall)), BookingId);
 
         Assert.Single(_pending.ReceivedCalls());
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("not-a-key")]
-    [InlineData("00000000-0000-0000-0000-000000000000")]
-    public void ACookieThatIsNoKey_IsNoVisitor(string? cookie) => Assert.Null(AdVisitorCookie.Parse(cookie));
+    // The ad was the hall's and the class is the teacher's: neither is told.
+    [Fact]
+    public async Task AnAdOfOneOwner_NeverCountsABookingWithAnother()
+    {
+        await Recorder().BookedAsync(OfTheSpace, ClassInTheHall(SlotOwner.Practitioner(Teacher)), BookingId);
+
+        Assert.Empty(_pending.ReceivedCalls());
+        Assert.Empty(_permissions.ReceivedCalls());
+    }
 
     private sealed class Clock : TimeProvider
     {

@@ -91,8 +91,6 @@
                 <p class="vlb-sheet-price">@Localizer["VenuelessBooking.PriceAtPlace", PublicPriceDisplay.Format(kopecks)]</p>
             }
 
-            <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.InSheet" />
-
             @if (!string.IsNullOrWhiteSpace(_message))
             {
                 <p class="@MessageClass" role="status">@_message</p>
@@ -142,7 +140,7 @@
                             <button type="button" class="vlb-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
                                 @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Sheet.Book"])
                             </button>
-                            <p class="vlb-consent">@((MarkupString)Localizer["VenuelessBooking.ConsentLine", "/terms", "/privacy", TeacherWord].Value)</p>
+                            <p class="vlb-consent">@((MarkupString)Localizer["VenuelessBooking.ConsentLine", "/terms", "/privacy", TeacherWord].Value)<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" /></p>
                         </div>
                     }
                     else
@@ -153,6 +151,7 @@
                             @* A sign-in posts NO name (an empty one is how the door and this page tell it from a registration); still posted empty — the binder 400s a missing field. *@
                             <input type="hidden" name="FullName" value="@(_guestStanding == PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
                             <input type="hidden" name="FollowTeacher" value="@(_followTeacher ? "true" : string.Empty)" />
+                            <AdClickField Page="AdPage" />
 
                             <p class="vlb-code-prompt">@CodeSentPrompt</p>
                             @if (_guestErrorKey is not null)
@@ -170,6 +169,7 @@
                 }
                 else
                 {
+                    <AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Alone" />
                     <button type="button" class="vlb-btn" disabled="@_isBooking" @onclick="ConfirmAsync">
                         @(_isBooking ? Localizer["VenuelessBooking.Booking"].Value : Localizer["VenuelessBooking.Confirm"].Value)
                     </button>
@@ -213,10 +213,12 @@ else
 </div>
 }
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.BesideSheet" />
+<AdPrivacyWindow Page="AdPage" />
 
 @code {
     private readonly AfterBookingState _afterBooking = new();
+
+    private FlowOS.Web.Integrations.AdPage AdPage => new FlowOS.Web.Integrations.AdPage.Class(SlotId);
 
     // #6888 — the typed address (#6538), else the hall name when that is all there is: the «Адреса» fact row's value.
     // #6978 — an online class has no address and no map link: the fact row says «Онлайн» (FlowEventFacts) instead.

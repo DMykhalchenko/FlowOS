@@ -1,0 +1,56 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13976 (DEC-456): the quiet way to the window «Приватність і реклама». Drawn only for a visitor whom a Meta ad of the owner of this page brought; everybody else gets no markup at all. *@
+@using FlowOS.Web.Integrations
+@inject IAdPrivacyClient Client
+@inject AdPrivacyDoor Door
+@inject IJSRuntime JS
+@inject ILogger<AdPrivacyLink> Logger
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_owner is { } owner)
+{
+    @* Hidden until the browser says that marketing is not refused. *@
+    <span class="apl @PlaceClass" hidden @ref="_link">@(Place is AdPrivacyPlace.Sentence ? " " : null)<FlowButton Style="FlowButtonStyle.Ghost" Class="apl-key" Text="@Localizer["AdPrivacy.Link"]" Click="() => Door.Open(Page, owner)" />@(Place is AdPrivacyPlace.Sentence ? "." : null)</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public AdPage Page { get; set; } = default!;
+
+    [Parameter, EditorRequired] public AdPrivacyPlace Place { get; set; }
+
+    private AdPage? _asked;
+    private AdPrivacyOwner? _owner;
+    private ElementReference _link;
+
+    private string PlaceClass => Place switch
+    {
+        AdPrivacyPlace.Hero => "apl--hero",
+        AdPrivacyPlace.Quiet => "apl--quiet",
+        AdPrivacyPlace.Sentence => "apl--sentence",
+        _ => "apl--alone",
+    };
+
+    // After the render: the visit is known only to the circuit, and the prerendered page is the same for everyone.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_asked == Page)
+            return;
+
+        _asked = Page;
+        // An addition to the page: a failure here is logged and the page stays as it is.
+        try
+        {
+            _owner = await Client.OwnerOfAsync(Page, CancellationToken.None);
+            StateHasChanged();
+            if (_owner is null)
+                return;
+
+            await using var module = await OptionalJsModule.ImportAsync(JS, "ad-privacy", Logger);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "follow", _link);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The link to the ad privacy window could not be shown");
+        }
+    }
+}

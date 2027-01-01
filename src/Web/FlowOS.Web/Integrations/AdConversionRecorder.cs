@@ -15,7 +15,7 @@ public sealed class AdConversionRecorder(IServiceScopeFactory scopeFactory, IRel
 {
     public bool IsOn => flags.IsEnabled(ReleaseFlags.IntegrationsAdsConversions);
 
-    public Task BookedAsync(Guid? visitor, Guid slotId, Guid bookingId) => RecordAsync(visitor, AdsConversionKind.Booking, bookingId, async services =>
+    public Task BookedAsync(AdVisitor? visitor, Guid slotId, Guid bookingId) => RecordAsync(visitor, AdsConversionKind.Booking, bookingId, async services =>
     {
         // The class's owner and never its place: a class in a rented hall carries the hall's tenant (rule 1).
         var slot = await services.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), CancellationToken.None).ConfigureAwait(false);
@@ -27,15 +27,15 @@ public sealed class AdConversionRecorder(IServiceScopeFactory scopeFactory, IRel
         };
     });
 
-    public Task MembershipRequestedAsync(Guid? visitor, TenantId space, Guid purchaseId) =>
+    public Task MembershipRequestedAsync(AdVisitor? visitor, TenantId space, Guid purchaseId) =>
         RecordAsync(visitor, AdsConversionKind.MembershipPurchase, purchaseId, _ => Task.FromResult<AdsRecipient?>(new AdsRecipient.Space(space)));
 
-    public Task TeacherGiftOrderedAsync(Guid? visitor, PlatformActorId teacher, Guid orderId) =>
+    public Task TeacherGiftOrderedAsync(AdVisitor? visitor, PlatformActorId teacher, Guid orderId) =>
         RecordAsync(visitor, AdsConversionKind.TeacherGiftOrder, orderId, _ => Task.FromResult<AdsRecipient?>(new AdsRecipient.Teacher(teacher)));
 
-    private async Task RecordAsync(Guid? visitor, AdsConversionKind kind, Guid subjectId, Func<IServiceProvider, Task<AdsRecipient?>> recipientOf)
+    private async Task RecordAsync(AdVisitor? visitor, AdsConversionKind kind, Guid subjectId, Func<IServiceProvider, Task<AdsRecipient?>> recipientOf)
     {
-        if (visitor is not { } visitorKey || !IsOn)
+        if (visitor is null || !IsOn)
             return;
 
         try
@@ -44,8 +44,15 @@ public sealed class AdConversionRecorder(IServiceScopeFactory scopeFactory, IRel
             if (await recipientOf(scope.ServiceProvider).ConfigureAwait(false) is not { } recipient)
                 return;
 
+            // An ad of one owner never counts a booking with another.
+            if (AdsRecipientKey.Of(recipient) != visitor.RecipientKey)
+                return;
+
+            await scope.ServiceProvider.GetRequiredService<AllowAdClickHandler>()
+                .HandleAsync(new AllowAdClickCommand(recipient, visitor.Key, visitor.ClickId, visitor.UserAgent), CancellationToken.None)
+                .ConfigureAwait(false);
             await scope.ServiceProvider.GetRequiredService<RecordAdsConversionHandler>()
-                .HandleAsync(new RecordAdsConversionCommand(recipient, visitorKey, kind, subjectId), CancellationToken.None)
+                .HandleAsync(new RecordAdsConversionCommand(recipient, visitor.Key, kind, subjectId), CancellationToken.None)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)

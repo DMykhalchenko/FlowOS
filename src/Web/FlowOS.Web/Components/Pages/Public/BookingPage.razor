@@ -173,7 +173,6 @@ else if (_state == BookState.SignInRequired)
                 <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
                 <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
-            <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.InSheet" />
             @DescriptionBlock
 
             @if (_guestTaken)
@@ -320,6 +319,7 @@ else if (_state == BookState.SignInRequired)
                     <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
                     @* #7789 — in the POST body only, never in a URL; always posted, or the binder answers 400. *@
                     <input type="hidden" name="Note" value="@_studentNote" />
+                    <AdClickField Page="AdPage" />
                     @* A sign-in posts NO name — even one typed into the sheet before the number turned out to have
                        an account: the door's refusal redirect carries it back, and an empty name is how the restored
                        page knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
@@ -651,7 +651,6 @@ else
                 <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
                 <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
-            <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.InSheet" />
             @DescriptionBlock
 
             <div class="bk-guest-form">
@@ -799,13 +798,17 @@ else
 
                     @if (_asksConsentAgain)
                     {
-                        <p class="bk-consent-line" data-testid="consent-new-edition">@((MarkupString)Localizer["Booking.ConsentLineNewEdition", "/terms", "/privacy"].Value)</p>
+                        <p class="bk-consent-line" data-testid="consent-new-edition">@((MarkupString)Localizer["Booking.ConsentLineNewEdition", "/terms", "/privacy"].Value)<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" /></p>
                     }
 
                     <RequestNoteField Name="studentnote" Label="@Localizer["Booking.Note.Label"].Value" Placeholder="@Localizer["Booking.Note.Placeholder"].Value"
                                       Hint="@Localizer["Booking.Note.Hint", FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength].Value"
                                       Limit="FlowOS.Modules.Booking.Domain.Entities.Booking.MaxStudentNoteLength" @bind-Value="_studentNote" />
 
+                    @if (!_asksConsentAgain)
+                    {
+                        <AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Alone" />
+                    }
                     <button class="@ConfirmClass" disabled="@_isSubmitting" @onclick="ConfirmAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
@@ -816,7 +819,7 @@ else
     </div>
 }
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.BesideSheet" />
+<AdPrivacyWindow Page="AdPage" />
 
 @code {
     [Parameter] public string Slug { get; set; } = "";
@@ -1284,7 +1287,9 @@ else
     // #7408 — DEC-240/281 consent line, public sheet only, under the main action. No checkbox: the basis is
     // the performance of a contract. The two links (terms, privacy) are composed into the localized string.
     // #11765 (boards SpaceBookPractitioner / DeskSpaceBookPractitioner): on the actor route no space client is created, so the line does not say the space sees the person's name and phone. The route, not the owner: with `Release.Booking.RouteByOwner` off a teacher's class in a hall is still booked as a studio client.
-    private RenderFragment GuestConsentLine => @<p class="bk-consent-line">@((MarkupString)Localizer[Slot?.ActorRoute == true ? "Booking.ConsentLinePractitioner" : "Booking.ConsentLine", "/terms", "/privacy"].Value)</p>;
+    private RenderFragment GuestConsentLine => @<p class="bk-consent-line">@((MarkupString)Localizer[Slot?.ActorRoute == true ? "Booking.ConsentLinePractitioner" : "Booking.ConsentLine", "/terms", "/privacy"].Value)<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" /></p>;
+
+    private FlowOS.Web.Integrations.AdPage AdPage => new FlowOS.Web.Integrations.AdPage.Class(SlotId);
 
     // #8391 — the sheet (D19-R2) asks the payment way, name and phone together, so the former Details step is gone:
     // Phone (the whole sheet) → Code.

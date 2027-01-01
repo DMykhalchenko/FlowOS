@@ -62,6 +62,7 @@
                 OnFavorite="OnFavorite"
                 Notice="@Notice"
                 ProposeHref="@ProposeHref" ProposeLabel="@Localizer["SessionRequest.Entry"]"
+                QuietLink="HeroQuietLink"
                 BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
 </div>
 
@@ -174,7 +175,7 @@
             <div class="sh-desk-stack"><div class="sh-section">@PagesList</div></div>
             break;
         default:
-            <StudioDeskSchedule Home="Home" Slug="@Slug" Day="@Day" OnBook="OnBook" Under="UnderSchedule" />
+            <StudioDeskSchedule Home="Home" Slug="@Slug" Day="@Day" OnBook="OnBook" Under="UnderSchedule" QuietLink="DeskQuietLink" />
             break;
     }
 </PublicDeskFrame>
@@ -275,6 +276,11 @@
 
     /// <summary>What stands under the schedule; null where the site reads it itself.</summary>
     [Parameter] public RenderFragment? UnderSchedule { get; set; }
+
+    /// <summary>The host's own quiet links: over the photo of the phone page, and last under the schedule of the wide one (#13976). Null when it has none.</summary>
+    [Parameter] public RenderFragment? HeroQuietLink { get; set; }
+
+    [Parameter] public RenderFragment? DeskQuietLink { get; set; }
 
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";

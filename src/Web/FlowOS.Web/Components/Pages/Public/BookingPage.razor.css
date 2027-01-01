@@ -925,6 +925,11 @@
 
     /* #7558 (DeskSpaceBookSignedInNewTerms) — on the signed-in sheet the line stands right above the action; only the line takes the free space. */
     .bk-sheet .bk-consent-line + .bk-confirm-btn { margin-top: 12px; }
+
+    /* #13976 (SpaceBookSignedInAdConsent) — the link stands in the place of the line; hidden by the cookie notice, it leaves the key where it was. */
+    .bk-sheet ::deep .apl--alone { order: 1; margin-top: auto; }
+
+    .bk-sheet ::deep .apl--alone:not([hidden]) + .bk-confirm-btn { margin-top: 0; }
 }
 
     /* #9046 layer 3 — the guest's personal link, quietly under the cancel line. */

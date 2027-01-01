@@ -10407,7 +10407,7 @@
     <value>Where to get these</value>
   </data>
   <data name="AdsConversions.Privacy" xml:space="preserve">
-    <value>Data is sent only with the visitor's consent. It has no name, phone or class title.</value>
+    <value>The visitor can switch the sending off. The name, phone and class title are not sent.</value>
   </data>
   <data name="AdsConversions.Duty" xml:space="preserve">
     <value>By connecting, you instruct FlowOS to send this data to your Meta account, and you are responsible for its use.</value>
@@ -10488,7 +10488,7 @@
     <value>FlowOS sends only the event, its time, the page address, the ad click mark, browser data and the purchase amount. There is one purpose: to measure and tune your ads in Meta.</value>
   </data>
   <data name="AdsConversions.Terms3" xml:space="preserve">
-    <value>FlowOS asks the visitor for permission before sending. Without permission no data is sent.</value>
+    <value>FlowOS lets the visitor switch the sending off before a booking and after it. When it is off, no data is sent.</value>
   </data>
   <data name="AdsConversions.Terms4" xml:space="preserve">
     <value>You confirm that the dataset and the token are yours or that you are allowed to use them, and that you have accepted the Meta Business Tools Terms.</value>
@@ -10497,7 +10497,7 @@
     <value>You are responsible for how the data is used in Meta, for other people's access to your account and for answering your visitors' requests about this data. FlowOS will help with the answer.</value>
   </data>
   <data name="AdsConversions.Terms6" xml:space="preserve">
-    <value>FlowOS is responsible for asking permission, protecting the token, what the sent data contains and deleting it within 7 days.</value>
+    <value>FlowOS is responsible for the way to switch the sending off, protecting the token, what the sent data contains and deleting it within 7 days.</value>
   </data>
   <data name="AdsConversions.Terms7" xml:space="preserve">
     <value>You can disconnect at any time. FlowOS stops sending at once and deletes the token. What was sent before stays in Meta.</value>
