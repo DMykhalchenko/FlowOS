@@ -16,7 +16,7 @@
         @{
             var found = Catalogue.Search(_query);
         }
-        @if (found.Count == 0)
+        @if (found.Count == 0 && Catalogue.All.Count > 0)
         {
             <p class="hf-empty" role="status">@Localizer["Help.Empty"]</p>
         }
@@ -36,7 +36,7 @@
         }
     </nav>
     <main class="hf-main">
-        <a class="hf-back" href="/help">@Localizer["Help.Back"]</a>
+        <a class="hf-back" href="/help" @onclick="OnBack" @onclick:preventDefault="OnBack.HasDelegate">@Localizer["Help.Back"]</a>
         @ChildContent
     </main>
 </div>
@@ -46,6 +46,9 @@
 
     /// <summary>True on /help itself: on the phone the list fills the page and the (empty) main column is not drawn.</summary>
     [Parameter] public bool ListOnPhone { get; set; }
+
+    /// <summary>What «‹ Довідка» does; without it, a link to the list.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

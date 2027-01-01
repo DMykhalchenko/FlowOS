@@ -15,13 +15,6 @@
 @if (_article is null)
 {
     <PageTitle>@Localizer["Help.NotFound.Title"]</PageTitle>
-    <HelpFrame>
-        <section class="hp-missing" role="status">
-            <h1 class="hp-missing-title">@Localizer["Help.NotFound.Title"]</h1>
-            <p class="hp-missing-body">@Localizer["Help.NotFound.Body"]</p>
-            <a class="hp-missing-link" href="/help">@Localizer["Help.NotFound.All"]</a>
-        </section>
-    </HelpFrame>
 }
 else
 {
@@ -33,10 +26,8 @@ else
             (Localizer["Help.Title"].Value, PublicSite.Origin(Nav.BaseUri) + "/help"),
             (_article.Title, $"{PublicSite.Origin(Nav.BaseUri)}/help/{_article.Slug}")]))</script>
     </PublicPageMeta>
-    <HelpFrame CurrentSlug="@_article.Slug">
-        <HelpArticleView Article="_article" />
-    </HelpFrame>
 }
+<HelpArticleBody Article="_article" />
 
 @code {
     [Parameter] public string Slug { get; set; } = string.Empty;

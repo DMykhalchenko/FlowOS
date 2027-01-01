@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* /help/{slug} of the site and of the app (#14041): the frame with the article, or the word that there is no such one. Boards HelpArticle (390), DeskHelpArticle (1440). *@
+@using FlowOS.Web.Help
+@inject IStringLocalizer<PublicResource> Localizer
+
+<HelpFrame CurrentSlug="@Article?.Slug" OnBack="OnBack">
+    @if (Article is { } article)
+    {
+        <HelpArticleView Article="article" OnVote="OnVote" />
+    }
+    else
+    {
+        <section class="hp-missing" role="status">
+            <h1 class="hp-missing-title">@Localizer["Help.NotFound.Title"]</h1>
+            <p class="hp-missing-body">@Localizer["Help.NotFound.Body"]</p>
+            <a class="hp-missing-link" href="/help">@Localizer["Help.NotFound.All"]</a>
+        </section>
+    }
+</HelpFrame>
+
+@code {
+    [Parameter, EditorRequired] public HelpArticle? Article { get; set; }
+
+    /// <summary>What «‹ Довідка» does; without it, a link to the list.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    [Parameter] public Action<string, bool>? OnVote { get; set; }
+}

@@ -49,6 +49,40 @@ public sealed class ShellListPlaceTests
         Assert.Null(Record.Exception(() => js.Execute("main = null; flowosListPlace.keep(); flowosListPlace.show(); flowosListPlace.giveBack();")));
     }
 
+    // #14041 — «‹ Довідка» steps over the articles read on the way, also when the form of a report was opened from one of them and left again.
+    [Theory]
+    [InlineData("/me/feed /help /help/a", -1)]
+    [InlineData("/me/feed /help?q=1 /help/a /help/b", -2)]
+    [InlineData("/me/feed /help/a", 0)]
+    [InlineData("/help /me/feed /help/a", 0)]
+    [InlineData("/helpless /help/a", 0)]
+    [InlineData("/help/a", 0)]
+    public void TheListBehindAPage_IsFoundOverItsOwnPagesOnly(string steps, int back)
+    {
+        var js = Load();
+        js.Execute($$"""
+            var urls = '{{steps}}'.split(' ').map(function (p) { return { url: 'https://0.0.0.1' + p }; });
+            var here = { index: urls.length - 1 };
+            urls.push({ url: 'https://0.0.0.1/me/feedback' });
+            window.navigation = { currentEntry: here, entries: function () { return urls; } };
+            """);
+
+        Assert.Equal(back, js.Evaluate("flowosListPlace.stepsTo('/help')").AsNumber());
+    }
+
+    [Fact]
+    public void AWebViewThatDoesNotTellItsHistory_HasNoListBehind() => Assert.Equal(0, Load().Evaluate("flowosListPlace.stepsTo('/help')").AsNumber());
+
+    // A page drawn at once is shown from its top, whatever place the page before it was left at.
+    [Fact]
+    public void Top_ShowsThePageFromItsBeginning()
+    {
+        var js = Load();
+        js.Execute("main.scrollTop = 900; flowosListPlace.top();");
+
+        Assert.Equal(0, js.Evaluate("main.scrollTop").AsNumber());
+    }
+
     private static Engine Load()
     {
         var engine = new Engine();

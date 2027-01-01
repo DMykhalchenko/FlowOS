@@ -104,10 +104,14 @@
     /// <summary>The sheet's version (board HelpSheet): the title and the steps only.</summary>
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>Who counts the answer to «Чи допомогла стаття?»; without it, the counter of this process.</summary>
+    [Parameter] public Action<string, bool>? OnVote { get; set; }
+
     // The one article that leads on to the class catalogue (#9976, 4d).
     private const string BookAClassSlug = "book-a-class";
 
     private IReadOnlyList<HelpArticle> _related = [];
+    private string? _shown;
     private bool _voted;
     private bool _helpful;
     private bool _signedIn;
@@ -123,13 +127,16 @@
     protected override async Task OnParametersSetAsync()
     {
         _related = [.. Article.Related.Select(Catalogue.Find).OfType<HelpArticle>().Take(3)];
-        _voted = false;
+        // A page drawn again keeps the answer; the next article asks anew.
+        if (_shown != Article.Slug)
+            _voted = false;
+        _shown = Article.Slug;
         _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
     }
 
     private void Vote(bool helpful)
     {
-        HelpTelemetry.RecordVote(Article.Slug, helpful);
+        (OnVote ?? HelpTelemetry.RecordVote)(Article.Slug, helpful);
         _helpful = helpful;
         _voted = true;
     }

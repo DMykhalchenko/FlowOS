@@ -230,9 +230,10 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Error, not Warning: a visit that should have been spent and was not is money the studio
-                // will not otherwise learn it is owed. Every id needed for manual repair is on the line.
-                _logger.LogError(
+                // Every id needed for manual repair is on the line. A membership's own refusal is a Warning (#14054):
+                // the studio learns of it from the failed draw recorded below.
+                _logger.Log(
+                    VisitDrawRefusal.LevelOf(ex),
                     ex,
                     "Sealed occurrence for slot {SlotId}: FAILED to draw a visit from membership {MembershipId} "
                     + "for attendance {AttendanceId} (booking {BookingId}). Nothing will retry this — the seal is "
