@@ -114,7 +114,9 @@ public sealed record StudioPublicHome(
     IReadOnlyList<string>? UnderNameKeys = null,
     // D52-G1, DEC-424 — where the cover (the FIRST of GalleryImages) is cropped around. It is the point of the space's OWN first photo: with an empty gallery the first image is a hall's photo, which has no point, so the centre stands.
     double CoverFocusX = 0.5,
-    double CoverFocusY = 0.5)
+    double CoverFocusY = 0.5,
+    // #14026 — the space has goods on its public shelf, so its page leads to /s/{slug}/shop (boards SpacePublicShop, DeskSpacePublicShop). The shelf is the one the shop page draws.
+    bool HasShop = false)
 {
     [JsonIgnore] public IReadOnlyList<string> UnderNameKeysOrEmpty => UnderNameKeys ?? [];
 

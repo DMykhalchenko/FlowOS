@@ -19,6 +19,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.Aggregates;
 
 namespace FlowOS.Tests.Component;
 
@@ -68,6 +70,28 @@ public sealed class StudioPublicHomeClientTests
             tenant.Deactivate("test", "studio closed down", now);
 
         Assert.Null(await harness.Client.GetAsync(Slug, CancellationToken.None));
+    }
+
+    // #14026 — the door to the shop stands only over a shelf anybody can see: the shop page's own rule. One space, one harness, so each «no» has its «yes» beside it.
+    [Fact]
+    public async Task TheShopDoorStands_OnlyWhileThePublicShelfHasSomething()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.IsPro = true;
+
+        Assert.False((await harness.Client.GetAsync(Slug, CancellationToken.None))!.HasShop);
+
+        var mat = Product.Create(tenant.Id, "Килимок", "Інвентар", 90_000, 3);
+        harness.Products.Add(mat);
+        Assert.True((await harness.Client.GetAsync(Slug, CancellationToken.None))!.HasShop);
+
+        harness.IsPro = false;
+        Assert.False((await harness.Client.GetAsync(Slug, CancellationToken.None))!.HasShop);
+
+        harness.IsPro = true;
+        mat.MarkUnavailable();
+        Assert.False((await harness.Client.GetAsync(Slug, CancellationToken.None))!.HasShop);
     }
 
     // D32-K-E3 (DEC-292, #7532) — the one exception to the single null: a SUSPENDED space is told to its visitor. The read carries the name and the contacts the home already shows; it has no field for a reason.
@@ -882,6 +906,10 @@ public sealed class StudioPublicHomeClientTests
 
         public FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics? Place { get; set; }
 
+        // #14026 — the shelf of the space's shop: empty and not Pro unless a test says otherwise.
+        public List<Product> Products { get; } = [];
+        public bool IsPro { get; set; }
+
         public Harness(
             Tenant tenant,
             IReadOnlyList<ScheduleSlot>? slots,
@@ -1003,6 +1031,16 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory>());
             services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery>());
             services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.ListOfferedHallsHandler>();
+
+            var products = Substitute.For<IProductRepository>();
+            products.GetAllByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(_ => Task.FromResult<IReadOnlyList<Product>>(Products));
+            var pro = Substitute.For<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery>();
+            pro.IsProAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(IsPro));
+            services.AddSingleton(Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>());
+            services.AddScoped(_ => products);
+            services.AddScoped(_ => pro);
+            services.AddScoped<GetPublicProductsQueryHandler>();
 
             _provider = services.BuildServiceProvider();
             Client = new StudioPublicHomeClient(_provider.GetRequiredService<IServiceScopeFactory>());

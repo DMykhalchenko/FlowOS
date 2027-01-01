@@ -40,10 +40,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
         StudioPublicSocialLink[]? socials = null, string? addressNote = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null,
         StudioContentPageLink[]? pages = null, string? street = "вул. Прикладна, 1", FlowOS.Web.SEO.StudioBusinessFacts? business = null,
-        params AvailableSlotDto[] slots)
+        bool shop = false, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote, business: business, mode: mode, rental: rental, street: street));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote, business: business, mode: mode, rental: rental, street: street, shop: shop));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient(pages ?? []));
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -1137,6 +1137,42 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #14026 (boards SpacePublicShop, DeskSpacePublicShop) — the door to the shop: a key of the phone's column and a tab of the frame, each before «Сторінки».
+    [Fact]
+    public void ASpaceWithGoods_LeadsToItsShop_FromTheKeyAndTheTab()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())], pages: TwoPages, shop: true, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.FindAll(".pub-hero-section:not(.pub-hero-more)");
+            Assert.Equal(["Schedule", "Memberships", "Shop", "Pages"], keys.Select(k => k.QuerySelector(".pub-hero-section-label")!.TextContent.Trim()));
+            Assert.Equal($"/s/{Slug}/shop", keys[^2].GetAttribute("href"));
+
+            var tabs = cut.FindAll("a.pub-desk-tab");
+            Assert.Equal(["Schedule", "Memberships", "Shop", "Pages"], tabs.Select(t => t.TextContent.Trim()));
+            Assert.Equal($"/s/{Slug}/shop", tabs[^2].GetAttribute("href"));
+            Assert.DoesNotContain("pub-desk-tab--on", tabs[^2].ClassList);
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheShopDoor_StandsOnlyForASpaceWithGoods_AndIsLastWithoutPages(bool shop)
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())], shop: shop, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("a.pub-desk-tab"));
+            var doors = cut.FindAll($"a[href='/s/{Slug}/shop']");
+            Assert.Equal(shop ? 2 : 0, doors.Count);
+            if (shop)
+                Assert.Equal($"/s/{Slug}/shop", cut.FindAll("a.pub-desk-tab")[^1].GetAttribute("href"));
+        });
+    }
+
     [Fact]
     public void PagesSheet_ListsEachPageWithItsFirstLine_AndOpensOnItsQuery()
     {
@@ -1534,13 +1570,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null, string? addressNote = null,
         FlowOS.Web.SEO.StudioBusinessFacts? business = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null,
-        string? street = "вул. Прикладна, 1") : IStudioPublicHomeClient
+        string? street = "вул. Прикладна, 1", bool shop = false) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, street, "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business, OperatingMode: mode, Rental: rental));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business, OperatingMode: mode, Rental: rental, HasShop: shop));
     }
 
     // #12528 (board PublicProfilePlans, «the same section on /s»): the space's learning plans are their own key «Плани», beside «Абонементи» (which keeps

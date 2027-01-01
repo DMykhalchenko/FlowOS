@@ -4348,6 +4348,9 @@
   <data name="StudioHome.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
   </data>
+  <data name="StudioHome.ShopHeading" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
