@@ -128,10 +128,7 @@ public sealed class TrialEligibilityLookup
         return slot?.PaymentTerms.Trial() ?? TrialOffer.None;
     }
 
-    // The one reading of «an ordinary group class» for every caller: the lookup above and the fact each booking command reports to the domain.
-    public static bool IsRegularClass(string? eventType) =>
-        string.Equals(eventType, nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Class), StringComparison.Ordinal)
-        || string.Equals(eventType, nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Series), StringComparison.Ordinal);
+    public static bool IsRegularClass(string? eventType) => TrialEligibility.IsRegularClass(eventType);
 
     // Attendance records a person under up to TWO subjects: the platform account they are linked to, and DEC-057's
     // tenant-local surrogate keyed by their client id (a walk-in recorded before they had an account, or one who

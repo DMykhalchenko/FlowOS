@@ -23,7 +23,7 @@ public static class ShellTarget
     private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "follow", "book" };
     private const string GiftsOfTeacher = "gifts";
 
-    // The page of a space (#13999) with its own sheets. Its learning plans and the request to a teacher are the web's, as is everything under it (`/s/{slug}/classes`).
+    // The page of a space (#13999) with its own sheets. Its learning plans and the request to a teacher are the web's; what lies under it has its own rules below.
     private const string Space = "/s/";
     private const string Booking = "book";
     private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "handoff" };
@@ -64,7 +64,7 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
-        if (IsShop(address) || IsGift(address) || IsInvite(address) || IsSeek(address) || IsHelp(address))
+        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsInvite(address) || IsSeek(address) || IsHelp(address))
             return true;
 
         if (!IsConversation(path))
@@ -110,9 +110,14 @@ public static class ShellTarget
         && path[root.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
 
     /// <summary>The address is of the shop of a space (#14019): the whole screen with its own «‹» (board SpaceShop).</summary>
-    public static bool IsShop(string address) =>
+    public static bool IsShop(string address) => IsUnderSpace("shop", address);
+
+    /// <summary>The address is of the full schedule of a space (#14047): the whole screen with its own «‹» (board SpaceClassesBack).</summary>
+    public static bool IsSpaceClasses(string address) => IsUnderSpace("classes", address);
+
+    private static bool IsUnderSpace(string page, string address) =>
         PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
-        && path[Space.Length..].Split('/') is [{ Length: > 0 }, var shop] && shop.Equals("shop", StringComparison.OrdinalIgnoreCase);
+        && path[Space.Length..].Split('/') is [{ Length: > 0 }, var last] && last.Equals(page, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A gift, a plan given as one and the link of a request are mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps either through its own sign-in (boards GiftRedeemSignIn, TeacherBuyPlanGift, SeekFormGuestSheet).
     /// The help is public on the site, and the app reads it as the person, so a signed-out one is shown the site's (#14041).</summary>

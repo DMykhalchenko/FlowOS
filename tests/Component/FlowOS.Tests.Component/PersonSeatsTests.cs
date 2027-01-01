@@ -39,7 +39,7 @@ public sealed class PersonSeatsTests : BunitContext
         Assert.Matches(@"\.prs-person,\s*\.prs-seats,\s*\.prs-dot\s*\{\s*line-height:\s*15px", css);   // two lines inside the 56px row
         Assert.Matches(@"\.prs-person\s*\{[^}]*text-overflow:\s*ellipsis", css);
 
-        Assert.Matches(@"\.pcr-who\s*\{[^}]*overflow:\s*hidden", Read("FlowOS.Web", "Components", "Shared", "PublicClassRow.razor.css"));
+        Assert.Matches(@"\.pcr-who\s*\{[^}]*overflow:\s*hidden", Read("FlowOS.Web.UI", "Components", "Shared", "PublicClassRow.razor.css"));
         Assert.Matches(@"\.shs-who\s*\{[^}]*overflow:\s*hidden", Read("FlowOS.Web.UI", "Components", "Pages", "Public", "StudioScheduleSheet.razor.css"));
     }
 
