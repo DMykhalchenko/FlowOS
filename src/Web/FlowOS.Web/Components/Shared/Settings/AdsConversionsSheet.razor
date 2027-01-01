@@ -54,7 +54,7 @@
                     <div class="acs-eyebrow">@Localizer["AdsConversions.SentEyebrow"]</div>
                     <div class="acs-row"><span class="acs-name">@Localizer["AdsConversions.SentBooking"]</span><span class="acs-small">@Localizer["AdsConversions.SentBookingSub"]</span></div>
                     <div class="acs-row"><span class="acs-name">@Localizer["AdsConversions.SentPurchase"]</span><span class="acs-small">@Localizer["AdsConversions.SentPurchaseSub"]</span></div>
-                    <p class="acs-note acs-note--last">@Localizer["AdsConversions.NoEvents"]</p>
+                    <p class="acs-note acs-note--last">@LastEventLine</p>
                     <p class="acs-note acs-note--under">@Localizer["AdsConversions.Privacy"]</p>
                     <FlowButton Class="acs-link acs-replace" Style="FlowButtonStyle.Ghost" Text="@Localizer["AdsConversions.Replace"]" Click="() => Show(Step.Replace)" />
                     <FlowButton Class="acs-link acs-terms" Style="FlowButtonStyle.Ghost" Text="@TermsAcceptedLine" Icon="chevron-right" Click="() => Show(Step.Terms)" />
@@ -141,6 +141,11 @@
     }];
 
     private string DatasetLine => string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["AdsConversions.Dataset"].Value, _view?.DatasetId);
+
+    private string LastEventLine => _view?.LastEventAt is { } at
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["AdsConversions.LastEvent"].Value,
+            StudioTime.ToDisplay(at).ToString("m", System.Globalization.CultureInfo.CurrentCulture), StudioTime.ToDisplay(at).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture))
+        : Localizer["AdsConversions.NoEvents"];
 
     private string TermsAcceptedLine => _view?.TermsAcceptedAt is { } at
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["AdsConversions.TermsAccepted"].Value, StudioTime.ToDisplay(at).ToString("m", System.Globalization.CultureInfo.CurrentCulture))

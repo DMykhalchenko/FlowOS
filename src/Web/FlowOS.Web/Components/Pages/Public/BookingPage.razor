@@ -173,6 +173,7 @@ else if (_state == BookState.SignInRequired)
                 <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
                 <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
+            <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.InSheet" />
             @DescriptionBlock
 
             @if (_guestTaken)
@@ -650,6 +651,7 @@ else
                 <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
                 <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
+            <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.InSheet" />
             @DescriptionBlock
 
             <div class="bk-guest-form">
@@ -814,7 +816,7 @@ else
     </div>
 }
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" />
+<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.BesideSheet" />
 
 @code {
     [Parameter] public string Slug { get; set; } = "";

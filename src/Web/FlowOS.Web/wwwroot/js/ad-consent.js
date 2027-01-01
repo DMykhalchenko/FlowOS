@@ -34,6 +34,16 @@ export function known() {
     return found ? found.slice(COOKIE.length + 1) : null;
 }
 
+// The last permission was taken back: the browser keeps no number of it either.
+export function forget() {
+    document.cookie = `${COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+}
+
+// Below 1024 px the booking is a sheet over the whole page, its scrim included, and the question stands in it (boards SpaceBookAdConsent, EventBookAdConsent).
+export function narrow() {
+    return matchMedia('(max-width: 1023.98px)').matches;
+}
+
 export function visitor() {
     const key = known() ?? newKey();
     const secure = location.protocol === 'https:' ? '; Secure' : '';

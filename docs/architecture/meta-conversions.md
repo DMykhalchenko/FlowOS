@@ -1,7 +1,7 @@
 # Meta conversions — a space or a teacher connects their own dataset
 
 Trace ID: TRC-META-CONVERSIONS-001
-Status: **RATIFIED — the owner's approving review of PR #13978, 2026-12-31 (DEC-456, #13976).** Built behind `Release.Integrations.AdsConversions` (off by default): layers 1–4 of §7. The Ukrainian texts of §5 and §6 are drafts and are not in force.
+Status: **RATIFIED — the owner's approving review of PR #13978, 2026-12-31 (DEC-456, #13976).** Built behind `Release.Integrations.AdsConversions` (off by default): layers 1–5 of §7, which still ask for a permission by a notice; rule 3 as amended on 2027-01-01 comes with layer 6. The Ukrainian texts of §5 and §6 are drafts and are not in force.
 Related: `meta-integration-v2.md` §3 items 6 and 7 (amended by this file), DEC-304, DEC-324, DEC-331, DEC-332, ADR-0014
 
 ## 1. What it is
@@ -59,7 +59,11 @@ Meta, read 2026-12-31: [Business Tools Terms](https://www.facebook.com/legal/bus
 
 **Expected limit:** without e-mail or phone Meta matches fewer events, and visitors who turned it off are not counted. The report in Meta will show fewer bookings than FlowOS.
 
-## 5. Draft — privacy policy, uk (en is written with the code layer)
+## 5. The privacy policy
+
+**In the code now:** version 10, `src/Web/FlowOS.Web/Legal/privacy-policy.{uk,en}.md`, with its summaries `….v10.changes.md`. What it says about this feature stands in «Хто розпоряджається вашими даними», «Як ви до нас потрапили», «Файли cookie та локальне сховище» and «Хто ще отримує дані». A changed file publishes the next version by itself at the next start of the host. The statement «Ми не продаємо ваші дані й не передаємо їх рекламним мережам» (DEC-324 item 4, D52-X60) gives way to «Рекламним мережам ми не передаємо їх без вашого дозволу».
+
+**With layer 6 the text changes as follows** (uk; en is written with the code):
 
 Added to «Хто розпоряджається вашими даними»:
 
@@ -81,7 +85,7 @@ Clarified in «Як ви до нас потрапили», after «Вона не
 
 > Студія чи викладач можуть повідомляти Meta про ваш запис або покупку, якщо ви прийшли з їхньої реклами. Це можна вимкнути в самій формі.
 
-**These texts go into `src/Web/FlowOS.Web/Legal/` only with the layer that ships the feature:** a changed file publishes the next version by itself, and the policy describes what the program does today. The statement «Ми не продаємо ваші дані й не передаємо їх рекламним мережам» (DEC-324 item 4, D52-X60) is corrected wherever it stands in the same change.
+**These texts go into `src/Web/FlowOS.Web/Legal/` only with layer 6:** the policy describes what the program does today.
 
 ## 6. Draft — «Умови обробки даних» for the person who connects
 
@@ -131,7 +135,18 @@ The page or the door that made the booking or the order records a waiting row, o
 
 A row older than 7 days is erased unsent. Because a sent event erases the permission (rule 6), a second purchase made later by the same visitor is not counted unless they come by an ad again. A visitor with two waiting rows keeps the permission after the first is sent; if the second is then dropped unsent, the click mark stays until the permission expires, at most 7 days.
 
+The owner sees in the sheet when the newest event Meta took happened («Остання подія»). Another dataset or a disconnect starts it again.
+
 Sending needs the public address of the host (`Account:BaseUrl`). Without it the rows wait and are erased after 7 days.
+
+### The test event (staging)
+
+1. In Events Manager the owner of a Meta account makes a **separate dataset for the test**, so that the test booking is not counted among the real ones, and a Conversions API token for it.
+2. That person types both into «Конверсії реклами» on staging. The token is not passed to anyone, in chat or otherwise.
+3. Anyone opens the owner's page on staging with `?fbclid=<any text>`, leaves the switch «Повідомити Meta» on (until layer 6: presses «Дозволити») and books a class.
+4. Within two minutes the sheet says «Остання подія», and the dataset in Events Manager shows one `Schedule`. If the sheet still says «Подій ще не було», the log of the host names the code Meta answered with.
+
+FlowOS sends no `test_event_code`, so the event is looked for in the dataset's overview and not in the tab «Test events».
 
 ## 7. Delivery (one issue, a stack)
 
@@ -139,6 +154,7 @@ Sending needs the public address of the host (`Account:BaseUrl`). Without it the
 2. The settings sheet for a space, then for a teacher.
 3. The notice, the permission, the short-lived click mark.
 4. The sender on a confirmed booking and a settled membership purchase; tests of rules 1, 3, 5 and 6 and of tenant isolation.
-5. The policy in uk and en, a help article, a test event on staging, the switch in the forms in place of the notice of layer 3 (`SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`), and the withdrawal on `/privacy` (`LegalDocAdConsent`), one row per recipient this browser has allowed.
+5. The policy in uk and en, a help article, the last accepted event in the settings, and the two places where the visitor answers: below 1024 px the question of a booking stands in the booking sheet (`SpaceBookAdConsent`, `EventBookAdConsent`), because the sheet covers the foot of the page there, and the permission is withdrawn at the head of `/privacy` (`LegalDocAdConsent`), one row per recipient this browser has allowed. The test event on staging is made by a person who holds the dataset and its token, by «The test event (staging)» above.
+6. The switch of rule 3 in the forms in place of the notice and the card of layers 3 and 5 (`SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`), the new words on `/privacy` and in the settings sheet, the terms and the policy.
 
-Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`, `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, and the row in `IntegrationsMore`.
+Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`, `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, `LegalDocAdConsentOneLeft`, their `LegalDesk…` pairs, and the row in `IntegrationsMore`.

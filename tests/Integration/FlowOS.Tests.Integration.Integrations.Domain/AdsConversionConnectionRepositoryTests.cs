@@ -111,6 +111,35 @@ public sealed class AdsConversionConnectionRepositoryTests(SharedPostgresContain
     }
 
     [Fact]
+    public async Task TheLastEvent_MovesForwardOnly_IsTheOwnersOwn_AndStartsAgainWithAnotherDataset()
+    {
+        var shared = Guid.NewGuid();
+        var (space, teacher) = (new AdsRecipient.Space(new TenantId(shared)), new AdsRecipient.Teacher(new PlatformActorId(shared)));
+        await ConnectAsync(SpaceAdsConversionConnection.For(space.TenantId), "111");
+        await ConnectAsync(TeacherAdsConversionConnection.For(teacher.ActorId), "111");
+        await using var db = Db();
+        var repository = new AdsConversionConnectionRepository(db);
+
+        await repository.RecordEventAsync(space, "111", Now, default);
+        await repository.RecordEventAsync(space, "111", Now.AddHours(-1), default);
+        await repository.RecordEventAsync(space, "999", Now.AddHours(1), default);
+
+        Assert.Equal(Now, (await repository.ReadAsync(space, default))!.LastEventAt);
+        Assert.Null((await repository.ReadAsync(teacher, default))!.LastEventAt);
+
+        await repository.RecordEventAsync(teacher, "111", Now, default);
+        Assert.Equal(Now, (await repository.ReadAsync(teacher, default))!.LastEventAt);
+
+        var terms = AcceptedProcessingTerms.Accept(1, Guid.NewGuid(), Now);
+        var row = (await repository.FindForSpaceAsync(space.TenantId, default))!;
+        row.Connect(MetaDatasetId.Parse("111"), "another-token", terms, Now);
+        Assert.Equal(Now, row.LastEventAt);
+        row.Connect(MetaDatasetId.Parse("222"), "another-token", terms, Now);
+        await repository.SaveChangesAsync(default);
+        Assert.Null((await repository.ReadAsync(space, default))!.LastEventAt);
+    }
+
+    [Fact]
     public async Task EachOwnerReadsOnlyTheirOwnConnection_EvenWhenASpaceAndATeacherShareAnId()
     {
         var shared = Guid.NewGuid();

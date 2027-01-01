@@ -27,13 +27,7 @@ public sealed class AdConsentClient(IServiceScopeFactory scopeFactory, IReleaseF
         if (!await services.GetRequiredService<IAdsConversionConnectionRepository>().IsOnAsync(owner.Recipient, cancellationToken).ConfigureAwait(false))
             return null;
 
-        var key = owner.Recipient switch
-        {
-            AdsRecipient.Space space => $"space:{space.TenantId.Value:N}",
-            AdsRecipient.Teacher teacher => $"teacher:{teacher.ActorId.Value:N}",
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-        return new AdConsentAsk(key, owner.Name);
+        return new AdConsentAsk(AdsRecipientKey.Of(owner.Recipient), owner.Name);
     }
 
     public async Task AllowAsync(AdPage page, Guid visitorKey, string clickId, string? userAgent, CancellationToken cancellationToken)
