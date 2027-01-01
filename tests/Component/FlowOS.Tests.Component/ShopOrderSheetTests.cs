@@ -129,6 +129,46 @@ public sealed class ShopOrderSheetTests : FlowOSTestContext
         Assert.Equal(asked[0], asked[1]);
     }
 
+    // #14039 — while an order may stand unanswered, another quantity would not be ordered: it is not offered.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhileAPressIsUnanswered_TheQuantityStands_UntilTheServerAnswers(bool failed)
+    {
+        var asked = 0;
+        _orders.PlaceAsPersonAsync(default!, default, default).ReturnsForAnyArgs(_ => ++asked == 1
+            ? failed ? throw new HttpRequestException("no answer") : Task.FromResult(new ShopOrderResult(null, PublicShopOrderClient.Unexpected))
+            : Task.FromResult(new ShopOrderResult(null, DomainErrorCodes.Shop.ProductOutOfStock, _mat with { StockCount = 5 })));
+        var cut = Open(PlatformActorId.New());
+        cut.FindAll(".flow-stepper__key")[1].Click();
+
+        Submit(cut);
+        Assert.All(cut.FindAll(".flow-stepper__key"), key => Assert.True(key.HasAttribute("disabled")));
+
+        Submit(cut);
+        Assert.All(cut.FindAll(".flow-stepper__key"), key => Assert.False(key.HasAttribute("disabled")));
+    }
+
+    // #14039 — the order sent again was cancelled meanwhile: it is not told as accepted, and the next press is a new order.
+    [Fact]
+    public void AnOrderCancelledMeanwhile_IsNotToldAsAccepted_AndTheNextPressIsANewOne()
+    {
+        var asked = new List<ShopOrderChoice>();
+        _orders.PlaceAsPersonAsync(default!, default, default).ReturnsForAnyArgs(call =>
+        {
+            asked.Add(call.Arg<ShopOrderChoice>());
+            return Task.FromResult(asked.Count == 1 ? new ShopOrderResult(null, DomainErrorCodes.Shop.OrderNotFound) : Placed());
+        });
+        var cut = Open(PlatformActorId.New());
+
+        Submit(cut);
+        Assert.NotEmpty(cut.Find(".sos-error").TextContent);
+        Submit(cut);
+
+        Assert.Equal("Order placed", cut.Find("#sos-title").TextContent);
+        Assert.NotEqual(asked[0].Order, asked[1].Order);
+    }
+
     [Fact]
     public void ADoublePress_PlacesOneOrder()
     {

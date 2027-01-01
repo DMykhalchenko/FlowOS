@@ -72,6 +72,7 @@ Rules:
 
 - The name, the product, its price and its stock are checked before a code is sent, and again before it is spent. One proof places one order; a second press is ignored while the first is on its way.
 - A code already sent stays good when the quantity has to be corrected.
+- Signed in, a press with no answer may have placed the order (#14039): the quantity keys stay off until the server answers, and the next press asks for that same order. If the order was cancelled meanwhile, it is not told as accepted: the sheet says «Не вдалося замовити. Спробуйте ще раз.», and the press after it is a new order.
 - Whose number it is, is read only after the code (DEC-365). A number that keys an account orders as that account; a number another sign-in holds is not told and orders as an unlinked client of the space.
 - The client of a signed-in person gets the source «магазин» (`ClientOrigin.Shop`).
 
