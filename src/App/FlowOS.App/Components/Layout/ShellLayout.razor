@@ -100,7 +100,8 @@
         Live.Told += CountMessages;
         Person.Changed += Redraw;
         NewEvents.Changed += Redraw;
-        Help.Changed += Redraw;
+        Help.Changed += RedrawHelp;
+        HelpOnTop.Changed += HelpOpened;
         Navigation.LocationChanged += Moved;
         Browser.CameBack += ReadAgain;
         Session.Changed += Redraw;
@@ -173,7 +174,9 @@
         if (_actor is { } person)
         {
             _ = InvokeAsync(() => NewEvents.ReadAsync(person, CancellationToken.None));
-            _ = InvokeAsync(ReadHelpAsync);
+            // What was read before is asked for again when the help is opened, not at every step.
+            if (!Help.IsRead)
+                _ = InvokeAsync(ReadHelpAsync);
         }
         CountMessages();
     }
@@ -191,6 +194,18 @@
                 Logger.LogInformation(e, "The help could not be read.");
         }
     }
+
+    private void HelpOpened()
+    {
+        if (_actor is not null && HelpOnTop.IsOpen)
+            _ = InvokeAsync(ReadHelpAsync);
+    }
+
+    private void RedrawHelp() => _ = InvokeAsync(() =>
+    {
+        StateHasChanged();
+        HelpOnTop.Redraw();
+    });
 
     private void CountMessages()
     {
@@ -263,7 +278,8 @@
         Live.Told -= CountMessages;
         Person.Changed -= Redraw;
         NewEvents.Changed -= Redraw;
-        Help.Changed -= Redraw;
+        Help.Changed -= RedrawHelp;
+        HelpOnTop.Changed -= HelpOpened;
         Navigation.LocationChanged -= Moved;
         Browser.CameBack -= ReadAgain;
         Session.Changed -= Redraw;

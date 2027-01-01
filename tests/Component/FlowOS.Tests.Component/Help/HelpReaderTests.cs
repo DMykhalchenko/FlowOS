@@ -23,13 +23,14 @@ public sealed class HelpReaderTests : FlowOSTestContext
     private readonly CultureInfo _before = CultureInfo.CurrentUICulture;
     private readonly EmbeddedHelpCatalogue _published = new(typeof(EmbeddedHelpCatalogue).Assembly);
     private readonly IHelpLibraryClient _client = Substitute.For<IHelpLibraryClient>();
+    private readonly Clock _clock = new();
     private readonly ReadHelpCatalogue _read;
 
     public HelpReaderTests()
     {
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
         _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(HelpLibrary.Of(_published, new OneShot(), classCatalogue: true));
-        _read = new ReadHelpCatalogue(_client, Site);
+        _read = new ReadHelpCatalogue(_client, Site, _clock);
         Services.AddSingleton<IHelpCatalogue>(_read);
         Services.AddSingleton<IHelpShotCatalogue>(_read);
         Services.AddSingleton<IClassCatalogueLinks>(_read);
@@ -39,6 +40,19 @@ public sealed class HelpReaderTests : FlowOSTestContext
     {
         CultureInfo.CurrentUICulture = _before;
         base.Dispose(disposing);
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 31, 9, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private HelpLibrary Corrected()
+    {
+        var library = HelpLibrary.Of(_published, new OneShot(), true);
+        return library with { Articles = [.. library.Articles.Select(a => a.Slug == "create-series" ? a with { Title = "Виправлена стаття про серію" } : a)] };
     }
 
     private sealed class OneShot : IHelpShotCatalogue
@@ -97,6 +111,78 @@ public sealed class HelpReaderTests : FlowOSTestContext
         Assert.True(_read.IsRead);
         Assert.Equal(1, changed);
         Assert.Equal(2, _client.ReceivedCalls().Count());
+    }
+
+    // #14058 — an app stays open for days, and the site corrects an article meanwhile.
+    [Theory]
+    [InlineData(359, 1)]
+    [InlineData(360, 2)]
+    [InlineData(-360, 2)]
+    public async Task AskedLater_ItIsReadAgainOnlyWhenItIsOld(int minutes, int reads)
+    {
+        await _read.ReadAsync();
+        _clock.Now += TimeSpan.FromMinutes(minutes);
+
+        await _read.ReadAsync();
+        await _read.ReadAsync();
+
+        Assert.Equal(reads, _client.ReceivedCalls().Count());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("create-series")]
+    public async Task AnOldArticle_StaysWhileItIsReadAgain_AndTheCorrectedOneComesByItself(string? slug)
+    {
+        await _read.ReadAsync();
+        _clock.Now += ReadHelpCatalogue.Fresh;
+        var answer = new TaskCompletionSource<HelpLibrary>();
+        _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(_ => answer.Task);
+
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, slug));
+        if (slug is null)
+            cut.Find("input.hf-search").Input("серію");
+
+        Assert.Empty(cut.FindAll("[aria-busy='true']"));
+        Assert.DoesNotContain("Виправлена стаття про серію", cut.Markup, StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll(slug is null ? "a.hf-link[href='/help/create-series']" : "h1.hv-title"));
+
+        answer.SetResult(Corrected());
+
+        cut.WaitForAssertion(() => Assert.Contains("Виправлена стаття про серію", cut.Markup, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnOldArticle_StaysWhenTheReadFails_AndTheNextOneOpenedAsksAgain()
+    {
+        await _read.ReadAsync();
+        _clock.Now += ReadHelpCatalogue.Fresh;
+        _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(_ => throw new HttpRequestException("down"), _ => Task.FromResult(Corrected()));
+
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, "book-a-class"));
+
+        Assert.NotEmpty(cut.FindAll("h1.hv-title"));
+        Assert.Empty(cut.FindAll(".fer"));
+
+        cut.Render(p => p.Add(x => x.Slug, "create-series"));
+        cut.WaitForAssertion(() => Assert.Equal("Виправлена стаття про серію", cut.Find("h1.hv-title").TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task AnOpenSheet_IsDrawnAnewWhenItIsTold()
+    {
+        await _read.ReadAsync();
+        var state = Services.GetRequiredService<HelpSheetState>();
+        var sheet = Render<HelpSheet>();
+        state.Open("create-series");
+        _clock.Now += ReadHelpCatalogue.Fresh;
+        _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(Corrected());
+
+        await _read.ReadAsync();
+        state.Redraw();
+
+        sheet.WaitForAssertion(() => Assert.Contains("Виправлена стаття про серію", sheet.Markup, StringComparison.Ordinal));
+        Assert.Equal("create-series", state.OpenSlug);
     }
 
     [Fact]

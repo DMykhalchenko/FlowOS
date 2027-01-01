@@ -1,9 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* The help of a screen with no articles of its own (#14041): reads them once, then draws the site's list or article (boards HelpIndex, HelpArticle, HelpArticleNotHelped). *@
+@* The help of a screen with no articles of its own (#14041): reads them, then draws the site's list or article (boards HelpIndex, HelpArticle, HelpArticleNotHelped). *@
 @using FlowOS.Web.Help
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<HelpReader> Logger
+@implements IDisposable
 
 @if (Slug is null)
 {
@@ -34,6 +35,8 @@ else
     [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
 
     private bool _failed;
+    private bool _asked;
+    private string? _askedFor;
 
     private RenderFragment Pending => __builder =>
     {
@@ -47,7 +50,21 @@ else
         }
     };
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override void OnInitialized() => Catalogue.Changed += Redraw;
+
+    // Each article opened is a moment to ask; the catalogue knows whether there is anything to read.
+    protected override Task OnParametersSetAsync()
+    {
+        if (_asked && _askedFor == Slug)
+            return Task.CompletedTask;
+
+        (_asked, _askedFor) = (true, Slug);
+        return LoadAsync();
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Catalogue.Changed -= Redraw;
 
     private async Task LoadAsync()
     {
