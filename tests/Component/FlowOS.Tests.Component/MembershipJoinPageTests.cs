@@ -59,7 +59,7 @@ public sealed class MembershipJoinPageTests : FlowOSTestContext
         var cut = Open(signedIn: true);
         Assert.Empty(cut.FindAll("a.mj-key"));
 
-        cut.Find("button[data-action=join]").Click();
+        cut.Find("[data-action=join] button").Click();
 
         Assert.Equal("You have joined", cut.Find(".mj-title").TextContent);
     }

@@ -46,7 +46,7 @@
                     }
                     else
                     {
-                        <button type="button" class="mj-key" data-action="join" disabled="@Busy" @onclick="OnJoin">@Localizer["MembershipJoin.Join"]</button>
+                        <div class="mj-join" data-action="join"><FlowButton Text="@Localizer["MembershipJoin.Join"]" Disabled="@Busy" Click="OnJoin" /></div>
                     }
                 </div>
                 break;

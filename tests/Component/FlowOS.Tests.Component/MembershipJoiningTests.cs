@@ -38,7 +38,7 @@ public sealed class MembershipJoiningTests : FlowOSTestContext
         Assert.Equal("6 of 8 left · until 26 May", cut.Find(".mj-card-line").TextContent);
         Assert.Empty(cut.FindAll("a.mj-key"));
 
-        cut.Find("button[data-action=join]").Click();
+        cut.Find("[data-action=join] button").Click();
 
         Assert.Equal("You have joined", cut.Find(".mj-title").TextContent);
         Assert.Equal("/me/memberships", cut.Find("a.mj-key").GetAttribute("href"));
@@ -53,11 +53,11 @@ public sealed class MembershipJoiningTests : FlowOSTestContext
         var cut = Open();
         Assert.Equal("Unlimited · until 26 May", cut.Find(".mj-card-line").TextContent);
 
-        cut.Find("button[data-action=join]").Click();
+        cut.Find("[data-action=join] button").Click();
         Assert.Equal("That did not work. Try again.", cut.Find("[role=alert]").TextContent);
         Assert.NotEmpty(cut.FindAll(".mj-card"));
 
-        cut.Find("button[data-action=join]").Click();
+        cut.Find("[data-action=join] button").Click();
         Assert.Equal("You have joined", cut.Find(".mj-title").TextContent);
     }
 

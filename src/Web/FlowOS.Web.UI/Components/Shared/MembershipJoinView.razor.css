@@ -108,7 +108,8 @@
     text-decoration: underline;
 }
 
-.mj-key {
+.mj-key,
+.mj-join ::deep button {
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -128,12 +129,13 @@
     cursor: pointer;
 }
 
-.mj-key:focus-visible {
+.mj-key:focus-visible,
+.mj-join ::deep button:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-.mj-key:disabled {
+.mj-join ::deep button:disabled {
     background: var(--sumi-4);
     box-shadow: none;
     cursor: default;
