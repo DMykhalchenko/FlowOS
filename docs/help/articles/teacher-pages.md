@@ -1,6 +1,7 @@
 ---
 slug: teacher-pages
 title: Як зробити свою сторінку з текстом
+description: "Як викладачу зробити власну сторінку з текстом, фото й галереєю: назва, блоки, кнопка із закликом і публікація у своєму профілі."
 role: teaching
 section: Простір
 route: /practitioner/content

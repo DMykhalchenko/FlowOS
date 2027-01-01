@@ -1,6 +1,7 @@
 ---
 slug: find-your-page-in-search
 title: Як зробити свою сторінку видимою в пошуку
+description: "Як зробити сторінку студії видимою в Google і каталозі: вісім пунктів, серед них фото, опис, адреса на мапі, телефон, напрями й заняття."
 role: space
 section: Простір
 route: /settings?active=space-profile

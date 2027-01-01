@@ -1,6 +1,7 @@
 ---
 slug: write-a-message
 title: Як написати викладачу чи простору
+description: "Як написати викладачу, простору чи підтримці FlowOS: де шукати свої розмови, як почати нову і як написати просто із заняття."
 role: learning
 section: Сповіщення
 route: /me/messages
