@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Board BuyPlan: the eyebrow names the space, the heading is the plan, one line carries the price, the price of a visit and the term, and «Діє на» what it covers. *@
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mp-offer-head">
+    <div class="mp-offer-eyebrow">@SpaceName · @Localizer["Purchase.Eyebrow"]</div>
+    <h1 class="mp-offer-title">@PlanPurchaseText.Title(Plan, Localizer)</h1>
+    <div class="mp-priceline">@PlanPurchaseText.PriceLine(Plan, Localizer)</div>
+    @if (StudioPlanTerms.ScopeLine(Plan, Localizer) is { Length: > 0 } scope)
+    {
+        <div class="mp-priceline mp-scope" data-testid="plan-scope">@Localizer["Purchase.Scope", scope]</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SpaceName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public MembershipPlanDto Plan { get; set; } = default!;
+}

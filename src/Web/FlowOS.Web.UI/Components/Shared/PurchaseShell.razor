@@ -1,0 +1,32 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The frame of buying a plan (board BuyPlan, D52-S8a): the step's own top row — «‹ Назад» on the left, the wordmark on the right — and the styles of everything put into it.
+   The page of the site and the screen of the app (#14003) stand in the same one. *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mp-shell @(Gift ? "mp-shell--gift" : "")">
+    <header class="mp-top">
+        @if (OnBack.HasDelegate)
+        {
+            <button type="button" class="mp-back" @onclick="OnBack">@Localizer["Purchase.BackGeneric"]</button>
+        }
+        else
+        {
+            <a class="mp-back" href="@BackHref">@Localizer["Purchase.BackGeneric"]</a>
+        }
+        <a class="mp-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Where «‹ Назад» leads when nobody handles it.</summary>
+    [Parameter] public string? BackHref { get; set; }
+
+    /// <summary>The host steps back itself: the app has a history of its own.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>The gift states are a wider column on a desk (board DeskBuyPlanGift).</summary>
+    [Parameter] public bool Gift { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

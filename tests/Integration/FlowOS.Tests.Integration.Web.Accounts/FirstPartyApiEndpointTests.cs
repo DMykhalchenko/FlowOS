@@ -135,6 +135,8 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking" },
         { "GET", "/api/me/studios/any-studio/classes" },
+        { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
         { "PUT", "/api/me/push-token" },
         { "DELETE", "/api/me/push-token" },
     };
@@ -463,6 +465,64 @@ public sealed class FirstPartyApiEndpointTests
             Assert.Contains(ukrainian!, c => c is >= 'а' and <= 'я');
             Assert.All(english!, c => Assert.True(char.IsAscii(c)));
         }
+    }
+
+    // #14003 — a plan paid at the space is bought by its person only, once however often the key is pressed, and a plan is never sold under the name of another space.
+    [Fact]
+    public async Task APlan_IsBoughtByItsPersonOnly_Once_AndUnderItsOwnSpace()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        Guid sold, withdrawn, foreign;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var stand = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None))!;
+            var plans = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+            var (ours, gone, theirs) = (Plan(stand.Id), Plan(stand.Id), Plan(new TenantId(Guid.NewGuid())));
+            gone.Deactivate();
+            plans.AddRange(ours, gone, theirs);
+            await plans.SaveChangesAsync();
+            (sold, withdrawn, foreign) = (ours.Id.Value, gone.Id.Value, theirs.Id.Value);
+        }
+
+        static string At(Guid plan) => $"/api/me/studios/demo-stand/plans/{plan}";
+
+        foreach (var nothing in new[] { At(foreign), At(Guid.NewGuid()), $"/api/me/studios/no-such-space/plans/{sold}" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", nothing, student.Access)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", nothing + "/purchase", student.Access)).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(client, "POST", At(withdrawn) + "/purchase", student.Access)).StatusCode);
+
+        using (var offer = await Json(await SendAsync(client, "GET", At(sold), student.Access)))
+        {
+            Assert.Equal(sold, offer.RootElement.GetProperty("plan").GetProperty("id").GetGuid());
+            Assert.True(offer.RootElement.GetProperty("acceptsAtTheSpace").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, offer.RootElement.GetProperty("attempt").ValueKind);
+        }
+
+        Guid bought;
+        using (var first = await Json(await SendAsync(client, "POST", At(sold) + "/purchase", student.Access)))
+            bought = Attempt(first).GetProperty("purchase").GetProperty("id").GetGuid();
+        using (var again = await Json(await SendAsync(client, "POST", At(sold) + "/purchase", student.Access)))
+            Assert.Equal(bought, Attempt(again).GetProperty("purchase").GetProperty("id").GetGuid());
+        using (var read = await Json(await SendAsync(client, "GET", At(sold), student.Access)))
+        {
+            Assert.Equal(bought, Attempt(read).GetProperty("purchase").GetProperty("id").GetGuid());
+            Assert.Equal("Requested", Attempt(read).GetProperty("purchase").GetProperty("status").GetString());
+            Assert.False(Attempt(read).GetProperty("cardBegun").GetBoolean());
+        }
+
+        using var theirRead = await Json(await SendAsync(client, "GET", At(sold), other.Access));
+        Assert.Equal(JsonValueKind.Null, theirRead.RootElement.GetProperty("attempt").ValueKind);
+
+        static JsonElement Attempt(JsonDocument answer) => answer.RootElement.GetProperty("attempt");
+
+        static FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan Plan(TenantId tenant) =>
+            FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan.Create(tenant, "Абонемент 8", 8, false, 30, 240_000);
     }
 
     private static async Task<JsonDocument> JsonInAsync(HttpClient client, string language, string path, string access)
