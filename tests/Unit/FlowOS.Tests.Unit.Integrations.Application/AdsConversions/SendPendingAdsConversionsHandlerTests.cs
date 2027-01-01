@@ -292,6 +292,7 @@ public sealed class SendPendingAdsConversionsHandlerTests
             return Task.CompletedTask;
         }
 
+        public Task DeleteForVisitorAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteRecordedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken) => throw new NotSupportedException();
     }

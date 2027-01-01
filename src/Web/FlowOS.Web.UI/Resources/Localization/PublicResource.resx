@@ -12271,46 +12271,55 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="AfterBooking.NotSaved" xml:space="preserve">
     <value>Not saved: {0}</value>
   </data>
-  <data name="AdConsent.Region" xml:space="preserve">
-    <value>Permission to share data with Meta</value>
-  </data>
-  <data name="AdConsent.Title" xml:space="preserve">
-    <value>You came from an ad on Facebook or Instagram</value>
-  </data>
-  <data name="AdConsent.Body" xml:space="preserve">
-    <value>{0} asks your permission to tell Meta if you book a class or buy a membership. Meta processes data outside Ukraine. Your name, phone and the class title are not among it.</value>
-  </data>
-  <data name="AdConsent.Deny" xml:space="preserve">
-    <value>Do not allow</value>
-  </data>
-  <data name="AdConsent.Allow" xml:space="preserve">
-    <value>Allow</value>
-  </data>
-  <data name="AdConsent.What" xml:space="preserve">
-    <value>What is sent</value>
-  </data>
-  <data name="AdConsent.Policy" xml:space="preserve">
-    <value>Privacy policy</value>
-  </data>
   <data name="AdPermission.Title" xml:space="preserve">
-    <value>Your permission for advertising on Meta</value>
+    <value>Your data for advertising on Meta</value>
   </data>
   <data name="AdPermission.Body" xml:space="preserve">
-    <value>You allowed telling Meta about your booking or membership purchase.</value>
+    <value>Meta will learn about your booking or membership purchase.</value>
   </data>
   <data name="AdPermission.Until" xml:space="preserve">
-    <value>valid until {0}</value>
+    <value>will be sent by {0}</value>
   </data>
   <data name="AdPermission.Withdraw" xml:space="preserve">
-    <value>Withdraw</value>
+    <value>Switch off</value>
   </data>
   <data name="AdPermission.Withdrawn" xml:space="preserve">
-    <value>Permission withdrawn. {0} no longer tells Meta about your bookings and purchases. What was sent earlier stays with Meta.</value>
+    <value>Switched off. {0} no longer tells Meta about your bookings and purchases. What was sent earlier stays with Meta.</value>
   </data>
   <data name="AdPermission.Failed" xml:space="preserve">
-    <value>The permission could not be withdrawn. Try again.</value>
+    <value>It could not be switched off. Try again.</value>
   </data>
-  <data name="AdConsent.WhatHref" xml:space="preserve">
+  <data name="AdPrivacy.Link" xml:space="preserve">
+    <value>Privacy and ads</value>
+  </data>
+  <data name="AdPrivacy.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="AdPrivacy.Text.Space" xml:space="preserve">
+    <value>You came from this space’s ad on Facebook or Instagram. When you book a class or buy a membership, Meta learns about it, so the space can see whether the ad works.</value>
+  </data>
+  <data name="AdPrivacy.Text.Teacher" xml:space="preserve">
+    <value>You came from this teacher’s ad on Facebook or Instagram. When you book a class or buy a membership, Meta learns about it, so the teacher can see whether the ad works.</value>
+  </data>
+  <data name="AdPrivacy.Switch.Space" xml:space="preserve">
+    <value>The space’s ads on Meta</value>
+  </data>
+  <data name="AdPrivacy.Switch.Teacher" xml:space="preserve">
+    <value>The teacher’s ads on Meta</value>
+  </data>
+  <data name="AdPrivacy.On" xml:space="preserve">
+    <value>booking or purchase · no name or phone · data leaves Ukraine</value>
+  </data>
+  <data name="AdPrivacy.Off" xml:space="preserve">
+    <value>Meta will not learn about your booking or purchase</value>
+  </data>
+  <data name="AdPrivacy.What" xml:space="preserve">
+    <value>What exactly is sent</value>
+  </data>
+  <data name="AdPrivacy.Failed" xml:space="preserve">
+    <value>It could not be switched off. Try again.</value>
+  </data>
+  <data name="AdPrivacy.WhatHref" xml:space="preserve">
     <value>/privacy#who-else-receives-data</value>
   </data>
   <data name="Enrollment.Progress" xml:space="preserve">

@@ -65,17 +65,19 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // #13976 — beneath a booking the sheet's page asks the visitor of an ad; two questions would name two recipients.
+    // #13976 — beneath a booking the form on top has the link, and for the owner of the class: two windows would name two owners.
     [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 0)]
-    public void TheMetaQuestion_IsAskedByThePage_ButNotFromBeneathABooking(bool embedded, int questions)
+    [InlineData(false, 2, 1)]
+    [InlineData(true, 0, 0)]
+    public void TheAdPrivacyLink_StandsOnThePage_ButNotBeneathABooking(bool embedded, int links, int windows)
     {
+        Services.AddSingleton<FlowOS.Web.Integrations.IAdPrivacyClient>(new FakeAdPrivacyClient { Owner = new("space:1", "Простір Дихання", false, "click") });
         RenderPage();
 
         var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug).Add(c => c.Embedded, embedded));
 
-        Assert.Equal(questions, cut.FindComponents<FlowOS.Web.Components.Shared.AdConsentNotice>().Count);
+        cut.WaitForAssertion(() => Assert.Equal(links, cut.FindAll(".apl-key").Count));
+        Assert.Equal(windows, cut.FindComponents<FlowOS.Web.Components.Shared.AdPrivacyWindow>().Count);
     }
 
     // <HeadContent> reaches the markup only alongside a <HeadOutlet> (StudioClassesPageTests, #3963).

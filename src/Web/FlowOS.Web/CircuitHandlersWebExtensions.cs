@@ -24,6 +24,10 @@ public static class CircuitHandlersWebExtensions
 
         services.AddScoped<
             Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+            FlowOS.Web.Integrations.AdVisitCaptureHandler>();
+
+        services.AddScoped<
+            Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
             FlowOS.Web.Embed.EmbedCultureCircuitHandler>();
 
         // #7239 — counts circuit open/close and connection down/up, and times the gap between the last two.

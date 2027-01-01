@@ -1,0 +1,139 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Over the booking sheet, which is a layer of its own at 60 (BookingPage, VenuelessBookingPage). */
+.apw {
+    position: relative;
+    z-index: 70;
+}
+
+.apw ::deep .fsh-sheet.apw-sheet.apw-sheet.apw-sheet {
+    padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.apw ::deep .apw-close.apw-close {
+    display: none;
+}
+
+.apw-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.apw-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.apw-mark {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--take-lo);
+    font: 600 13px/1 var(--display);
+    color: var(--sumi);
+}
+
+.apw-text {
+    margin: 12px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--sumi);
+}
+
+.apw-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    margin-top: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+    box-sizing: border-box;
+}
+
+.apw-what {
+    flex: 1;
+    min-width: 0;
+}
+
+.apw-name,
+.apw-sub {
+    display: block;
+}
+
+.apw-name {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.apw-sub {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.apw-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.apw-more:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* DeskAdPrivacy: in the place of the booking panel, with its round key. */
+@media (min-width: 1024px) {
+    .apw ::deep .fsh-sheet.apw-sheet.apw-sheet.apw-sheet {
+        inset: 16px 16px 16px auto;
+        padding: 24px;
+    }
+
+    .apw-title {
+        margin-right: 48px;
+    }
+
+    .apw ::deep .apw-close.apw-close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        min-height: 0;
+        padding: 0;
+        border: 1px solid var(--line-soft);
+        border-radius: 18px;
+        background: transparent;
+        font-size: 18px;
+        font-weight: 400;
+        color: var(--sumi);
+    }
+
+    /* 36px to the eye, 44px to a finger. */
+    .apw ::deep .apw-close::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
+    }
+}

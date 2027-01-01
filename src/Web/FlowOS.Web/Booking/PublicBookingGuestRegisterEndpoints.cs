@@ -213,7 +213,7 @@ public static class PublicBookingGuestRegisterEndpoints
                     await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken), cancellationToken, request.StudentNote);
 
                 await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
-                await adConversions.BookedAsync(AdVisitorCookie.Read(ctx.Request), request.SlotId, actorBooking.Id);
+                await adConversions.BookedAsync(AdDoor.VisitorOf(ctx, request.AdClick), request.SlotId, actorBooking.Id);
 
                 return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={actorBooking.Id}");
             }
@@ -343,7 +343,7 @@ public static class PublicBookingGuestRegisterEndpoints
             { Author = BookingAuthor.Person }, cancellationToken);
 
             await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
-            await adConversions.BookedAsync(AdVisitorCookie.Read(ctx.Request), request.SlotId, booking.Id);
+            await adConversions.BookedAsync(AdDoor.VisitorOf(ctx, request.AdClick), request.SlotId, booking.Id);
 
             return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={booking.Id}");
         }
@@ -417,7 +417,9 @@ internal sealed record BookingGuestRegisterRequest(
     // DEC-281 item 2 — «Новини простору»: "true" when the guest switched it on, empty otherwise. A string for the same binder reason as PaymentWay.
     string? MarketingNews = null,
     // #7789 — the note for the leader of the class. POST body only: a refusal redirect does not carry it back, so that no URL (and no log of one) holds a person's own words.
-    string? Note = null)
+    string? Note = null,
+    // #13976 — whose Meta ad brought the guest and the click (AdDoor); empty for everybody else. A string for the same binder reason as PaymentWay.
+    string? AdClick = null)
 {
     // A form posts a line break as CR LF, the field on the page counts it as one.
     public string? StudentNote => Note?.ReplaceLineEndings("\n");

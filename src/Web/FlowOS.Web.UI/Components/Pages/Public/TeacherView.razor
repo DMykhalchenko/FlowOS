@@ -102,7 +102,7 @@
                 </ul>
                 break;
             default:
-                <PractitionerDeskSchedule Sessions="Page.Sessions" ProfileSlug="@Slug" Note="@DeskTrialNote" OnBook="OnBook" Under="UnderSchedule" />
+                <PractitionerDeskSchedule Sessions="Page.Sessions" ProfileSlug="@Slug" Note="@DeskTrialNote" OnBook="OnBook" Under="UnderSchedule(DeskQuietLink)" />
                 break;
         }
     </PublicDeskFrame>
@@ -136,6 +136,7 @@
                     Eyebrow="HeroEyebrow"
                     Meta="@(FactsSentence ?? HeroMeta)"
                     Held="@HeldLine"
+                    QuietLink="HeroQuietLink"
                     BookHref="@NextSession?.BookingHrefOver(Slug)"
                     OnBook="@OpenNext"
                     MediaHost="@MediaHost"
@@ -215,7 +216,7 @@
                         }
                     </RowMark>
                 </PractitionerScheduleByDay>
-                @UnderSchedule
+                @UnderSchedule(null)
             </section>
         }
 
@@ -268,6 +269,11 @@
     /// <summary>Set where a class opens over the page in place of its booking address (the app).</summary>
     [Parameter] public EventCallback<Guid> OnBook { get; set; }
 
+    /// <summary>The host's own quiet links: over the photo of the phone page, and last under the schedule of the wide one (#13976). Null when it has none.</summary>
+    [Parameter] public RenderFragment? HeroQuietLink { get; set; }
+
+    [Parameter] public RenderFragment? DeskQuietLink { get; set; }
+
     /// <summary>The plans of the tab «Подарунок».</summary>
     [Parameter] public RenderFragment? GiftTabContent { get; set; }
 
@@ -284,8 +290,8 @@
     private EventCallback OpenNext =>
         OnBook.HasDelegate && NextSession is { } next ? EventCallback.Factory.Create(this, () => OnBook.InvokeAsync(next.SlotId)) : default;
 
-    private RenderFragment UnderSchedule => @<text>
-        <CatalogueLines SeekPath="@(Page.SeekOn ? SeekRoutes.TeacherPath(Slug) : null)" Link="Page.MoreClasses" />
+    private RenderFragment UnderSchedule(RenderFragment? also) => @<text>
+        <CatalogueLines SeekPath="@(Page.SeekOn ? SeekRoutes.TeacherPath(Slug) : null)" Link="Page.MoreClasses" Also="also" />
         <PeerTeachers Block="Page.Peers" />
     </text>;
 

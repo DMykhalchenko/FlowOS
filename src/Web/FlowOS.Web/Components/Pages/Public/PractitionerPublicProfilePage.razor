@@ -100,6 +100,8 @@ else
                  OwnerGalleryHref="@OwnerGalleryHref"
                  OwnerNote="@OwnerNote"
                  PanelOpen="@(BookSession is not null)"
+                 HeroQuietLink="AdLink(AdPrivacyPlace.Hero)"
+                 DeskQuietLink="AdLink(AdPrivacyPlace.Quiet)"
                  ShowFavorite="@(_canFollow || _guestCanFollow)"
                  Favorited="_isFollowing"
                  FavoriteBusy="_followBusy"
@@ -154,9 +156,14 @@ else
     </TeacherView>
 }
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Teacher(Slug))" />
+<AdPrivacyWindow Page="AdPage" />
 
 @code {
+    private FlowOS.Web.Integrations.AdPage AdPage => new FlowOS.Web.Integrations.AdPage.Teacher(Slug);
+
+    // Under a booking the form on top has the link, and for its own owner: a class of this teacher may be a space's.
+    private RenderFragment? AdLink(AdPrivacyPlace place) => BookSession is not null ? null : @<AdPrivacyLink Page="AdPage" Place="place" />;
+
     // #10316 — the markup of the classes this page shows; none on the owner's own preview of a profile that is not public.
     private string? ProfileEvents() =>
         Profile is null || _ownerStatus is not null

@@ -29,7 +29,7 @@
 }
 @Refusal
 <div class="mp-foot">
-    <PurchaseConsent />
+    <PurchaseConsent Also="ConsentAlso" />
     <button class="mp-buy" disabled="@Busy" @onclick="OnBuy">
         @(Busy ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PublicPriceDisplay.Format(Plan.PriceKopecks)])
     </button>
@@ -42,6 +42,9 @@
     [Parameter, EditorRequired] public MembershipPlanDto Plan { get; set; } = default!;
 
     [Parameter] public string? BuyerName { get; set; }
+
+    /// <summary>The host's own end of the consent line.</summary>
+    [Parameter] public RenderFragment? ConsentAlso { get; set; }
 
     [Parameter] public string? BuyerPhoneMasked { get; set; }
 

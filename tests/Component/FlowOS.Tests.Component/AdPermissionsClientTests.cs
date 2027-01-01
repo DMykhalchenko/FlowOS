@@ -26,7 +26,7 @@ public sealed class AdPermissionsClientTests
     private AdPermissionsClient Client()
     {
         var services = new ServiceCollection();
-        services.AddSingleton(_permissions).AddSingleton(_profiles).AddSingleton(Substitute.For<ITenantRepository>()).AddScoped<RefuseAdClickHandler>();
+        services.AddSingleton(_permissions).AddSingleton(_profiles).AddSingleton(Substitute.For<ITenantRepository>()).AddSingleton(Substitute.For<IPendingAdsConversionRepository>()).AddScoped<RefuseAdClickHandler>();
         return new AdPermissionsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new Clock());
     }
 
