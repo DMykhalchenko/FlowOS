@@ -1,0 +1,164 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The page of a space for a screen with no server behind it (#13999): reads the page the site draws and shows it, or says why it cannot. «В обране» is one press: the person here is signed in. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Public
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@inject ISpacePageReader Pages
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SpacePageBody> Logger
+@implements IDisposable
+
+@if (_page is { Home: { } home } page)
+{
+    <SpaceView Home="home" Slug="@Slug" Pages="page.Pages" HasLearning="page.HasLearning" Sheet="@Sheet" Day="@Day" Tab="@Tab" MediaHost="@MediaHost"
+               ShowFavorite="@(page.Favorite is not null)" Favorited="@(page.Favorite == true)" FavoriteBusy="_busy" OnFavorite="ToggleFavoriteAsync"
+               ProposeHref="@(page is { Favorite: true, CanPropose: true } ? $"/s/{Slug}?sheet=propose" : null)"
+               Notice="@_notice" PanelOpen="PanelOpen" OnBook="OnBook" OnBack="OnBack">
+        <UnderSchedule>
+            <CatalogueLines MonthHref="@($"/s/{Slug}/classes")" SeekPath="@(page.SeekOn ? SeekRoutes.SpacePath(Slug) : null)" Link="page.MoreClasses" Guide="page.Guide" />
+        </UnderSchedule>
+    </SpaceView>
+}
+else
+{
+    <div class="spb">
+        <PublicBackButton Class="spb-back flow-round-key" OnBack="OnBack" />
+        @if (_page is { Off: { } off })
+        {
+            <SpaceOffView Space="off" TeachersHref="/me/teachers" />
+        }
+        else if (_failed)
+        {
+            <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+        }
+        else if (_absent)
+        {
+            <p class="spb-absent" role="status">@Localizer["StudioClasses.NotFound"]</p>
+        }
+        else
+        {
+            <FlowSkeleton Lines="4" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    [Parameter] public string? Tab { get; set; }
+
+    [Parameter] public string? Sheet { get; set; }
+
+    [Parameter] public string? Day { get; set; }
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    [Parameter] public bool PanelOpen { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and the page says nothing about it.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private SpacePage? _page;
+    private string? _asked;
+    private string? _notice;
+    private bool _absent;
+    private bool _failed;
+    private bool _busy;
+
+    // A link leads from one space to another, and it is the same component.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_asked, Slug, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _asked = Slug;
+        _page = null;
+        _notice = null;
+        await LoadAsync();
+    }
+
+    /// <summary>Reads the page again and keeps the one on the screen until the answer comes.</summary>
+    public async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        var slug = Slug;
+        _failed = false;
+        _absent = false;
+        try
+        {
+            var read = await Pages.ReadAsync(slug, new PlatformActorId(ActorId), _gone.Token);
+            if (slug != Slug)
+                return;
+
+            _page = read;
+            _absent = read is null;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (slug != Slug || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The page of a space could not be read.");
+            _failed = _page is null;
+        }
+    }
+
+    private async Task ToggleFavoriteAsync()
+    {
+        if (_busy || _page is not { Favorite: { } favorite })
+            return;
+
+        var slug = Slug;
+        _busy = true;
+        _notice = null;
+        try
+        {
+            var (kept, rejection) = await DomainAction.TryAsync(() => Pages.SetFavoriteAsync(slug, new PlatformActorId(ActorId), !favorite, _gone.Token));
+            if (rejection is not null || !kept)
+                _notice = rejection is { IsKnown: true } ? rejection.Message : Localizer["PractitionerPublic.FollowFailed"].Value;
+            else if (slug == Slug && _page is { } shown)
+                _page = shown with { Favorite = !favorite };
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "A space could not be put among the favourites or taken out.");
+            _notice = Localizer["PractitionerPublic.FollowFailed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

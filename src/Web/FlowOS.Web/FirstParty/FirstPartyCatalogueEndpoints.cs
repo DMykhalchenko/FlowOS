@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Web.Platform;
@@ -23,6 +24,8 @@ internal static class FirstPartyCatalogueEndpoints
         app.MapPost("/api/me/catalogue/teachers", ReadTeachersAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/catalogue/teachers/{slug}", ReadTeacherAsync).AllowAnonymous();
         app.MapPost("/api/me/catalogue/spaces", ReadSpacesAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapGet("/api/me/catalogue/spaces/{slug}", ReadSpaceAsync).AllowAnonymous();
+        app.MapPut("/api/me/catalogue/spaces/{slug}/favorite", FavoriteSpaceAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/catalogue/schedule", ReadScheduleAsync).AllowAnonymous().DisableAntiforgery();
     }
 
@@ -65,7 +68,7 @@ internal static class FirstPartyCatalogueEndpoints
         FirstPartyApiEndpoints.SpeakAsAsked(http);
         return await teachers.ReadAsync(slug, caller.ActorId, http.RequestAborted) is { } page
             ? Results.Json(page, FirstPartyJson.Options)
-            : FirstPartyApiEndpoints.Refused("not_found", StatusCodes.Status404NotFound);
+            : Absent();
     }
 
     private static async Task<IResult> ReadSpacesAsync(
@@ -80,6 +83,37 @@ internal static class FirstPartyCatalogueEndpoints
         var take = Math.Min(asked.Take, MaxRows);
         var read = await directory.ReadSpacesAsync(asked with { Locality = Named(asked.Locality), Take = take }, http.RequestAborted);
         return Results.Json(read with { HasMore = read.HasMore && take < MaxRows }, FirstPartyJson.Options);
+    }
+
+    // The page of one space (#13999): what anybody sees at /s/{slug}, with whether the caller has it «В обраному».
+    private static async Task<IResult> ReadSpaceAsync(
+        string slug, HttpContext http, ResolveFirstPartyCallerHandler callers, ISpacePageReader spaces, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return await spaces.ReadAsync(slug, caller.ActorId, http.RequestAborted) is { } page ? Results.Json(page, FirstPartyJson.Options) : Absent();
+    }
+
+    private static async Task<IResult> FavoriteSpaceAsync(
+        string slug, HttpContext http, ResolveFirstPartyCallerHandler callers, ISpacePageReader spaces, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+        if (await FirstPartyApiEndpoints.BodyAsync<FavoriteSpaceRequest>(http) is not { Favorite: { } favorite })
+            return Invalid();
+
+        try
+        {
+            return await spaces.SetFavoriteAsync(slug, caller.ActorId, favorite, http.RequestAborted) ? Results.NoContent() : Absent();
+        }
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
+        {
+            return FirstPartyApiEndpoints.Refused(e.Message, StatusCodes.Status409Conflict);
+        }
     }
 
     // The public schedule: the classes anybody sees on the page of the teacher or of the space. The ids come from the caller, so a space the catalogue does not list is left out.
@@ -104,5 +138,9 @@ internal static class FirstPartyCatalogueEndpoints
 
     private static string? Named(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    private static IResult Absent() => FirstPartyApiEndpoints.Refused("not_found", StatusCodes.Status404NotFound);
+
     private static IResult Invalid() => FirstPartyApiEndpoints.Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+    private sealed record FavoriteSpaceRequest(bool? Favorite);
 }

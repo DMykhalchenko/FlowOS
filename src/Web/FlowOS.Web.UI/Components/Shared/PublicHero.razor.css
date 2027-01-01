@@ -327,6 +327,7 @@
     flex: 1 1 0;
     min-width: 0;
     height: 54px;
+    padding-inline: 12px;
     box-sizing: border-box;
     border-radius: 27px;
     background: var(--cta-fill);
@@ -364,8 +365,9 @@
 }
 
 .pub-hero-book-when {
-    font: 500 12px/1.2 var(--sans);
+    font: 500 12px/1.1 var(--sans);
     opacity: .86;
+    text-align: center;
 }
 
 .pub-hero-notice {
