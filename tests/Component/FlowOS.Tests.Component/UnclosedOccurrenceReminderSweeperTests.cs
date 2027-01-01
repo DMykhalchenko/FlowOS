@@ -69,6 +69,28 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
         Assert.Empty(h.Attempted);
     }
 
+    // #14053 — the Host is told 12 hours after the class ends, while there is still time to close it.
+    [Theory]
+    [InlineData(11, false)]
+    [InlineData(13, true)]
+    public async Task TheHost_IsToldTwelveHoursAfterTheClass(int hoursSinceTheEnd, bool told)
+    {
+        var tenantId = TenantId.New();
+        var instructorActorId = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenantId, "Instructor");
+        instructor.LinkActor(instructorActorId);
+        var slot = ScheduleSlot.Create(tenantId, "Class", AFutureRange, 10, "yoga", HallId.New(), instructor.Id);
+        var hostActor = AnActor();
+
+        var h = new Harness(slot, instructor, hostFallback: null);
+        h.Store.Add(OpenOnScheduleAt(tenantId, slot.Id.Value, hostActor, Now.AddHours(-hoursSinceTheEnd)));
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(told, h.Attempted.Any(a =>
+            a.TemplateKey == UnclosedOccurrenceReminderSweeper.EscalationTemplateKey && a.RecipientRef == $"actor:{hostActor.Value}"));
+    }
+
     [Fact]
     public async Task OverdueBy24Hours_EscalatesToTeacherAndHost()
     {

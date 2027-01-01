@@ -6,6 +6,9 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
@@ -53,6 +56,22 @@ public sealed class AttendanceAdminClientSealedRosterCorrectionTests
         Assert.DoesNotContain(occ.Parts, p => p.Subject == TrustSubjectRef.From(walkIn));
     }
 
+    // #14053 (DEC-458) — a renter's sealed class is theirs: the hall's Host corrects nothing in it (D50-E6).
+    [Fact]
+    public async Task TheHallsHost_CannotCorrect_ARentersSealedClass()
+    {
+        var host = PlatformActorId.New();
+        var renter = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        h.RentTheHallTo(renter);
+        var (occ, walkIn) = h.SealedClass(host, renter);
+
+        var result = await h.Client.RemoveWalkInAfterSealAsync(Tenant.Value, occ.Id.Value, walkIn.Value, host.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.Contains(occ.Parts, p => p.Subject == TrustSubjectRef.From(walkIn));
+    }
+
     [Fact]
     public async Task SomeoneWhoIsNeitherConductorNorHost_IsRefused_AndNothingChanges()
     {
@@ -92,6 +111,13 @@ public sealed class AttendanceAdminClientSealedRosterCorrectionTests
     private sealed class Harness
     {
         private readonly List<ActOccurrence> _store = [];
+        private SlotOwner? _owner;
+
+        // A class a practitioner holds in the studio's hall carries the studio's tenant and the practitioner as owner.
+        public void RentTheHallTo(PlatformActorId renter) => _owner = SlotOwner.Practitioner(renter);
+
+        private ScheduleSlot Slot() => ScheduleSlot.CreateHistoricalFixture(
+            Tenant, "Hatha", new TimeRange(ClassEnd.AddHours(-1), ClassEnd), 10, "Yoga", HallId.New(), priceKopecks: 25000, ownedBy: _owner);
 
         public AttendanceAdminClient Client { get; }
 
@@ -109,7 +135,11 @@ public sealed class AttendanceAdminClientSealedRosterCorrectionTests
             var proof = Substitute.For<IPresenceProof>();
             proof.TryAssemble(Arg.Any<ActOccurrence>()).Returns(new PresenceProofResult.Assembled());
 
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(_ => Slot());
+
             var services = new ServiceCollection()
+                .AddSingleton(slots)
                 .AddSingleton<TimeProvider>(new FixedClock(ClassEnd.AddHours(1)))
                 .AddSingleton(repository)
                 .AddSingleton(hostResolver)

@@ -301,10 +301,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // teacher placeholder (roster pre-population, #2278) is converted in place rather than duplicated —
     // EnsureSingleOccupantRoleNotTaken only counts Present parts, so a stale Pending part would
     // otherwise survive check-in and still block Seal()'s pending-part guard.
-    public void RecordTeacherPresent(TrustSubjectRef teacher, TrustSubjectRef recordedBy)
+    public void RecordTeacherPresent(TrustSubjectRef teacher, TrustSubjectRef recordedBy, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(recordedBy);
+        EnsureConductor(recordedBy, actingAsHost);
         EnsureSubjectNotInDifferentRole(teacher, ActRole.Teacher);
 
         // #3098 — THIS TEACHER MAY ALREADY BE PRESENT, and until self-attestation (#3088) nothing could
@@ -371,10 +371,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // N students per group class; CommitKind = Booked or WalkIn. Idempotent per subject. A Pending
     // student placeholder for this exact subject (#2278) is converted in place, same reasoning as
     // RecordTeacherPresent above.
-    public void RecordStudentPresent(TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind commitKind)
+    public void RecordStudentPresent(TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind commitKind, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(recordedBy);
+        EnsureConductor(recordedBy, actingAsHost);
         EnsureSubjectNotInDifferentRole(student, ActRole.Student);
 
         var pending = _parts.FirstOrDefault(p =>
@@ -407,10 +407,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     //    changing what each person came as.
     // Idempotent: a second call finds nothing pending and marks nothing. It allows Closing - the moment the roster is being
     // reconciled, which is when the button is pressed - and refuses Sealed and Abandoned, like every roster edit (EnsureOpen).
-    public int RecordAllStudentsPresent(TrustSubjectRef recordedBy)
+    public int RecordAllStudentsPresent(TrustSubjectRef recordedBy, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(recordedBy);
+        EnsureConductor(recordedBy, actingAsHost);
 
         var now = DateTimeOffset.UtcNow;
         var marked = 0;
@@ -442,10 +442,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // already exists (a Pending booking being confirmed present, or an already-corroborated walk-in) keeps
     // whatever it already carries — a booking's membership lives on Booking.MembershipId, not here, and
     // re-resolving on every call is exactly the trap #3104's comment on the booking path warns against.
-    public void AttachConfirmedWalkIn(TrustSubjectRef student, TrustSubjectRef recordedBy, DateTimeOffset confirmedAt, Guid? membershipId = null)
+    public void AttachConfirmedWalkIn(TrustSubjectRef student, TrustSubjectRef recordedBy, DateTimeOffset confirmedAt, Guid? membershipId = null, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(recordedBy);
+        EnsureConductor(recordedBy, actingAsHost);
         if (!student.IsPlatformRooted)
             throw new InvalidOperationException("act.walk_in_requires_platform_subject");
         EnsureSubjectNotInDifferentRole(student, ActRole.Student);
@@ -473,10 +473,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // person's own word) and is retracted via HostResolvePresence → NotFulfilled, never deleted. A walk-in was
     // never expected, so leaving a NotFulfilled row would assert an absence that means nothing — it simply
     // ceases to exist. Pre-seal only (EnsureOpen), like every roster edit: a sealed record is not rewritten.
-    public void RemoveWalkInPart(TrustSubjectRef subject, TrustSubjectRef removedBy)
+    public void RemoveWalkInPart(TrustSubjectRef subject, TrustSubjectRef removedBy, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(removedBy);
+        EnsureConductor(removedBy, actingAsHost);
 
         var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject)
             ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
@@ -634,9 +634,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     /// (<see cref="RemoveWalkInPart"/>). Conduct, but not a roster edit: payment may be asked for while the class
     /// runs, while it closes, and after it is sealed (canon, #6362), so there is no status gate. Idempotent.
     /// </summary>
-    public void RecordOwnPaymentRequested(ParticipantPartId partId, TrustSubjectRef requestedBy, DateTimeOffset now)
+    public void RecordOwnPaymentRequested(ParticipantPartId partId, TrustSubjectRef requestedBy, DateTimeOffset now, bool actingAsHost = false)
     {
-        EnsureConductor(requestedBy);
+        EnsureConductor(requestedBy, actingAsHost);
         WalkInPart(partId).RecordOwnPaymentRequested(now);
     }
 
@@ -674,10 +674,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // Pending placeholder (#2278) is converted in place rather than duplicated, same reasoning as
     // RecordTeacherPresent above; RecordPartNotFulfilledCommand's own no-show window gate (attendance
     // window policy) already ensures this is only called once class start has passed.
-    public void RecordPartNotFulfilled(TrustSubjectRef recordedBy, ActRole role, TrustSubjectRef? subject = null)
+    public void RecordPartNotFulfilled(TrustSubjectRef recordedBy, ActRole role, TrustSubjectRef? subject = null, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(recordedBy);
+        EnsureConductor(recordedBy, actingAsHost);
         if (role == ActRole.Host)
             EnsureMayRuleOnHost(recordedBy);
 
@@ -951,13 +951,13 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     /// said themselves. Agreement is corroboration, not a dispute.</para>
     /// </summary>
     public void HostResolvePresence(
-        TrustSubjectRef subject, PartFulfilment resolution, TrustSubjectRef host, DateTimeOffset now)
+        TrustSubjectRef subject, PartFulfilment resolution, TrustSubjectRef host, DateTimeOffset now, bool actingAsHost = false)
     {
         if (resolution == PartFulfilment.Pending)
             throw new InvalidOperationException("act.cannot_resolve_to_pending");
 
         EnsureOpen();
-        EnsureConductor(host);
+        EnsureConductor(host, actingAsHost);
         var part = OwnPartOf(subject);
         if (part.Role == ActRole.Host)
             EnsureMayRuleOnHost(host);
@@ -1057,13 +1057,14 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // 2026-09-26): the teacher may not mark the host present — that would hand the host Space edges on the
     // teacher's word — and a Timeout provenance is exactly what lets the host supply their own word afterwards
     // (SelfAttestAfterSeal), whose re-assembly then raises the edges this seal could not.
-    public void Seal(TrustSubjectRef sealedBy, IPresenceProof proof)
+    public void Seal(TrustSubjectRef sealedBy, IPresenceProof proof, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(sealedBy);
+        EnsureConductor(sealedBy, actingAsHost);
 
         var host = HostPart;
-        if (Conductor is not null && host is { Fulfilment: PartFulfilment.Pending } && host.Subject != sealedBy)
+        // #14053 — a Host who closes a class somebody else conducts has not said they were in the room, so their own part stays theirs to answer too.
+        if (Conductor is not null && host is { Fulfilment: PartFulfilment.Pending } && (host.Subject != sealedBy || sealedBy != Conductor))
         {
             host.MarkNotFulfilled(NonFulfilmentSource.Timeout);
             _domainEvents.Add(new PartNotFulfilled(Id, ActRole.Host, host.Subject, DateTimeOffset.UtcNow));
@@ -1074,15 +1075,15 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 
     // #12719 — a class with no studio is run by its teacher alone: they are the host and the conductor, and their own «Завершити» is the word «я провів заняття», so a host part
     // still Pending is confirmed by that click before the seal. Only for the teacher closing their own class: anyone else sealing it (the conductor is not the host) meets the rule above.
-    public void Seal(TrustSubjectRef sealedBy, IPresenceProof proof, DateTimeOffset now)
+    public void Seal(TrustSubjectRef sealedBy, IPresenceProof proof, DateTimeOffset now, bool actingAsHost = false)
     {
         EnsureOpen();
-        EnsureConductor(sealedBy);
+        EnsureConductor(sealedBy, actingAsHost);
 
         if (TenantIdOrNull is null && HostPart is { Fulfilment: PartFulfilment.Pending } host && host.Subject == sealedBy)
             ConfirmOwnPresence(sealedBy, now);
 
-        Seal(sealedBy, proof);
+        Seal(sealedBy, proof, actingAsHost);
     }
 
     // DEC-059 — the clock closes the class (TimeoutSealActOccurrenceHandler), after resolving every Pending part
@@ -1467,17 +1468,18 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     /// </summary>
     /// <remarks>
     /// With no conductor named (no teacher with a platform account, or a row older than DEC-147) this answers
-    /// true for anyone: the host fallback — any Host of the studio, of whom there may be several — is a fact
-    /// about Identity roles that this aggregate cannot see, so the composing layer enforces it.
+    /// true for anyone: who is a Host of the studio — of whom there may be several — is a fact about Identity
+    /// roles that this aggregate cannot see, so the composing layer enforces it.
     /// </remarks>
     public bool IsConductor(TrustSubjectRef actor) => Conductor is not { } conductor || conductor == actor;
 
-    // DEC-147 (#6362) — conduct belongs to the class's teacher at the start, and is refused to anyone else,
-    // the host included. Enforced HERE rather than in each handler because a predicate every handler must
-    // remember to ask is a predicate the next handler forgets (#3067).
-    private void EnsureConductor(TrustSubjectRef actor)
+    // DEC-147 (#6362) — conduct belongs to the class's teacher at the start. A Host of the studio conducts beside them (#14053, owner
+    // 2027-01-01); who is a Host is Identity's answer, so the caller says it. Enforced HERE rather than in each handler because a
+    // predicate every handler must remember to ask is a predicate the next handler forgets (#3067).
+    private void EnsureConductor(TrustSubjectRef actor, bool actingAsHost = false)
     {
-        if (!IsConductor(actor))
+        var studioHost = actingAsHost && TenantIdOrNull is not null;
+        if (!studioHost && !IsConductor(actor))
             throw new InvalidOperationException("act.not_conductor");
     }
 

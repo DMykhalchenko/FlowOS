@@ -1827,7 +1827,7 @@ Submitted: {SubmittedAt}</value>
     <value>A class still needs closing</value>
   </data>
   <data name="Email.attendance.occurrence_needs_closing_escalation.Body" xml:space="preserve">
-    <value>A class ended over a day ago and still has not been closed. Close it soon — it will otherwise be resolved automatically, with no attendance recorded.</value>
+    <value>A class ended over 12 hours ago and still has not been closed. Close it soon — it will otherwise be resolved automatically, with no attendance recorded.</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>A seat freed up for you</value>

@@ -197,8 +197,7 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
         if (linkedActorId is not { } actorId)
             return ClassCheckoutSubjectResult.Refused("checkout.client_has_no_platform_actor");
 
-        // DEC-147, matching the roster's own rule (owner ruling): only the class's conductor, or any Host
-        // while none is named yet, may add a walk-in here.
+        // DEC-147 / DEC-458, matching the roster's own rule: the class's teacher, or any Host of the studio.
         if (!await _attendanceClient.MayConductAsync(tenantId.Value, slotId, actor.Value, cancellationToken).ConfigureAwait(false))
             return ClassCheckoutSubjectResult.Refused("act.not_conductor");
 

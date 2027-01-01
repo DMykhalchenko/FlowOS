@@ -73,7 +73,8 @@ public sealed record HostResolvePresenceCommand(
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Subject,
     PartFulfilment Resolution,
-    TrustSubjectRef Host);
+    TrustSubjectRef Host,
+    bool ActingAsHost = false);
 
 public sealed class HostResolvePresenceHandler
 {
@@ -91,7 +92,7 @@ public sealed class HostResolvePresenceHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.HostResolvePresence(command.Subject, command.Resolution, command.Host, _clock.GetUtcNow());
+        occurrence.HostResolvePresence(command.Subject, command.Resolution, command.Host, _clock.GetUtcNow(), command.ActingAsHost);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

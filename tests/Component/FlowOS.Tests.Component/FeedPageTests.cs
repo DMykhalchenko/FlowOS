@@ -1799,6 +1799,8 @@ public sealed class FeedPageTests : FlowOSTestContext
     // never exercises it (no host-role user in these tests), so every call is unreachable here.
     private sealed class NullAttendanceAdminClient : FlowOS.Web.Attendance.IAttendanceAdminClient
     {
+        public Task<bool> ActsAsHostAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken ct) => Task.FromResult(false);
+
         public Task<bool> MayConductAsync(Guid? tenantId, Guid slotId, Guid actorId, CancellationToken ct) => Task.FromResult(false);
         public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
             => throw new NotSupportedException();

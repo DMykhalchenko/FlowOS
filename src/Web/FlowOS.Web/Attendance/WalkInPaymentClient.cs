@@ -167,7 +167,8 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
 
         // The request is saved BEFORE the order: from here on money may land for this part, so it must stay.
         await sp.GetRequiredService<RecordOwnPaymentRequestedHandler>().HandleAsync(
-            new RecordOwnPaymentRequestedCommand(tenant, new ParticipantPartId(subject.Id), TrustSubjectRef.From(actor), _clock.GetUtcNow()),
+            new RecordOwnPaymentRequestedCommand(tenant, new ParticipantPartId(subject.Id), TrustSubjectRef.From(actor), _clock.GetUtcNow(),
+                ActingAsHost: await _attendance.ActsAsHostAsync(tenant.Value, detail.SlotId, actor.Value, cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
 
         if (order is null)

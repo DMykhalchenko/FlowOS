@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `PublicClassRow` (the row of the classes list's agenda; the price and fill parts of the week row stay `PublicClassPrice` / `PublicClassCapacity`) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/PublicClassRow.razor` (+ `.razor.css`) |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/PublicClassRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../pages/s/[Slug]/classes/spec.md`](../../pages/s/[Slug]/classes/spec.md); DEC-190 D1 — the moment row (time · title · state) is used on `/s/{slug}/classes`, the person is text with no avatar |
 | **Vocabulary** | *(read-only display primitive)* |
 | **Board** | `canvas/SpaceSched.html` (the «Розклад» sheet's row), `canvas/SpaceClasses.html` and `canvas/SpaceClassesMonth.html` (a long name with its seats), `canvas/DeskSpacePublic.html` (the same row, wider) — via [`board-index.md`](../../redesign/board-index.md) |
