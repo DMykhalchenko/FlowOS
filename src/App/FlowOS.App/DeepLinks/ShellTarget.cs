@@ -21,6 +21,10 @@ public static class ShellTarget
     private const string Teacher = "/p/";
     private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "sheet", "plan", "start", "follow", "book" };
 
+    // Buying a plan of a space for oneself (#14003). A gift, and a purchase the payment names on its way back — it may be a gift — are the web's.
+    private const string Space = "/s/";
+    private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "gift", "purchase" };
+
     private static readonly string[] s_counterparts = ["?with=", "?space="];
 
     // The page of the web → what holds the same sheet open over the list.
@@ -41,6 +45,9 @@ public static class ShellTarget
 
         if (IsTeacher(address))
             return !Query(address).Any(p => s_overTeacher.Contains(p.Split('=')[0]));
+
+        if (IsPurchase(address))
+            return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
         if (!IsConversation(path))
             return false;
@@ -68,6 +75,11 @@ public static class ShellTarget
     /// <summary>The address is of the page of a teacher, which is the whole screen: a photo with its own «‹» (board PublicProfileBack). What lies under it (`/p/{slug}/pages/…`) is not.</summary>
     public static bool IsTeacher(string address) =>
         PathOf(address) is var path && path.StartsWith(Teacher, StringComparison.OrdinalIgnoreCase) && path.Length > Teacher.Length && path.IndexOf('/', Teacher.Length) < 0;
+
+    /// <summary>The address is of buying a plan of a space: a step of its own with «‹ Назад» and no head or dock of the app (board BuyPlan).</summary>
+    public static bool IsPurchase(string address) =>
+        PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
+        && path[Space.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 

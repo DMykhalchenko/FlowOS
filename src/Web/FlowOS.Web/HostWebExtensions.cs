@@ -315,6 +315,7 @@ public static class HostWebExtensions
         // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
         // CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
         services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
+        services.AddScoped<IPlanOfferClient, PlanOfferClient>();
 
         // #11551 — /gift/{Code}: the activation of a gift and the brake on its anonymous lookup.
         services.AddScoped<IGiftRedemptionClient, GiftRedemptionClient>();
