@@ -67,6 +67,9 @@
     /// <summary>Stands in place of the list while the articles are not here yet.</summary>
     [Parameter] public RenderFragment? Waiting { get; set; }
 
+    /// <summary>The articles as the host has them now. One that reads them again passes them: with nothing but «‹» to compare, the list would not be drawn anew (#14058). Without it they are the catalogue's.</summary>
+    [Parameter] public IReadOnlyList<HelpArticle>? Articles { get; set; }
+
     private readonly HashSet<HelpRole> _expanded = [];
     private string _query = string.Empty;
 
@@ -77,7 +80,7 @@
     }
 
     // D52-V1: «Довідка FlowOS: як записатися, оплатити, створити заняття, здати зал — 24 статті.» — the count is the catalogue's own.
-    private string Facts => FactsOf(Localizer, Catalogue.All.Count);
+    private string Facts => FactsOf(Localizer, (Articles ?? Catalogue.All).Count);
 
     public static string FactsOf(IStringLocalizer<PublicResource> localizer, int articles) => localizer["Help.Facts", CountOf(localizer, articles)];
 
