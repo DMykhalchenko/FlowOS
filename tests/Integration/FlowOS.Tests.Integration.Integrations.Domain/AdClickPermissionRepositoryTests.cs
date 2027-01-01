@@ -66,6 +66,24 @@ public sealed class AdClickPermissionRepositoryTests(SharedPostgresContainer pos
     }
 
     [Fact]
+    public async Task ABrowser_SeesItsOwnPermissionsInForce_OfSpacesAndTeachers()
+    {
+        var visitor = Guid.NewGuid();
+        var (space, teacher) = (TenantId.New(), PlatformActorId.New());
+        await GiveAsync(SpaceAdClickPermission.Of(space, visitor), Now);
+        await GiveAsync(TeacherAdClickPermission.Of(teacher, visitor), Now);
+        await GiveAsync(SpaceAdClickPermission.Of(TenantId.New(), visitor), Now - AdClickPermission.Lifetime);
+        await GiveAsync(SpaceAdClickPermission.Of(space, Guid.NewGuid()), Now);
+
+        await using var db = Db();
+        var kept = await new AdClickPermissionRepository(db).ListCurrentAsync(visitor, Now, default);
+
+        Assert.Equal(2, kept.Count);
+        Assert.Equal(space, Assert.Single(kept.OfType<SpaceAdClickPermission>()).TenantId);
+        Assert.Equal(teacher, Assert.Single(kept.OfType<TeacherAdClickPermission>()).ActorId);
+    }
+
+    [Fact]
     public async Task TheSweep_TakesOnlyWhatIsPastItsTerm()
     {
         var visitor = Guid.NewGuid();

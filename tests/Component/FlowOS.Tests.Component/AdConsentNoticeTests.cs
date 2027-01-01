@@ -43,6 +43,26 @@ public sealed class AdConsentNoticeTests : FlowOSTestContext
         Assert.Empty(_consent.Asked);
     }
 
+    // Boards SpaceBookAdConsent and DeskAdConsent: a booking page draws both notices, and the width lets exactly one of them ask.
+    [Theory]
+    [InlineData(AdConsentPlace.InSheet, true, true)]
+    [InlineData(AdConsentPlace.InSheet, false, false)]
+    [InlineData(AdConsentPlace.BesideSheet, true, false)]
+    [InlineData(AdConsentPlace.BesideSheet, false, true)]
+    [InlineData(AdConsentPlace.Page, true, true)]
+    [InlineData(AdConsentPlace.Page, false, true)]
+    public void OnABooking_TheSheetAsksOnAPhone_AndTheFootOfThePageFromATablet(AdConsentPlace place, bool narrow, bool asks)
+    {
+        _module.Setup<bool>("narrow").SetResult(narrow);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("s/breath?fbclid=abc");
+
+        var cut = Render<AdConsentNotice>(p => p.Add(c => c.Page, Page).Add(c => c.Place, place));
+
+        Assert.Equal(asks ? 1 : 0, cut.FindAll("section.adc").Count);
+        Assert.Equal(asks ? 1 : 0, _consent.Asked.Count);
+        Assert.Equal(asks && place is AdConsentPlace.InSheet, cut.FindAll("section.adc--sheet").Count == 1);
+    }
+
     [Fact]
     public void AnOwnerWithNoConnection_AsksNobody()
     {

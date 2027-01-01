@@ -22,6 +22,9 @@ public abstract class AdsConversionConnection : IHasDomainEvents
     public DateTimeOffset TermsAcceptedAt { get; private set; }
     public Guid TermsAcceptedByUserId { get; private set; }
 
+    // When the newest event Meta took happened; null until there is one in this dataset. Written by the sender, past the aggregate.
+    public DateTimeOffset? LastEventAt { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -43,6 +46,10 @@ public abstract class AdsConversionConnection : IHasDomainEvents
         if (CreatedAt == default)
             CreatedAt = now;
 
+        // Another dataset has had no event; a new token of the same one changes nothing about it.
+        if (DatasetId != datasetId.Value)
+            LastEventAt = null;
+
         DatasetId = datasetId.Value;
         AccessTokenRef = accessTokenRef;
         TermsVersion = terms.Version;
@@ -60,6 +67,7 @@ public abstract class AdsConversionConnection : IHasDomainEvents
 
         DatasetId = null;
         AccessTokenRef = null;
+        LastEventAt = null;
         UpdatedAt = now;
         _domainEvents.Add(Disconnected(now));
     }

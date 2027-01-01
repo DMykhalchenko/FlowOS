@@ -23,6 +23,8 @@
 > **D28 (DEC-281, DEC-282, owner 2026-10-13):** the form has the switch «Обліковий запис FlowOS» and the separate consent «Новини простору»; the lost last seat offers the queue; the SMS code has 3 attempts, a 60-second resend and a path without a code.
 > **D19 (DEC-240, owner 2026-10-12):** a guest books in one sheet with a payment choice, «Ім’я» and «Телефон»; the consent line under the button is an exception to K4 for public sheets.
 
+> **The question about Meta (DEC-456, #13976):** a visitor who came by a Meta ad is asked once whether the owner may tell Meta about the booking. Below 1024 px, where the sheet covers the page, the question stands in the sheet under the time row and scrolls with it (board `SpaceBookAdConsent`); after an answer it goes at once and what is under it moves up. From 1024 px it is the notice over the page (`DeskAdConsent`). It blocks nothing.
+
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/book/{SlotId:guid}` |
