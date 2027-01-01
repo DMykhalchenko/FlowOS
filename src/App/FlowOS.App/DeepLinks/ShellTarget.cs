@@ -12,7 +12,7 @@ public static class ShellTarget
     private const string Classes = "/classes";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» (#13892) and «Мої абонементи» (#13905) of the shared library, which have no layout of their own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/practitioners", Classes, "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", "/me/whats-new", Feedback, Messages, "/me/memberships", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", Practitioners, Classes, "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", "/me/whats-new", Feedback, Messages, "/me/memberships", "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security", "?active=privacy" };
@@ -29,6 +29,8 @@ public static class ShellTarget
 
     // Buying a plan of a space for oneself (#14003). A gift, and a purchase the payment names on its way back — it may be a gift — are the web's.
     private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "gift", "purchase" };
+
+    private const string Practitioners = "/practitioners";
 
     private static readonly string[] s_counterparts = ["?with=", "?space="];
 
@@ -95,6 +97,10 @@ public static class ShellTarget
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
+
+    /// <summary>The address is of the public catalogue, which has the head of the public site and no dock of the app (D52-S7).</summary>
+    public static bool IsCatalogue(string address) =>
+        PathOf(address) is var path && (path.Equals(Practitioners, StringComparison.OrdinalIgnoreCase) || path.Equals(Classes, StringComparison.OrdinalIgnoreCase) || IsClasses(path));
 
     /// <summary>The address is of one conversation: on a phone it is the whole screen.</summary>
     public static bool IsConversation(string address) => PathOf(address).StartsWith(Conversation, StringComparison.OrdinalIgnoreCase);
