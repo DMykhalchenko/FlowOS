@@ -18,7 +18,10 @@ public static class SeekPlaces
     public static IReadOnlyList<PlaceChoice> CitiesInView(ICityReference cities, string? picked) =>
         WithPicked([.. CitiesOnBoard.Select(slug => cities.All.FirstOrDefault(c => c.Slug == slug)).OfType<City>().Select(Of)], AllCities(cities), picked);
 
-    public static IReadOnlyList<PlaceChoice> AllDistricts(City city) => [.. city.Districts.Select(Of).OrderBy(p => p.Name, ByAlphabet)];
+    public static IReadOnlyList<PlaceChoice> AllDistricts(City city) => [.. DistrictsByAlphabet(city).Select(Of)];
+
+    /// <summary>A city's districts as a person looks one up: by the Ukrainian alphabet, not in the order of the table (#13966).</summary>
+    public static IReadOnlyList<District> DistrictsByAlphabet(City city) => [.. city.Districts.OrderBy(d => d.NameUk, ByAlphabet)];
 
     /// <summary>The districts the board draws; a city it does not name shows the first ones of its table. A district picked from the list joins them as a chip of its own.</summary>
     public static IReadOnlyList<PlaceChoice> DistrictsInViewOf(City city, string? picked)
