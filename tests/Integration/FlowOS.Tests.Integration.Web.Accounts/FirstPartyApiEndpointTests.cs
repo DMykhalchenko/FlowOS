@@ -1313,8 +1313,10 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             var shown = page.RootElement.GetProperty("page");
             Assert.Equal("Перше заняття", shown.GetProperty("title").GetString());
             Assert.Equal(shown.GetProperty("tenantName").GetString(), page.RootElement.GetProperty("author").GetString());
-            Assert.Equal(["RichText", "Cta"], shown.GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("blockType").GetString()));
-            Assert.Equal($"/s/{DemoBookableStandScenario.TenantSlug}/classes", shown.GetProperty("blocks")[1].GetProperty("ctaUrl").GetString());
+            // The answer promises no order of its own: the view puts the blocks in theirs.
+            var shownBlocks = shown.GetProperty("blocks").EnumerateArray().OrderBy(b => b.GetProperty("order").GetInt32()).ToArray();
+            Assert.Equal(["RichText", "Cta"], shownBlocks.Select(b => b.GetProperty("blockType").GetString()));
+            Assert.Equal($"/s/{DemoBookableStandScenario.TenantSlug}/classes", shownBlocks[1].GetProperty("ctaUrl").GetString());
         }
 
         using (var page = await Json(await SendAsync(client, "GET", teacherPath + "/about", student.Access)))
