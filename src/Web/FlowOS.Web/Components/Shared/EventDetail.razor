@@ -2730,8 +2730,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             var past = model is not null && _actor is { } pastViewer && model.EndUtc <= DateTimeOffset.UtcNow
                 ? await PastClass.GetAsync(SlotId, pastViewer, CancellationToken.None)
                 : null;
-            // DEC-147 (#6362) — conduct belongs to the class's teacher at the start, or, when it has no teacher
-            // with a platform account, to a Host of the studio. Asked only once the class has begun: before
+            // DEC-147 (#6362) — conduct belongs to the class's teacher at the start; a Host of the studio conducts
+            // beside them (#14053, DEC-458: board EventOwnerStarted). Asked only once the class has begun: before
             // that there is nothing to conduct. The client asks again on every conduct action.
             // #12719 — a class with no studio is conducted by its own teacher, behind Release.Attendance.StudioLessOccurrence
             // (the sweeper opens its occurrence only with the flag on); the walk-in, payment and correction doors stay studio-only.
@@ -6412,7 +6412,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
 
         // DEC-147 (#6362) — the conduct key rides on the class, not on the Host facet: its teacher sees it
-        // with no facet and no tenant claim (#2595). The host fallback keeps #2762's ACTIVE-facet rule — a
+        // with no facet and no tenant claim (#2595). A Host keeps #2762's ACTIVE-facet rule — a
         // host browsing their student feed is not offered their studio's roster.
         _canConduct = model is not null && _mayConduct
             && (_canEdit

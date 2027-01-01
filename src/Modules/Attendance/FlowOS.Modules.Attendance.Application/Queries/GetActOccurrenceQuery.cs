@@ -42,7 +42,9 @@ public sealed record ActOccurrenceDto(
     // practice (ActOccurrence.CreditedDisciplines). Empty when the slot named no practice.
     IReadOnlyList<string>? CreditedDisciplines = null,
     // DEC-390 — the end of the correction window of a sealed record; null for a class that is not sealed.
-    DateTimeOffset? CorrectionWindowEndsAt = null);
+    DateTimeOffset? CorrectionWindowEndsAt = null,
+    // The slot the class is on: who a Host of the studio is to it depends on whose class the slot is (DEC-458).
+    Guid SlotId = default);
 
 public sealed class GetActOccurrenceQueryHandler
 {
@@ -65,6 +67,6 @@ public sealed class GetActOccurrenceQueryHandler
 
         return new ActOccurrenceDto(
             occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline, occurrence.Conductor?.Opaque,
-            occurrence.CreditedDisciplines, sealedRecord ? occurrence.CorrectionWindowEndsAt : null);
+            occurrence.CreditedDisciplines, sealedRecord ? occurrence.CorrectionWindowEndsAt : null, occurrence.SlotId.Value);
     }
 }

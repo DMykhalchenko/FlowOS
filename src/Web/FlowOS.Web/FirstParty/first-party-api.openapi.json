@@ -2016,6 +2016,109 @@
         ]
       }
     },
+    "/api/me/catalogue/spaces/{slug}/classes": {
+      "get": {
+        "summary": "The full public schedule of one space: the classes of /s/{slug}/classes between two moments that have not started.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSpaceClasses"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No window, a reversed one or one longer than 100 days: invalid_request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public page at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The space's own address, as in /s/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "description": "With what the page says about the space; asked once, with the first window.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/catalogue/spaces/{slug}/favorite": {
       "put": {
         "summary": "Puts the space into the caller's favourites or takes it out.",
@@ -15438,6 +15541,245 @@
           "author": {
             "type": "string",
             "description": "The name of the teacher or the space."
+          }
+        }
+      },
+      "CatalogueSpaceClasses": {
+        "type": "object",
+        "required": [
+          "name",
+          "slots",
+          "trial",
+          "head"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "startUtc",
+                "endUtc",
+                "capacity",
+                "bookedCount",
+                "status",
+                "priceKopecks",
+                "eventType",
+                "format",
+                "confidential"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "capacity": {
+                  "type": "integer"
+                },
+                "bookedCount": {
+                  "type": "integer",
+                  "description": "For a confidential class this is no count of people."
+                },
+                "status": {
+                  "type": "string"
+                },
+                "priceKopecks": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "instructorName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "instructorId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "hallName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hallId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "discipline": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "imageUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "eventType": {
+                  "type": "string"
+                },
+                "format": {
+                  "type": "string"
+                },
+                "confidential": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "trial": {
+            "type": "object",
+            "description": "The first-class offer of the space.",
+            "required": [
+              "enabled",
+              "mode",
+              "discountedPriceKopecks"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "discountedPriceKopecks": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              }
+            }
+          },
+          "head": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the page says about the space; null unless asked for.",
+            "properties": {
+              "streetAddress": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "addressLocality": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "district": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "logoRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "photo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "googleBusinessProfileUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isBookingOpen": {
+                "type": "boolean"
+              },
+              "bookingOpensAtUtc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "subscribeHref": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The space's public calendar feed; null while it is off."
+              },
+              "seekOn": {
+                "type": "boolean"
+              },
+              "moreClasses": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "path",
+                  "label"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              },
+              "guide": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "path",
+                  "label"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           }
         }
       },

@@ -12,7 +12,8 @@ public sealed record RecordOwnPaymentRequestedCommand(
     TenantId TenantId,
     ParticipantPartId PartId,
     TrustSubjectRef RequestedBy,
-    DateTimeOffset Now);
+    DateTimeOffset Now,
+    bool ActingAsHost = false);
 
 public sealed class RecordOwnPaymentRequestedHandler
 {
@@ -25,7 +26,7 @@ public sealed class RecordOwnPaymentRequestedHandler
         var occurrence = await _repository.FindByPartAsync(command.PartId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
 
-        occurrence.RecordOwnPaymentRequested(command.PartId, command.RequestedBy, command.Now);
+        occurrence.RecordOwnPaymentRequested(command.PartId, command.RequestedBy, command.Now, command.ActingAsHost);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return occurrence;
     }

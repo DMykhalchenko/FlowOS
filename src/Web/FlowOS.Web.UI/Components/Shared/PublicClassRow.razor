@@ -9,11 +9,8 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Web.Booking
-@using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
-@using Microsoft.Extensions.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
@@ -50,7 +47,7 @@
     <span class="pcr-end">
         @if (leadsToBook)
         {
-            <a class="pcr-chip flow-price-key@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
+            <a class="pcr-chip flow-price-key@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id" @onclick="@(OnBook.HasDelegate ? EventCallback.Factory.Create(this, () => OnBook.InvokeAsync(Slot.Id)) : default)" @onclick:preventDefault="@OnBook.HasDelegate"
                aria-label="@($"{Localizer["StudioClasses.Book"].Value}: {Slot.Title}")">@ChipText(full)</a>
         }
         else
@@ -79,6 +76,9 @@
     /// their own, so the line does not carry them a second time.
     [Parameter] public bool Wide { get; set; }
 
+    /// <summary>The app opens the class over the schedule; without it the key is a link to the booking page.</summary>
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
     /// #12660 — the studio's trial policy, the fallback of a class that offers no first class of its own.
     [Parameter] public TrialClassPolicyResult? Trial { get; set; }
 
@@ -98,7 +98,7 @@
 
         return full
             ? Localizer["Feed.Full"].Value
-            : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
+            : UkrainianPlurals.Plural(Localizer, "ProfileSocial.HallCapacity", available);
     }
 
     // The list's row (the sheet's rule): the seats join the person only when few are left, or none.

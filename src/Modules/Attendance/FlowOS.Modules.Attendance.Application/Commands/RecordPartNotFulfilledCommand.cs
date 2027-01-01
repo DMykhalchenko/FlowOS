@@ -13,7 +13,8 @@ public sealed record RecordPartNotFulfilledCommand(
     TrustSubjectRef RecordedBy,
     ActRole Role,
     DateTimeOffset ScheduledStartAt,
-    TrustSubjectRef? Subject = null);
+    TrustSubjectRef? Subject = null,
+    bool ActingAsHost = false);
 
 public sealed class RecordPartNotFulfilledHandler
 {
@@ -35,7 +36,7 @@ public sealed class RecordPartNotFulfilledHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.RecordPartNotFulfilled(command.RecordedBy, command.Role, command.Subject);
+        occurrence.RecordPartNotFulfilled(command.RecordedBy, command.Role, command.Subject, command.ActingAsHost);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

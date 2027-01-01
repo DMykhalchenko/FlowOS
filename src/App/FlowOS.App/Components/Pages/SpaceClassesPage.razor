@@ -1,0 +1,54 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The full schedule of a space in the app (net11 3.9ae, #14047), at the site's own address and over the site's view (boards SpaceClassesBack, SpaceClassesMonth, SpaceClassesFilter): the whole screen, with its own «‹», which leads to the page of the space.
+   A class opens over the schedule (`?event=`), as over the page of the space. *@
+@page "/s/{Slug}/classes"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits BookingSheetPage
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Components.Shared
+
+@if (Actor is { } actor)
+{
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
+        <Master>
+            <SpaceClassesBody @ref="_body" ActorId="actor" Slug="@Slug" ViewQuery="@View" MonthQuery="@Month" MediaHost="@MediaHost" PanelOpen="@SheetOpen"
+                              OnBook="@(slot => OpenSheet("event", slot))" OnBack="@(() => LeavePageAsync($"/s/{Slug}"))" OnFailure="EndWhenSignedOut" />
+        </Master>
+        <Detail>
+            @if (Event is { } slot)
+            {
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                    <NotBooked>
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                    </NotBooked>
+                </BookedClass>
+            }
+        </Detail>
+    </FlowMasterDetail>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    // What a link of the site may ask for: the view and the month.
+    [SupplyParameterFromQuery(Name = "view")] private string? View { get; set; }
+
+    [SupplyParameterFromQuery(Name = "month")] private string? Month { get; set; }
+
+    private SpaceClassesBody? _body;
+    private string? _shown;
+
+    protected override Task ReloadListAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
+
+    // The page before may have been left at its middle, and the scroller is the same.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (Actor is null || _shown == Slug)
+            return;
+
+        _shown = Slug;
+        if (!SheetOpen)
+            await ShowFromTopAsync();
+    }
+}
