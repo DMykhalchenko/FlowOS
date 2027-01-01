@@ -124,7 +124,8 @@ public sealed class UnclosedOccurrenceReminderSweeper
         if (teacher is { } resolvedTeacher)
             recipientActorIds.Add(resolvedTeacher.ActorId.Value);
 
-        if (includeHost && hostSubject is { } host)
+        // The hall's Host is not asked to close a class a practitioner holds in the hall (D50-E6, #14063).
+        if (includeHost && teacher is not { PractitionersClass: true } && hostSubject is { } host)
             recipientActorIds.Add(host.Opaque);
 
         var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = "/calendar" };

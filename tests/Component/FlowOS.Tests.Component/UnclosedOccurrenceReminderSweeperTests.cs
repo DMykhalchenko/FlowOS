@@ -121,6 +121,32 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
         Assert.DoesNotContain(h.Attempted, a => a.TemplateKey == UnclosedOccurrenceReminderSweeper.TeacherReminderTemplateKey);
     }
 
+    // #14063 (D50-E6) — a practitioner's class in the hall: they are asked to close it, by both reminders, and the hall's Host by neither.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APractitionersClassInTheHall_NeverAsksTheHallsHost(bool namesALinkedInstructor)
+    {
+        var tenantId = TenantId.New();
+        var renter = AnActor();
+        var hallsHost = AnActor();
+        var instructor = StudioInstructor.Create(tenantId, "Instructor");
+        var named = AnActor();
+        instructor.LinkActor(named);
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            tenantId, "Class", AFutureRange, 10, "yoga", HallId.New(), priceKopecks: 25000,
+            instructorId: namesALinkedInstructor ? instructor.Id : null, ownedBy: SlotOwner.Practitioner(renter));
+
+        var h = new Harness(slot, instructor, hostFallback: hallsHost);
+        h.Store.Add(OpenOnScheduleAt(tenantId, slot.Id.Value, hallsHost, Now.AddHours(-13)));
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var leader = $"actor:{(namesALinkedInstructor ? named : renter).Value}";
+        Assert.Equal(2, h.Attempted.Count);
+        Assert.All(h.Attempted, a => Assert.Equal(leader, a.RecipientRef));
+    }
+
     [Fact]
     public async Task RepeatSweepBeforeNextStage_SendsNothingNew()
     {

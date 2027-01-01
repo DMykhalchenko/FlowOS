@@ -309,20 +309,22 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     private readonly record struct Conduct(bool May, bool AsHost);
 
     // Who is a Host only Identity can answer: the aggregate holds subjects, not roles, so it is told. A class with no studio has no Host (#12719), and a
-    // class a practitioner holds in the studio's hall is theirs (D50-E6): the hall's Host is none of it. With no teacher named, DEC-147's fallback stands.
+    // class a practitioner holds in the studio's hall is theirs (D50-E6, #14063): the hall's Host is none of it, and with no teacher named they conduct it.
     private static async Task<Conduct> ConductOfAsync(
         IServiceProvider sp, TenantId? tenant, Guid slotId, Guid? conductor, PlatformActorId actor, CancellationToken cancellationToken)
     {
-        var asHost = tenant is { } studio
-            && await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(studio, actor, cancellationToken).ConfigureAwait(false)
-            && (conductor is null || await IsNotAnothersOwnClassAsync(sp, slotId, actor, cancellationToken).ConfigureAwait(false));
-        return new Conduct(asHost || conductor == actor.Value, asHost);
-    }
+        var named = conductor == actor.Value;
+        if (tenant is not { } studio)
+            return new Conduct(named, false);
 
-    private static async Task<bool> IsNotAnothersOwnClassAsync(IServiceProvider sp, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
-    {
+        var isHost = await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(studio, actor, cancellationToken).ConfigureAwait(false);
+        if (!isHost && conductor is not null)
+            return new Conduct(named, false);
+
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        return slot is not null && (slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id == actor.Value);
+        var practitioner = slot is { Owner.Kind: SlotOwnerKind.Practitioner } ? slot.Owner.Id : (Guid?)null;
+        var asHost = isHost && (practitioner is { } owner ? owner == actor.Value : slot is not null || conductor is null);
+        return new Conduct(asHost || named || (conductor is null && practitioner == actor.Value), asHost);
     }
 
     private static async Task<Conduct> ConductOfOccurrenceAsync(
