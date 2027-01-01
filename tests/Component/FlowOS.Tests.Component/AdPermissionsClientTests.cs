@@ -21,12 +21,13 @@ public sealed class AdPermissionsClientTests
     private static readonly PlatformActorId Erased = PlatformActorId.New();
 
     private readonly IAdClickPermissionRepository _permissions = Substitute.For<IAdClickPermissionRepository>();
+    private readonly IPendingAdsConversionRepository _pending = Substitute.For<IPendingAdsConversionRepository>();
     private readonly IPractitionerProfileRepository _profiles = Substitute.For<IPractitionerProfileRepository>();
 
     private AdPermissionsClient Client()
     {
         var services = new ServiceCollection();
-        services.AddSingleton(_permissions).AddSingleton(_profiles).AddSingleton(Substitute.For<ITenantRepository>()).AddSingleton(Substitute.For<IPendingAdsConversionRepository>()).AddScoped<RefuseAdClickHandler>();
+        services.AddSingleton(_permissions).AddSingleton(_profiles).AddSingleton(Substitute.For<ITenantRepository>()).AddSingleton(_pending).AddScoped<RefuseAdClickHandler>();
         return new AdPermissionsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new Clock());
     }
 
@@ -60,6 +61,26 @@ public sealed class AdPermissionsClientTests
 
         _permissions.Received(1).Remove(given);
         await _permissions.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ARefusalOfMarketing_DeletesWhatWaitsForEveryRecipient()
+    {
+        var space = new TenantId(Guid.NewGuid());
+        var toSpace = SpaceAdClickPermission.Of(space, Visitor);
+        toSpace.Give(MetaClickMark.FromClick("click", Now), "Mozilla/5.0", Now);
+        var toTeacher = Given(Teacher);
+        IReadOnlyList<AdClickPermission> kept = [toSpace, toTeacher];
+        _permissions.ListCurrentAsync(Visitor, Now, Arg.Any<CancellationToken>()).Returns(kept);
+        _permissions.FindAsync(new AdsRecipient.Space(space), Visitor, Arg.Any<CancellationToken>()).Returns(toSpace);
+        _permissions.FindAsync(new AdsRecipient.Teacher(Teacher), Visitor, Arg.Any<CancellationToken>()).Returns(toTeacher);
+
+        await Client().WithdrawAllAsync(Visitor, CancellationToken.None);
+
+        _permissions.Received(1).Remove(toSpace);
+        _permissions.Received(1).Remove(toTeacher);
+        await _pending.Received(1).DeleteForVisitorAsync(new AdsRecipient.Space(space), Visitor, Arg.Any<CancellationToken>());
+        await _pending.Received(1).DeleteForVisitorAsync(new AdsRecipient.Teacher(Teacher), Visitor, Arg.Any<CancellationToken>());
     }
 
     [Theory]

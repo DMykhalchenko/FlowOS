@@ -27,7 +27,7 @@ internal static class AdDoor
             || request.Cookies.ContainsKey(OffCookiePrefix + recipientKey.Replace(':', '_')))
             return null;
 
-        var key = ParseKey(request.Cookies[VisitorCookie]) ?? Guid.NewGuid();
+        var key = KeyOf(request) ?? Guid.NewGuid();
         // Read by the browser module ad-privacy and by the block on the privacy policy, so it is not HttpOnly; it opens nothing but the deletion of this browser's own events.
         context.Response.Cookies.Append(VisitorCookie, key.ToString(), new CookieOptions
         {
@@ -39,6 +39,10 @@ internal static class AdDoor
         });
         return new AdVisitor(recipientKey, key, clickId, request.Headers.UserAgent.ToString());
     }
+
+    public static Guid? KeyOf(HttpRequest request) => ParseKey(request.Cookies[VisitorCookie]);
+
+    public static void Forget(HttpResponse response) => response.Cookies.Delete(VisitorCookie);
 
     public static Guid? ParseKey(string? key) => Guid.TryParse(key, out var visitor) && visitor != Guid.Empty ? visitor : null;
 
