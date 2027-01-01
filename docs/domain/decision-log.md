@@ -13033,12 +13033,12 @@ broken one (#4788).
 - Context: a space that buys ads in Meta cannot see which ads bring bookings. `meta-integration-v2.md` §3 item 6 kept the Conversions API «not built until asked»; it is asked for now.
 - Decision:
   1. The responsibility for the processing is the space owner's, or the teacher's when they have no space. FlowOS acts on their instruction and answers for its own part: asking, sending only what is agreed, keeping the token, deleting.
-  2. Incomplete data is accepted: a visitor who did not agree is not counted, and there is no other way to count them.
+  2. Incomplete data is accepted: a visitor who turned it off is not counted, and there is no other way to count them.
   3. The owner connects their own dataset id and token. Events go from the server; no Meta script runs on any page.
-  4. Only a visitor who came by a Meta ad of that owner is asked. No answer means no.
+  4. Only a visitor who came by a Meta ad of that owner sees the switch. ~~No answer means no.~~ Replaced by item 7.
   5. No name, phone, e-mail, class title, discipline or IP address is sent.
   6. The policy text changes only together with the feature, by the announcement rule of DEC-304.
-  7. (owner, 2027-01-01) The question is one switch in the booking or the purchase form, off by default, for that booking or purchase; no notice lies over the pages of a space or a teacher. Fewer visitors will allow it than answered a notice, and that is accepted (item 2).
+  7. (owner, 2027-01-01) One switch in the booking or the purchase form, for that booking or purchase, **on, and the visitor may turn it off**; no notice lies over the pages of a space or a teacher. The ground is the owner's legitimate interest, not consent. For a visitor from the EEA, the UK or Switzerland, or of an unknown country, it starts off (the author's addition, after the model of Shopify).
 - Refines: DEC-331 (item 1 and K1: one question, in the booking and the purchase form, for this case only; GA and GTM stay off there), DEC-332 (item 4: the ad click mark is kept up to 7 days after the permission), DEC-324 (item 4: the statement gets its one exception).
 - Consequences: rules, legal grounds, the drafts of the policy and of the processing terms, and the open App Review question are in `docs/architecture/meta-conversions.md`.
 - Impacted Docs: `docs/architecture/meta-conversions.md`, `docs/architecture/meta-integration-v2.md`, `docs/ui/components/CookieConsent/spec.md`, the privacy policy.
