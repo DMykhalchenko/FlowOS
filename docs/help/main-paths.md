@@ -49,3 +49,4 @@ The list #10626 asks for: one article per main path. «Main» means a thing the 
 | space | Telegram-бот | `/settings` | `connect-telegram` |
 | space | Застосунки простору | `/admin/apps` | `manage-studio-apps` |
 | space | Тариф і ліміти | `/admin/settings/billing/plans` | `pro-limits` |
+| space | Бачити записи з реклами в Meta | `/settings` | `count-ad-bookings` |

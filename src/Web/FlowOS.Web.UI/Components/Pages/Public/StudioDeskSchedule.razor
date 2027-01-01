@@ -53,7 +53,7 @@
                 <span class="shd-seats">@(slot.Confidential ? Localizer["Public.SeatsBitOpen"].Value : UkrainianPlurals.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available))</span>
                 @if (Home.IsBookingOpen)
                 {
-                    <a class="shd-chip flow-price-key" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
+                    <a class="shd-chip flow-price-key" href="/s/@Slug/book/@slot.Id" @onclick="Book(slot.Id)" @onclick:preventDefault="@OnBook.HasDelegate">@ChipText(slot)</a>
                 }
                 else
                 {
@@ -62,13 +62,29 @@
             </div>
         }
     </div>
-    <CatalogueMoreLine SpaceSlug="@Slug" MonthHref="@($"/s/{Slug}/classes")" />
+    @if (Under is null)
+    {
+        <CatalogueMoreLine SpaceSlug="@Slug" MonthHref="@($"/s/{Slug}/classes")" />
+    }
+    else
+    {
+        @Under
+    }
 </div>
 
 @code {
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public string? Day { get; set; }
+
+    /// <summary>Set where a class opens over the page in place of its booking address (the app).</summary>
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    /// <summary>What stands under the rows, where the host has read it already (the app).</summary>
+    [Parameter] public RenderFragment? Under { get; set; }
+
+    private EventCallback<MouseEventArgs> Book(Guid slot) =>
+        OnBook.HasDelegate ? EventCallback.Factory.Create<MouseEventArgs>(this, () => OnBook.InvokeAsync(slot)) : default;
 
     private IReadOnlyList<DateTime> Days => StudioScheduleDays.Strip(StudioTime);
 

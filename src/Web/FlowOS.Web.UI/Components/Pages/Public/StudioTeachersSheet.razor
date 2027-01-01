@@ -8,12 +8,15 @@
    public page lead to it, those without are the same row and not a link. No «Ще N» at the foot (D52-X6): the sheet grows with the
    list and scrolls when the list is longer than the screen. *@
 
-<StudioSheetFrame Id="teachers" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.TeachersHeading"]" Short="true">
-    <StudioTeacherRows Home="Home" />
+<StudioSheetFrame Id="teachers" Open="Open" Home="Home" Slug="@Slug" MediaHost="@MediaHost" Title="@Localizer["StudioHome.TeachersHeading"]" Short="true">
+    <StudioTeacherRows Home="Home" MediaHost="@MediaHost" />
 </StudioSheetFrame>
 
 @code {
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
 }

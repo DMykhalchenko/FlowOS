@@ -247,6 +247,7 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.TermsVersion).HasColumnName("terms_version");
             b.Property(e => e.TermsAcceptedAt).HasColumnName("terms_accepted_at");
             b.Property(e => e.TermsAcceptedByUserId).HasColumnName("terms_accepted_by_user_id");
+            b.Property(e => e.LastEventAt).HasColumnName("last_event_at");
             b.Property(e => e.CreatedAt).HasColumnName("created_at");
             b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
@@ -265,6 +266,7 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.TermsVersion).HasColumnName("terms_version");
             b.Property(e => e.TermsAcceptedAt).HasColumnName("terms_accepted_at");
             b.Property(e => e.TermsAcceptedByUserId).HasColumnName("terms_accepted_by_user_id");
+            b.Property(e => e.LastEventAt).HasColumnName("last_event_at");
             b.Property(e => e.CreatedAt).HasColumnName("created_at");
             b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();

@@ -23,7 +23,7 @@
         <span class="shs-mark" aria-hidden="true">
             @if (Home.LogoRef is { } logoRef)
             {
-                <img data-initials="@NameInitials.Of(Home.Name, 2)" class="shs-mark-img space-logo" src="/media/@logoRef" alt="" loading="lazy" decoding="async" />
+                <img data-initials="@NameInitials.Of(Home.Name, 2)" class="shs-mark-img space-logo" src="@($"{MediaHost}/media/{logoRef}")" alt="" loading="lazy" decoding="async" />
             }
             else
             {
@@ -46,6 +46,9 @@
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
     [Parameter] public bool Short { get; set; }
     [Parameter] public bool Low { get; set; }
     [Parameter] public string? SpaceNote { get; set; }

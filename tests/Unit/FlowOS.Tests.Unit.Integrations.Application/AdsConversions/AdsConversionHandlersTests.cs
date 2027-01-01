@@ -30,6 +30,7 @@ public sealed class AdsConversionHandlersTests
         public Task<SpaceAdsConversionConnection?> FindForSpaceAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult(Spaces.Find(c => c.TenantId == tenantId));
         public Task<TeacherAdsConversionConnection?> FindForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Teachers.Find(c => c.ActorId == actorId));
         public Task<AdsConversionConnection?> ReadAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task RecordEventAsync(AdsRecipient recipient, string datasetId, DateTimeOffset at, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public void Add(AdsConversionConnection connection)

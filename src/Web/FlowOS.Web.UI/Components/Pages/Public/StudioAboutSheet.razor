@@ -6,7 +6,7 @@
 @* D52-X75 (boards SpaceAbout / SpaceAboutDark): the whole of what the space says about itself, behind «Докладніше ›» on the hero.
    Plain text with its line breaks kept, no markdown and no links (#5447). *@
 
-<StudioSheetFrame Id="about" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.AboutHeading"]" Tall="true">
+<StudioSheetFrame Id="about" Open="Open" Home="Home" Slug="@Slug" MediaHost="@MediaHost" Title="@Localizer["StudioHome.AboutHeading"]" Tall="true">
     <p class="sab-text">@Home.About</p>
 </StudioSheetFrame>
 
@@ -14,4 +14,7 @@
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
 }

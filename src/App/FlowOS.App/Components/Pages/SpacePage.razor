@@ -1,0 +1,43 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The page of a space in the app (net11 3.9y, #13999), at the site's own address and over the site's view (boards SpacePublicBack, DeskSpacePublicBack): the whole screen, with its own «‹».
+   A class opens over the page (`?event=`), as over the catalogue; its sheets are places of the address (`?sheet=`). Buying a plan is the next screen (#14003); renting a hall, the month and the pages the space writes are the web's until the app has them. *@
+@page "/s/{Slug}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits BookingSheetPage
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Components.Shared
+
+@if (Actor is { } actor)
+{
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
+        <Master>
+            <SpacePageBody @ref="_body" ActorId="actor" Slug="@Slug" Sheet="@Place" Day="@Day" Tab="@Tab" MediaHost="@MediaHost" PanelOpen="@SheetOpen"
+                           OnBook="@(slot => OpenSheet("event", slot))" OnBack="@(() => LeavePageAsync("/practitioners"))" OnFailure="EndWhenSignedOut" />
+        </Master>
+        <Detail>
+            @if (Event is { } slot)
+            {
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                    <NotBooked>
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                    </NotBooked>
+                </BookedClass>
+            }
+        </Detail>
+    </FlowMasterDetail>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    [SupplyParameterFromQuery(Name = "tab")] private string? Tab { get; set; }
+
+    // The sheet of the page itself; `Sheet` of the base is the class over it.
+    [SupplyParameterFromQuery(Name = "sheet")] private string? Place { get; set; }
+
+    [SupplyParameterFromQuery(Name = "day")] private string? Day { get; set; }
+
+    private SpacePageBody? _body;
+
+    protected override Task ReloadListAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
+}

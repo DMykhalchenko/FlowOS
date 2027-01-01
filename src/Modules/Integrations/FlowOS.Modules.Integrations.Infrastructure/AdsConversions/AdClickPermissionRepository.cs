@@ -17,6 +17,12 @@ public sealed class AdClickPermissionRepository(IntegrationsDbContext db) : IAdC
         _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
     };
 
+    public async Task<IReadOnlyList<AdClickPermission>> ListCurrentAsync(Guid visitorKey, DateTimeOffset now, CancellationToken cancellationToken) =>
+    [
+        .. await db.SpaceAdClickPermissions.AsNoTracking().Where(p => p.VisitorKey == visitorKey && p.ExpiresAt > now).OrderByDescending(p => p.GivenAt).ToListAsync(cancellationToken).ConfigureAwait(false),
+        .. await db.TeacherAdClickPermissions.AsNoTracking().Where(p => p.VisitorKey == visitorKey && p.ExpiresAt > now).OrderByDescending(p => p.GivenAt).ToListAsync(cancellationToken).ConfigureAwait(false),
+    ];
+
     public void Add(AdClickPermission permission) => db.Add(permission);
 
     public void Remove(AdClickPermission permission) => db.Remove(permission);

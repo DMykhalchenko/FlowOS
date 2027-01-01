@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -115,25 +116,25 @@ public sealed record StudioPublicHome(
     double CoverFocusX = 0.5,
     double CoverFocusY = 0.5)
 {
-    public IReadOnlyList<string> UnderNameKeysOrEmpty => UnderNameKeys ?? [];
+    [JsonIgnore] public IReadOnlyList<string> UnderNameKeysOrEmpty => UnderNameKeys ?? [];
 
     // The counters of the tiles. Each is zero-safe, and a tile is drawn only when its section has something (D19-S2).
-    public int PlanCount => Plans.Count;
-    public int HallCount => HallsOrEmpty.Count;
-    public int TeacherCount => Teachers.Count + RentingTeachersOrEmpty.Count;
+    [JsonIgnore] public int PlanCount => Plans.Count;
+    [JsonIgnore] public int HallCount => HallsOrEmpty.Count;
+    [JsonIgnore] public int TeacherCount => Teachers.Count + RentingTeachersOrEmpty.Count;
 
-    public IReadOnlyList<StudioPublicHall> HallsOrEmpty => Halls ?? [];
+    [JsonIgnore] public IReadOnlyList<StudioPublicHall> HallsOrEmpty => Halls ?? [];
 
     // The «Зали в оренду» sheet and its tile exist when at least one hall is offered for rent.
-    public bool HasHallsSheet => HallsOrEmpty.Count > 0;
+    [JsonIgnore] public bool HasHallsSheet => HallsOrEmpty.Count > 0;
 
-    public IReadOnlyList<StudioPublicTeacher> RentingTeachersOrEmpty => RentingTeachers ?? [];
-    public IReadOnlyList<StudioPublicNearby> NearbyOrEmpty => Nearby ?? [];
+    [JsonIgnore] public IReadOnlyList<StudioPublicTeacher> RentingTeachersOrEmpty => RentingTeachers ?? [];
+    [JsonIgnore] public IReadOnlyList<StudioPublicNearby> NearbyOrEmpty => Nearby ?? [];
 
     // The «Умови» sheet and its tile exist when the studio declared amenities or something near it.
-    public bool HasConditionsSheet => Conditions is { Groups.Count: > 0 } || NearbyOrEmpty.Count > 0;
-    public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
-    public IReadOnlyList<StudioPublicSocialLink> SocialLinksOrEmpty => SocialLinks ?? [];
+    [JsonIgnore] public bool HasConditionsSheet => Conditions is { Groups.Count: > 0 } || NearbyOrEmpty.Count > 0;
+    [JsonIgnore] public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
+    [JsonIgnore] public IReadOnlyList<StudioPublicSocialLink> SocialLinksOrEmpty => SocialLinks ?? [];
 }
 
 // #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
