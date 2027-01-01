@@ -1,6 +1,7 @@
 ---
 slug: invite-student
 title: Як запросити учня
+description: "Як викладачу запросити учня у FlowOS: достатньо імені й телефону або email. Посилання чи QR діє 14 днів, надіслати його можна будь-де."
 role: teaching
 section: Учні
 route: /practitioner/students

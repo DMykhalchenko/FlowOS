@@ -47,7 +47,7 @@ public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site, Ti
         var library = await client.ReadAsync(CancellationToken.None).ConfigureAwait(false);
         _shelf = new(
             new([.. library.Articles.Select(a => new HelpArticle(
-                a.Slug, a.Title, a.Role, a.Section, a.Route, a.Minutes, a.Updated, a.Related,
+                a.Slug, a.Title, string.Empty, a.Role, a.Section, a.Route, a.Minutes, a.Updated, a.Related,
                 [.. a.Steps.Select(s => new HelpStep(s.Number, s.Title, s.Text, string.Empty, s.Route))], a.IntroMarkdown))]),
             library.Articles
                 .SelectMany(a => a.Steps.Select(s => (Key: (a.Slug, s.Number), Shots: (IReadOnlyList<HelpShot>)[.. s.Shots.Select(p => new HelpShot(a.Slug, s.Number, p.Width, p.Theme, p.File, p.ImageWidth, p.ImageHeight, p.Marker))])))

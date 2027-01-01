@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.ClassCatalogue;
 using FlowOS.Web.ContentHub;
@@ -23,6 +24,7 @@ public sealed record TeacherPageStudio(string? Name, string? Slug, string? LogoR
 /// <param name="Audiences">The names of «Для кого» in the language that was asked for.</param>
 /// <param name="Instagram">The account the teacher confirmed through Instagram; it replaces a typed one.</param>
 /// <param name="Conducted">The classes the teacher has held.</param>
+/// <param name="Gifts">The plans the teacher sells as a gift; none while it is switched off.</param>
 /// <param name="SeekOn">Whether the teacher can be asked for a class («Немає зручного часу?»).</param>
 /// <param name="Favorite">Whether the viewer has the teacher «В обраному»; null for nobody in particular and for the teacher themselves.</param>
 public sealed record TeacherPage(
@@ -35,12 +37,14 @@ public sealed record TeacherPage(
     string? Instagram,
     int Conducted,
     bool HasPlans,
-    bool HasGifts,
+    IReadOnlyList<TeacherMembershipPlanDto> Gifts,
     bool SeekOn,
     ClassCatalogueLink? MoreClasses,
     ClassCataloguePeers? Peers,
     bool? Favorite)
 {
+    public bool HasGifts => Gifts.Count > 0;
+
     private const string InstagramNetwork = "Instagram";
 
     // Meta v2 L1 (#10243, meta-integration-v2.md §4): the Instagram of «Зв'язок» comes from the teacher's confirmed connection, not from the typed

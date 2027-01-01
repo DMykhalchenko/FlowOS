@@ -55,8 +55,14 @@ public sealed class SealedVisitConsumptionAdapterTests
         /// <summary>Memberships whose draw is refused by the unique index — the visit was already drawn (AUD-MEMB-008).</summary>
         public HashSet<Guid> AlreadyDrawn { get; } = [];
 
+        /// <summary>Memberships that refuse the draw with their own business answer (#14054).</summary>
+        public Dictionary<Guid, string> Refusing { get; } = [];
+
         public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, Guid? clientId, DateTimeOffset classEndedAt, CancellationToken ct)
         {
+            if (Refusing.TryGetValue(membershipId, out var refusal))
+                throw new InvalidOperationException(refusal);
+
             if (Failing.Contains(membershipId))
                 throw new InvalidOperationException("membership.consume_exploded");
 
@@ -433,6 +439,33 @@ public sealed class SealedVisitConsumptionAdapterTests
             CancellationToken.None);
 
         Assert.Contains(LogLevel.Error, logger.Levels);
+    }
+
+    // #14054 — a membership's own refusal is recorded and told to the studio like any failed draw, and raises no incident.
+    [Theory]
+    [InlineData("membership.visits_exhausted")]
+    [InlineData("membership.expired")]
+    [InlineData("membership.not_yet_valid")]
+    [InlineData("membership.frozen")]
+    [InlineData("membership.not_a_member")]
+    public async Task AMembershipsOwnRefusal_IsAWarning_AndIsStillReturned(string refusal)
+    {
+        var actor = Guid.NewGuid();
+        var client = Guid.NewGuid();
+        var membership = Guid.NewGuid();
+        var booking = AConfirmedBooking(client, membership);
+        var logger = new CapturingLogger();
+        var (port, consumed) = BuildWith(
+            [booking], new Dictionary<Guid, ClientDto?> { [client] = ALinkedClient(client, actor) }, logger);
+        consumed.Refusing.Add(membership, refusal);
+
+        var failed = await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
+            CancellationToken.None);
+
+        Assert.Equal(refusal, Assert.Single(failed).ReasonCode);
+        Assert.Contains(LogLevel.Warning, logger.Levels);
+        Assert.DoesNotContain(LogLevel.Error, logger.Levels);
     }
 
     // #8656 — a draw that failed is handed back to the seal handler, with the reason, so the studio can be told; a duplicate is not a failure.

@@ -149,6 +149,9 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "GET", "/api/me/catalogue/teachers/olena/request" },
         { "POST", "/api/me/catalogue/teachers/olena/request" },
         { "GET", "/api/me/catalogue/teachers/olena/request/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/catalogue/teachers/olena/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift" },
+        { "GET", "/api/me/catalogue/teachers/olena/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "PUT", "/api/me/catalogue/teachers/olena/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/feedback" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/renew" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/withdraw" },
@@ -780,6 +783,103 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan.Create(tenant, "Абонемент 8", 8, false, 30, 240_000, giftValidMonths: months);
     }
 
+    // #14051 — a teacher's plan is ordered by the token's person, once under one name, and told to them only.
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    public async Task ATeachersGift_IsOrderedOnce_AndToldToItsBuyerOnly(string on)
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:TeacherGift", on));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var other = await SignInAsync(factory, client);
+        string slug;
+        Guid plain, sold;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var actor = new PlatformActorId(teacher.UserId);
+            var people = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext>();
+            var profile = await people.Set<FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile>().SingleAsync(p => p.ActorId == actor);
+            if (!profile.IsLinkable)
+                profile.Activate();
+            slug = profile.Slug.Value;
+            await people.SaveChangesAsync();
+
+            var plans = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+            var at = new DateTimeOffset(2027, 1, 4, 9, 0, 0, TimeSpan.Zero);
+            var ordinary = FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan.Create(actor, "Пакет", 4, false, 30, 80_000, at);
+            var giftable = FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan.Create(actor, "Подарунковий", 4, false, 30, 80_000, at);
+            giftable.SetGiftOffer(6, at);
+            plans.AddRange(ordinary, giftable);
+            await plans.SaveChangesAsync();
+            (plain, sold) = (ordinary.Id.Value, giftable.Id.Value);
+        }
+
+        string At(Guid plan, string by = "") => $"/api/me/catalogue/teachers/{(by.Length > 0 ? by : slug)}/plans/{plan}/gift";
+        const string Words = "{\"recipientName\":\"Оля\",\"wish\":\"Вітаю\"}";
+        var order = Guid.CreateVersion7();
+
+        if (on == "false")
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", At(sold), student.Access)).StatusCode);
+            Assert.Equal("membership.plan_not_giftable", await RefusalAsync($"{At(sold)}/{order}", Words, student.Access, HttpStatusCode.Conflict));
+            return;
+        }
+
+        using (var offer = await Json(await SendAsync(client, "GET", At(sold), student.Access)))
+        {
+            Assert.Equal(teacher.UserId, offer.RootElement.GetProperty("teacherId").GetGuid());
+            Assert.Equal(80_000, offer.RootElement.GetProperty("plan").GetProperty("priceKopecks").GetInt64());
+            Assert.Equal(JsonValueKind.Null, offer.RootElement.GetProperty("order").ValueKind);
+        }
+
+        using (var page = await Json(await SendAsync(client, "GET", $"/api/me/catalogue/teachers/{slug}", student.Access)))
+            Assert.Equal(sold, Assert.Single(page.RootElement.GetProperty("gifts").EnumerateArray()).GetProperty("id").GetGuid());
+
+        foreach (var nothing in new[] { At(plain), At(Guid.NewGuid()), At(sold, "nobody-has-this"), $"{At(plain)}/{order}" })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", nothing, student.Access)).StatusCode);
+
+        Assert.Equal("membership.plan_not_giftable", await RefusalAsync($"{At(plain)}/{order}", Words, student.Access, HttpStatusCode.Conflict));
+        Assert.Equal("gift.recipient_name_invalid", await RefusalAsync($"{At(sold)}/{order}", "{\"recipientName\":\" \"}", student.Access, HttpStatusCode.Conflict));
+        Assert.Equal("membership.sale_to_self", await RefusalAsync($"{At(sold)}/{order}", Words, teacher.Access, HttpStatusCode.Conflict));
+        Assert.Equal("invalid_request", await RefusalAsync($"{At(sold)}/{order}", "not json", student.Access, HttpStatusCode.BadRequest));
+        Assert.Equal("invalid_request", await RefusalAsync($"{At(sold)}/{Guid.Empty}", Words, student.Access, HttpStatusCode.BadRequest));
+        Assert.Equal("not_found", await RefusalAsync($"{At(sold, "nobody-has-this")}/{order}", Words, student.Access, HttpStatusCode.NotFound));
+
+        for (var press = 0; press < 2; press++)
+        {
+            var answer = await PutJsonAsync(client, $"{At(sold)}/{order}", student.Access, Words);
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            using var placed = await Json(answer);
+            Assert.Equal(order, placed.RootElement.GetProperty("id").GetGuid());
+        }
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var stored = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>()
+                .Set<FlowOS.Modules.Memberships.Domain.Aggregates.TeacherGiftOrder>().ToListAsync();
+            Assert.Equal((order, student.UserId), (Assert.Single(stored).Id.Value, stored[0].Buyer.Value));
+        }
+
+        using (var mine = await Json(await SendAsync(client, "GET", $"{At(sold)}/{order}", student.Access)))
+        {
+            Assert.Equal("Оля", mine.RootElement.GetProperty("order").GetProperty("recipientName").GetString());
+            Assert.Equal(JsonValueKind.Null, mine.RootElement.GetProperty("order").GetProperty("giftCode").ValueKind);
+        }
+
+        using (var theirs = await Json(await SendAsync(client, "GET", $"{At(sold)}/{order}", other.Access)))
+            Assert.Equal(JsonValueKind.Null, theirs.RootElement.GetProperty("order").ValueKind);
+
+        async Task<string?> RefusalAsync(string path, string body, string access, HttpStatusCode status)
+        {
+            var answer = await PutJsonAsync(client, path, access, body);
+            Assert.Equal(status, answer.StatusCode);
+            using var read = await Json(answer);
+            return read.RootElement.GetProperty("error").GetString();
+        }
+    }
+
     private static async Task<JsonDocument> JsonInAsync(HttpClient client, string language, string path, string access)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
@@ -1237,7 +1337,7 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             Assert.Equal(teacher.UserId, page.RootElement.GetProperty("profile").GetProperty("actorId").GetGuid());
             Assert.NotEmpty(site!.Sessions);
             Assert.Equal(site.Sessions.Select(s => s.SlotId), page.RootElement.GetProperty("sessions").EnumerateArray().Select(s => s.GetProperty("slotId").GetGuid()));
-            Assert.Equal(["audiences", "avatarRef", "conducted", "favorite", "hasGifts", "hasPlans", "instagram", "moreClasses", "pages", "peers", "profile", "seekOn", "sessions", "studios"],
+            Assert.Equal(["audiences", "avatarRef", "conducted", "favorite", "gifts", "hasGifts", "hasPlans", "instagram", "moreClasses", "pages", "peers", "profile", "seekOn", "sessions", "studios"],
                 page.RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
             Assert.All(page.RootElement.GetProperty("studios").EnumerateArray(), s => Assert.Equal(["logoRef", "name", "slug"], s.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)));
             Assert.False(page.RootElement.GetProperty("favorite").GetBoolean());

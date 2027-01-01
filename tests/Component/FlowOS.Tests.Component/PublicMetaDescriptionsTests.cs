@@ -33,6 +33,28 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
 
     private static readonly TrialClassPolicyResult Free = new(true, TrialPricingMode.Free, null);
 
+    // #14050 — Bing marks a longer description as an error, and every search engine cuts it.
+    [Theory]
+    [InlineData("uk", "FlowOS не бере відсотка з вашого доходу.")]
+    [InlineData("en", "FlowOS takes no cut of your income.")]
+    public void TheHomeDescription_FitsASearchResult(string culture, string lastSentence)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+            var text = L["Home.MetaDescription"];
+
+            Assert.False(text.ResourceNotFound);
+            Assert.InRange(text.Value.Length, 90, 160);
+            Assert.EndsWith(lastSentence, text.Value, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     [Theory]
     [InlineData(1, "1 заняття цього тижня")]
     [InlineData(2, "2 заняття цього тижня")]

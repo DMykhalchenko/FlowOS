@@ -4,6 +4,7 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.ClientHttp;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.FirstParty;
 using FlowOS.Web.Public;
 using FlowOS.Web.Scheduling;
@@ -28,7 +29,7 @@ public sealed class HttpTeacherPageReaderTests
             "a.webp",
             [new(Guid.NewGuid(), "syntez", "Синтез", "Ранкова", Day, Day.AddHours(1))],
             [new("Синтез", "syntez", "l.webp")],
-            [], ["Для початківців"], "olena.yoga", 48, true, false, true, null, null, false);
+            [], ["Для початківців"], "olena.yoga", 48, true, [new(Guid.NewGuid(), "Базовий", 4, false, 30, 80_000, true, PlanScope.Group, GiftValidMonths: 6)], true, null, null, false);
         var asked = "";
 
         var read = await Reader(request =>

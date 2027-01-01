@@ -31,6 +31,9 @@
     text-decoration: none;
 }
 
+/* A key where the host steps back itself (the app). */
+button.tgb-back { padding: 0; border: 0; background: none; cursor: pointer; }
+
 .tgb-brand { color: var(--sumi); }
 
 .tgb-back:focus-visible, .tgb-link:focus-visible, .tgb-brand:focus-visible, .tgb-key:focus-visible {

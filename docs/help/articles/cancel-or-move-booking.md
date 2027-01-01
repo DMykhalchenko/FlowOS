@@ -1,6 +1,7 @@
 ---
 slug: cancel-or-move-booking
 title: Як скасувати чи перенести свій запис
+description: "Як скасувати запис на заняття або перенести його на інше: де побачити, до коли скасування безкоштовне, і що буде з оплатою."
 role: learning
 section: Запис
 route: /me/event/{SlotId}

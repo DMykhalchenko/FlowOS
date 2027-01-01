@@ -1,6 +1,7 @@
 ---
 slug: connect-telegram
 title: Як підключити Telegram
+description: "Як підключити Telegram-бота студії до FlowOS: створити бота в @BotFather, вставити токен і додати канали чи групи."
 role: space
 section: Інтеграції
 route: /settings?place=space&active=integrations

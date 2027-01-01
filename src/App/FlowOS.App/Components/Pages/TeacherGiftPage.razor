@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A teacher's plan as a gift in the app (net11 3.9af, #14051), at the site's own address and in the site's view (boards TeacherBuyPlanGift, TeacherGiftAwaiting, TeacherGiftUnconfirmed, TeacherGiftBought). The money goes to the teacher, so nothing here is paid. *@
+@page "/p/{Slug}/buy/{PlanId:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.Web.Components.Shared
+@inject ShellBrowser Browser
+
+@if (Actor is { } actor)
+{
+    <TeacherGiftPurchase @ref="_gift" ActorId="actor" Slug="@Slug" PlanId="PlanId" OrderId="Order" OnOrdered="ShowOrderAsync" OnBack="@(() => LeavePageAsync($"/p/{Uri.EscapeDataString(Slug)}"))" />
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    [Parameter] public Guid PlanId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "order")] private Guid? Order { get; set; }
+
+    private TeacherGiftPurchase? _gift;
+
+    protected override void OnInitialized() => Browser.InFront += LookAgain;
+
+    private void LookAgain()
+    {
+        if (!Browser.Away)
+            _gift?.LookAgain();
+    }
+
+    protected override void Leave() => Browser.InFront -= LookAgain;
+
+    // In place of the form, so «back» leads to where the form was opened from and not to a gift that has been ordered.
+    private async Task ShowOrderAsync(Guid order)
+    {
+        Navigation.NavigateTo($"{Address}?order={order}", replace: true);
+        await ShowFromTopAsync();
+    }
+
+    protected override string Address => $"/p/{Uri.EscapeDataString(Slug)}/buy/{PlanId}";
+
+    protected override bool SheetOpen => false;
+}
