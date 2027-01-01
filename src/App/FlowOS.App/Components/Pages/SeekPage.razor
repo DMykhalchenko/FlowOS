@@ -49,6 +49,18 @@
         base.OnParametersSet();
     }
 
+    private string? _shownFromTop;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (Actor is null || _shownFromTop == Address)
+            return;
+
+        _shownFromTop = Address;
+        await ShowFromTopAsync();
+    }
+
     // In place of the form, so «back» leads to where the form was opened from and not to a request that has been sent.
     private void ShowSent(Guid id) => Navigation.NavigateTo($"{Address}?sent={id}", replace: true);
 }
