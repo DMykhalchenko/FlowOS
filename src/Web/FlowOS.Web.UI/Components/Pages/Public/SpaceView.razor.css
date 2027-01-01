@@ -1,0 +1,349 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #3629 — studio public front door. Mobile-first: the reading order below IS the mobile order,
+   and the two lower sections move into a second column on wide screens (spec → Page regions). */
+
+.sh-shell {
+    max-width: 56rem;
+    margin: 0 auto;
+    /* #5594 — top padding widened 1.5rem → 2.5rem: owner-reported gap that was too tight between
+       LandingLayout's sticky nav and this page's first text (canon § Chrome, locale, SEO). */
+    padding: 2.5rem 1rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+/* #12443 — nothing under the hero: the sheets stay in the shell, its spacing goes. */
+.sh-shell--bare {
+    padding: 0;
+    gap: 0;
+}
+
+.sh-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.sh-section-title {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+/* #5447 — Про студію. Body text and not a row: it is a paragraph a person wrote, so it gets reading
+   measure and keeps the line breaks they typed (`pre-line` — the field stores plain text, never markup).
+   `max-width` in ch rather than px so the measure follows the type size on both widths. */
+.sh-about {
+    margin: 0;
+    max-width: 62ch;
+    line-height: 1.62;
+    white-space: pre-line;
+}
+
+/* Розклад row grammar — component-canon.md §6d: a flat line-row separated by a hairline, never a
+   rounded card/box (§0.3). No scroll-driven depth ladder: an anonymous visitor has no role-scoped
+   "зараз" for a feed to centre on (§6a), so there is no fd-depth/fd-line animation here — ordering
+   (chronological, ascending from now) carries "current" instead. `pub-fd-*` is the shared prefix
+   across every §6d-scoped public page, not a page-local one — see §6d ruling 5. */
+.pub-fd-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-fd-item {
+    border-bottom: 1px solid var(--line-1);
+}
+
+.pub-fd-item:last-child {
+    border-bottom: none;
+}
+
+.pub-fd-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem 0.1rem;
+    text-decoration: none;
+    color: inherit;
+    /* 44px minimum touch target — a schedule row is the densest tappable thing on this page. */
+    min-height: 2.75rem;
+}
+
+a.pub-fd-row:focus-visible {
+    color: var(--take-ink);
+}
+
+@media (hover: hover) {
+    a.pub-fd-row:hover {
+        color: var(--take-ink);
+    }
+}
+
+a.pub-fd-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* #3745 — the gated row: same row shape as .pub-fd-row, no link, no touch-target rule (nothing to
+   tap), no hover/focus treatment. */
+.pub-fd-row--inert {
+    color: inherit;
+}
+
+.pub-fd-title {
+    flex: 1 1 auto;
+    font-weight: 600;
+}
+
+.pub-fd-when,
+.pub-fd-seats {
+    font-size: 0.875rem;
+    opacity: 0.75;
+}
+
+/* #6793 — the teacher opens its own line between title and seats (spec → region 5, field order). */
+
+/* #5497 — seats always opens its own line: title · when · price is line 1, seats is line 2,
+   deterministically. Left to `flex-wrap`'s content-width heuristic alone, the row wraps at
+   390-834px (2 lines) but collapses to 1 congested line at 560-760px once title+when+price
+   happen to fit the row's own width there — three different shapes for the same row across the
+   viewport range, with no breakpoint behind any of the transitions (component-canon §6d flat
+   line-row law names the row shape, not a line count, so this is a code-level consistency fix,
+   not a canon change). */
+.pub-fd-seats {
+    flex-basis: 100%;
+}
+
+/* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether the
+   visitor reads on, and a free class says so quietly rather than showing nothing (page canon § Price). */
+
+/* Абонементи (#3740) — the price/buy trailing column reuses .pub-fd-seats's slot (same right-aligned
+   role Розклад's seat count fills), with the buy affordance underneath in the accent ink, per the
+   ratified mockup's `.bk` label under the price. */
+.sh-plan-buy {
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+/* Сторінки (#3720) — the rows of the studio's published pages. */
+/* Board DeskSpacePublicPages: flush rows of 66px with a hairline under each, like the plans and the teachers beside it. */
+.sh-pages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line-1);
+}
+
+.sh-page {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 66px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.sh-page-what {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sh-page-title {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* D52-X36 (board DeskSpacePublicPages) — the first line of the page's text, muted, one line. The server cuts it to about a hundred
+   characters; the ellipsis here is for a column narrower than that. */
+.sh-page-excerpt {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.8125rem;
+    color: var(--sumi-2);
+}
+
+.sh-page-chevron {
+    flex: 0 0 auto;
+    color: var(--sumi-3);
+}
+
+@media (hover: hover) {
+    .sh-page:hover {
+        background: var(--paper-2, rgba(42, 38, 32, 0.05));
+    }
+}
+
+.sh-page:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* The row regions of the phone page stack with the shell's own rhythm. */
+.sh-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+/* #7666 / D48-A6 — Умови: read-only pills with no frame, a tonal ground instead of a border. An own amenity
+   keeps the pill but gets the dashed edge and the small «своє» label, so a visitor can tell what the platform
+   knows from what the owner wrote. */
+.sh-cond-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.sh-cond-group-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.sh-cond-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sh-cond-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--sumi);
+    font-size: 0.875rem;
+}
+
+.sh-cond-pill--own {
+    background: transparent;
+    border: 1px dashed var(--line);
+}
+
+.sh-cond-detail {
+    color: var(--sumi-2);
+}
+
+/* The place of a shelter is a second line of its pill: the first line reads like the alarm banner. */
+.sh-cond-where {
+    flex-basis: 100%;
+    color: var(--sumi-3);
+    font-size: 0.75rem;
+}
+
+.sh-cond-own {
+    color: var(--sumi-3);
+    font-size: 0.75rem;
+}
+
+.sh-cond-missing {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--sumi-2);
+}
+
+/* #7570 — the phone opens on the shared PublicHero (D19-S1/S2/S5) and the page below it is the phone's reading order; from 48rem
+   the shared desktop frame (PublicDeskFrame, D36-S1) is the page and both step aside. */
+@media (min-width: 48rem) {
+    .sh-phone,
+    .sh-shell {
+        display: none;
+    }
+}
+
+/* #7570 — the open tab's panel in the desktop frame: its blocks one under another, the key rows left-aligned like the text above them. */
+.sh-desk-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+/* Board DeskSpacePublicAbout: the photographs of the tab are a plain row from the left edge, 120 × 88. The drum's side padding is made for a phone's width and pushed them to the middle. */
+.sh-gallery-wrap ::deep .gallery {
+    gap: 10px;
+    padding: 0;
+    perspective: none;
+    -webkit-mask: none;
+    mask: none;
+}
+
+.sh-gallery-wrap ::deep .gallery-cell {
+    scroll-snap-align: start;
+    animation: none;
+}
+
+.sh-gallery-wrap ::deep .gallery-thumb {
+    width: 120px;
+    height: 88px;
+    border-radius: 12px;
+}
+
+/* #9879 (D52-K14 B6, board DeskSpacePublicAbout) — the contacts of the space on the «Про простір» tab are ROWS in the Contacts board pattern (DeskPublicContact): the label, the value, one action on the right.
+   They replace two groups of keys (the map and the call, the networks) that wrapped «2 + 1». The whole row is the tap target; a row may be as tall as its text needs, never shorter than 54 px. */
+.sh-contacts {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 666px;
+}
+
+.sh-contact {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.sh-contact-text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sh-contact-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.sh-contact-value {
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.sh-contact-go {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+@media (hover: hover) {
+    .sh-contact:hover .sh-contact-go { text-decoration: underline; }
+}
+
+.sh-contact:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

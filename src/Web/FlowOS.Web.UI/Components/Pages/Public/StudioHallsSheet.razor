@@ -3,6 +3,7 @@
 @using FlowOS.Modules.Leasing.Domain.Rentals
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Media
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -13,14 +14,14 @@
    hall says the same thing and is left out when they differ (no board draws a per-hall line). The line beside the space name is the board's «без комісії платформи»: the platform takes no percent (DEC-224, DEC-307 Q2),
    the bank's commission stays the provider's. *@
 
-<StudioSheetFrame Id="halls" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHalls.Title"]" Low="true" SpaceNote="@Localizer["StudioHalls.NoCommission"]">
+<StudioSheetFrame Id="halls" Open="Open" Home="Home" Slug="@Slug" MediaHost="@MediaHost" Title="@Localizer["StudioHalls.Title"]" Low="true" SpaceNote="@Localizer["StudioHalls.NoCommission"]">
     <ul class="shh-list">
         @foreach (var hall in Home.HallsOrEmpty)
         {
             <li class="shh-row" @key="hall.HallId">
                 @if (hall.PhotoUrl is { } photo)
                 {
-                    <img class="shh-photo" src="@photo" alt="" loading="lazy" decoding="async" />
+                    <img class="shh-photo" src="@MediaImage.At(photo, MediaHost)" alt="" loading="lazy" decoding="async" />
                 }
                 else
                 {
@@ -54,6 +55,9 @@
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
 
     // The page is [Authorize]: an anonymous visitor is sent to sign in and back, a signed-in one lands on it.
     private const string RentHref = "/practitioner/find-hall";

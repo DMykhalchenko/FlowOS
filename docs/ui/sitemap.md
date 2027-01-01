@@ -57,7 +57,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/p/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a teacher's link, the teacher is the addressee (D52-X63, #12147); dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
 | `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |
-| `/s/{Slug}` | `Public/StudioPublicHomePage.razor` | `page` | LandingLayout | anon |
+| `/s/{Slug}` | `Public/StudioPublicHomePage.razor` (the head; the page is the library's `Public/SpaceView.razor`, which the app draws too, #13999) | `page` | LandingLayout | anon |
 | `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | `drill-in` | LandingLayout | **auth** |
 | `/bring-flowos` | `Public/ConversionFormPage.razor` | `page` | LandingLayout | anon |

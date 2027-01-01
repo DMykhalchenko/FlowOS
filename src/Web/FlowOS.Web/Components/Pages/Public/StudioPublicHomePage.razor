@@ -2,14 +2,8 @@
 @page "/s/{Slug}"
 @layout LandingLayout
 @attribute [AllowAnonymous]
-@using System.Globalization
 @using FlowOS.Web.Localization
-@using FlowOS.Modules.Memberships.Application.Queries
-@using FlowOS.Modules.Payments.Application.Queries
-@using FlowOS.Modules.Payments.Domain.ValueObjects
-@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.ContentHub
-@using FlowOS.Web.Payments
 @using FlowOS.Web.Public
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Errors
@@ -17,29 +11,23 @@
 @using FlowOS.Web.Admin
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Modules.Platform.Domain.Tenants
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.SEO
 @using FlowOS.Web.SEO.SocialCards
 @using FlowOS.Web.Components.Shared
-@using Microsoft.JSInterop
 @inject IStudioPublicHomeClient StudioHome
 @inject PrerenderHandoff<StudioHomeSnapshot> Handoff
 @inject PersistentComponentState PersistedState
 @inject StudioHomeBeneathCache BeneathCache
 @inject IFollowClient FollowClient
 @inject IPublicContentClient PublicContent
-@inject StudioTime StudioTime
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject IStringLocalizer<StudioConditionsResource> Conditions
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
-@inject IJSRuntime JS
-@inject ILogger<StudioPublicHomePage> Logger
 @inject TimeProvider Clock
 @inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.Web.LearningPaths.IPlanStartClient PlanStart
-@implements IAsyncDisposable
+@implements IDisposable
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
    Read-only over existing projections; no aggregate, no command, no tenant-scoped mutation.
@@ -52,10 +40,7 @@
 <HeadContent>
     @if (_home is not null)
     {
-        var (weekCount, weekMinPrice) = WeekFigures(_home);
-        var description = PublicMetaDescriptions.StudioHome(
-            Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District),
-            weekCount, weekMinPrice, _home.Trial, DisciplineNames(_home));
+        var description = SpaceFacts.Description(Localizer, _home, Taxonomy.GetAll(), Clock.GetUtcNow());
         var title = Title(_home);
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
@@ -98,29 +83,10 @@
 }
 else if (_home is null && _off is not null)
 {
-    @* D32-K-E3 (DEC-292, #7532, board SpaceOff): a SUSPENDED space is told to its visitor on its own home — «зараз не приймає записи», the bookings and payments are kept, the space's contacts, the others work. The reason is not here, nor in the read. *@
     <HeadContent>
         <meta name="robots" content="noindex" />
     </HeadContent>
-    <section class="sh-off" aria-labelledby="sh-off-title">
-        <h1 class="sh-off-title" id="sh-off-title">@Localizer["StudioHome.Off.Title", _off.Name]</h1>
-        <p class="sh-off-lead">@Localizer["StudioHome.Off.Body"]</p>
-        <ul class="sh-off-rows">
-            <li class="sh-off-row"><FlowIcon Name="check" Size="20" Decorative="true" /><span>@Localizer["StudioHome.Off.Kept"]</span></li>
-            @if (OffContacts is { } contacts)
-            {
-                <li class="sh-off-row">
-                    <FlowIcon Name="location-pin" Size="20" Decorative="true" />
-                    <span>@Localizer["StudioHome.Off.Contact", contacts]</span>
-                </li>
-            }
-            <li class="sh-off-row"><FlowIcon Name="clients" Size="20" Decorative="true" /><span>@Localizer["StudioHome.Off.Others"]</span></li>
-        </ul>
-        <div class="sh-off-keys">
-            <a class="sh-off-main" href="/me/feed">@Localizer["StudioHome.Off.Back"]</a>
-            <a class="sh-off-link" href="/settings?active=student-people">@Localizer["StudioHome.Off.Teachers"]</a>
-        </div>
-    </section>
+    <SpaceOffView Space="_off" />
 }
 else if (_home is null)
 {
@@ -133,202 +99,10 @@ else if (_home is null)
 }
 else
 {
-    @* #8390 / D19-S1, S5; owner 19.11 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
-       photo, name, the column of round section keys on the right (SpacePublicLong; «Ще» on a short screen, SpacePublicShort), the pill
-       that opens the «Розклад» sheet, «В обране». The desktop frame (DeskSpacePublic, #7570) is unchanged, and the old head, key row
-       and schedule stay in the DOM, hidden on the phone. Абонементи / Умови / Викладачі / Сторінки open their sheets. D52-X75: nothing
-       under the hero repeats them — the gallery is flipped on the hero, the about text is clipped there and opens in its own sheet. *@
-    <div class="sh-phone">
-        <PublicHero Title="@_home.Name"
-                    FoldToMore="true"
-                    MoreLabel="@Localizer["StudioHome.HeroMore"]"
-                    PhotoSrc="@HeroPhotoSrc"
-                    Photos="_home.GalleryImagesOrEmpty"
-                    SwipePhotos="true"
-                    PhotosLabel="@Localizer["PractitionerPublic.HeroPhotosAria"]"
-                    PhotoDotLabel="@Localizer["PractitionerPublic.HeroPhotoDotAria"]"
-                    CoverFocusX="@_home.CoverFocusX" CoverFocusY="@_home.CoverFocusY"
-                    PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
-                    About="@_home.About"
-                    AboutHref="@AboutSheetHref"
-                    AboutMoreLabel="@Localizer["StudioHome.AboutMore"]"
-                    ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
-                    ShareIcon="@(_justCopied ? "check" : "share")"
-                    OnShare="ShareAsync"
-                    SectionsLabel="@Localizer["StudioHome.HeroSectionsAria"]"
-                    Sections="HeroSections"
-                    Eyebrow="HeroEyebrow"
-                    Meta="@FactsSentence"
-                    Held="@UnderNameLine"
-                    BookHref="@(RentalAccent ? HallsSheetHref : SchedSheetHref)"
-                    BookTitle="@HeroBookTitle"
-                    BookWhen="@HeroBookWhen"
-                    AccentHex="@_home.AccentHex" AccentInkHex="@_home.AccentInkHex"
-                    ShowFavorite="_canFollow"
-                    FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
-                    Favorited="_isFollowing"
-                    FavoriteBusy="_followBusy"
-                    OnFavorite="ToggleFollowAsync"
-                    Notice="@_followError"
-                    ProposeHref="@ProposeHref" ProposeLabel="@Localizer["SessionRequest.Entry"]"
-                    BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
-    </div>
-
-    @* #7570 / D36-S1 (board DeskSpacePublic) — from 48rem the page is the shared two-column frame: the photo, the head, the tabs of
-       the BUILT sections only, the open tab's panel, «Записатися» and «В обране». A tab is a place in the URL (`?tab=…`), so it works
-       before the circuit and can be shared. The phone shell below it is hidden from 48rem, as this frame is below it. *@
-    <PublicDeskFrame PanelOpen="@PanelOpen" Title="@_home.Name" PhoneHeroPresent="true"
-                     PhotoSrc="@HeroPhotoSrc"
-                    CoverFocusX="@_home.CoverFocusX" CoverFocusY="@_home.CoverFocusY"
-                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
-                     MarkSrc="@LogoUrl"
-                     MarkIsSpace="true"
-                     MarkInitials="@StudioInitials"
-                     Eyebrow="HeroEyebrow"
-                     Subtitle="@FactsSentence"
-                     Held="@UnderNameLine"
-                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
-                     ShareIcon="@(_justCopied ? "check" : "share")"
-                     OnShare="ShareAsync"
-                     TabsLabel="@Localizer["StudioHome.HeroSectionsAria"]"
-                     Tabs="DeskTabs"
-                     BookTitle="@HeroBookTitle"
-                     BookHref="@DeskBookHref"
-                     BookWhen="@HeroBookWhen"
-                     AccentHex="@_home.AccentHex" AccentInkHex="@_home.AccentInkHex"
-                     ShowFavorite="_canFollow"
-                     FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
-                     Favorited="_isFollowing"
-                     FavoriteBusy="_followBusy"
-                     OnFavorite="ToggleFollowAsync"
-                     Notice="@_followError"
-                     ProposeHref="@ProposeHref" ProposeLabel="@Localizer["SessionRequest.Entry"]">
-        @switch (SelectedTab)
-        {
-            case AboutTab:
-                <div class="sh-desk-stack">
-                @* #5447 / #5453 / #5499 / #6926 — what this place says about itself, in the order the phone page reads it: its own sentence,
-                   the photographs, the map and the phone, the accounts elsewhere, then what the place has (#7666). Each only when there is
-                   something to show — the same silent-absence rule as everywhere on this page. *@
-                @if (!string.IsNullOrWhiteSpace(_home.About))
-                {
-                    <p class="sh-about">@_home.About</p>
-                }
-                @if (_home.GalleryImagesOrEmpty.Count > 0)
-                {
-                    <div class="sh-gallery-wrap">
-                        <Gallery Items="_home.GalleryImagesOrEmpty"
-                                 Label="@Localizer["StudioHome.Gallery"]"
-                                 Alt="@Localizer["StudioHome.GalleryPhotoAlt", _home.Name]" />
-                    </div>
-                }
-                @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(_home.Telephone) || _home.SocialLinksOrEmpty.Count > 0)
-                {
-                    @* #9879 (D52-K14 B6, board DeskSpacePublicAbout): the contacts are rows, in the order address · phone · networks, each only when there is something to show. *@
-                    <div class="sh-contacts" role="group" aria-label="@Localizer["StudioHome.ContactsAria"]">
-                        @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
-                        {
-                            <a class="sh-contact sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
-                               aria-label="@Localizer["StudioClasses.MapLabel"]">
-                                <span class="sh-contact-text">
-                                    <span class="sh-contact-label">@Localizer["StudioHome.AddressLabel"]</span>
-                                    <span class="sh-contact-value">@(string.IsNullOrWhiteSpace(AddressLine) ? _home.Name : AddressLine)</span>
-                                </span>
-                                <span class="sh-contact-go">@Localizer["StudioHome.MapKey"]</span>
-                            </a>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(_home.Telephone))
-                        {
-                            <a class="sh-contact sh-tel" href="tel:@_home.Telephone" aria-label="@Localizer["StudioHome.CallLabel"] @_home.Telephone">
-                                <span class="sh-contact-text">
-                                    <span class="sh-contact-label">@Localizer["StudioHome.PhoneLabel"]</span>
-                                    <span class="sh-contact-value">@_home.Telephone</span>
-                                </span>
-                                <span class="sh-contact-go">@Localizer["StudioHome.CallLabel"]</span>
-                            </a>
-                        }
-                        @foreach (var social in _home.SocialLinksOrEmpty)
-                        {
-                            var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                            <a class="sh-contact sh-social-row" href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                               aria-label="@Localizer["StudioHome.SocialLinkAria", _home.Name, networkLabel]">
-                                <span class="sh-contact-text">
-                                    <span class="sh-contact-label">@networkLabel</span>
-                                    <span class="sh-contact-value">@ContactValue(social.Url)</span>
-                                </span>
-                                <span class="sh-contact-go">@Localizer["StudioHome.OpenKey"]</span>
-                            </a>
-                        }
-                    </div>
-                }
-                @if (_home.Conditions is { } deskConditions)
-                {
-                    <div class="sh-cond">@ConditionGroups(deskConditions)</div>
-                }
-                </div>
-                break;
-            case PlansTab:
-                @* Owner 25.11 (DeskSpacePublicPlans): the rows of the phone sheet — the price is the pill that buys, no «Придбати», the trial row. *@
-                <div class="sh-desk-stack"><div class="sh-section"><StudioPlanRows Home="_home" Slug="@Slug" Desk="true" Handoff="PlansHandoff" /></div></div>
-                break;
-            case TeachersTab:
-                @* Owner 25.11, D52-X37 (DeskSpacePublicTeachers): the rows of the phone sheet, every teacher of the space. *@
-                <div class="sh-desk-stack"><div class="sh-section"><StudioTeacherRows Home="_home" Desk="true" /></div></div>
-                break;
-            case PagesTab:
-                <div class="sh-desk-stack"><div class="sh-section">@PagesList</div></div>
-                break;
-            default:
-                <StudioDeskSchedule Home="_home" Slug="@Slug" Day="@Day" />
-                break;
-        }
-    </PublicDeskFrame>
-
-    <div class="sh-shell @(HasSectionsUnderHero ? null : "sh-shell--bare")">
-
-        <div class="sh-col-right">
-
-        @* #12443 (owner 19.11, board-index row /s/{slug}) — no «Абонементи», «Викладачі» or «Сторінки» section under the hero: each is a key
-           of the hero that opens its sheet. A space whose accent is rental has no «Абонементи» key, so there its plans stay here —
-           the only way to them on a phone. *@
-        @if (_home.Plans.Count > 0 && RentalAccent)
-        {
-            <section id="sh-plans" class="sh-section">
-                <h2 class="sh-section-title">@Localizer["StudioHome.PlansHeading"]</h2>
-                <ul class="pub-fd-list">
-                    @PlansList
-                </ul>
-            </section>
-        }
-
-        </div>
-
-        <StudioScheduleSheet Home="_home" Slug="@Slug" Day="@Day" Open="@(Sheet == SchedSheet)" />
-        @if (_home.Plans.Count > 0)
-        {
-            <StudioPlansSheet Home="_home" Slug="@Slug" Open="@(Sheet == PlansSheet)" Handoff="PlansHandoff" />
-        }
-        @if (!string.IsNullOrWhiteSpace(_home.About))
-        {
-            <StudioAboutSheet Home="_home" Slug="@Slug" Open="@(Sheet == AboutSheet)" />
-        }
-        @if (_home.HasConditionsSheet)
-        {
-            <StudioConditionsSheet Home="_home" Slug="@Slug" Open="@(Sheet == CondSheet)" />
-        }
-        @if (ShowsHalls)
-        {
-            <StudioHallsSheet Home="_home" Slug="@Slug" Open="@(Sheet == HallsSheet)" />
-        }
-        @if (HasTeachersSheet)
-        {
-            <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" />
-        }
-        @if (_pages.Count > 0)
-        {
-            <StudioPagesSheet Home="_home" Slug="@Slug" Pages="_pages" Open="@(Sheet == PagesSheet)" />
-        }
-    </div>
+    <SpaceView Home="_home" Slug="@Slug" Pages="_pages" HasLearning="@(_learningPlans.Count > 0)"
+               Sheet="@Sheet" Day="@Day" Tab="@Tab" PlansHandoff="PlansHandoff" PanelOpen="PanelOpen"
+               ShowFavorite="_canFollow" Favorited="_isFollowing" FavoriteBusy="_followBusy" OnFavorite="ToggleFollowAsync"
+               Notice="@_followError" ProposeHref="@ProposeHref" />
 
     @* #7415 — outside `.sh-shell` on purpose: the phone shell is hidden from 48rem, and the request sheet is also the desktop's centred card
        (board DeskSpacePropose), so it must stay in the page at every width. *@
@@ -360,20 +134,7 @@ else
 
 @code {
     // #10315 — the title names what is taught and where; the disciplines are the space's own (StudioBusinessFacts), shown by their display names.
-    private string Title(StudioPublicHome home)
-    {
-        return PublicMetaDescriptions.StudioTitle(
-            Localizer, home.Name, home.Business?.District, home.AddressLocality, DisciplineNames(home));
-    }
-
-    private IEnumerable<string> DisciplineNames(StudioPublicHome home)
-    {
-        var taxonomy = Taxonomy.GetAll();
-        return (home.Business?.Disciplines ?? []).Select(d => DisciplineDisplayName.Resolve(d, taxonomy));
-    }
-
-    private string? ConditionDetail(StudioPublicConditionItem item) =>
-        FlowOS.Web.Scheduling.StudioConditionDetailText.For(item, Conditions);
+    private string Title(StudioPublicHome home) => SpaceFacts.Title(Localizer, home, Taxonomy.GetAll());
 
     [Parameter] public string Slug { get; set; } = string.Empty;
 
@@ -382,17 +143,7 @@ else
     [Parameter] public bool Embedded { get; set; }
     [Parameter] public bool PanelOpen { get; set; }
 
-    // #8390 — the phone sheets are places in the URL (`?sheet=sched&day=2026-10-12`), so they open without the circuit and
-    // can be shared; closing one is a link back to the bare page. All of them are in the page, closed ones inert — js/studio-sheets.js
-    // opens, closes and switches a day in place (#8471).
-    private const string SchedSheet = "sched";
-    private const string PlansSheet = "plans";
-    private const string CondSheet = "cond";
-    private const string AboutSheet = "about";
-    private const string HallsSheet = "halls";
     private const string ProposeSheet = "propose";
-    private const string TeachersSheet = "teachers";
-    private const string PagesSheet = "pages";
     private const string LearningSheet = "learning";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     // #8043 — set by the guest sign-up that could not book with «Абонемент»; the plans say so.
@@ -403,6 +154,7 @@ else
     [SupplyParameterFromQuery(Name = "start")] public string? Start { get; set; }
     private IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView> _learningPlans = [];
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
 
     // The request is there only while the page is prerendered; the circuit that takes it over has none (the same split InvitePage reads).
     [Inject] private FlowOS.Web.PlatformServices.IRequestContext RequestContext { get; set; } = default!;
@@ -433,204 +185,9 @@ else
 
     private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug;
 
-    // The first screen (PublicHero). The photo is the studio's first published image — its curated gallery first, then a
-    // hall's — else the nearest class's own image; no photo draws the board's empty state, not a stand-in.
-    private string? HeroPhotoSrc => _home?.GalleryImagesOrEmpty.FirstOrDefault() ?? ImageUrl;
-
-    // D52-V1 (#10025): the one sentence under the h1 — who / where / how many this week / how much — and the same words (behind the name) are the meta description.
-    private string? FactsSentence
-    {
-        get
-        {
-            if (_home is null)
-                return null;
-
-            var (count, minPrice) = WeekFigures(_home);
-            return PublicMetaDescriptions.StudioFacts(
-                Localizer, CultureInfo.CurrentUICulture, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District), count, minPrice, _home.Trial, DisciplineNames(_home));
-        }
-    }
-
-    private (int Count, long? MinPriceKopecks) WeekFigures(StudioPublicHome home)
-    {
-        var weekEnd = Clock.GetUtcNow().AddDays(7);
-        var week = home.UpcomingSlots.Where(s => s.StartUtc < weekEnd).ToList();
-        return (week.Count, week.Where(s => s.PriceKopecks is > 0).Select(s => s.PriceKopecks).DefaultIfEmpty().Min());
-    }
-
-    private string AboutSheetHref => $"/s/{Slug}?sheet={AboutSheet}";
-
-    private string SchedSheetHref => $"/s/{Slug}?sheet={SchedSheet}";
-
-    private IReadOnlyList<string> HeroEyebrow => SpaceEyebrow.Of(Localizer, _home?.AddressLocality, _home?.Business?.District);
-
-    // «найближче — сьогодні, 19:00»: the soonest class, the day in words when it is today or tomorrow. UpcomingSlots is
-    // StartUtc-ordered. With booking not yet open the pill is a look, not an ask, so it promises no class.
-    private string HeroBookWhen
-    {
-        get
-        {
-            if (RentalAccent) return RentalWhen;
-            if (_home is not { IsBookingOpen: true, UpcomingSlots: [var next, ..] }) return "";
-
-            var culture = CultureInfo.CurrentCulture;
-            var start = StudioTime.ToDisplay(next.StartUtc);
-            return Localizer["PractitionerPublic.HeroBookNearest", $"{WhenLabel(next.StartUtc).ToLower(culture)}, {start.ToString("HH:mm", culture)}"];
-        }
-    }
-
-    // D19-S7 — the accent follows the operating mode. A space that lets halls by the hour (`Rental` is read only then) opens on «Знайти вільний час» and
-    // draws Зали · Умови · Розклад · Викладачі, no «Абонементи»; an own-schedule space draws no «Зали»; «Обидва» keeps «Записатися» and adds «Зали».
-    private bool RentalAccent => _home is { OperatingMode: OperatingMode.Rental, Rental: not null };
-
-    private bool ShowsHalls => _home is { HasHallsSheet: true } && _home.OperatingMode != OperatingMode.OwnSchedule;
-
-    private string HallsSheetHref => $"/s/{Slug}?sheet={HallsSheet}";
-
-    private string HeroBookTitle => RentalAccent
-        ? Localizer["Directory.Card.FindTime"].Value
-        : _home!.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"];
-
-    // «сьогодні вільно 6 год · від 250 ₴» — what is free today (left out when nothing is) and the lowest hour price.
-    private string RentalWhen
-    {
-        get
-        {
-            var rental = _home!.Rental!;
-            var parts = new List<string>(2);
-            if (rental.FreeHoursToday > 0)
-                parts.Add(Localizer["Directory.Card.FreeToday", rental.FreeHoursToday].Value);
-            parts.Add(Localizer["StudioHome.RentalFromPrice", PublicPriceDisplay.Format(rental.FromHourPriceKopecks)].Value);
-            return string.Join(" · ", parts);
-        }
-    }
-
-    // Owner 19.11 (SpacePublicLong) — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists, one round key each with
-    // its own glyph and no counter.
-    private IReadOnlyList<PublicHeroSection> HeroSections
-    {
-        get
-        {
-            if (_home is null) return [];
-
-            var schedule = new PublicHeroSection(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar");
-            var plans = _home.Plans.Count > 0 && !RentalAccent
-                ? new PublicHeroSection($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "membership")
-                : null;
-            // Board PublicProfilePlans («the same section on /s»): the learning plans, without a counter, beside the memberships.
-            var learning = _learningPlans.Count > 0
-                ? new PublicHeroSection($"/s/{Slug}?sheet={LearningSheet}", Localizer["PublicPlans.Section"], "home")
-                : null;
-            var conditions = _home.HasConditionsSheet
-                ? new PublicHeroSection($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "info")
-                : null;
-            var halls = ShowsHalls
-                ? new PublicHeroSection(HallsSheetHref, Localizer["StudioHome.HallsHeading"], "hall-door")
-                : null;
-            PublicHeroSection? teachersTile = HasTeachersSheet
-                ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "profile")
-                : null;
-
-            // «Сторінки» is the last key (board SpacePublicLong): it opens the sheet of the published pages of the space, when it has any.
-            PublicHeroSection? pages = _pages.Count > 0
-                ? new($"/s/{Slug}?sheet={PagesSheet}", Localizer["StudioHome.PagesHeading"], "content")
-                : null;
-
-            PublicHeroSection?[] ordered = RentalAccent
-                ? [halls, conditions, schedule, teachersTile, pages]
-                : [schedule, plans, learning, conditions, halls, teachersTile, pages];
-            return [.. ordered.OfType<PublicHeroSection>()];
-        }
-    }
-
-    // #12443 — with nothing to draw under the hero the shell gives up its padding and gaps, or they stand as an empty band over the footer.
-    private bool HasSectionsUnderHero => _home is { Plans.Count: > 0 } && RentalAccent;
-
-    // Owner 25.11, D52-X37 — the «Викладачі» sheet lists EVERY teacher of the space (one without a public page is the same row, not a link),
-    // so the key and the sheet exist whenever the space has one; the tab is the same condition (`DeskTeacherCount`).
-    private bool HasTeachersSheet => DeskTeacherCount > 0;
-
-    private IJSObjectReference? _shareModule;
-    private bool _justCopied;
-
-    private async Task ShareAsync()
-    {
-        if (_home is null) return;
-
-        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, _home.Name);
-
-        if (result != "copied") return;
-
-        _justCopied = true;
-        StateHasChanged();
-        await Task.Delay(2000);
-        _justCopied = false;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _persisting.Dispose();
-        if (_shareModule is null) return;
-        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
-    }
-
-    // #3884 — UpcomingSlots is already StartUtc-ordered (StudioPublicHomeClient), so First() is the
-    // soonest class carrying an image, cover or hall photo.
-    private string? ImageUrl => _home?.UpcomingSlots.FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
-
-    // #4086 — the mark's two states. LogoRef is an opaque media key, never a URL (Tenant.LogoRef), so the
-    // `/media/` prefix is composed here at the render boundary, as every avatar on the public surfaces
-    // already does.
-    private string? LogoUrl => _home?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
-
-    // Same rule as StudioClassesPage.StudioInitials — one studio, one fallback mark, on both of its
-    // public surfaces.
-    private string StudioInitials => NameInitials.Of(_home?.Name, 2);
-
-    // The classes-list card's own model; the home read carries no status or description, and a slot that reaches
-    // this list has open spots (GetAvailableSlotsHandler drops Available <= 0).
-    // #6926 — the teacher's face on the card. The page already holds the studio's teachers, each with the rendered face the
-    // «Викладачі» region draws (the person's own photo wins, #5537), so the card reuses it instead of showing the generated
-    // initial beside a name whose face this very page shows below. The card composes `/media/{ref}` itself, so only a
-    // media path is handed over; a placeholder's hand-uploaded URL is another shape and stays the initial.
-    private PublicClassSlot ClassCardSlot(AvailableSlotDto slot) => new(
-        slot.Id, slot.Title, slot.StartUtc, slot.EndUtc, slot.Capacity, Math.Max(0, slot.Capacity - slot.Available),
-        PublicClassStatus.Open, slot.PriceKopecks, slot.InstructorName, slot.ImageUrl, EventType: slot.EventType,
-        TeacherAvatarRef: TeacherAvatarRefFor(slot.InstructorId), Format: slot.Format, Confidential: slot.Confidential);
-
-    private string? TeacherAvatarRefFor(Guid? instructorId)
-    {
-        const string mediaPrefix = "/media/";
-        var url = instructorId is { } id ? _home?.Teachers.FirstOrDefault(t => t.Id == id)?.AvatarUrl : null;
-        return url is not null && url.StartsWith(mediaPrefix, StringComparison.Ordinal) ? url[mediaPrefix.Length..] : null;
-    }
-
-    // #5444 — FlowAvatar's FirstLetter, per teacher. A single initial, same rule the component's own
-    // NebulaCacheKey relies on (a display name would collide the cache across different people).
-
-    // The address a person reads on a link row: the host and the path without the scheme, «www.» and the trailing slash — «instagram.com/prostir», not a 60-character URL.
-    private static string ContactValue(string url)
-    {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            return url;
-
-        var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
-        return (host + uri.AbsolutePath).TrimEnd('/');
-    }
-
-    // D19-S3, #10444 — the line the host chose to show under the name; null (nothing chosen) draws nothing.
-    private string? UnderNameLine => _home is null ? null : StudioUnderNameLine.Compose(_home, Conditions);
-
-    private string AddressLine =>
-        FlowOS.Web.Geo.SpaceAddress.Line(_home?.StreetAddress, _home?.AddressLocality, _home?.AddressNote) ?? string.Empty;
-
     private PublicSpaceStatus? _off;
 
-    // The phone and the address the space already shows on its home, as one line («+380 44 … · вул. …»); null when it has neither.
-    private string? OffContacts => _off is null
-        ? null
-        : string.Join(" · ", new[] { _off.Telephone, FlowOS.Web.Geo.SpaceAddress.Line(_off.StreetAddress, _off.AddressLocality, _off.AddressNote) }.Where(v => !string.IsNullOrWhiteSpace(v))) is { Length: > 0 } line ? line : null;
+    public void Dispose() => _persisting.Dispose();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -647,46 +204,54 @@ else
         }
 
         // #12499 — the page's parameters are set again after the circuit reconnects (and on a change of the query); «Завантаження…» over a page on screen is a whole-screen layout shift.
-        _loading = _shownSlug != Slug;
+        var slug = Slug;
+        _loading = _shownSlug != slug;
         // #8969 — under a booking sheet the page is dimmed backdrop: a read of a minute ago will do, and a booking opens without re-reading the space.
-        if (Embedded && BeneathCache.TryGetHome(Slug, out var beneathHome))
+        StudioPublicHome? home;
+        if (Embedded && BeneathCache.TryGetHome(slug, out var beneathHome))
         {
-            _home = beneathHome;
-            _off = null;
+            home = beneathHome;
         }
         else
         {
-            _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
-            if (Embedded && _home is not null)
-                BeneathCache.PutHome(Slug, _home);
+            home = await StudioHome.GetAsync(slug, CancellationToken.None);
+            if (Embedded && home is not null)
+                BeneathCache.PutHome(slug, home);
         }
 
-        _off = _home is null ? await StudioHome.GetSpaceStatusAsync(Slug, CancellationToken.None) : null;
+        var off = home is null ? await StudioHome.GetSpaceStatusAsync(slug, CancellationToken.None) : null;
 
         // Sequential, and only once the studio resolved. Both clients open their own DI child scope
         // (ADR-0014), so running them together would be safe — but a suspended or unknown tenant
         // renders the public 404, and listing its pages would be a read the page never shows.
-        if (Embedded && _home is not null && BeneathCache.TryGetExtras(Slug, out var beneathPages, out var beneathPlans))
+        IReadOnlyList<StudioContentPageLink> pages;
+        IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView> plans;
+        if (Embedded && home is not null && BeneathCache.TryGetExtras(slug, out var beneathPages, out var beneathPlans))
         {
-            (_pages, _learningPlans) = (beneathPages, beneathPlans);
+            (pages, plans) = (beneathPages, beneathPlans);
         }
         else
         {
-            _pages = _home is null
+            pages = home is null
                 ? []
-                : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
+                : await PublicContent.ListPublishedPagesAsync(slug, CancellationToken.None);
 
-            await LoadLearningPlansAsync();
-            if (Embedded && _home is not null)
-                BeneathCache.PutExtras(Slug, _pages, _learningPlans);
+            plans = await ReadLearningPlansAsync(home);
+            if (Embedded && home is not null)
+                BeneathCache.PutExtras(slug, pages, plans);
         }
 
+        // #13979 — another studio was asked while this one was read: what was read is not drawn under its address.
+        if (slug != Slug) return;
+
+        (_home, _off, _pages, _learningPlans, _shownSlug) = (home, off, pages, plans, slug);
         if (RequestContext.HasRequest)
             _handoffKey = Handoff.Put(new StudioHomeSnapshot(_home, _off, _pages, _learningPlans));
 
         await ResolveFollowStateAsync();
 
-        (_loading, _shownSlug) = (false, Slug);
+        if (slug == Slug)
+            _loading = false;
     }
 
     protected override void OnInitialized()
@@ -702,8 +267,8 @@ else
         return Task.CompletedTask;
     }
 
-    private async Task LoadLearningPlansAsync() =>
-        _learningPlans = _home?.TenantId is { } tenant
+    private async Task<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>> ReadLearningPlansAsync(StudioPublicHome? home) =>
+        home?.TenantId is { } tenant
             ? await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new TenantId(tenant)), CancellationToken.None)
             : [];
 
@@ -724,6 +289,8 @@ else
         _viewerId = new PlatformActorId(actor);
         // Both at once: the page is on screen while this is read, and a key drawn first would claim «not following».
         var following = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+        // The answer of a studio no longer on screen says nothing about the one that is.
+        if (_home?.TenantId != tenantId) return;
         (_canFollow, _isFollowing) = (true, following);
     }
 
@@ -749,182 +316,4 @@ else
             _followBusy = false;
         }
     }
-
-
-    private string WhenLabel(DateTimeOffset startUtc)
-    {
-        var local = StudioTime.ToDisplay(startUtc);
-        var today = StudioTime.Today;
-        var day = local.Date;
-
-        if (day == today) return Localizer["StudioClasses.Today"];
-        if (day == today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
-        return local.ToString("d MMMM", CultureInfo.CurrentCulture);
-    }
-
-    // «групові · онлайн · 60 днів · 8 занять» (owner 25.11, D52-X37) — exactly what MembershipPlan carries, nothing invented
-    // (spec → Абонементи, "the one thing they must not invent": no description, no per-visit price). One formatter
-    // for this section, the «Абонементи» sheet and its 1440 tab; the areas a plan covers are its first part, not a second line.
-    private string PlanTerms(MembershipPlanDto plan) => StudioPlanTerms.For(plan, Localizer);
-
-    // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
-    // Validate refuses Discounted with no price), so the amount is always available to format; Free
-    // needs none and keeps its existing copy (canon § Розклад addendum / Trial offer mark).
-    private string TrialSummary(TrialClassPolicyResult trial) => trial.Mode == TrialPricingMode.Discounted
-        ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)].Value
-        : Localizer["StudioClasses.TrialOfferFree"].Value;
-
-    // #7570 / D36-S1 — the desktop frame's tabs, only of the built sections: Про простір · Розклад · Абонементи · Викладачі · Сторінки.
-    private const string AboutTab = "about";
-    private const string SchedTab = "sched";
-    private const string PlansTab = "plans";
-    private const string TeachersTab = "teachers";
-    private const string PagesTab = "pages";
-    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
-
-    // «Про простір» holds what the place says about itself: its sentence, photographs, map and phone, accounts, and what it has.
-    private bool HasAboutTab => _home is not null
-        && (!string.IsNullOrWhiteSpace(_home.About) || _home.GalleryImagesOrEmpty.Count > 0 || _home.SocialLinksOrEmpty.Count > 0
-            || !string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(_home.Telephone) || _home.Conditions is not null);
-
-    private int DeskTeacherCount => _home is null ? 0 : _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
-
-    private IReadOnlyList<string> DeskTabIds
-    {
-        get
-        {
-            var ids = new List<string>(5);
-            if (HasAboutTab) ids.Add(AboutTab);
-            ids.Add(SchedTab);
-            if (_home!.Plans.Count > 0) ids.Add(PlansTab);
-            if (DeskTeacherCount > 0) ids.Add(TeachersTab);
-            if (_pages.Count > 0) ids.Add(PagesTab);
-            return ids;
-        }
-    }
-
-    // The requested tab when the page has it; the schedule otherwise — a link to a section this studio does not have lands on the front door.
-    // A phone's link names a sheet (`?sheet=plans`); opened on a desktop it lands on the tab of the same name.
-    private string SelectedTab => (Tab ?? Sheet) is { } asked && DeskTabIds.Contains(asked) ? asked : SchedTab;
-
-    private IReadOnlyList<PublicDeskTab> DeskTabs
-    {
-        get
-        {
-            return DeskTabIds.Select(id => id switch
-            {
-                AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"]),
-                SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"]),
-                PlansTab => DeskTab(id, Localizer["StudioHome.PlansHeading"]),
-                TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"]),
-                _ => DeskTab(id, Localizer["StudioHome.PagesHeading"]),
-            }).ToList();
-        }
-    }
-
-    private PublicDeskTab DeskTab(string id, string label) => new($"/s/{Slug}?tab={id}", label, id == SelectedTab);
-
-    // The pill books the nearest class; with booking not yet open it is a look, with nothing coming up it leads to the whole list.
-    // A space that lets halls by the hour has no class to book that way: its key goes to the hall search (sign-in first, like the halls sheet's rows).
-    private string? DeskBookHref => RentalAccent ? "/practitioner/find-hall"
-        : _home is { IsBookingOpen: true, UpcomingSlots: [var next, ..] } ? $"/s/{Slug}/book/{next.Id}" : null;
-
-
-    private RenderFragment PlansList =>
-        @<text>
-            <ul class="pub-fd-list">
-                @foreach (var plan in _home!.Plans)
-                {
-                    @* #3745 — gated exactly like the Розклад rows above: while booking is not yet open,
-                       a plan's validity window would start on the day it opened rather than the day it
-                       was paid for (MembershipGrantOnSettlementHandler anchors to payment day), so the
-                       row stays informational — terms and price, no «Придбати», not a link. *@
-                    @if (_home!.IsBookingOpen)
-                    {
-                        <li class="pub-fd-item">
-                            <a class="pub-fd-row" href="/s/@Slug/buy/@plan.Id">
-                                <span class="pub-fd-title">@plan.Name</span>
-                                <span class="pub-fd-when">@PlanTerms(plan)</span>
-                                <span class="pub-fd-seats">
-                                    @PublicPriceDisplay.Format(plan.PriceKopecks)<br />
-                                    <span class="sh-plan-buy">@Localizer["StudioHome.PlanBuy"]</span>
-                                </span>
-                            </a>
-                        </li>
-                    }
-                    else
-                    {
-                        <li class="pub-fd-item">
-                            <span class="pub-fd-row pub-fd-row--inert">
-                                <span class="pub-fd-title">@plan.Name</span>
-                                <span class="pub-fd-when">@PlanTerms(plan)</span>
-                                <span class="pub-fd-seats">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
-                            </span>
-                        </li>
-                    }
-                }
-            </ul>
-        </text>;
-
-    private RenderFragment PagesList =>
-        @<text>
-            <ul class="sh-pages">
-                @* The loop variable is NOT called `page`: inside an interpolated href the Razor
-                   parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
-                @foreach (var link in _pages)
-                {
-                    <li>
-                        @* The chevron is the affordance, not decoration: without it the row reads as
-                           plain text beside the unlinked teacher rows above it, which is exactly what
-                           a first render showed. The mockup draws it. *@
-                        <a class="sh-page" href="@link.Href">
-                            <span class="sh-page-what">
-                                <span class="sh-page-title">@link.Title</span>
-                                @* D52-X36 — the first line of the page's text under its title; none when the page has no text. *@
-                                @if (!string.IsNullOrEmpty(link.Excerpt))
-                                {
-                                    <span class="sh-page-excerpt">@link.Excerpt</span>
-                                }
-                            </span>
-                            <span class="sh-page-chevron" aria-hidden="true">›</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        </text>;
-
-    private RenderFragment ConditionGroups(StudioPublicConditions conditions) =>
-        @<text>
-            @foreach (var group in conditions.Groups)
-            {
-                <div class="sh-cond-group">
-                    <h3 class="sh-cond-group-title">@(group.Key == "own" ? Conditions["Conditions.OwnGroup"].Value : group.Name)</h3>
-                    <ul class="sh-cond-pills">
-                        @foreach (var item in group.Items)
-                        {
-                            <li class="sh-cond-pill @(item.IsOwn ? "sh-cond-pill--own" : "")">
-                                <span>@item.Name</span>
-                                @if (ConditionDetail(item) is { } detail)
-                                {
-                                    <span class="sh-cond-detail">· @detail</span>
-                                }
-                                @if (FlowOS.Web.Scheduling.StudioConditionDetailText.Where(item) is { } where)
-                                {
-                                    <span class="sh-cond-where">@where</span>
-                                }
-                                @if (item.IsOwn && group.Key != "own")
-                                {
-                                    <span class="sh-cond-own">@Conditions["Conditions.Own"]</span>
-                                }
-                            </li>
-                        }
-                    </ul>
-                    @if (group.Missing.Count > 0)
-                    {
-                        <p class="sh-cond-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", group.Missing))</p>
-                    }
-                </div>
-            }
-        </text>;
-
 }

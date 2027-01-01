@@ -14,7 +14,7 @@
    is a place in the URL, so it works before the circuit is up and can be shared. All seven days' lists are in the page and
    only the chosen one is not `hidden`, so js/studio-sheets.js switches a day without a request (#8471). *@
 
-<StudioSheetFrame Id="sched" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.ScheduleHeading"]">
+<StudioSheetFrame Id="sched" Open="Open" Home="Home" Slug="@Slug" MediaHost="@MediaHost" Title="@Localizer["StudioHome.ScheduleHeading"]">
     <div class="shs-days" role="tablist" aria-label="@Localizer["StudioSheet.Days"]">
         @foreach (var day in Days)
         {
@@ -49,7 +49,7 @@
                     </span>
                     @if (Home.IsBookingOpen)
                     {
-                        <a class="shs-chip flow-price-key" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
+                        <a class="shs-chip flow-price-key" href="/s/@Slug/book/@slot.Id" @onclick="Book(slot.Id)" @onclick:preventDefault="@OnBook.HasDelegate">@ChipText(slot)</a>
                     }
                     else
                     {
@@ -59,7 +59,14 @@
             }
         </div>
     }
-    <CatalogueMoreLine SpaceSlug="@Slug" MonthHref="@($"/s/{Slug}/classes")" />
+    @if (Under is null)
+    {
+        <CatalogueMoreLine SpaceSlug="@Slug" MonthHref="@($"/s/{Slug}/classes")" />
+    }
+    else
+    {
+        @Under
+    }
 </StudioSheetFrame>
 
 @code {
@@ -71,6 +78,18 @@
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public string? Day { get; set; }
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
+    /// <summary>Set where a class opens over the page in place of its booking address (the app).</summary>
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    /// <summary>What stands under the rows, where the host has read it already (the app).</summary>
+    [Parameter] public RenderFragment? Under { get; set; }
+
+    private EventCallback<MouseEventArgs> Book(Guid slot) =>
+        OnBook.HasDelegate ? EventCallback.Factory.Create<MouseEventArgs>(this, () => OnBook.InvokeAsync(slot)) : default;
 
     private IReadOnlyList<DateTime> Days => StudioScheduleDays.Strip(StudioTime);
 

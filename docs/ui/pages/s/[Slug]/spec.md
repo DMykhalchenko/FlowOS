@@ -33,7 +33,7 @@
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor` over the shared view `src/Web/FlowOS.Web.UI/Components/Pages/Public/SpaceView.razor`; the app: `src/App/FlowOS.App/Components/Pages/SpacePage.razor` (#13999) |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
