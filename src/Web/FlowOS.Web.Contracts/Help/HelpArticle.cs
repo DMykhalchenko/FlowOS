@@ -18,7 +18,7 @@ public enum HelpRole
 public sealed record HelpStep(int Number, string Title, string Text, string Selector, string? Route, string? At = null, string? Do = null);
 
 /// <summary>An article of the help centre: one task, 3–6 steps (D52-H3). Written as markdown with frontmatter under docs/help/articles/.
-/// <c>Description</c> is what a search result and a link preview say of the article (#14050); the page itself does not draw it.
+/// <c>Description</c> is what a search result and a link preview say of the article (#14050); the page itself does not draw it, and the app, which has no search result, leaves it empty.
 /// <c>State</c> (optional) names the stand-catalogue state the capture run walks the article on (FlowOS#11048, D9) — the studio and the account whose data the steps' selectors need; without it the run takes its default state for the article's role.
 /// <c>Overlays</c> (optional) are catalogue states the run resets, in order, AFTER the state — rows an article needs on top of it that the state's own scenarios do not make (e.g. <c>stand-help-capture</c>, which adds the rules row and a hall for rent to the studios of other states, and is lost when they are reset).</summary>
 public sealed record HelpArticle(
