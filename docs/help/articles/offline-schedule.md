@@ -1,6 +1,7 @@
 ---
 slug: offline-schedule
 title: Як зберігати розклад без інтернету
+description: "Як бачити свій розклад без інтернету: FlowOS зберігає на пристрої ваші заняття на 14 днів — без оплат і без даних інших людей."
 role: learning
 section: Безпека
 route: /settings?active=security

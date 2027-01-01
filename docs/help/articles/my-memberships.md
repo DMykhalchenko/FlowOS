@@ -1,6 +1,7 @@
 ---
 slug: my-memberships
 title: Де мої абонементи
+description: "Де у FlowOS знайти свої абонементи, як купити новий на сторінці простору чи викладача та як додати до абонемента дитину."
 role: learning
 section: Абонементи
 route: /me/memberships

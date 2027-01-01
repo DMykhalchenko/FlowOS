@@ -159,6 +159,16 @@ public sealed partial class HelpArticleFilesGuardTests
         }
     }
 
+    // #14050 — a search result shows this sentence. Past 160 characters it is cut, and a short one says nothing; a copied one makes two results look the same.
+    [Fact]
+    public void EveryDescription_FitsASearchResult_AndIsItsOwn()
+    {
+        foreach (var (file, article) in Articles())
+            Assert.True(article.Description.Length is >= 90 and <= 160, $"{file}: description has {article.Description.Length} characters (90–160)");
+
+        Assert.Empty(Articles().GroupBy(a => a.Article.Description, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => string.Join(", ", g.Select(a => a.File))));
+    }
+
     [Fact]
     public void NoArticle_IsDatedInTheFuture()
     {
