@@ -39,6 +39,11 @@ public interface IEdgeRepository
     Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
     Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
 
+    // DEC-457 — what the person stopped following; read only to keep a switch left on from following it again.
+    Task<FollowRefusal?> FindFollowRefusalAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
+    Task AddFollowRefusalAsync(FollowRefusal refusal, CancellationToken cancellationToken);
+    Task RemoveFollowRefusalAsync(FollowRefusal refusal, CancellationToken cancellationToken);
+
     // Follow block (TRC-FOLLOW-001 §4) — blocker → blocked; the follow safety valve.
     Task<FollowBlock?> FindFollowBlockAsync(PlatformActorId blocker, PlatformActorId blocked, CancellationToken cancellationToken);
     // Actors who have blocked the given actor — the projection excludes their Intents from that actor's feed.

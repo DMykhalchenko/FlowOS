@@ -38,7 +38,8 @@ country outside the European Economic Area, the United Kingdom and Switzerland i
 everyone else off, and you can change it before you book. For the news of a space the platform keeps
 on your client record the date, the form, the version of the wording, whether you turned the switch on
 yourself or left it on, and the date you refused. For the news of a teacher it keeps that you follow
-them, and likewise whether that was your own act or a switch left on. If you turned the switch on, the
+them, and likewise whether that was your own act or a switch left on. If you stop following, the
+platform keeps that date, and a switch left on does not make you follow them again. If you turned the switch on, the
 ground is your consent. If you left it on, the ground is part three of article 10 of the Law of
 Ukraine "On Electronic Commerce": commercial messages without consent for as long as you can refuse
 further ones. Every such mailing will carry a way to refuse; the platform does not send separate news

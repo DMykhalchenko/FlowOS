@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Relationships.Infrastructure.PlatformAdmin;
 
 /// <summary>
 /// #6078. <c>FollowerId</c> is the only actor-typed field (ADR-0016: what is followed is a
-/// <c>FollowedRef</c>, not necessarily an actor) — probes the follower side only.
+/// <c>FollowedRef</c>, not necessarily an actor) — probes the follower side only. An unfollow the person made counts too (DEC-457).
 /// </summary>
 public sealed class FollowEdgeEmptinessProbe : IEmptinessProbe
 {
@@ -22,7 +22,8 @@ public sealed class FollowEdgeEmptinessProbe : IEmptinessProbe
     {
         var any = await _db.FollowEdges
             .AnyAsync(e => e.FollowerId == actorId, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false)
+            || await _db.FollowRefusals.AnyAsync(e => e.FollowerId == actorId, cancellationToken).ConfigureAwait(false);
         return any ? ProbeAnswer.NonZero : ProbeAnswer.Zero;
     }
 }

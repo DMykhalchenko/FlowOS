@@ -58,6 +58,34 @@ public sealed class FollowActorHandlerTests
         Assert.Equal(saves, repo.SaveChangesCallCount);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task AfterAnUnfollow_OnlyThePersonsOwnActFollowsAgain(bool leftOn, bool followed)
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var teacher = AnActor();
+        var handler = new FollowActorHandler(repo);
+        await handler.HandleAsync(new FollowActorCommand(follower, teacher, LeftOn: true), default);
+        await new UnfollowActorHandler(repo, TimeProvider.System).HandleAsync(new UnfollowActorCommand(follower, teacher), default);
+
+        await handler.HandleAsync(new FollowActorCommand(follower, teacher, LeftOn: leftOn), default);
+
+        Assert.Equal(followed ? 1 : 0, repo.FollowEdges.Count);
+        Assert.Equal(followed ? 0 : 1, repo.FollowRefusals.Count);
+    }
+
+    [Fact]
+    public async Task UnfollowingSomeoneNeverFollowed_KeepsNoRefusal()
+    {
+        var repo = new FakeEdgeRepository();
+
+        await new UnfollowActorHandler(repo, TimeProvider.System).HandleAsync(new UnfollowActorCommand(AnActor(), AnActor()), default);
+
+        Assert.Empty(repo.FollowRefusals);
+    }
+
     [Fact]
     public async Task Follow_Self_Throws()
     {
@@ -78,7 +106,7 @@ public sealed class FollowActorHandlerTests
         var followed = AnActor();
         await new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default);
 
-        await new UnfollowActorHandler(repo).HandleAsync(new UnfollowActorCommand(follower, followed), default);
+        await new UnfollowActorHandler(repo, TimeProvider.System).HandleAsync(new UnfollowActorCommand(follower, followed), default);
 
         Assert.Empty(repo.FollowEdges);
     }
@@ -88,7 +116,7 @@ public sealed class FollowActorHandlerTests
     {
         var repo = new FakeEdgeRepository();
 
-        await new UnfollowActorHandler(repo).HandleAsync(new UnfollowActorCommand(AnActor(), AnActor()), default);
+        await new UnfollowActorHandler(repo, TimeProvider.System).HandleAsync(new UnfollowActorCommand(AnActor(), AnActor()), default);
 
         Assert.Empty(repo.FollowEdges);
         Assert.Equal(0, repo.SaveChangesCallCount);

@@ -13056,7 +13056,7 @@ broken one (#4788).
   1. The news switches in the booking forms are **on by default, and the person may turn them off**: «Новини простору» in the guest form of a space and in the widget, «Новини {викладач}» on a teacher's event.
   2. The ground of a mailing to a person who left the switch on is art. 10 part 3 of the Law 675-VIII «Про електронну комерцію» (commercial messages without consent while the person can refuse further ones), not part 2 (consent). The record therefore never calls it a given consent: it tells «left on» from «turned on by the person». The law was read in public copies on 2027-01-01 and was not compared with the official revision.
   3. A person who turned the switch off and came back to the form (a wrong code, a sign-in) finds it off.
-  4. A person who withdrew «Новини простору» earlier is not subscribed again by a switch they did not touch.
+  4. A person who withdrew «Новини простору» earlier, or stopped following a teacher, is not subscribed again by a switch they did not touch; turning it on themselves does subscribe them. (The teacher half: the owner's answer of 2027-01-01, passed on by the reviewer of #14043.)
   5. Every mailing to these people carries the way to refuse (#7495), for a space and for a teacher alike.
   6. For a visitor from the EEA, the UK or Switzerland, or of an unknown country, the switch starts **off**, by the same test as the ad switch of DEC-456 item 7: there a box that is already on is not a consent.
 - Refines: DEC-281 (**Refined:** item 2, the default and its ground); DEC-298 (**Refined:** item 1, the default of «Новини {викладач}»).

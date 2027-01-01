@@ -36,6 +36,13 @@ public sealed class FollowActorHandler
         if (block is not null)
             throw new InvalidOperationException(DomainErrorCodes.Relationships.FollowBlocked);
 
+        // DEC-457 — a person who stopped following is not followed again by a switch they did not touch.
+        if (await _edges.FindFollowRefusalAsync(command.FollowerId, command.FollowedId, cancellationToken).ConfigureAwait(false) is { } refusal)
+        {
+            if (command.LeftOn) return;
+            await _edges.RemoveFollowRefusalAsync(refusal, cancellationToken).ConfigureAwait(false);
+        }
+
         var edge = FollowEdge.Open(command.FollowerId, FollowedRef.ForActor(command.FollowedId), command.LeftOn);
         await _edges.AddFollowAsync(edge, cancellationToken).ConfigureAwait(false);
         await _edges.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -158,6 +158,21 @@ public sealed class EfEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
+    public Task<FollowRefusal?> FindFollowRefusalAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)
+        => _db.FollowRefusals.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followed, cancellationToken);
+
+    public Task AddFollowRefusalAsync(FollowRefusal refusal, CancellationToken cancellationToken)
+    {
+        _db.FollowRefusals.Add(refusal);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowRefusalAsync(FollowRefusal refusal, CancellationToken cancellationToken)
+    {
+        _db.FollowRefusals.Remove(refusal);
+        return Task.CompletedTask;
+    }
+
     public Task<FollowBlock?> FindFollowBlockAsync(PlatformActorId blocker, PlatformActorId blocked, CancellationToken cancellationToken)
         => _db.FollowBlocks.FirstOrDefaultAsync(e => e.BlockerId == blocker && e.BlockedId == blocked, cancellationToken);
 

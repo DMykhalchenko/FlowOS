@@ -17,7 +17,7 @@ partial class RelationshipsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101125604_AddFollowEdgeLeftOn";
+    public override string LastMigrationId => "20270101155358_AddFollowRefusals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -408,6 +408,25 @@ partial class RelationshipsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("uq_follow_edges_pair");
 
                 b.ToTable("follow_edges", "relationships");
+            });
+
+        modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowRefusal", b =>
+            {
+                b.Property<Guid>("FollowerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("follower_actor_id");
+
+                b.Property<Guid>("FollowedId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("followed_actor_id");
+
+                b.Property<DateTimeOffset>("RefusedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("refused_at");
+
+                b.HasKey("FollowerId", "FollowedId");
+
+                b.ToTable("follow_refusals", "relationships");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.SeekMatchNotice", b =>
