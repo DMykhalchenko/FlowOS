@@ -20,6 +20,8 @@
 
 The Android app draws the same page at the same address, for the signed-in person. Three things differ: «Записатися» opens the class as a sheet over the list and «back» returns to the list with its filters; «Залишити запит» opens the person's own form (`/me/requests?new=1`); the closing line *Supply-side entry* is not drawn, because the person has an account. A read that fails says so in place of the cards, with «Спробувати ще раз».
 
+The catalogue, `/classes` and its pages included, stands outside the frame of the app (D52-S7, #14008): no dock, and the public head for a signed-in person, «‹» · wordmark · «home». «☰» is not drawn: its sections are pages of the site (owner, 2027-01-01). «‹» is the phone's «back», or «Актуальне» when the page was opened by a link; the keys of an open class still stand in the dock.
+
 ## Purpose
 
 The public **entry point** to the discovery graph. Before #3599 the homepage linked only to

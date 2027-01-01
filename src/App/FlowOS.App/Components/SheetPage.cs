@@ -99,36 +99,10 @@ public abstract class SheetPage : ComponentBase, IDisposable
     }
 
     /// <summary>The app showed another page before this one, so «back» has where to go.</summary>
-    protected async Task<bool> HasPageBehindAsync()
-    {
-        try
-        {
-            return await JS.GetValueAsync<int>("history.length") > 1;
-        }
-        catch (JSException)
-        {
-            return false;
-        }
-    }
+    protected Task<bool> HasPageBehindAsync() => JS.HasPageBehindAsync();
 
     /// <summary>«‹» of a page that is the whole screen is the phone's «back»; one opened by a link from outside gives its place to <paramref name="otherwise"/>.</summary>
-    protected async Task LeavePageAsync(string otherwise)
-    {
-        try
-        {
-            if (await HasPageBehindAsync())
-            {
-                await JS.InvokeVoidAsync("history.back");
-                return;
-            }
-        }
-        catch (JSException)
-        {
-            // The other page is still reached by its own address, below.
-        }
-
-        Navigation.NavigateTo(otherwise, replace: true);
-    }
+    protected Task LeavePageAsync(string otherwise) => JS.LeavePageAsync(Navigation, otherwise);
 
     // The session was ended elsewhere («Мої пристрої») or its refresh token is spent: the person becomes signed out, and the router takes them to the sign-in.
     protected bool EndWhenSignedOut(Exception e)
