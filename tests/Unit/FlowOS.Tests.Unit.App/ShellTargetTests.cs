@@ -97,6 +97,8 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus?sheet=sched&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?utm_source=telegram")]
+    [InlineData("/s/lotus/shop")]
+    [InlineData("/s/lotus/shop?product=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
@@ -120,7 +122,9 @@ public sealed class ShellTargetTests
     [InlineData("/classes//yoga")]
     [InlineData("/s/lotus/classes")]
     [InlineData("/s/")]
-    [InlineData("/s/lotus/shop")]
+    [InlineData("/s/lotus/shop/more")]
+    [InlineData("/s//shop")]
+    [InlineData("/p/lotus/shop")]
     [InlineData("/s/lotus?sheet=propose")]
     [InlineData("/s/lotus?sheet=learning")]
     [InlineData("/s/lotus?plan=first-steps&start=1")]
@@ -153,6 +157,7 @@ public sealed class ShellTargetTests
     [Theory]
     [InlineData("/s/lotus?sheet=sched", true)]
     [InlineData("/s/lotus/classes", false)]
+    [InlineData("/s/lotus/shop", false)]
     [InlineData("/s/", false)]
     [InlineData("/spaces", false)]
     public void ThePageOfASpace_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsSpace(path));

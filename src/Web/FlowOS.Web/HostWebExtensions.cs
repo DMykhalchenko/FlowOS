@@ -365,6 +365,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Student.IMyDisciplinesClient, FlowOS.Web.Student.MyDisciplinesClient>();
         services.AddScoped<FlowOS.Web.People.IMyTeachersPageReader, FlowOS.Web.People.MyTeachersPageReader>();
         services.AddScoped<FlowOS.Web.Public.IDirectoryReader, FlowOS.Web.Public.DirectoryReader>();
+        services.AddScoped<FlowOS.Web.Public.PublicSpaceGate>();
         services.AddScoped<FlowOS.Web.Public.ISpacePageReader, FlowOS.Web.Public.SpacePageReader>();
         services.AddScoped<FlowOS.Web.Public.TeacherPageReader>();
         services.AddScoped<FlowOS.Web.Public.ITeacherPageReader>(sp => sp.GetRequiredService<FlowOS.Web.Public.TeacherPageReader>());
@@ -430,6 +431,7 @@ public static class HostWebExtensions
     {
         services.AddScoped<IPublicShopClient, PublicShopClient>();
         services.AddScoped<IPublicShopOrderClient, PublicShopOrderClient>();
+        services.AddScoped<ISpaceShopReader, SpaceShopReader>();
 
         services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 

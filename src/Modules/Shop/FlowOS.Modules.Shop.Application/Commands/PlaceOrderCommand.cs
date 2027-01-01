@@ -8,7 +8,8 @@ namespace FlowOS.Modules.Shop.Application.Commands;
 
 public sealed record OrderItemRequest(Guid ProductId, int Quantity);
 
-public sealed record PlaceOrderCommand(TenantId TenantId, ShopClientId ClientId, IReadOnlyList<OrderItemRequest> Items);
+/// <param name="OrderId">The order as the caller named it before sending (#14019): sent again after a lost answer, it is the order already placed and takes no more stock.</param>
+public sealed record PlaceOrderCommand(TenantId TenantId, ShopClientId ClientId, IReadOnlyList<OrderItemRequest> Items, OrderId? OrderId = null);
 
 public sealed class PlaceOrderHandler
 {
@@ -21,6 +22,9 @@ public sealed class PlaceOrderHandler
 
     public async Task<OrderDto> HandleAsync(PlaceOrderCommand command, CancellationToken cancellationToken)
     {
+        if (command.OrderId is { } named && await _orders.FindAsync(named, command.TenantId, cancellationToken).ConfigureAwait(false) is { } placed)
+            return placed.ClientId == command.ClientId ? OrderDto.From(placed) : throw new InvalidOperationException("shop.concurrent_change");
+
         var lineItems = new List<OrderLineItem>();
 
         foreach (var item in command.Items)
@@ -34,7 +38,7 @@ public sealed class PlaceOrderHandler
 
         // #12073 — the stock taken and the order placed commit in ONE save (both repositories share the module's unit of work), so a failure
         // cannot leave stock taken for an order that was never written; a concurrent order for the same unit loses on the row version.
-        var order = Order.Place(command.TenantId, command.ClientId, lineItems, DateTimeOffset.UtcNow);
+        var order = Order.Place(command.TenantId, command.ClientId, lineItems, DateTimeOffset.UtcNow, command.OrderId);
         await _orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

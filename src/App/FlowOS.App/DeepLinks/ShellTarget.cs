@@ -59,6 +59,9 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
+        if (IsShop(address))
+            return true;
+
         if (!IsConversation(path))
             return false;
 
@@ -95,6 +98,11 @@ public static class ShellTarget
     public static bool IsPurchase(string address) =>
         PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
+
+    /// <summary>The address is of the shop of a space (#14019): the whole screen with its own «‹» (board SpaceShop).</summary>
+    public static bool IsShop(string address) =>
+        PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
+        && path[Space.Length..].Split('/') is [{ Length: > 0 }, var shop] && shop.Equals("shop", StringComparison.OrdinalIgnoreCase);
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 

@@ -5,7 +5,7 @@ Boards: `SpaceShop`; the order `SpaceShopItem`, `SpaceShopItemCode`, `SpaceShopI
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/shop` |
-| **Page file** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/StudioShopPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor` (the site) and `src/App/FlowOS.App/Components/Pages/ShopPage.razor` (the app, #14019); the shelf of both is `ShopShelf` and the order `ShopOrderSheet` in `src/Web/FlowOS.Web.UI/Components/Pages/Public/` |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile (public discovery surface) — NOT the authenticated feed (`/me/feed`); no admin chrome, no `FlowDock`, no Radzen |

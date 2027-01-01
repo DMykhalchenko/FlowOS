@@ -157,7 +157,7 @@
     top: env(safe-area-inset-top);
 }
 
-/* Buying a plan is a step of its own (board BuyPlan): «‹ Назад» and the wordmark above, the key at the foot, no head and no dock of the app. */
+/* Buying a plan is a step of its own (board BuyPlan): «‹ Назад» and the wordmark above, the key at the foot, no head and no dock of the app. So is the shop of a space, with «‹» and its name (board SpaceShop). */
 .sh--step .sh-head,
 .sh--step ::deep .dock-wrap,
 .sh--step ::deep .dock-fade {
