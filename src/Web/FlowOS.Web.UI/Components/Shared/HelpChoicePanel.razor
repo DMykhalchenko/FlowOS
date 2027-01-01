@@ -39,10 +39,14 @@
         @Action(Localizer[Choice.Current is { HasClasses: true } ? "Help.Choice.FindOther" : "Help.Choice.Find"], Localizer["Help.Choice.Catalogue"], ClassCatalogueTarget.Root)
     </nav>
     <h3 class="hcp-sub">@Localizer["Help.Title"]</h3>
-    <div class="hcp-search">
-        <FlowIcon Name="search" Size="18" Decorative="true" />
-        <input type="search" inputmode="search" autocomplete="off" placeholder="@Localizer["Help.Search"]" aria-label="@Localizer["Help.Search"]" @bind="_query" @bind:event="oninput" />
-    </div>
+    @* The app reads the articles over the network: with none read there is nothing to search, and «Уся довідка» tells why. *@
+    @if (Catalogue.All.Count > 0)
+    {
+        <div class="hcp-search">
+            <FlowIcon Name="search" Size="18" Decorative="true" />
+            <input type="search" inputmode="search" autocomplete="off" placeholder="@Localizer["Help.Search"]" aria-label="@Localizer["Help.Search"]" @bind="_query" @bind:event="oninput" />
+        </div>
+    }
     <div class="hcp-help">
         @if (!string.IsNullOrWhiteSpace(_query))
         {

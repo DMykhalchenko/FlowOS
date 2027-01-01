@@ -126,7 +126,7 @@ public sealed partial class HelpArticleFilesGuardTests
         var missing = Articles()
             .SelectMany(a => a.Article.Steps.Select(s => s.Route).Append(a.Article.Route).Where(r => r is not null).Select(r => (a.Article.Slug, Route: r!)))
             .Distinct()
-            .Where(x => !pages.Any(p => TemplatesAgree(p, EmbeddedHelpCatalogue.NormalisePath(x.Route))))
+            .Where(x => !pages.Any(p => TemplatesAgree(p, HelpArticleIndex.NormalisePath(x.Route))))
             .Select(x => $"{x.Slug}: {x.Route}")
             .ToArray();
 
@@ -153,7 +153,7 @@ public sealed partial class HelpArticleFilesGuardTests
             foreach (var step in article.Steps.Where(s => s.At is not null))
             {
                 Assert.True(
-                    EmbeddedHelpCatalogue.Matches(step.Route ?? article.Route, step.At!),
+                    HelpArticleIndex.Matches(step.Route ?? article.Route, step.At!),
                     $"{article.Slug} step {step.Number}: at {step.At} is not an instance of {step.Route ?? article.Route}");
             }
         }

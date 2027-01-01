@@ -63,6 +63,7 @@ public static class FirstPartyApiEndpoints
         FirstPartySecurityEndpoints.Map(app);
         FirstPartyPrivacyEndpoints.Map(app);
         FirstPartyWhatsNewEndpoints.Map(app);
+        FirstPartyHelpEndpoints.Map(app);
         FirstPartyMenuEndpoints.Map(app);
         FirstPartyPaymentEndpoints.Map(app);
         FirstPartyMembershipEndpoints.Map(app);
