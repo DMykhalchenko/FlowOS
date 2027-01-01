@@ -510,7 +510,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 
 - **What both draw.** `MySeekRequestsBody` and the form `SeekRequestSheet` moved to the library. The app has a page of its own at `/me/requests`; it only says how a sheet is opened and closed, so «back» closes a request (`?request=`) and the form (`?new=1`).
 - **The client.** `HttpMySeekRequestsClient` over `GET` and `POST /api/me/requests` and `POST …/{id}/renew`, `…/{id}/withdraw`. The handlers refuse a request that is not the caller's, and that answers 404. A refusal of the domain is 409 with its code, and the form says it in words.
-- **The form's one write.** `SeekRequestSheet` sends a `SeekRequestDraft` through `ISeekRequestSender`. The public form `/шукаю` keeps `ISeekFormClient`, which also knows the links of a space and of a teacher; on the web one class is both, so there is one rule of what is complete.
+- **The form's one write.** `SeekRequestSheet` sends a `SeekRequestDraft` through `ISeekRequestSender`. The public form `/шукаю` keeps `ISeekFormClient` on the web, which also knows the links of a space and of a teacher; on the web one class is both, so there is one rule of what is complete. The app has the public form since #14038 (below).
 - **The release flag.** It is the server's: while «Шукаю» is off the API answers `seek_off` and the shell leaves for the feed, as the web's page does.
 - **Two lists inside the app.** The cities (`ShellCities`, the repository's `cities.json`) are new. The disciplines now carry which ones are private: the rule moved to `DisciplinePrivacy`, one for the host and the app, so the form offers the same list on both.
 
@@ -668,3 +668,11 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **What is shown.** `OldBrowserPage` instead of `MainPage` (boards `AppOldBrowser`, `AppOldBrowserDark`): the library's `AppOldBrowser` written out once as plain HTML by `HtmlRenderer`, with a stylesheet of its own, `wwwroot/old-browser.css`, that uses nothing an old web view would drop. There is no script and no Blazor on it.
 - **The key** opens the store's page of the package that Android names as the web view of this phone.
 - **The lowest Android is 8** (API 26, owner 2026-12-31). On a Galaxy J5 with Android 7.0 the store updated Chrome from 75 to 101 and offered nothing newer, so the page led nowhere there.
+
+## The form «Шукаю» in the app (net11 3.9ab, #14038)
+
+- **What both draw.** `SeekForm` of the library: the head, the chips, the two catalogues, what is missing, a refusal in words and «Запит надіслано». It gets `SeekFormView` (no id of the space or of the teacher) and the choice of the address, and hands a finished `SeekRequestDraft` to its page.
+- **What stays the web's.** `SeekFormPage`: the release flag, the page title, a guest's ways to sign in and the sending after them. `ISeekFormClient` and `SeekFormTarget` (with the ids) stay behind it.
+- **The client.** `ISeekFormReader`: on the server `SeekFormReader` over `ISeekFormClient`, in the app `HttpSeekFormReader`: `GET` and `POST /api/me/catalogue/{spaces|teachers}/{slug}/request`, `GET …/request/{id}` and, for the general form, `POST /api/me/requests` and `GET /api/me/requests/{id}`. The general form needs no reading: its disciplines and cities are in the app. An unknown link is 404 `not_found`, the switched-off form 404 `seek_off`.
+- **One request.** A repeat after a lost answer is joined to the live request by the domain's rule, so the app needs no key of its own.
+- **Where it opens.** At the site's three addresses, under the head of the public site. After sending, the address of «Запит надіслано» takes the place of the form's, so «back» leads to where the form was opened from. A signed-out person's link stays the site's: the app's sign-in does not come back to a link.

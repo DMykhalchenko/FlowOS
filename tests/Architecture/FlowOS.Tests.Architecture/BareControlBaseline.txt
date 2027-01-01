@@ -2,6 +2,7 @@
 # path<TAB>buttons<TAB>inputs<TAB>textareas. Only ever lowered; regenerate with FLOWOS_UPDATE_BARE_CONTROL_BASELINE=1.
 src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor	8	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/CatalogueView.razor	14	2	0
+src/Web/FlowOS.Web.UI/Components/Pages/Public/SeekForm.razor	12	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyNotices.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MySecurityBody.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyProfileFields.razor	1	0	0
@@ -112,7 +113,6 @@ src/Web/FlowOS.Web.UI/Components/Pages/Public/HelpIndexPage.razor	1	1	0
 src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor	5	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/PractitionerScheduleByDay.razor	1	0	0
-src/Web/FlowOS.Web/Components/Pages/Public/SeekFormPage.razor	12	1	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/ClassFilterChips.razor	3	0	0
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor	5	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/StudioRequestSheet.razor	2	0	0

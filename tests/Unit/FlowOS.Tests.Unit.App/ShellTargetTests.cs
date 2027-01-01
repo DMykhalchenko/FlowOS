@@ -136,7 +136,6 @@ public sealed class ShellTargetTests
     [InlineData("/p")]
     [InlineData("/p/")]
     [InlineData("/p/olena-koval/pages/about")]
-    [InlineData("/p/olena-koval/%D1%88%D1%83%D0%BA%D0%B0%D1%8E")]
     [InlineData("/p/olena-koval?sheet=learning")]
     [InlineData("/p/olena-koval?sheet=gifts")]
     [InlineData("/p/olena-koval?plan=first-steps&start=1")]
@@ -153,6 +152,9 @@ public sealed class ShellTargetTests
     [InlineData("/gift/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/me/feed", false, true)]
     [InlineData("/s/lotus/shop", true, false)]
+    [InlineData("/s/lotus/шукаю", true, true)]
+    [InlineData("/s/lotus/шукаю?format=group", false, false)]
+    [InlineData("/шукаю", false, false)]
     public void AGift_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn) => Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
 
     [Theory]
@@ -183,6 +185,23 @@ public sealed class ShellTargetTests
     [InlineData("/p/olena-koval", false)]
     [InlineData("/practitioner/find-space", false)]
     public void TheCatalogue_HasThePublicHead_AndNoDock(string path, bool catalogue) => Assert.Equal(catalogue, ShellTarget.IsCatalogue(path));
+
+    // #14038 — a link from outside brings the word escaped, a key inside brings it as written.
+    [Theory]
+    [InlineData("/шукаю", true, "/me/feed")]
+    [InlineData("/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?city=kyiv", true, "/me/feed")]
+    [InlineData("/s/lotus/шукаю?sent=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true, "/s/lotus")]
+    [InlineData("/p/olena-koval/%D1%88%D1%83%D0%BA%D0%B0%D1%8E", true, "/p/olena-koval")]
+    [InlineData("/s//шукаю", false, null)]
+    [InlineData("/x/lotus/шукаю", false, null)]
+    [InlineData("/s/lotus/shop", false, null)]
+    [InlineData("/me/requests", false, null)]
+    public void TheFormOfARequest_IsKnown_AndLeadsBackToWhoseItIs(string path, bool seek, string? above)
+    {
+        Assert.Equal(seek, ShellTarget.IsSeek(path));
+        if (seek)
+            Assert.Equal((true, above), (ShellTarget.Draws(path), ShellTarget.AboveSeek(path)));
+    }
 
     [Theory]
     [InlineData("/p/olena-koval?book=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", "/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]

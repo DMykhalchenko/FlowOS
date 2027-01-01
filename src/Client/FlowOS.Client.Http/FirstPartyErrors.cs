@@ -20,6 +20,8 @@ public static class FirstPartyErrors
         [DomainErrorCodes.Relationships.SeekDistrictNotInCity] = DomainErrorCodes.Relationships.SeekDistrictNotInCity,
         [DomainErrorCodes.Relationships.InterestDisciplineUnknown] = DomainErrorCodes.Relationships.InterestDisciplineUnknown,
         [DomainErrorCodes.Relationships.SeekRequestLimit] = DomainErrorCodes.Relationships.SeekRequestLimit,
+        [DomainErrorCodes.Relationships.TooManyOpenRequests] = DomainErrorCodes.Relationships.TooManyOpenRequests,
+        [DomainErrorCodes.Relationships.InterestRequestUnavailable] = DomainErrorCodes.Relationships.InterestRequestUnavailable,
         [DomainErrorCodes.Relationships.InterestRequestNotOpen] = DomainErrorCodes.Relationships.InterestRequestNotOpen,
         [DomainErrorCodes.Relationships.InterestRequestNotRenewable] = DomainErrorCodes.Relationships.InterestRequestNotRenewable,
     };
