@@ -444,6 +444,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.AdsConversions.MetaUnreachable] = Names.General,
         [DomainErrorCodes.AdsConversions.ChangedMeanwhile] = Names.General,
         [DomainErrorCodes.AdsConversions.NotAllowed] = Names.General,
+        [DomainErrorCodes.AdsConversions.ClickIdInvalid] = Names.General,
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals. General on purpose: none of them is a form line (no
         // Notifications form draws field errors), and a wrong logical name would put the text under the wrong input.

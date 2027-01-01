@@ -171,6 +171,12 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.ConnectTeacherAdsConversionsHandler>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.DisconnectSpaceAdsConversionsHandler>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.DisconnectTeacherAdsConversionsHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdClickPermissionRepository, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.AllowAdClickHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.RefuseAdClickHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRetentionWorker>(
+            "integrations-ad-click-permission-retention",
+            FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRetentionWorker.SweepInterval);
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.TeacherAdsConversionConnectionEmptinessProbe>();
 
         services.AddScoped<ISpaceAlarmSourceRepository, EfSpaceAlarmSourceRepository>();

@@ -125,6 +125,18 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".end-shell"));                                       // … and no card opened for an id that is none of its plans
     }
 
+    // #13925: «Навчання» is only in the learner's ring; the link to a plan opens it for someone who also teaches or owns a space.
+    [Fact]
+    public void EnrollmentsCell_ALinkToAPlan_OpensItForSomeoneWhoAlsoTeachesOrOwnsASpace()
+    {
+        var item = Item("Yoga for beginners", "Active", enrolledDaysAgo: 1);
+        var cut = RenderFeed(
+            new EnrollmentsOnlyFeedStore([item], onlyForTheRolesThatHoldIt: true),
+            $"/me/feed?group=enrollments&item={item.Summary.EnrollmentId}");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".end-shell")));
+    }
+
     [Fact]
     public void EnrollmentsCell_NoCreateTrigger_EvenWhenEmpty()
     {
@@ -291,7 +303,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
             settledLabel);
     }
 
-    private sealed class EnrollmentsOnlyFeedStore(IReadOnlyList<EnrollmentFeedItem> items) : IActiveFeedStore
+    private sealed class EnrollmentsOnlyFeedStore(IReadOnlyList<EnrollmentFeedItem> items, bool onlyForTheRolesThatHoldIt = false) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
@@ -301,7 +313,9 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
             => GetLoader(actorId);
 
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+            => Task.FromResult<IReadOnlyList<FeedGroup>>(onlyForTheRolesThatHoldIt && FeedGroupPolicy.Resolve(roles).All(g => g.Id != FeedGroupPolicy.EnrollmentsId)
+            ? []
+            : [
                 new(FeedGroupPolicy.EnrollmentsId, "Feed.GroupEnrollments", AllowsCreate: false, FeedRole.Enrollments,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
             ]);
