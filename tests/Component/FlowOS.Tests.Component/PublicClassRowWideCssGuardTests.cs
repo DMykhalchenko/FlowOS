@@ -25,6 +25,6 @@ public sealed class PublicClassRowWideCssGuardTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
             dir = dir.Parent;
-        return File.ReadAllText(Path.Combine(dir!.FullName, "src", "Web", "FlowOS.Web", "Components", "Shared", "PublicClassRow.razor.css"));
+        return File.ReadAllText(Path.Combine(dir!.FullName, "src", "Web", "FlowOS.Web.UI", "Components", "Shared", "PublicClassRow.razor.css"));
     }
 }
