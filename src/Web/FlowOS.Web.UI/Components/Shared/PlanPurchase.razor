@@ -1,0 +1,257 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Buying a plan of a space for oneself: the app's half of what the web does in /s/{slug}/buy/{plan} (net11 3.9z, #14003; boards BuyPlan, BuyPlanTerms).
+   «На місці» ends here. A card is paid on the site's page, which also continues a payment that was begun; what came of it is read from the server when the person returns, never guessed from the return itself. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject IPlanOfferClient Offers
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<PlanPurchase> Logger
+
+<PurchaseShell OnBack="OnBack">
+    @if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+    }
+    else if (_loading)
+    {
+        <PurchaseSkeleton />
+    }
+    else if (_offer is not { } offer)
+    {
+        <p class="mp-refusal" role="status">@Localizer["Purchase.NotFound"]</p>
+    }
+    else if (Told(offer) is { } attempt)
+    {
+        @if (attempt.Purchase.Status == nameof(MembershipPurchaseStatus.Completed))
+        {
+            @if (attempt.ValidUntilUtc is not null)
+            {
+                <div class="mp-acquired-mark" aria-hidden="true">✓</div>
+            }
+            <PlanPurchaseCard Purchase="attempt.Purchase" Bought="true" ValidUntilUtc="attempt.ValidUntilUtc" />
+            @if (attempt.ValidUntilUtc is not null)
+            {
+                <p class="mp-remark" role="status">@Localizer["Purchase.Completed"]</p>
+            }
+            <a class="mp-onward" href="/s/@Space/classes">@Localizer["Purchase.ToSchedule"]</a>
+        }
+        else if (attempt.Purchase.Status == nameof(MembershipPurchaseStatus.Cancelled))
+        {
+            <PlanPurchaseCard Purchase="attempt.Purchase" />
+            <p class="mp-remark" role="status">@Localizer["Purchase.Cancelled"]</p>
+            @if (offer is { Plan.IsActive: true, IsOpen: true })
+            {
+                <button type="button" class="mp-buy" @onclick="OfferAgain">@Localizer["Purchase.Buy"]</button>
+            }
+        }
+        else
+        {
+            <PlanPurchaseCard Purchase="attempt.Purchase" />
+            <p class="mp-remark" role="status">@Localizer[attempt.CardBegun ? "Purchase.Settling" : "Purchase.AtDesk"]</p>
+        }
+    }
+    else if (offer.Attempt is { CardBegun: true } begun)
+    {
+        <PlanPurchaseCard Purchase="begun.Purchase" />
+        <div class="mp-foot">
+            <button type="button" class="mp-buy" @onclick="PayOnWebAsync">@Localizer["Purchase.PayNow", PublicPriceDisplay.Format(begun.Purchase.PriceKopecks)]</button>
+        </div>
+    }
+    else if (!offer.Plan.IsActive)
+    {
+        <p class="mp-refusal" role="status">@Localizer["Purchase.Withdrawn"]</p>
+    }
+    else if (!offer.IsOpen)
+    {
+        <PlanPurchaseCard Plan="offer.Plan" />
+        @Tabs(offer)
+        <p class="mp-refusal" role="status">@Localizer["Purchase.GateClosed", offer.OpensAtUtc is { } opens ? StudioTime.ToDisplay(opens).ToString("d MMMM") : string.Empty]</p>
+    }
+    else
+    {
+        <PlanOfferView SpaceName="@offer.SpaceName" Plan="offer.Plan" BuyerName="@offer.BuyerName" BuyerPhoneMasked="@offer.BuyerPhoneMasked"
+                       Card="offer.AcceptsCard" AtTheSpace="offer.AcceptsAtTheSpace" @bind-AtTheSpaceChosen="_atTheSpace"
+                       ActiveUntilUtc="offer.ActiveUntilUtc" Busy="_busy" Tabs="Tabs(offer)" OnBuy="BuyAsync">
+            <Refusal>
+                @if (_refusal is { } why)
+                {
+                    <div class="mp-error-box" role="alert"><p>@why</p></div>
+                }
+            </Refusal>
+        </PlanOfferView>
+    }
+</PurchaseShell>
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>The name of the space in the address.</summary>
+    [Parameter, EditorRequired] public string Space { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public Guid PlanId { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
+
+    /// <summary>Opens a page of the site over the app.</summary>
+    [Parameter, EditorRequired] public EventCallback<string> OnWeb { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    [CascadingParameter] private ScreenReturn? Return { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private (string Space, Guid Plan) _shown;
+    private ScreenReturn? _heard;
+    private PlanOfferDto? _offer;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _busy;
+    private bool _atTheSpace;
+    private string? _refusal;
+    private bool _sentToPay;
+
+    // The attempts that had ended before the person came here are not news: the plan is offered anew.
+    private Guid? _past;
+    private bool _read;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(Return, _heard))
+        {
+            if (_heard is not null)
+                _heard.Happened -= ReadAgain;
+            _heard = Return;
+            if (_heard is not null)
+                _heard.Happened += ReadAgain;
+        }
+
+        if ((Space, PlanId) == _shown)
+            return;
+
+        _shown = (Space, PlanId);
+        _sentToPay = false;
+        _atTheSpace = false;
+        _refusal = null;
+        _read = false;
+        await LoadAsync();
+    }
+
+    // What the screen says of the newest purchase, or null while there is nothing to say and the plan is offered.
+    private PlanAttemptDto? Told(PlanOfferDto offer) => offer.Attempt switch
+    {
+        null => null,
+        { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) } open => open.CardBegun
+            ? _sentToPay ? open : null
+            // A space that takes only a card has no desk to pay at: the payment was never opened, and the plan is offered again.
+            : offer.AcceptsAtTheSpace ? open : null,
+        { } ended => ended.Purchase.Id == _past ? null : ended,
+    };
+
+    private RenderFragment? Tabs(PlanOfferDto offer) => !offer.IsGiftable ? null : @<div class="mp-tabs">
+        <FlowSegmented Filled="true" AriaLabel="@Localizer["Purchase.Gift.Tabs"].Value"
+                       Items="@(new[] { Localizer["Purchase.Gift.TabSelf"].Value, Localizer["Purchase.Gift.TabGift"].Value })"
+                       ActiveIndex="0" ActiveIndexChanged="@(index => index == 1 ? OnWeb.InvokeAsync(Page + "?gift=1") : Task.CompletedTask)" />
+    </div>;
+
+    private string Page => $"/s/{Uri.EscapeDataString(Space)}/buy/{PlanId}";
+
+    private async Task LoadAsync()
+    {
+        var asked = _shown;
+        _failed = false;
+        _loading = true;
+        try
+        {
+            var offer = await Offers.GetAsync(new PlatformActorId(ActorId), asked.Space, asked.Plan, _gone.Token);
+            if (asked != _shown)
+                return;
+
+            if (!_read)
+                _past = offer?.Attempt is { Purchase: { Status: not nameof(MembershipPurchaseStatus.Requested) } ended } ? ended.Id : null;
+            _read = true;
+            _offer = offer;
+            _loading = false;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The plan could not be read.");
+            _failed = true;
+        }
+    }
+
+    // The person is back from the browser, paid or not: only the server knows.
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    /// <summary>The app is in front again, from the bank's app or from anywhere else: a purchase that waits for its payment may be paid by now.</summary>
+    public void LookAgain()
+    {
+        if (_offer?.Attempt is { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) })
+            ReadAgain();
+    }
+
+    private void OfferAgain() => _past = _offer?.Attempt?.Purchase.Id;
+
+    private Task PayOnWebAsync()
+    {
+        _sentToPay = true;
+        return OnWeb.InvokeAsync(Page);
+    }
+
+    private async Task BuyAsync()
+    {
+        if (_busy || _offer is not { } offer)
+            return;
+
+        _refusal = null;
+        if (offer.AcceptsCard && !(offer.AcceptsAtTheSpace && _atTheSpace))
+        {
+            await PayOnWebAsync();
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            _offer = await Offers.BuyAtTheSpaceAsync(new PlatformActorId(ActorId), Space, PlanId, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The plan could not be bought.");
+            // The plan may have been withdrawn, or the space closed, since it was read: then the screen says so itself.
+            await LoadAsync();
+            _refusal = Localizer["Purchase.Error.Generic"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_heard is not null)
+            _heard.Happened -= ReadAgain;
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

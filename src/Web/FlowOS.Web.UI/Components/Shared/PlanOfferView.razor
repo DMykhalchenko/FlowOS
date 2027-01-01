@@ -1,0 +1,68 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A plan of a space offered to the person for themselves (boards BuyPlan, BuyPlanTerms): what it is, for whom, how it is paid, and the one key. *@
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PlanOfferHead SpaceName="@SpaceName" Plan="Plan" />
+@Tabs
+@* «Для кого» — the signed-in account by name and masked phone, so a person on a shared phone can see it is not theirs. «Змінити» leaves for the account page, where the account is switched. *@
+<div class="mp-whom">
+    <span class="mp-whom-text">
+        <span class="mp-whom-label">@Localizer["Purchase.ForWhom"]</span>
+        @if (BuyerName is not null)
+        {
+            <span class="mp-whom-value">@PlanPurchaseText.Buyer(BuyerName, BuyerPhoneMasked)</span>
+        }
+    </span>
+    <a class="mp-whom-change" href="/me/account">@Localizer["Purchase.Change"]</a>
+</div>
+<PlanSpaceTerms Text="@Plan.TermsText" />
+<PurchaseWays Card="Card" AtTheSpace="AtTheSpace" AtTheSpaceChosen="AtTheSpaceChosen" AtTheSpaceChosenChanged="AtTheSpaceChosenChanged" />
+@* Information, never a block: a second plan may be bought beside the first (#3732), and the only failure worth a line is a person buying one they did not mean to. *@
+@if (ActiveUntilUtc is { } until)
+{
+    <p class="mp-remark">@Localizer["Purchase.AlreadyActive", StudioTime.ToDisplay(until).ToString("d MMMM")]</p>
+}
+@Refusal
+<div class="mp-foot">
+    <PurchaseConsent />
+    <button class="mp-buy" disabled="@Busy" @onclick="OnBuy">
+        @(Busy ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PublicPriceDisplay.Format(Plan.PriceKopecks)])
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SpaceName { get; set; } = string.Empty;
+
+    /// <summary>The plan; its text from the space is null where the release keeps it hidden.</summary>
+    [Parameter, EditorRequired] public MembershipPlanDto Plan { get; set; } = default!;
+
+    [Parameter] public string? BuyerName { get; set; }
+
+    [Parameter] public string? BuyerPhoneMasked { get; set; }
+
+    [Parameter] public bool Card { get; set; } = true;
+
+    [Parameter] public bool AtTheSpace { get; set; }
+
+    [Parameter] public bool AtTheSpaceChosen { get; set; }
+
+    [Parameter] public EventCallback<bool> AtTheSpaceChosenChanged { get; set; }
+
+    /// <summary>The person holds a membership of this space until then.</summary>
+    [Parameter] public DateTimeOffset? ActiveUntilUtc { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>«Собі · У подарунок», for a plan sold both ways.</summary>
+    [Parameter] public RenderFragment? Tabs { get; set; }
+
+    /// <summary>Why the last press did not buy.</summary>
+    [Parameter] public RenderFragment? Refusal { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnBuy { get; set; }
+}

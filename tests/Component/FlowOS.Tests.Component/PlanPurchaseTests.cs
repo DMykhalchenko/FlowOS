@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: Apache-2.0
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Memberships;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #14003 (boards BuyPlan, BuyPlanTerms) — the app's screen of buying a plan of a space: «На місці» ends on it, a card is paid on the site, and what came of it is the server's word.
+public sealed class PlanPurchaseTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Until = new(2027, 3, 12, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly IPlanOfferClient _client = Substitute.For<IPlanOfferClient>();
+    private readonly PlatformActorId _actor = new(Guid.NewGuid());
+    private readonly Guid _plan = Guid.NewGuid();
+    private readonly List<string> _web = [];
+    private readonly ScreenReturn _return = new();
+    private int _back;
+
+    public PlanPurchaseTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton(_client);
+    }
+
+    private PlanOfferDto Offer(PlanAttemptDto? attempt = null) => new(
+        "Простір Дихання", new MembershipPlanDto(_plan, "Абонемент 8", 8, false, 30, 240_000, true), IsOpen: true, OpensAtUtc: null,
+        AcceptsAtTheSpace: true, AcceptsCard: true, IsGiftable: false, "Олена Коваль", "+380 ••• 1245", ActiveUntilUtc: null, attempt);
+
+    private static PlanAttemptDto Attempt(string status, bool cardBegun = false, DateTimeOffset? until = null, long price = 240_000) =>
+        new(new MembershipPurchaseDto(Guid.NewGuid(), status, "Абонемент 8", 8, false, 30, price, null), cardBegun, until);
+
+    private void Answer(PlanOfferDto? offer) => _client.GetAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).Returns(offer);
+
+    private IRenderedComponent<PlanPurchase> Draw(ScreenFailure? onFailure = null) => Render<PlanPurchase>(p => p
+        .Add(x => x.ActorId, _actor.Value).Add(x => x.Space, "lotus").Add(x => x.PlanId, _plan)
+        .AddCascadingValue(_return).AddCascadingValue(onFailure ?? (_ => false))
+        .Add(x => x.OnBack, EventCallback.Factory.Create(this, () => _back++))
+        .Add(x => x.OnWeb, EventCallback.Factory.Create<string>(this, _web.Add)));
+
+    private string Page => $"/s/lotus/buy/{_plan}";
+
+    private static void Choose(IRenderedComponent<PlanPurchase> cut, string way) => cut.FindAll("[role=radio]").Single(r => r.TextContent.Contains(way)).Click();
+
+    private void Return(IRenderedComponent<PlanPurchase> cut, PlanOfferDto offer)
+    {
+        Answer(offer);
+        cut.InvokeAsync(_return.Tell);
+    }
+
+    [Fact]
+    public void ThePlan_IsOfferedAsOnTheSite_AndBackIsTheHosts()
+    {
+        Answer(Offer() with { Plan = Offer().Plan with { TermsText = "Пауза до 14 днів." }, ActiveUntilUtc = Until });
+
+        var cut = Draw();
+
+        Assert.Equal("8 classes", cut.Find(".mp-offer-title").TextContent);
+        Assert.Equal("Олена Коваль · ••• 12 45", cut.Find(".mp-whom-value").TextContent);
+        Assert.Equal(["true", "false"], cut.FindAll("[role=radio]").Select(r => r.GetAttribute("aria-checked")));
+        Assert.Equal("Пауза до 14 днів.", cut.Find(".mp-terms-list li").TextContent);
+        Assert.Contains("12 March", cut.Find(".mp-remark").TextContent);
+        cut.Find(".mp-back").Click();
+        Assert.Equal(1, _back);
+    }
+
+    [Fact]
+    public void AtTheSpace_IsBoughtHere_AndSaysOnlyThatThePaymentIsAwaited()
+    {
+        Answer(Offer());
+        _client.BuyAtTheSpaceAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).Returns(Offer(Attempt("Requested")));
+        var cut = Draw();
+
+        Choose(cut, "On-site");
+        cut.Find(".mp-buy").Click();
+
+        Assert.Empty(_web);
+        Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
+        Assert.Empty(cut.FindAll(".is-acquired, .mp-acquired-mark, .mp-buy"));
+        _client.Received(1).BuyAtTheSpaceAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ACard_IsPaidOnTheSite_AndTheScreenSaysWhatTheServerSaysOnTheReturn()
+    {
+        Answer(Offer());
+        var cut = Draw();
+
+        cut.Find(".mp-buy").Click();
+        Assert.Equal([Page], _web);
+        Assert.NotEmpty(cut.FindAll(".mp-ways"));
+
+        var paying = Attempt("Requested", cardBegun: true);
+        Return(cut, Offer(paying));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".mp-ways, .mp-buy, .is-acquired")));
+
+        Return(cut, Offer(paying with { Purchase = paying.Purchase with { Status = "Completed" }, ValidUntilUtc = Until }));
+        cut.WaitForAssertion(() => Assert.Contains("12 March", cut.Find(".is-acquired").TextContent));
+        _client.DidNotReceiveWithAnyArgs().BuyAtTheSpaceAsync(default, default!, default, default);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // A card payment begun before: the screen offers to go on with it, and the bank may have confirmed it meanwhile.
+    public void APurchaseThatWaits_IsReadAgainWhenTheAppIsInFront_AndAnOfferIsNot(bool cardBegun)
+    {
+        Answer(Offer());
+        var offered = Draw();
+        offered.InvokeAsync(offered.Instance.LookAgain);
+        _client.Received(1).GetAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>());
+
+        Answer(Offer(Attempt("Requested", cardBegun)));
+        var waiting = Draw();
+        Answer(Offer(Attempt("Completed", until: Until)));
+        waiting.InvokeAsync(waiting.Instance.LookAgain);
+
+        waiting.WaitForAssertion(() => Assert.NotEmpty(waiting.FindAll(".is-acquired")));
+    }
+
+    [Fact]
+    public void ThePersonWhoCameBackWithoutPaying_IsOfferedThePlanStill()
+    {
+        Answer(Offer());
+        var cut = Draw();
+        cut.Find(".mp-buy").Click();
+
+        Return(cut, Offer());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-ways")));
+    }
+
+    [Fact]
+    public void ABegunPayment_IsContinuedAtThePriceAgreed_NeverStartedAnew()
+    {
+        Answer(Offer(Attempt("Requested", cardBegun: true, price: 200_000)));
+        var cut = Draw();
+
+        Assert.Empty(cut.FindAll(".mp-ways"));
+        Assert.Contains(FlowOS.Web.Payments.PublicPriceDisplay.Format(200_000), cut.Find(".mp-buy").TextContent);
+        cut.Find(".mp-buy").Click();
+
+        Assert.Equal([Page], _web);
+    }
+
+    [Fact]
+    public void AnAttemptThatEndedBefore_IsNotNews_AndACancelledOneIsToldOnce()
+    {
+        var old = Attempt("Completed", until: Until);
+        Answer(Offer(old));
+        var cut = Draw();
+        Assert.NotEmpty(cut.FindAll(".mp-ways"));
+
+        cut.Find(".mp-buy").Click();
+        Return(cut, Offer(Attempt("Cancelled")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".mp-ways")));
+
+        cut.Find(".mp-buy").Click();
+        Assert.NotEmpty(cut.FindAll(".mp-ways"));
+    }
+
+    [Fact]
+    public void WhereOnlyACardIsTaken_AnAttemptWithNoPayment_IsNoPurchaseAtTheDesk()
+    {
+        Answer(Offer(Attempt("Requested")) with { AcceptsAtTheSpace = false });
+
+        var cut = Draw();
+
+        Assert.Single(cut.FindAll("[role=radio]"));
+        cut.Find(".mp-buy").Click();
+        Assert.Equal([Page], _web);
+    }
+
+    [Fact]
+    public void WhereNoCardIsTaken_TheOneWayIsTheDesk()
+    {
+        Answer(Offer() with { AcceptsCard = false });
+        _client.BuyAtTheSpaceAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).Returns(Offer(Attempt("Requested")));
+        var cut = Draw();
+
+        Assert.Single(cut.FindAll("[role=radio]"));
+        cut.Find(".mp-buy").Click();
+
+        Assert.Empty(_web);
+        Assert.Empty(cut.FindAll(".mp-buy"));
+    }
+
+    [Fact]
+    public void AGift_IsBoughtOnTheSite()
+    {
+        Answer(Offer() with { IsGiftable = true });
+        var cut = Draw();
+
+        cut.FindAll(".mp-tabs [role=tab], .mp-tabs button")[^1].Click();
+
+        Assert.Equal([Page + "?gift=1"], _web);
+    }
+
+    [Fact]
+    public void WhatIsNotSold_IsRefusedInTheWordsOfTheSite()
+    {
+        Answer(null);
+        Assert.Contains("no such", Draw().Find(".mp-refusal").TextContent, StringComparison.OrdinalIgnoreCase);
+
+        Answer(Offer() with { Plan = Offer().Plan with { IsActive = false } });
+        Assert.Contains("no longer", Draw().Find(".mp-refusal").TextContent, StringComparison.OrdinalIgnoreCase);
+
+        Answer(Offer() with { IsOpen = false, OpensAtUtc = Until });
+        var closed = Draw();
+        Assert.Contains("12 March", closed.Find(".mp-refusal").TextContent);
+        Assert.Empty(closed.FindAll(".mp-buy"));
+    }
+
+    [Fact]
+    public void AFailedRead_IsRepeated_AndASpentSessionIsTheHosts()
+    {
+        _client.GetAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("no network"));
+        var cut = Draw();
+        Answer(Offer(Attempt("Completed", until: Until)));
+        cut.Find(".fer-retry").Click();
+        Assert.NotEmpty(cut.FindAll(".mp-ways"));
+
+        _client.GetAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("signed out"));
+        Assert.Empty(Draw(_ => true).FindAll(".fer-retry"));
+    }
+
+    [Fact]
+    public void ARefusedPurchase_IsReadAnew_AndSaid()
+    {
+        Answer(Offer());
+        _client.BuyAtTheSpaceAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("membership.plan_not_available"));
+        var cut = Draw();
+        Choose(cut, "On-site");
+
+        cut.Find(".mp-buy").Click();
+        Assert.NotEmpty(cut.FindAll(".mp-error-box"));
+
+        Answer(Offer() with { Plan = Offer().Plan with { IsActive = false } });
+        cut.Find(".mp-buy").Click();
+        Assert.Contains("no longer", cut.Find(".mp-refusal").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+}

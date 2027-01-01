@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Як оплатити» (board BuyPlan). «На місці» is drawn only for a space that accepts it (#7542); one way alone is one chosen row, which is all there is to say (D52-X66b, #12216). *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
+<div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
+    @if (Card && AtTheSpace)
+    {
+        <button type="button" role="radio" aria-checked="@(AtTheSpaceChosen ? "false" : "true")" class="mp-way" @onclick="() => AtTheSpaceChosenChanged.InvokeAsync(false)">@Way("Card")</button>
+        <button type="button" role="radio" aria-checked="@(AtTheSpaceChosen ? "true" : "false")" class="mp-way" @onclick="() => AtTheSpaceChosenChanged.InvokeAsync(true)">@Way("OnSite")</button>
+    }
+    else
+    {
+        <div role="radio" aria-checked="true" class="mp-way">@Way(AtTheSpace ? "OnSite" : "Card")</div>
+    }
+</div>
+
+@code {
+    /// <summary>A card is taken online.</summary>
+    [Parameter] public bool Card { get; set; } = true;
+
+    /// <summary>The space takes the money at its desk.</summary>
+    [Parameter] public bool AtTheSpace { get; set; }
+
+    [Parameter] public bool AtTheSpaceChosen { get; set; }
+
+    [Parameter] public EventCallback<bool> AtTheSpaceChosenChanged { get; set; }
+
+    private RenderFragment Way(string way) => @<text>
+        <span class="flow-radio-mark" aria-hidden="true"></span>
+        <span class="mp-way-text">
+            <span class="mp-way-title">@Localizer[$"Purchase.Way.{way}"]</span>
+            <span class="mp-way-hint">@Localizer[$"Purchase.Way.{way}Hint"]</span>
+        </span>
+    </text>;
+}

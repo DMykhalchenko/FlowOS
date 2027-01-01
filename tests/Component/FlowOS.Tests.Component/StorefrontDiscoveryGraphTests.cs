@@ -310,7 +310,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult?> ResumeCheckoutAsync(
+        public Task<FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult?> ResumeCheckoutAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string orderId, string callbackUrl,
             string returnUrl, CancellationToken cancellationToken) => throw new NotSupportedException();
 
