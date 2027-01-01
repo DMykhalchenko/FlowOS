@@ -1,4 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+.apl {
+    color: var(--sumi-2);
+}
+
 .apl[hidden] {
     display: none;
 }
@@ -10,9 +14,14 @@
     border: 0;
     background: none;
     font: inherit;
-    color: var(--sumi-2);
+    color: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+/* Within a sentence it is one of its links. */
+.apl--sentence ::deep .apl-key.apl-key.apl-key {
+    text-underline-offset: auto;
 }
 
 /* SpacePublicAdLink, PublicProfileAdLink: 44px to a finger, and no taller to the eye than the line beside it. */

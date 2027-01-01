@@ -570,6 +570,10 @@
     text-decoration: underline;
 }
 
+.bk-consent-line ::deep .apl--sentence {
+    color: inherit;
+}
+
 /* DEC-282 item 5 (board SpaceBookCode) — «Не приходить? Записатися без облікового запису» under the code step: a quiet caption with the link, never a second primary key. */
 .bk-nocode {
     display: flex;

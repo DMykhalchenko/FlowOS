@@ -9,7 +9,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @implements IAsyncDisposable
 
-<div class="apw">
+<div class="apw" data-over-booking-sheet>
     @if (_owner is { } owner)
     {
         <FlowSheet Label="@Localizer["AdPrivacy.Link"]" LabelledBy="apw-title" OnClose="Close" CssClass="apw-sheet" HidesDock="true">
@@ -22,7 +22,7 @@
                     <span class="apw-name">@Localizer["AdPrivacy.Switch." + Kind]</span>
                     <span class="apw-sub" id="apw-sub">@Localizer[_on ? "AdPrivacy.On" : "AdPrivacy.Off"]</span>
                 </span>
-                <FlowSwitch Checked="_on" Disabled="_busy" OnToggle="ToggleAsync" aria-label="@Localizer["AdPrivacy.Switch." + Kind]" aria-describedby="apw-sub" />
+                <FlowSwitch Checked="_on" OnToggle="ToggleAsync" aria-label="@Localizer["AdPrivacy.Switch." + Kind]" aria-describedby="apw-sub" />
             </div>
             @if (_failed)
             {
