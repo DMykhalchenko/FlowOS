@@ -14,6 +14,8 @@ public static class MembershipsWebExtensions
 
         services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, FlowOS.Web.Memberships.TeacherGiftClient>();
 
+        services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftOfferClient, FlowOS.Web.Memberships.TeacherGiftOfferClient>();
+
         services.AddScoped<FlowOS.Web.Memberships.ITeacherGiftSalesClient, FlowOS.Web.Memberships.TeacherGiftSalesClient>();
 
         services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipSalesClient, FlowOS.Web.Memberships.TeacherMembershipSalesClient>();

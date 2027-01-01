@@ -125,7 +125,7 @@ public sealed class TeacherGiftOrder : IPlatformOwned, IHasDomainEvents
 
     public void ClearDomainEvents() => _events.Clear();
 
-    internal static TeacherGiftOrder Place(TeacherMembershipPlan plan, PlatformActorId buyer, string? recipientName, string? wish, DateTimeOffset now)
+    internal static TeacherGiftOrder Place(TeacherMembershipPlan plan, PlatformActorId buyer, string? recipientName, string? wish, DateTimeOffset now, TeacherGiftOrderId? id)
     {
         if (buyer == plan.ActorId)
             throw new InvalidOperationException("membership.sale_to_self");
@@ -134,7 +134,7 @@ public sealed class TeacherGiftOrder : IPlatformOwned, IHasDomainEvents
 
         var order = new TeacherGiftOrder
         {
-            Id = TeacherGiftOrderId.New(),
+            Id = id ?? TeacherGiftOrderId.New(),
             ActorId = plan.ActorId,
             Buyer = buyer,
             PlanId = plan.Id,

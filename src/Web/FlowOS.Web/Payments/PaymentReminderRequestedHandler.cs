@@ -108,6 +108,10 @@ public sealed class PaymentReminderRequestedHandler : IOutboxEventHandler
         {
             // A redelivery of the same request: already told.
         }
+        // #14064 — the e-mail is off until the person switches it on (DEC-336): the normal state, not a fault to log.
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.ChannelNotConfigured)
+        {
+        }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             _logger.LogWarning(ex, "{TemplateKey} refused for order {OrderId}.", TemplateKey, reminder.OrderId.Value);

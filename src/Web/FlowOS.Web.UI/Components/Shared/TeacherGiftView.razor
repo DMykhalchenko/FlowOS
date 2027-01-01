@@ -1,0 +1,194 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A teacher's plan as a gift (#12603, D52-X88; boards TeacherBuyPlanGift, TeacherGiftAwaiting, TeacherGiftUnconfirmed, TeacherGiftBought and their Desk*), for the page of the site and the screen of the app (#14051).
+   The money goes to the teacher directly, so no payment is taken: the order is, and then it waits until the teacher confirms the money. No code exists before that. *@
+@using System.Globalization
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject NavigationManager Nav
+@inject IPublicOrigin PublicSite
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="tgb-shell">
+    <header class="tgb-top">
+        @if (OnBack.HasDelegate)
+        {
+            <button type="button" class="tgb-back" @onclick="OnBack">@Localizer["Purchase.BackGeneric"]</button>
+        }
+        else
+        {
+            <a class="tgb-back" href="@ProfilePath">@Localizer["Purchase.BackGeneric"]</a>
+        }
+        <a class="tgb-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
+
+    @if (Failure is { } failure)
+    {
+        @failure
+    }
+    else if (Loading)
+    {
+        <div class="tgb-skeleton" aria-busy="true"></div>
+    }
+    else if (Order is { Status: TeacherGiftOrderStatus.Confirmed } bought)
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@Localizer["TeacherGift.BoughtEyebrow", Money(bought.PriceKopecks)]</div>
+            <h1 class="tgb-title">@Localizer["Purchase.Gift.BoughtTitle"]</h1>
+        </div>
+        @if (bought is { GiftCode: { } code, GiftValidUntil: { } validUntil })
+        {
+            <p class="tgb-lead" data-testid="teacher-gift-bought">@Localizer["Purchase.Gift.BoughtBody", bought.RecipientName]</p>
+            <GiftCard Studio="@TeacherName" Title="@VisitsText(bought.IsUnlimited, bought.VisitCount, bought.PlanName)" Recipient="@bought.RecipientName" Wish="@bought.Wish" ValidUntil="@Date(validUntil)" />
+            <GiftLinkPanel @ref="_link" Link="@($"{PublicSite.Origin(Nav.BaseUri)}/gift/{code}")" ShareTitle="@Localizer["Purchase.Gift.CardEyebrow", TeacherName].Value" />
+            <p class="tgb-lead">@Localizer["TeacherGift.BoughtNote", Date(validUntil), TeacherName]</p>
+            <div class="tgb-foot">
+                <button type="button" class="tgb-key" @onclick="ShareAsync">@Localizer["Purchase.Gift.Share"]</button>
+            </div>
+        }
+    }
+    else if (Order is { Status: TeacherGiftOrderStatus.Cancelled or TeacherGiftOrderStatus.Lapsed })
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@Localizer["TeacherGift.ClosedEyebrow"]</div>
+            <h1 class="tgb-title">@Localizer["TeacherGift.ClosedTitle"]</h1>
+        </div>
+        <p class="tgb-lead" data-testid="teacher-gift-closed">@Localizer["TeacherGift.ClosedBody"]</p>
+        <p class="tgb-lead">@Localizer["TeacherGift.ClosedMoney", TeacherName]</p>
+        <div class="tgb-teacher">
+            <span class="tgb-teacher-name">@TeacherName</span>
+            <a class="tgb-link" href="@WritePath">@Localizer["TeacherGift.Write"]</a>
+        </div>
+        @* Ordering again is offered only while the plan is still sold as a gift. *@
+        @if (Plan is not null)
+        {
+            <div class="tgb-foot">
+                <a class="tgb-key" href="@($"{ProfilePath}/buy/{PlanId}")">@Localizer["TeacherGift.OrderAgain"]</a>
+            </div>
+        }
+    }
+    else if (Order is { } order)
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@Localizer["TeacherGift.Ordered", Money(order.PriceKopecks)]</div>
+            <h1 class="tgb-title">@Localizer["TeacherGift.AwaitingTitle"]</h1>
+        </div>
+        <p class="tgb-lead" data-testid="teacher-gift-awaiting">@Localizer["TeacherGift.AwaitingBody", Money(order.PriceKopecks), TeacherName]</p>
+        <div class="tgb-teacher">
+            <span class="tgb-teacher-name">@TeacherName</span>
+            <a class="tgb-link" href="@WritePath">@Localizer["TeacherGift.Write"]</a>
+        </div>
+        <p class="tgb-lead">@Localizer["TeacherGift.AwaitingNote", VisitsText(order.IsUnlimited, order.VisitCount, order.PlanName), order.RecipientName, Day(order.ConfirmBy)]</p>
+        <div class="tgb-foot">
+            <a class="tgb-key" href="@WritePath">@Localizer["TeacherGift.WriteTeacher"]</a>
+        </div>
+    }
+    else if (Plan is { } plan)
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@TeacherName · @Localizer["Purchase.Eyebrow"]</div>
+            <h1 class="tgb-title">@Localizer["Purchase.Gift.Title", VisitsText(plan.IsUnlimited, plan.VisitCount, plan.Name)]</h1>
+            <div class="tgb-price">@PriceLine(plan)</div>
+            <div class="tgb-price" data-testid="teacher-gift-term">@Localizer["TeacherGift.Term", UkrainianPlurals.Plural(Localizer, "StudioHome.PlanDays", plan.ValidityDays)]</div>
+            @if (StudioPlanTerms.ScopeLine(plan.Scope, Localizer) is { Length: > 0 } scope)
+            {
+                <div class="tgb-price">@Localizer["Purchase.Scope", scope]</div>
+            }
+        </div>
+        <GiftFields @key="Form" Context="Form.Context" ReadOnly="WordsStand" ValidUntil="@ProspectiveValidUntil(plan)" TermSaidAbove="true" />
+        <div class="tgb-section">@Localizer["Purchase.HowToPay"]</div>
+        <div class="tgb-way">
+            <span class="tgb-mark" aria-hidden="true"></span>
+            <span class="tgb-way-text">
+                <span class="tgb-way-title">@Localizer["TeacherGift.Way.Title"]</span>
+                <span class="tgb-way-hint">@Localizer["TeacherGift.Way.Hint", TeacherName]</span>
+            </span>
+        </div>
+        @if (Error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="teacher-gift-error">@Error</p>
+        }
+        <div class="tgb-foot">
+            <p class="tgb-consent">@Localizer["TeacherGift.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["TeacherGift.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]@ConsentEnd</p>
+            <button type="button" class="tgb-key" disabled="@Busy" @onclick="OnOrder" data-testid="teacher-gift-order">@Localizer["TeacherGift.Order", Money(plan.PriceKopecks)]</button>
+        </div>
+    }
+    else
+    {
+        <p class="tgb-lead" data-testid="teacher-gift-not-found">@Localizer["Purchase.NotFound"]</p>
+    }
+</div>
+
+@code {
+    /// <summary>The name of the teacher in the address.</summary>
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    [Parameter, EditorRequired] public Guid PlanId { get; set; }
+
+    /// <summary>What was read; null while loading and when there is nothing at the address.</summary>
+    [Parameter, EditorRequired] public TeacherGiftOffer? Offer { get; set; }
+
+    [Parameter, EditorRequired] public GiftForm Form { get; set; } = default!;
+
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Drawn in place of the offer when it could not be read.</summary>
+    [Parameter] public RenderFragment? Failure { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The words were sent and may already be an order, so they are not changed.</summary>
+    [Parameter] public bool WordsStand { get; set; }
+
+    /// <summary>Why the last press did not order.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnOrder { get; set; }
+
+    /// <summary>The host steps back itself: the app has a history of its own.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>What the host adds to the sentence of consent.</summary>
+    [Parameter] public RenderFragment? ConsentEnd { get; set; }
+
+    private GiftLinkPanel? _link;
+
+    private TeacherMembershipPlanDto? Plan => Offer?.Plan;
+
+    private TeacherGiftOrderDto? Order => Offer?.Order;
+
+    private string TeacherName => Offer?.TeacherName ?? string.Empty;
+
+    private string ProfilePath => $"/p/{Uri.EscapeDataString(Slug)}";
+
+    private string WritePath => $"/me/messages/c/new?with={Offer?.TeacherId}";
+
+    private string Date(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    private Task ShareAsync() => _link?.ShareAsync() ?? Task.CompletedTask;
+
+    private static string Money(long kopecks) => PublicPriceDisplay.Format(kopecks);
+
+    private string Day(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    private string VisitsText(bool unlimited, int visits, string name) => unlimited || visits <= 0
+        ? name
+        : UkrainianPlurals.Plural(Localizer, "StudioHome.PlanVisits", visits);
+
+    private string PriceLine(TeacherMembershipPlanDto plan)
+    {
+        var parts = new List<string> { Money(plan.PriceKopecks) };
+        if (!plan.IsUnlimited && plan.VisitCount > 0 && plan.PriceKopecks % plan.VisitCount == 0)
+            parts.Add(Localizer["Purchase.PerVisit", Money(plan.PriceKopecks / plan.VisitCount)]);
+        return string.Join(" · ", parts);
+    }
+
+    // The day of payment plus the plan's months (D52-X39d); the payment is not in yet, so this is what it would be today.
+    private string ProspectiveValidUntil(TeacherMembershipPlanDto plan) =>
+        MembershipGift.LastDay(DateOnly.FromDateTime(StudioTime.ToDisplay(Clock.GetUtcNow()).Date), plan.GiftValidMonths ?? 0).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+}

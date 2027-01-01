@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.People;
 using FlowOS.Web.Public;
 using FlowOS.Web.Scheduling;
@@ -36,7 +39,7 @@ public sealed class TeacherPageBodyTests : FlowOSTestContext
         new PublicPractitionerProfileDto(Guid.NewGuid(), Guid.NewGuid(), "Teacher " + slug, slug, [new DisciplineDto("Vinyasa", "Yoga", "Wood")], [], null) { GalleryRefs = ["one.jpg"] },
         null,
         [new(Guid.NewGuid(), "syntez", "Синтез", "Hatha", Ahead, Ahead.AddHours(1))],
-        [], [], [], null, 0, false, false, false, null, null, favorite);
+        [], [], [], null, 0, false, [], false, null, null, favorite);
 
     private void Answers(TeacherPage page) => _pages.ReadAsync(page.Profile.Slug, new PlatformActorId(_actor), Arg.Any<CancellationToken>()).Returns(page);
 
@@ -108,6 +111,37 @@ public sealed class TeacherPageBodyTests : FlowOSTestContext
 
         Assert.Equal("false", cut.Find(".pub-hero-fav").GetAttribute("aria-pressed"));
         Assert.NotEmpty(cut.FindAll(".pub-hero-notice"));
+    }
+
+    // #14051 — the sheet stands at its address, and the host takes it away: the app has a history of its own.
+    [Fact]
+    public async Task ThePlansSoldAsAGift_AreASheetOfThePage_ClosedByTheHost()
+    {
+        var plan = new TeacherMembershipPlanDto(Guid.NewGuid(), "Basic", 4, false, 30, 80000, true, PlanScope.Group, GiftValidMonths: 6);
+        Answers(Page("olena") with { Gifts = [plan] });
+        var closed = 0;
+
+        var cut = Render<TeacherPageBody>(p => p
+            .Add(x => x.ActorId, _actor).Add(x => x.Slug, "olena").Add(x => x.Sheet, "gifts")
+            .Add(x => x.OnSheetClose, EventCallback.Factory.Create(this, () => closed++)));
+
+        Assert.NotEmpty(cut.FindAll("a[href='/p/olena?sheet=gifts']"));
+        Assert.Equal($"/p/olena/buy/{plan.Id}", cut.Find("[data-testid='teacher-gift-plans'] .tg-row").GetAttribute("href"));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowSheet>().Instance.OnClose.InvokeAsync());
+        Assert.Equal(1, closed);
+        Assert.DoesNotContain("/p/olena", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATeacherWhoSellsNothingAsAGift_HasNeitherTheKeyNorTheSheet()
+    {
+        Answers(Page("olena"));
+
+        var cut = Render<TeacherPageBody>(p => p.Add(x => x.ActorId, _actor).Add(x => x.Slug, "olena").Add(x => x.Sheet, "gifts"));
+
+        Assert.NotEmpty(cut.FindAll(".pub-hero-book"));
+        Assert.Empty(cut.FindAll("a[href='/p/olena?sheet=gifts']"));
+        Assert.Empty(cut.FindAll("[data-testid='teacher-gift-plans']"));
     }
 
     [Fact]
