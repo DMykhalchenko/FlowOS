@@ -373,14 +373,18 @@
                 ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "profile")
                 : null;
 
+            var shop = Home.HasShop
+                ? new PublicHeroSection(ShopHref, Localizer["StudioHome.ShopHeading"], "shop")
+                : null;
+
             // «Сторінки» is the last key (board SpacePublicLong): it opens the sheet of the published pages of the space, when it has any.
             PublicHeroSection? pages = Pages.Count > 0
                 ? new($"/s/{Slug}?sheet={PagesSheet}", Localizer["StudioHome.PagesHeading"], "content")
                 : null;
 
             PublicHeroSection?[] ordered = RentalAccent
-                ? [halls, conditions, schedule, teachersTile, pages]
-                : [schedule, plans, learning, conditions, halls, teachersTile, pages];
+                ? [halls, conditions, schedule, teachersTile, shop, pages]
+                : [schedule, plans, learning, conditions, halls, teachersTile, shop, pages];
             return [.. ordered.OfType<PublicHeroSection>()];
         }
     }
@@ -465,6 +469,9 @@
     private const string PlansTab = "plans";
     private const string TeachersTab = "teachers";
     private const string PagesTab = "pages";
+    // The shop is a page of its own, not a sheet over this one: its key and its tab are plain links.
+    private string ShopHref => $"/s/{Slug}/shop";
+
     // «Про простір» holds what the place says about itself: its sentence, photographs, map and phone, accounts, and what it has.
     private bool HasAboutTab => !string.IsNullOrWhiteSpace(Home.About) || Home.GalleryImagesOrEmpty.Count > 0 || Home.SocialLinksOrEmpty.Count > 0
             || !string.IsNullOrWhiteSpace(Home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(Home.Telephone) || Home.Conditions is not null;
@@ -493,7 +500,7 @@
     {
         get
         {
-            return DeskTabIds.Select(id => id switch
+            var tabs = DeskTabIds.Select(id => id switch
             {
                 AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"]),
                 SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"]),
@@ -501,6 +508,10 @@
                 TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"]),
                 _ => DeskTab(id, Localizer["StudioHome.PagesHeading"]),
             }).ToList();
+            // «Магазин» stands between «Викладачі» and «Сторінки»; it leaves the frame, so it is never the selected tab.
+            if (Home.HasShop)
+                tabs.Insert(Pages.Count > 0 ? tabs.Count - 1 : tabs.Count, new PublicDeskTab(ShopHref, Localizer["StudioHome.ShopHeading"]));
+            return tabs;
         }
     }
 

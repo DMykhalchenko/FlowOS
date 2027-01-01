@@ -13266,6 +13266,9 @@
               },
               "coverFocusY": {
                 "type": "number"
+              },
+              "hasShop": {
+                "type": "boolean"
               }
             },
             "description": "The space as /s/{slug} shows it; null for one that is switched off."
