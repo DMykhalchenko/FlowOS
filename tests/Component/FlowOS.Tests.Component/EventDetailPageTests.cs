@@ -6090,6 +6090,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public bool MayConduct { get; set; } = true;
         public List<Guid> MayConductAskedFor { get; } = [];
 
+        public Task<bool> ActsAsHostAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken ct) => Task.FromResult(false);
+
         public Task<bool> MayConductAsync(Guid? tenantId, Guid slotId, Guid actorId, CancellationToken ct)
         {
             MayConductAskedFor.Add(actorId);

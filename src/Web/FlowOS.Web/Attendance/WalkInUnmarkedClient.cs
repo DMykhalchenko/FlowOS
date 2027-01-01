@@ -64,7 +64,7 @@ public sealed class WalkInUnmarkedClient : IWalkInUnmarkedClient
         {
             await sp.GetRequiredService<RecordStudentPresentHandler>().HandleAsync(
                 new RecordStudentPresentCommand(tenant, new ActOccurrenceId(occurrence), subject, TrustSubjectRef.From(actor), CommitKind.WalkIn,
-                    ActingAsHost: await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false)),
+                    ActingAsHost: await _attendance.ActsAsHostAsync(tenantId, booking.SlotId.Value, actor.Value, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
             return WalkInUnmarkedResult.Done;
         }

@@ -283,8 +283,7 @@ public sealed class WalkInAdmissionClientTests
             Occurrence = ActOccurrence.OpenOnSchedule(
                 Tenant, new AttSlotId(SlotId), TrustSubjectRef.From(Conductor), start.AddHours(1),
                 conductor: hostOfATeachersClass ? TrustSubjectRef.From(PlatformActorId.New()) : null);
-            var hosts = Substitute.For<ITenantHostResolver>();
-            hosts.IsHostOfTenantAsync(Tenant, Conductor, Arg.Any<CancellationToken>()).Returns(hostOfATeachersClass);
+
 
             var occurrences = Substitute.For<IActOccurrenceRepository>();
             if (occurrenceOpened)
@@ -315,6 +314,8 @@ public sealed class WalkInAdmissionClientTests
             attendance.MayConductAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
                 .Returns(ci => mayConduct && ci.ArgAt<Guid>(0) == Tenant.Value && ci.ArgAt<Guid>(1) == SlotId && ci.ArgAt<Guid>(2) == Conductor.Value);
 
+            attendance.ActsAsHostAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(hostOfATeachersClass);
+
             var bookingClient = Substitute.For<IBookingAdminClient>();
             bookingClient.GetSlotAvailabilityAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
                 .Returns(new ClassAvailabilityDto(SlotId, start, start.AddHours(1), capacity, alreadyBooked, true, true));
@@ -342,7 +343,6 @@ public sealed class WalkInAdmissionClientTests
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddSingleton(bookings)
-                .AddSingleton(hosts)
                 .AddSingleton(new ActorSlotBooker(null!, null!, RouteByOwner))
                 .AddScoped<GetEventDetailHandler>()
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()

@@ -182,6 +182,7 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
 
             var attendance = Substitute.For<IAttendanceAdminClient>();
             attendance.MayConductAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(true);
+            attendance.ActsAsHostAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(ledByAnother);
 
             var slots = Substitute.For<IScheduleSlotRepository>();
             slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);

@@ -42,6 +42,9 @@ public interface IAttendanceAdminClient
     // every conduct method below asks it again before acting, so the key's absence is never the gate.
     Task<bool> MayConductAsync(Guid? tenantId, Guid slotId, Guid actorId, CancellationToken cancellationToken);
 
+    // DEC-458 — whether this person acts on the class as a Host of its studio: the claim a conduct command carries. One answer for every client.
+    Task<bool> ActsAsHostAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken cancellationToken);
+
     // #2278 — the roster-confirm surface (ClassConductSheet): host/teacher/student rows joined from
     // the occurrence's parts, booking roster, and instructor/client display names.
     // D52-X59 — `viewerActorId` is the person looking at «Хто прийшов»: given, two rows with one name carry the phone tail by THAT viewer's phone rule (HostPhoneRule); null (a payment
@@ -166,7 +169,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // StartUtc, so the teacher read here IS the teacher at the start. No teacher with a platform account
         // → nobody is named. A Host of the studio conducts either way.
         var conductor = detail.InstructorActorId;
-        var conduct = await ConductOfAsync(hosts, tenant, conductor, openedBy, cancellationToken).ConfigureAwait(false);
+        var conduct = await ConductOfAsync(scope.ServiceProvider, tenant, slotId, conductor, openedBy, cancellationToken).ConfigureAwait(false);
         if (!conduct.May)
             return OpenOccurrenceResult.Refused("act.not_conductor");
 
@@ -279,34 +282,47 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     }
 
     public async Task<bool> MayConductAsync(Guid? tenantId, Guid slotId, Guid actorId, CancellationToken cancellationToken)
+        => (await ConductOfSlotAsync(Tenant(tenantId), slotId, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false)).May;
+
+    public async Task<bool> ActsAsHostAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken cancellationToken)
+        => (await ConductOfSlotAsync(new TenantId(tenantId), slotId, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false)).AsHost;
+
+    private async Task<Conduct> ConductOfSlotAsync(TenantId? tenant, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var tenant = Tenant(tenantId);
-        var actor = new PlatformActorId(actorId);
-        var hosts = scope.ServiceProvider.GetRequiredService<ITenantHostResolver>();
 
         var occurrenceId = await scope.ServiceProvider.GetRequiredService<FindOccurrenceBySlotQueryHandler>()
             .HandleAsync(new FindOccurrenceBySlotQuery(tenant, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (occurrenceId is not null)
-            return (await ConductOfOccurrenceAsync(scope.ServiceProvider, tenant, occurrenceId.Value, actor, cancellationToken).ConfigureAwait(false)).May;
+            return await ConductOfOccurrenceAsync(scope.ServiceProvider, tenant, occurrenceId.Value, actor, cancellationToken).ConfigureAwait(false);
 
         // Not opened yet: the conductor it WILL name is the slot's teacher now — the key is offered only from
         // the start, so "now" is the start.
         var detail = await scope.ServiceProvider.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        return detail is not null
-            && (await ConductOfAsync(hosts, tenant, detail.InstructorActorId, actor, cancellationToken).ConfigureAwait(false)).May;
+        return detail is null
+            ? default
+            : await ConductOfAsync(scope.ServiceProvider, tenant, slotId, detail.InstructorActorId, actor, cancellationToken).ConfigureAwait(false);
     }
 
     // DEC-147, widened by the owner on 2027-01-01 (#14053): a class is conducted by its teacher at the start, and by any Host of its studio beside them.
     private readonly record struct Conduct(bool May, bool AsHost);
 
-    // Who is a Host only Identity can answer: the aggregate holds subjects, not roles, so it is told. A class with no studio has no Host (#12719).
+    // Who is a Host only Identity can answer: the aggregate holds subjects, not roles, so it is told. A class with no studio has no Host (#12719), and a
+    // class a practitioner holds in the studio's hall is theirs (D50-E6): the hall's Host is none of it. With no teacher named, DEC-147's fallback stands.
     private static async Task<Conduct> ConductOfAsync(
-        ITenantHostResolver hosts, TenantId? tenant, Guid? conductor, PlatformActorId actor, CancellationToken cancellationToken)
+        IServiceProvider sp, TenantId? tenant, Guid slotId, Guid? conductor, PlatformActorId actor, CancellationToken cancellationToken)
     {
-        var asHost = tenant is { } studio && await hosts.IsHostOfTenantAsync(studio, actor, cancellationToken).ConfigureAwait(false);
+        var asHost = tenant is { } studio
+            && await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(studio, actor, cancellationToken).ConfigureAwait(false)
+            && (conductor is null || await IsNotAnothersOwnClassAsync(sp, slotId, actor, cancellationToken).ConfigureAwait(false));
         return new Conduct(asHost || conductor == actor.Value, asHost);
+    }
+
+    private static async Task<bool> IsNotAnothersOwnClassAsync(IServiceProvider sp, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        return slot is not null && (slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id == actor.Value);
     }
 
     private static async Task<Conduct> ConductOfOccurrenceAsync(
@@ -316,7 +332,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             .HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId)), cancellationToken).ConfigureAwait(false);
         return occurrence is null
             ? default
-            : await ConductOfAsync(sp.GetRequiredService<ITenantHostResolver>(), tenant, occurrence.Conductor, actor, cancellationToken).ConfigureAwait(false);
+            : await ConductOfAsync(sp, tenant, occurrence.SlotId, occurrence.Conductor, actor, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<RosterDto> GetRosterForSlotAsync(Guid? tenantId, Guid slotId, CancellationToken cancellationToken, Guid? viewerActorId = null)

@@ -42,7 +42,6 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
     private readonly IAttendanceAdminClient _attendance = Substitute.For<IAttendanceAdminClient>();
     private readonly IActOccurrenceRepository _occurrences = Substitute.For<IActOccurrenceRepository>();
     private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
-    private readonly ITenantHostResolver _hosts = Substitute.For<ITenantHostResolver>();
     private readonly IMembershipRepository _memberships = Substitute.For<IMembershipRepository>();
     private readonly ConductorPhoneAddRateLimiter _limiter = new(new ConfigurationBuilder().Build());
     private ActOccurrence? _occurrence;
@@ -89,7 +88,6 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
     private IServiceProvider Services() => new ServiceCollection()
         .AddSingleton(_occurrences)
         .AddSingleton(_clients)
-        .AddSingleton(_hosts)
         .AddScoped<FindOccurrenceBySlotQueryHandler>()
         .AddScoped<GetActOccurrenceQueryHandler>()
         .AddScoped<AttachConfirmedWalkInHandler>()
@@ -204,7 +202,7 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
     public async Task AStudioHost_AddsAPerson_ToATeachersClass()
     {
         var host = PlatformActorId.New();
-        _hosts.IsHostOfTenantAsync(Studio, host, Arg.Any<CancellationToken>()).Returns(true);
+        _attendance.ActsAsHostAsync(Studio.Value, _slot, host.Value, Arg.Any<CancellationToken>()).Returns(true);
         Opened(conductor: Teacher);
 
         var result = await AttachAsync(actor: host);

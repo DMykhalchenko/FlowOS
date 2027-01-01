@@ -159,7 +159,7 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
         {
             await sp.GetRequiredService<RecordStudentPresentHandler>().HandleAsync(
                 new RecordStudentPresentCommand(tenant, new ActOccurrenceId(occurrence.OccurrenceId), subject, TrustSubjectRef.From(conductor), CommitKind.WalkIn,
-                    ActingAsHost: await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, conductor, cancellationToken).ConfigureAwait(false)),
+                    ActingAsHost: await _attendance.ActsAsHostAsync(tenant.Value, admission.SlotId, conductor.Value, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))

@@ -312,7 +312,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
                     new AttachConfirmedWalkInCommand(
                         tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt,
                         membershipId,
-                        ActingAsHost: await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false)),
+                        ActingAsHost: await _attendance.ActsAsHostAsync(tenant.Value, detail.SlotId, actor.Value, cancellationToken).ConfigureAwait(false)),
                     cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))

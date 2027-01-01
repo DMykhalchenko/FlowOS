@@ -7,6 +7,9 @@ using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
@@ -38,6 +41,25 @@ public sealed class AttendanceAdminClientConductAuthorityTests
 
         Assert.True(result.IsSuccess);
         Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
+    // #14053 (DEC-458) — the hall's Host is no Host of a class a practitioner holds in that hall: the students are the practitioner's (D50-E6).
+    [Fact]
+    public async Task TheHallsHost_HasNoSayInARentersClass_AndTheRenterHasIt()
+    {
+        var host = PlatformActorId.New();
+        var renter = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        h.RentTheHallTo(renter);
+        var occ = h.Occurrence(host, conductor: renter);
+
+        var refused = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, host.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", refused.ErrorCode);
+        Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.False(await h.Client.ActsAsHostAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
+        Assert.True(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, renter.Value, CancellationToken.None));
     }
 
     [Fact]
@@ -237,6 +259,17 @@ public sealed class AttendanceAdminClientConductAuthorityTests
     private sealed class Harness
     {
         private readonly List<ActOccurrence> _store = [];
+        private ScheduleSlot _slot = Slot(owner: null);
+
+        // A class a practitioner holds in the studio's hall carries the studio's tenant and the practitioner as owner.
+        public void RentTheHallTo(PlatformActorId renter) => _slot = Slot(SlotOwner.Practitioner(renter));
+
+        private static ScheduleSlot Slot(SlotOwner? owner)
+        {
+            var start = new DateTimeOffset(2099, 1, 5, 10, 0, 0, TimeSpan.Zero);
+            return ScheduleSlot.CreateHistoricalFixture(
+                Tenant, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Yoga", HallId.New(), priceKopecks: 25000, ownedBy: owner);
+        }
 
         public AttendanceAdminClient Client { get; }
         public ICrmAdminClient CrmClient { get; }
@@ -254,8 +287,12 @@ public sealed class AttendanceAdminClientConductAuthorityTests
             hostResolver.IsHostOfTenantAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => hosts.Contains(ci.Arg<PlatformActorId>()));
 
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(_ => _slot);
+
             var services = new ServiceCollection()
                 .AddSingleton(repository)
+                .AddSingleton(slots)
                 .AddSingleton(hostResolver)
                 .AddSingleton(Substitute.For<IPresenceProof>())
                 .AddSingleton(Substitute.For<ISealedVisitConsumptionPort>())
