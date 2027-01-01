@@ -17,6 +17,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
+@inject ILogger<ShopOrderSheet> Logger
 
 <div class="sos-slot">
     <FlowSheet LabelledBy="sos-title" CssClass="fsh-sheet--beside-list sos-sheet" HidesDock="true" OnClose="CloseAsync">
@@ -65,7 +66,7 @@
             else
             {
                 <h2 id="sos-title" class="sos-title">@_product.Name</h2>
-                <p class="sos-sub">@PublicPriceDisplay.Format(_product.PriceKopecks) · @StudioShopPage.StockText(Localizer, _product.StockCount)</p>
+                <p class="sos-sub">@PublicPriceDisplay.Format(_product.PriceKopecks) · @ShopStock.Text(Localizer, _product.StockCount)</p>
                 <dl class="sos-rows">
                     <div class="sos-row sos-row--count">
                         <dt>@Localizer["ShopOrder.Quantity"]</dt>
@@ -120,6 +121,10 @@
     /// <summary>The shelf behind the sheet is out of date: an order was placed, or the product changed meanwhile.</summary>
     [Parameter] public EventCallback OnShelfChanged { get; set; }
 
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    // One name for every press of this sheet: pressed again after an answer that was lost on the way, it is the same order (#14019).
+    private readonly Guid _order = Guid.NewGuid();
     private ProductDto _product = default!;
     private ShopOrderTerms? _terms;
     private int _quantity = 1;
@@ -164,7 +169,16 @@
     protected override async Task OnInitializedAsync()
     {
         _product = Product;
-        _terms = await Orders.GetTermsAsync(Slug, Person, CancellationToken.None);
+        try
+        {
+            _terms = await Orders.GetTermsAsync(Slug, Person, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            // The product can be ordered without the address and the name; they are drawn when they were read.
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The terms of a shop order could not be read.");
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -227,11 +241,20 @@
         try
         {
             if (Person is { } person)
-                await ReadAsync(await Orders.PlaceAsPersonAsync(Choice, person, CancellationToken.None));
+                await ReadAsync(await Orders.PlaceAsPersonAsync(Choice with { Order = _order }, person, CancellationToken.None));
             else if (_sentTo is not null)
                 await ReadAsync(await Orders.PlaceAsGuestAsync(Choice, _name, _sentTo, _code, CancellationToken.None));
             else
                 await SendAsync(_phone);
+        }
+        catch (Exception e)
+        {
+            // No answer: the order may have been placed, and the next press asks for that same one.
+            if (OnFailure?.Invoke(e) != true)
+            {
+                Logger.LogWarning(e, "A shop order got no answer.");
+                _error = Localizer[ShopOrderRefusals.GenericKey];
+            }
         }
         finally
         {

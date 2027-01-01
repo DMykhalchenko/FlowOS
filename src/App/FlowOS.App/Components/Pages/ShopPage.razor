@@ -1,0 +1,24 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The shop of a space in the app (net11 3.9aa, #14019), at the site's own address and in the site's view (boards SpaceShop, SpaceShopItemSignedIn): the whole screen, with its own «‹», which leads to the page of the space. An open product is a place of the address (`?product=`). *@
+@page "/s/{Slug}/shop"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.ClientHttp
+@using FlowOS.Web.Components.Pages.Public
+@inject FirstPartyHttpOptions Host
+
+@if (Actor is { } actor)
+{
+    <SpaceShopBody ActorId="actor" Slug="@Slug" Product="Product" MediaHost="@Host.BaseAddress.GetLeftPart(UriPartial.Authority)"
+                   OnOpen="@(product => OpenSheet("product", product))" OnClose="CloseAsync" OnBack="@(() => LeavePageAsync($"/s/{Slug}"))" />
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    [SupplyParameterFromQuery(Name = "product")] private Guid? Product { get; set; }
+
+    protected override string Address => $"/s/{Slug}/shop";
+
+    protected override bool SheetOpen => Product is not null;
+}

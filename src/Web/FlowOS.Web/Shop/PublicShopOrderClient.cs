@@ -148,10 +148,22 @@ public sealed class PublicShopOrderClient(
 
     public Task<ShopOrderResult> PlaceAsPersonAsync(ShopOrderChoice choice, PlatformActorId person, CancellationToken cancellationToken) =>
         GuardedAsync(async () =>
-            await RefusalForAsync(choice, cancellationToken).ConfigureAwait(false)
+            // What is left and the price are asked of a new order only: one already placed has taken its share of them.
+            (await IsPlacedAsync(choice, cancellationToken).ConfigureAwait(false) ? null : await RefusalForAsync(choice, cancellationToken).ConfigureAwait(false))
             ?? await PlaceAsync(
                 choice, (services, tenant) => LinkedClientAsync(services, tenant, person, cancellationToken), cancellationToken).ConfigureAwait(false),
             choice, cancellationToken);
+
+    private async Task<bool> IsPlacedAsync(ShopOrderChoice choice, CancellationToken cancellationToken)
+    {
+        if (choice.Order is not { } named)
+            return false;
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        return await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(choice.Slug, cancellationToken).ConfigureAwait(false) is { } space
+            && await sp.GetRequiredService<IOrderRepository>().FindAsync(new OrderId(named), space.Id, cancellationToken).ConfigureAwait(false) is not null;
+    }
 
     private bool IsProved(AccountPhoneKey phone) =>
         _proved is { } proved && proved.Phone == phone.Value && proved.ExpiresAt > clock.GetUtcNow();
@@ -167,7 +179,8 @@ public sealed class PublicShopOrderClient(
 
         var client = await resolveClient(sp, space.Id).ConfigureAwait(false);
         var order = await sp.GetRequiredService<PlaceOrderHandler>().HandleAsync(
-            new PlaceOrderCommand(space.Id, new ShopClientId(client), [new OrderItemRequest(choice.ProductId, choice.Quantity)]),
+            new PlaceOrderCommand(space.Id, new ShopClientId(client), [new OrderItemRequest(choice.ProductId, choice.Quantity)],
+                choice.Order is { } named ? new OrderId(named) : null),
             cancellationToken).ConfigureAwait(false);
 
         var line = order.LineItems[0];
