@@ -182,6 +182,11 @@
     min-height: calc(100dvh - env(safe-area-inset-top));
 }
 
+/* The frame of the sign-in keeps its foot clear of the consent notice, whose floor is the dock; a step has neither, so the key stands at the foot (board Invite). */
+.sh--step .sh-main ::deep .account-shell {
+    --consent-floor: 0px;
+}
+
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).
    A sheet that brought keys of its own keeps the dock, which holds them (#13932); a picker over such a sheet says it hides the dock, and nobody else here listens to that. */
 @media (max-width: 599px) {
