@@ -1,0 +1,46 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The help of the app (net11 3.9ad, #14041) at the site's own addresses and in the site's views (boards HelpIndex, HelpArticle, HelpArticleNotHelped): a reading page with no head and no dock.
+   One component for both addresses, so the articles are not read again between the list and an article. *@
+@page "/help"
+@page "/help/{Slug}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.Web.Components.Pages.Help
+@inject IJSRuntime JS
+@inject FlowOS.Web.Help.ReadHelpCatalogue Library
+
+@if (Actor is not null)
+{
+    <HelpReader Catalogue="Library" Slug="@Slug" OnLeave="@(() => LeavePageAsync("/me/feed"))" OnList="ToListAsync" />
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    protected override string Address => Slug is null ? "/help" : $"/help/{Slug}";
+
+    protected override bool SheetOpen => false;
+
+    private string? _shown;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (!firstRender && _shown == Slug)
+            return;
+
+        _shown = Slug;
+        // The page of the shell scrolls, not the document, and it keeps the place of whatever was shown before.
+        await ShowFromTopAsync();
+    }
+
+    // Back to the list the article was opened from, over the articles read on the way, so the phone's «back» on the list leads out of the help; an article opened from elsewhere gives its place to the list.
+    private async Task ToListAsync()
+    {
+        if (await JS.GoBackToAsync("/help"))
+            return;
+
+        Navigation.NavigateTo("/help", replace: true);
+    }
+}

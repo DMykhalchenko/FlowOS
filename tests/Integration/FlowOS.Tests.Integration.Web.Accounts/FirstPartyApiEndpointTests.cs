@@ -30,12 +30,44 @@ namespace FlowOS.Tests.Integration.Web;
 // #11867 / ADR-0032 §5-6 — the routes the shell calls as the signed-in person. For each one: no token, a token of the wrong kind and a stopped session are refused,
 // and the person is the token's, never the request's.
 [Trait("Category", "RequiresContainer")]
-public sealed class FirstPartyApiEndpointTests
+public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.RefusalHost shared)
+    : IClassFixture<FirstPartyApiEndpointTests.RefusalHost>
 {
     private const string Client = "flowos-shell-android";
     private const string Redirect = "https://flowos.in.ua/app-link/callback";
     private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     private const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+    // #14049 — a refused request changes nothing, so every route is asked of one host with one signed-in person: a host for each route made this class the
+    // longest part of the ci job.
+    public sealed class RefusalHost : IAsyncLifetime
+    {
+        private FirstPartyHost? _factory;
+        private int _callers;
+
+        public string Refresh { get; private set; } = string.Empty;
+
+        public async ValueTask InitializeAsync()
+        {
+            _factory = await FirstPartyHost.StartAsync();
+            Refresh = (await SignInAsync(_factory, CreateClient())).Refresh;
+        }
+
+        // Each caller comes from an address of its own, as with a host of its own: the limit on one address would answer 429 in place of the refusal.
+        public HttpClient CreateClient()
+        {
+            var caller = Interlocked.Increment(ref _callers);
+            var client = _factory!.CreateClient();
+            client.DefaultRequestHeaders.Add("CF-Connecting-IP", $"10.0.{caller / 256}.{caller % 256}");
+            return client;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_factory is not null)
+                await _factory.DisposeAsync();
+        }
+    }
 
     public static TheoryData<string, string> Routes => new()
     {
@@ -54,6 +86,9 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/privacy" },
         { "POST", "/api/me/privacy/copy" },
         { "POST", "/api/me/privacy/correction" },
+        { "GET", "/api/me/help" },
+        { "GET", "/api/me/help/choice" },
+        { "POST", "/api/me/help/create-series/vote" },
         { "GET", "/api/me/whats-new" },
         { "POST", "/api/me/whats-new/viewed" },
         { "GET", "/api/me/payments" },
@@ -159,15 +194,13 @@ public sealed class FirstPartyApiEndpointTests
     [MemberData(nameof(Routes))]
     public async Task EveryRoute_RefusesNoTokenAndTheWrongKindOfToken(string method, string path)
     {
-        await using var factory = await FirstPartyHost.StartAsync();
-        var client = factory.CreateClient();
-        var shell = await SignInAsync(factory, client);
+        var client = shared.CreateClient();
 
         var none = await SendAsync(client, method, path, token: null);
         Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
         Assert.Contains("invalid_token", none.Headers.WwwAuthenticate.ToString());
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, shell.Refresh)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, shared.Refresh)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, "fos_ft_not-a-real-token")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, "something-else")).StatusCode);
     }
@@ -458,6 +491,18 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "GET", "/api/me/next-class", student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/next-class/" + Guid.NewGuid(), student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot.GetProperty("id").GetGuid()}\"}}")).StatusCode);
+
+        // #14041 — «Чим допомогти?» offers the class booked by the token's person, and nothing of it to another.
+        using (var choice = await Json(await SendAsync(client, "GET", "/api/me/help/choice", student.Access)))
+        {
+            Assert.Equal(slot.GetProperty("id").GetGuid(), choice.RootElement.GetProperty("next").GetProperty("slotId").GetGuid());
+            Assert.True(choice.RootElement.GetProperty("hasClasses").GetBoolean());
+        }
+        using (var nobody = await Json(await SendAsync(client, "GET", "/api/me/help/choice", other.Access)))
+        {
+            Assert.Equal(JsonValueKind.Null, nobody.RootElement.GetProperty("next").ValueKind);
+            Assert.False(nobody.RootElement.GetProperty("hasClasses").GetBoolean());
+        }
 
         await AssertTheHallIsNamedInBothLanguagesAsync(path);
         using var mine = await Json(await SendAsync(client, "GET", path, student.Access));
@@ -1304,6 +1349,42 @@ public sealed class FirstPartyApiEndpointTests
     }
 
     // #13952 — «Безпека» is the token person's; the number comes masked, and who sees a contact is changed for them alone.
+    [Fact]
+    public async Task TheHelp_IsWhatTheSitePublishes_AndAnAnswerIsCountedForAKnownArticleOnly()
+    {
+        const string path = "/api/me/help";
+        var counted = new List<(object? Article, object? Helpful)>();
+        using var listener = new System.Diagnostics.Metrics.MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument.Name == "flowos_help_article_votes")
+                l.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            var named = tags.ToArray().ToDictionary(x => x.Key, x => x.Value);
+            lock (counted)
+                counted.Add((named["slug"], named["helpful"]));
+        });
+        listener.Start();
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient();
+        var ann = await SignInAsync(factory, client);
+
+        var published = factory.Services.GetRequiredService<FlowOS.Web.Help.IHelpCatalogue>();
+        var files = new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(Program).Assembly);
+        var held = files.All.Where(a => published.Find(a.Slug) is null).Select(a => a.Slug).ToList();
+        Assert.NotEmpty(held);
+        using (var read = await Json(await SendAsync(client, "GET", path, ann.Access)))
+            Assert.Equal(published.All.Select(a => a.Slug), read.RootElement.GetProperty("articles").EnumerateArray().Select(a => a.GetProperty("slug").GetString()));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/create-series/vote", ann.Access, """{"helpful":false}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/create-series/vote", ann.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/no-such-article/vote", ann.Access, """{"helpful":true}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, $"{path}/{held[0]}/vote", ann.Access, """{"helpful":true}""")).StatusCode);
+        Assert.Equal(("create-series", (object?)false), Assert.Single(counted));
+    }
+
     [Fact]
     public async Task WhatIsNew_IsReadByTheTokensPerson_AndTheirVisitIsNobodyElses()
     {

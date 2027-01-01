@@ -54,8 +54,16 @@ public static class MauiProgram
         builder.Services.AddScoped<SheetHostState>();
         builder.Services.AddScoped<ShellNotices>();
         builder.Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
-        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue, ShellHelp>();
+        // The help (#14041): read from the site once, and then it answers as the site's own catalogue does, the pictures and the one question about the class catalogue included.
+        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpLibraryClient>(sp => new HttpHelpLibraryClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton(sp => new FlowOS.Web.Help.ReadHelpCatalogue(
+            sp.GetRequiredService<FlowOS.Web.Help.IHelpLibraryClient>(), sp.GetRequiredService<FirstPartyHttpOptions>().BaseAddress.GetLeftPart(UriPartial.Authority)));
+        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(sp => sp.GetRequiredService<FlowOS.Web.Help.ReadHelpCatalogue>());
+        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp => sp.GetRequiredService<FlowOS.Web.Help.ReadHelpCatalogue>());
+        builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks>(sp => sp.GetRequiredService<FlowOS.Web.Help.ReadHelpCatalogue>());
         builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
+        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpChoiceClient>(sp => new HttpHelpChoiceClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddScoped<FlowOS.Web.Help.HelpChoiceState>();
         // What the open screen hands to the «Дії» key of the dock.
         builder.Services.AddScoped<ShellActionsState>();
         builder.Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>(_ =>

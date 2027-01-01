@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Routes** | `/help` (the list), `/help/{slug}` (one article) |
-| **Page files** | `src/Web/FlowOS.Web.UI/Components/Pages/Public/HelpIndexPage.razor`, `HelpArticlePage.razor`; shared, in `Components/Pages/Help/`: `HelpFrame.razor` (list column + page), `HelpArticleView.razor` (the article), `HelpShotFigure.razor` (a picture with its marker) |
+| **Page files** | `src/Web/FlowOS.Web/Components/Pages/Public/HelpIndexPage.razor`, `HelpArticlePage.razor`; the app's `src/App/FlowOS.App/Components/Pages/HelpPage.razor` (#14041); shared, in `FlowOS.Web.UI/Components/Pages/Help/`: `HelpIndexView.razor` (the list), `HelpArticleBody.razor` (an article or «Такої статті немає»), `HelpReader.razor` (the app's read), `HelpFrame.razor` (list column + page), `HelpArticleView.razor` (the article), `HelpShotFigure.razor` (a picture with its marker) |
 | **Layout** | `ReadingLayout` — no app chrome; a signed-out reader sees the same page |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Public reading page |
@@ -59,7 +59,7 @@ The h1 «Довідка», one fact sentence — «Довідка FlowOS: як �
 
 ## The mark key and «Чим допомогти?» (D52-K25, DEC-453, boards WaiterKey, WaiterMenu, DeskWaiterMenu)
 
-Behind the default-off release flag `Release.Help.Choice`. With the flag off the «?» key above stands as described. With it on:
+Behind the default-off release flag `Release.Help.Choice`; the app always has the mark and never the «?» key (#14041). With the flag off the «?» key above stands as described. With it on:
 
 * **The key** is the mark (`FlowWaiterMark`, at rest) in the place of «?», accessible name «Допомога», on EVERY page of a signed-in person, whether or not an article speaks of the page: first in the header below 1024 px, in the page's own head from 1024 px with the caption «Допомога», left of the page's keys. A page without an article has `<FlowHelpKey Head="true" MarkOnly="true" />` in its head: it draws nothing with the flag off. `HelpKeyEveryPageGuardTests` fails for a new page of the shell without the key. Below 340 px the header keys stand 8 px apart.
 * **The press** opens `HelpChoicePanel` in the same `FlowSheet` (a sheet on a phone, the right panel from 1024 px): at most three actions from the person's own data, the help search, the article of this page, «Уся довідка».

@@ -73,7 +73,7 @@
                         <dd>
                             <FlowStepper Value="@_quantity.ToString(CultureInfo.CurrentCulture)" ValueName="shop-order-quantity"
                                          DecreaseLabel="@Shared["Common.Decrease"].Value" IncreaseLabel="@Shared["Common.Increase"].Value"
-                                         CanDecrease="@(!_busy && _quantity > 1)" CanIncrease="@(!_busy && _quantity < _product.StockCount)"
+                                         CanDecrease="@(!_busy && !_unanswered && _quantity > 1)" CanIncrease="@(!_busy && !_unanswered && _quantity < _product.StockCount)"
                                          OnDecrease="() => Count(-1)" OnIncrease="() => Count(1)" aria-label="@Localizer["ShopOrder.Quantity"]" />
                         </dd>
                     </div>
@@ -124,7 +124,9 @@
     [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
 
     // One name for every press of this sheet: pressed again after an answer that was lost on the way, it is the same order (#14019).
-    private readonly Guid _order = Guid.NewGuid();
+    private Guid _order = Guid.NewGuid();
+    // A press of a signed-in person got no answer: that order may already stand, so another quantity is not offered until the server answers (#14039).
+    private bool _unanswered;
     private ProductDto _product = default!;
     private ShopOrderTerms? _terms;
     private int _quantity = 1;
@@ -241,7 +243,12 @@
         try
         {
             if (Person is { } person)
-                await ReadAsync(await Orders.PlaceAsPersonAsync(Choice with { Order = _order }, person, CancellationToken.None));
+            {
+                var result = await Orders.PlaceAsPersonAsync(Choice with { Order = _order }, person, CancellationToken.None);
+                // The site's client says «no outcome» with a refusal, the app's by failing.
+                _unanswered = result.Refusal == ShopOrderRefusals.Unexpected;
+                await ReadAsync(result);
+            }
             else if (_sentTo is not null)
                 await ReadAsync(await Orders.PlaceAsGuestAsync(Choice, _name, _sentTo, _code, CancellationToken.None));
             else
@@ -250,6 +257,7 @@
         catch (Exception e)
         {
             // No answer: the order may have been placed, and the next press asks for that same one.
+            _unanswered = Person is not null;
             if (OnFailure?.Invoke(e) != true)
             {
                 Logger.LogWarning(e, "A shop order got no answer.");
@@ -341,6 +349,9 @@
     private async Task RefuseProductAsync(string refusal, ProductDto? current)
     {
         _onCode = false;
+        // The order sent again was cancelled meanwhile, so there is nothing to repeat: the next press is a new order.
+        if (refusal == DomainErrorCodes.Shop.OrderNotFound)
+            _order = Guid.NewGuid();
         var shownPrice = _product.PriceKopecks;
         if (current is null)
         {

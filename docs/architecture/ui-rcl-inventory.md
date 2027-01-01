@@ -685,6 +685,16 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **One request.** A repeat after a lost answer is joined to the live request by the domain's rule, so the app needs no key of its own.
 - **Where it opens.** At the site's three addresses, under the head of the public site. After sending, the address of «Запит надіслано» takes the place of the form's, so «back» leads to where the form was opened from. A signed-out person's link stays the site's: the app's sign-in does not come back to a link.
 
+## The help in the app (net11 3.9ad, #14041)
+
+- **One view, two hosts.** `HelpIndexPage` and `HelpArticlePage` left the library for the host (two pages of one address stop the app at start) and keep the address, the layout and the head of the document. The library draws `/help` in `HelpIndexView` and `/help/{slug}` in `HelpArticleBody`; where the articles came from is not their business: they ask `IHelpCatalogue` and `IHelpShotCatalogue`.
+- **The read.** `GET /api/me/help` answers every published article with its pictures, the same for every caller: an article of a flag that is off is not in it, and what only the capture run needs (selectors, actions, states) is not sent. `ReadHelpCatalogue` reads it once for the life of the app and then answers as the site's `EmbeddedHelpCatalogue` does: both search, group and match a page through `HelpArticleIndex`. A failed read is asked again at the next step of the person, or by the key on the page.
+- **The pictures** are the site's files; `IHelpShotCatalogue.Root` says what stands before their name.
+- **The answer to «Чи допомогла стаття?»** is `POST /api/me/help/{slug}/vote`, which moves the counter of the site. Only a published article is counted, and the caller is not kept.
+- **The app.** `HelpReader` is the loading, the failure and the two views; `HelpPage` is both addresses in one component, so «‹ Довідка» of an article returns to the list it was opened from. The help has no head or dock of the app (`ShellTarget.IsHelp`, `sh--step`). The mark of the help stands first in the head of every page (`ShellReleaseFlagGate` names `Release.Help.Choice`) and opens «Чим допомогти?» in `HelpSheet` over the page, with the article of the page in it; the phone's «back» closes it as any sheet drawn in place. For a signed-out person the links open the site, where the help is public.
+- **The person's classes in «Чим допомогти?»** are `GET /api/me/help/choice` (`HttpHelpChoiceClient`), the answer of the site's own `HelpChoiceClient`. `HelpChoiceState` keeps them for the one person they were read for: the app lives on after a sign-out. A failed read leaves the calm mark and the help itself.
+- **What stays on the web.** «Гіди».
+
 ## The full schedule of a space in the app (net11 3.9ae, #14047)
 
 - **One view, two hosts.** `SpaceClassesView` in the library draws `/s/{slug}/classes` and keeps the view, the period, the chosen day and the filter; it asks its host for a window of classes (`Read`) and for what stands under the schedule (`Under`). The page of the site stays in the host: the head of the document with its markup, which follows the classes on the screen (`OnRead`), and the embedded map, whose key works on the site alone. `PublicClassRow` and `FirstClassMark` moved with it.

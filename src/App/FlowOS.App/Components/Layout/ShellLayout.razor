@@ -20,17 +20,21 @@
 @inject ShellBack Back
 @inject ShellColumnBack ColumnBack
 @inject SheetHostState Sheets
+@inject FlowOS.Web.Help.ReadHelpCatalogue Help
+@inject FlowOS.Web.Help.HelpSheetState HelpOnTop
 @inject LauncherMenuCache MenuCache
 @inject FirstPartyHttpOptions Host
 @inject NavigationManager Navigation
+@inject Microsoft.Extensions.Logging.ILogger<ShellLayout> Logger
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @implements IDisposable
 @* The head of the boards (ActualStudent, Inbox): the wordmark, the bell with the number of new events (#13850) and the avatar, which opens the person's card (#13842). The envelope carries the number of conversations with something unread (#13892).
-   On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet). The sent screen of a report has a head of its own too (board FeedbackSent), and the page of a teacher is a photo to every edge with its own «‹» (board PublicProfileBack). Buying a plan, the shop of a space and activating a gift are steps with a top row of their own (boards BuyPlan, SpaceShop, GiftRedeem).
+   On a phone a conversation is the whole screen, as on the web: its head and the dock step aside (the stylesheet). The sent screen of a report has a head of its own too (board FeedbackSent), and the page of a teacher is a photo to every edge with its own «‹» (board PublicProfileBack). Buying a plan, the shop of a space and activating a gift are steps with a top row of their own (boards BuyPlan, SpaceShop, GiftRedeem), and the help is a reading page (boards HelpIndex, HelpArticle).
    The full schedule of a space is the whole screen too, with its keys in the frame of the page under the status bar (board SpaceClassesBack).
+   The mark of the help stands first in the head of every page and opens «Чим допомогти?» over it (boards WaiterKey, WaiterMenu, #14041).
    The public catalogue has the head of the public site and no dock (D52-S7, boards PractitionersPhoneSignedIn and …Back): «‹», the wordmark and «home»; the sections behind the site's ☰ are not in the app (#14008). The form «Шукаю» is a public page too and has the same head (#14038).
    The dock is the web's own (#13874) with its «Меню» (#13900): «Актуальне», «Календар», the menu and the «Дії» of the open screen. An open sheet that carries its keys itself puts the dock aside; one whose keys stand in the dock leaves it (#13932). *@
-<div class="sh @(InConversation ? "sh--convo" : null) @(ShellTarget.IsFeedbackSent(Here) ? "sh--sent" : null) @(_actor is not null && (ShellTarget.IsTeacher(Here) || ShellTarget.IsSpace(Here)) ? "sh--public" : null) @(_actor is not null && ShellTarget.IsSpaceClasses(Here) ? "sh--public sh--inset" : null) @(_actor is not null && (ShellTarget.IsPurchase(Here) || ShellTarget.IsShop(Here) || ShellTarget.IsGift(Here)) ? "sh--step" : null) @(OnCatalogue ? "sh--catalogue" : null)">
+<div class="sh @(InConversation ? "sh--convo" : null) @(ShellTarget.IsFeedbackSent(Here) ? "sh--sent" : null) @(_actor is not null && (ShellTarget.IsTeacher(Here) || ShellTarget.IsSpace(Here)) ? "sh--public" : null) @(_actor is not null && ShellTarget.IsSpaceClasses(Here) ? "sh--public sh--inset" : null) @(_actor is not null && (ShellTarget.IsPurchase(Here) || ShellTarget.IsShop(Here) || ShellTarget.IsGift(Here) || ShellTarget.IsHelp(Here)) ? "sh--step" : null) @(OnCatalogue ? "sh--catalogue" : null)">
     @if (HeadShown)
     {
         <header class="sh-head">
@@ -46,6 +50,7 @@
             else if (_actor is not null)
             {
                 <div class="sh-keys">
+                    <FlowHelpKey />
                     <FlowHeadLink Href="/me/messages" Icon="mail" Name="@MessagesName" Label="@Shared["Nav.Messages"]" Count="Unread.Count" Current="ShellTarget.IsMessages(Here)" />
                     <FlowHeadLink Href="/me/notifications" Icon="bell" Name="@EventsName" Label="@Shared["Nav.Events"]" Count="NewEvents.Count" Current="OnEvents" />
                     <FlowAccountMenu AriaLabel="@Shared["Menu.Personal"]" AvatarInitial="@(Person.Current?.Initial ?? string.Empty)" AvatarSrc="@Person.Current?.PhotoSrc" />
@@ -56,6 +61,11 @@
     @* The calendar, the messages, the memberships, the plans and the teachers fill their page and pin their head by the rules the library keeps for `.flow-content` (app.css), so their page carries that name here too. *@
     <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") || OnPage("/me/memberships") || OnPage("/me/plans") || OnPage("/me/teachers") || ShellTarget.IsMessages(Here) ? "flow-content" : null)">
         <CascadingValue Value="_onFailure" IsFixed="true"><CascadingValue Value="_return" IsFixed="true">@Body</CascadingValue></CascadingValue>
+        @* The article of the page is found as the sheet is drawn, so it is drawn anew once the articles are here. *@
+        @if (_actor is not null)
+        {
+            <HelpSheet @key="Help.IsRead" />
+        }
     </main>
     @if (_actor is not null && !Back.CoversDock)
     {
@@ -91,6 +101,7 @@
         Live.Told += CountMessages;
         Person.Changed += Redraw;
         NewEvents.Changed += Redraw;
+        Help.Changed += Redraw;
         Navigation.LocationChanged += Moved;
         Browser.CameBack += ReadAgain;
         Session.Changed += Redraw;
@@ -107,13 +118,15 @@
             return;
 
         _actor = actor;
+        // What was open over the page was the person's.
+        HelpOnTop.Close();
         // The menu kept between two openings is one person's.
         MenuCache.Snapshot = null;
         MenuCache.PickedPlace = null;
         _signingOut = false;
         if (actor is { } person)
         {
-            await Task.WhenAll(Person.ReadAsync(person, CancellationToken.None), NewEvents.ReadAsync(person, CancellationToken.None), Unread.ReadAsync(person, CancellationToken.None));
+            await Task.WhenAll(Person.ReadAsync(person, CancellationToken.None), NewEvents.ReadAsync(person, CancellationToken.None), Unread.ReadAsync(person, CancellationToken.None), ReadHelpAsync());
         }
         else
         {
@@ -159,8 +172,25 @@
     private void CountAgain()
     {
         if (_actor is { } person)
+        {
             _ = InvokeAsync(() => NewEvents.ReadAsync(person, CancellationToken.None));
+            _ = InvokeAsync(ReadHelpAsync);
+        }
         CountMessages();
+    }
+
+    // Without the articles the choice has no search and no article of the page; the next step of the person asks for them again, and a page of the help tells the failure itself.
+    private async Task ReadHelpAsync()
+    {
+        try
+        {
+            await Help.ReadAsync();
+        }
+        catch (Exception e)
+        {
+            if (!OnScreenFailure(e))
+                Logger.LogInformation(e, "The help could not be read.");
+        }
     }
 
     private void CountMessages()
@@ -234,6 +264,7 @@
         Live.Told -= CountMessages;
         Person.Changed -= Redraw;
         NewEvents.Changed -= Redraw;
+        Help.Changed -= Redraw;
         Navigation.LocationChanged -= Moved;
         Browser.CameBack -= ReadAgain;
         Session.Changed -= Redraw;

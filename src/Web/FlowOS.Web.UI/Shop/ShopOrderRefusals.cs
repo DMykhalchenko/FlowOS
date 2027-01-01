@@ -11,6 +11,8 @@ internal static class ShopOrderRefusals
     internal const string PhoneInvalid = "account.phone_key_invalid";
     internal const string CodeRequired = "otp_code_required";
     internal const string ResendTooSoon = "auth.phone_otp_resend_too_soon";
+    /// <summary>The order was sent and its outcome is not known.</summary>
+    internal const string Unexpected = "guest_unexpected_error";
     internal const string GenericKey = "ShopOrder.Error.Generic";
 
     internal static readonly IReadOnlyDictionary<string, string> Rows = new Dictionary<string, string>(StringComparer.Ordinal)

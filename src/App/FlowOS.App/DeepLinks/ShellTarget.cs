@@ -10,9 +10,10 @@ public static class ShellTarget
     private const string Plans = "/me/plans";
     private const string Feedback = "/me/feedback";
     private const string Classes = "/classes";
+    private const string Help = "/help";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» (#13892) and «Мої абонементи» (#13905) of the shared library, which have no layout of their own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", Practitioners, Classes, "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", "/me/whats-new", Feedback, Messages, "/me/memberships", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", Practitioners, Classes, "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", "/me/whats-new", Feedback, Messages, "/me/memberships", Help, "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security", "?active=privacy" };
@@ -59,7 +60,7 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
-        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsSeek(address))
+        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsSeek(address) || IsHelp(address))
             return true;
 
         if (!IsConversation(path))
@@ -109,8 +110,9 @@ public static class ShellTarget
         PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var last] && last.Equals(page, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A gift and the link of a request are mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps either through its own sign-in (boards GiftRedeemSignIn, SeekFormGuestSheet).</summary>
-    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsSeek(address)));
+    /// <summary>A gift and the link of a request are mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps either through its own sign-in (boards GiftRedeemSignIn, SeekFormGuestSheet).
+    /// The help is public on the site, and the app reads it as the person, so a signed-out one is shown the site's (#14041).</summary>
+    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsSeek(address) || IsHelp(address)));
 
     /// <summary>The address is of the form «Шукаю» (#14038): of a space, of a teacher or of nobody. A public page, so it has the head of the public site (boards SeekForm, SeekFormTeacher, SeekFormGeneral).</summary>
     public static bool IsSeek(string address) => PathOf(address).Split('/') switch
@@ -124,6 +126,9 @@ public static class ShellTarget
     public static string AboveSeek(string address) => PathOf(address).Split('/') is ["", var of, var slug, _] ? $"/{of}/{slug}" : "/me/feed";
 
     private static bool IsSeekSegment(string segment) => Uri.UnescapeDataString(segment).Equals("шукаю", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The address is of the help, the list or an article: a reading page with its own «‹» and no head or dock of the app (boards HelpIndex, HelpArticle).</summary>
+    public static bool IsHelp(string address) => PathOf(address).Equals(Help, StringComparison.OrdinalIgnoreCase) || IsPageOf(Help + "/", address);
 
     /// <summary>The address is of activating a gift by its link (#14024): a step of its own, like buying a plan (boards GiftRedeem*).</summary>
     public static bool IsGift(string address) => IsPageOf("/gift/", address);

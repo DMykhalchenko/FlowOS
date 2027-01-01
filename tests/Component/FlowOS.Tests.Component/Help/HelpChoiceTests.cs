@@ -186,6 +186,55 @@ public sealed class HelpChoiceTests : FlowOSTestContext
         Assert.Single(cut.FindAll("a.hcp-row--all"));
     }
 
+    // #14041 — the app reads the articles over the network and draws the sheet anew once they are here.
+    [Fact]
+    public void WithNoArticlesRead_ThereIsNothingToSearch_AndTheHelpPageStaysReachable()
+    {
+        Services.AddSingleton<IHelpCatalogue>(new NoArticles());
+        var cut = Open("/calendar");
+
+        Assert.Empty(cut.FindAll(".hcp-search"));
+        Assert.Empty(cut.FindAll(".hcp-row--page"));
+        Assert.Equal("/help", cut.Find("a.hcp-row--all").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ASheetDrawnAnewUnderAnOpenChoice_KeepsIt()
+    {
+        At("/calendar");
+        _state.OpenChoice();
+
+        Assert.Single(Draw<HelpSheet>().FindAll(".hcp"));
+    }
+
+    // #14041 — the app lives on after a sign-out: what was read for one person is never shown to the next, also when their answer comes late or not at all.
+    [Fact]
+    public async Task WhatWasReadForOnePerson_IsGoneForTheNext()
+    {
+        var next = PlatformActorId.From(Guid.NewGuid());
+        var late = new TaskCompletionSource<HelpChoice>();
+        var client = new PerPerson(actor => actor == Person ? late.Task : Task.FromException<HelpChoice>(new InvalidOperationException("test.down")));
+        var state = new HelpChoiceState(client, Microsoft.Extensions.Logging.Abstractions.NullLogger<HelpChoiceState>.Instance);
+
+        var first = state.EnsureAsync(Person);
+        await state.EnsureAsync(next);
+        late.SetResult(new HelpChoice(Again, Next, HasClasses: true, Playful: true));
+        await first;
+        Assert.Null(state.Current);
+
+        await state.RefreshAsync(Person);
+        Assert.NotNull(state.Current);
+
+        // A key already on the screen is told at once, not when the answer comes.
+        var told = new List<HelpChoice?>();
+        state.Changed += () => told.Add(state.Current);
+        var slow = state.EnsureAsync(next);
+        Assert.Null(Assert.Single(told.Take(1)));
+        await slow;
+        Assert.Equal(2, told.Count);
+        Assert.Null(state.Current);
+    }
+
     [Theory]
     [InlineData(0, "сьогодні, 18:00")]
     [InlineData(1, "завтра, 18:00")]
@@ -222,6 +271,26 @@ public sealed class HelpChoiceTests : FlowOSTestContext
             }));
             b.CloseComponent();
         });
+    }
+
+    private sealed class PerPerson(Func<PlatformActorId, Task<HelpChoice>> read) : IHelpChoiceClient
+    {
+        public Task<HelpChoice> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) => read(actorId);
+    }
+
+    private sealed class NoArticles : IHelpCatalogue
+    {
+        public IReadOnlyList<HelpArticle> All => [];
+
+        public IReadOnlyList<string> Failed => [];
+
+        public HelpArticle? Find(string slug) => null;
+
+        public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => [];
+
+        public HelpArticle? ForRoute(string path) => null;
+
+        public IReadOnlyList<HelpArticle> Search(string query) => [];
     }
 
     private sealed class FakeClient : IHelpChoiceClient
