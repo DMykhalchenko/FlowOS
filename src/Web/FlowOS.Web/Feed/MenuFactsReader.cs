@@ -78,7 +78,7 @@ internal sealed class MenuFactsReader : IMenuFactsReader
 
         var enrollments = await _enrollments.GetEnrollmentsForActorAsync(actorId, cancellationToken).ConfigureAwait(false);
         timings.Lap("enrollments");
-        var plans = MenuFactsRules.ActivePlans(enrollments.Select(e => new MenuPlanFact(e.LearningPathTitle, e.OwnerName, e.RequiredComplete, e.RequiredTotal, e.EnrollmentId)));
+        var plans = MenuFactsRules.PlansOf(enrollments);
 
         _logger.LogInformation("Menu facts read took {TotalMs:0} ms, slowest {Slowest}: {Steps}", timings.TotalMs, timings.Slowest, timings.Format());
         return new MenuFacts(spaceToday, teacherNext, plans, rentDue, letsHalls, rents, rentalRequests);

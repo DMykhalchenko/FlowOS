@@ -17,10 +17,14 @@
    shape: the cell settles the row in place and clears the selection). Withdrawing is TERMINAL, so it runs behind a
    confirmation STEP of this sheet (FlowConfirmStep, #7749), never on the first press.
 
+   #13924 (boards MyPlanLevels, MyPlanHours and their desk pairs): a plan by LEVELS or by HOURS has no steps. Its sheet is who it is from and its kind, the progress in words,
+   then the levels by name with «пройдено» / «ваш рівень», or a bar of the hours; the keys are «Відкликати» and «Готово». All of it is on the row, so nothing is fetched for it.
+
    Own `.end-*` scoped classes — component-canon §6b asks each family member for its own scoped shell. *@
 @using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Localization
 @using FlowOS.Modules.LearningPaths.Application.Queries
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 @using FlowOS.BuildingBlocks.Application.Errors
 @using System.Globalization
 @using FlowOS.Web.Scheduling
@@ -34,10 +38,13 @@
 @implements IDisposable
 
 <div class="end-shell">
-    <header class="end-hero">
-        <div class="end-hero-ctx">@Localizer["Enrollment.RowKind"]</div>
+    <header class="end-hero @(HasNoSteps ? "end-hero--form" : null)">
+        @if (!HasNoSteps)
+        {
+            <div class="end-hero-ctx">@Localizer["Enrollment.RowKind"]</div>
+        }
         <h1 class="end-hero-title">@Enrollment.Summary.LearningPathTitle</h1>
-        <div class="end-hero-sub">@RequiredFractionLabel</div>
+        <div class="end-hero-sub">@(HasNoSteps ? FromAndKind : RequiredFractionLabel)</div>
     </header>
 
     @if (_confirming)
@@ -61,11 +68,56 @@
     {
     @* #6726 — the sheet grammar: the enrollment's state is the badge row (it was a pill inside the hero's eyebrow, with
        its own metrics). The sheet has no fact rows, so the row sits directly under the hero. *@
-    <div class="end-badges">
-        <span class="end-badge end-badge--@StatusTone" role="status">@StatusLabel(CurrentStatus)</span>
-    </div>
+    @if (!HasNoSteps || CurrentStatus != "Active")
+    {
+        <div class="end-badges">
+            <span class="end-badge end-badge--@StatusTone" role="status">@StatusLabel(CurrentStatus)</span>
+        </div>
+    }
 
-    @if (_loading)
+    @if (HasNoSteps)
+    {
+        <dl class="end-fact">
+            <dt>@Localizer["Enrollment.Progress"]</dt>
+            <dd>@ProgressWords</dd>
+        </dl>
+        @if (IsLevels)
+        {
+            <p class="end-section">@Localizer["Enrollment.Levels"]</p>
+            <ol class="end-levels">
+                @for (var i = 0; i < Enrollment.Summary.LevelCount; i++)
+                {
+                    var state = LevelState(i);
+                    <li class="end-level end-level--@state" aria-current="@(state == "now" ? "step" : null)">
+                        <span class="end-level-name">@(i + 1) · @LevelNameAt(i)</span>
+                        @if (state != "next")
+                        {
+                            <span class="end-level-word">@Localizer[state == "done" ? "Enrollment.LevelPassed" : "Enrollment.LevelYours"]</span>
+                        }
+                    </li>
+                }
+            </ol>
+            @if (From is { } marker)
+            {
+                <p class="end-note">@Localizer["Enrollment.LevelMarkedBy", marker.TrimEnd('.')]</p>
+            }
+        }
+        else
+        {
+            @if (Enrollment.Summary.HoursGoalMinutes is { } goal and > 0)
+            {
+                <progress class="end-bar" max="@goal" value="@Math.Min(Enrollment.Summary.HoursMinutes, goal)" aria-label="@ProgressWords"></progress>
+            }
+            <p class="end-note">@Localizer["Enrollment.HoursNote"]</p>
+        }
+        @if (CurrentStatus == "Completed" && CurrentCompletedAt is { } done)
+        {
+            <p class="end-outcome">
+                @string.Format(Localizer["Enrollment.CompletedOn"], StudioTime.ToDisplay(done).ToString("d MMMM", CultureInfo.CurrentUICulture))
+            </p>
+        }
+    }
+    else if (_loading)
     {
         <div class="end-rows" aria-busy="true"></div>
     }
@@ -174,6 +226,46 @@
         }
     }
 
+    private bool IsLevels => Enrollment.Summary.Form == nameof(PathForm.Levels) && Enrollment.Summary.LevelCount > 0;
+
+    private bool HasNoSteps => IsLevels || Enrollment.Summary.Form == nameof(PathForm.Hours);
+
+    private string? From => Enrollment.Summary.OwnerName ?? Enrollment.Summary.TenantName;
+
+    // «Марія Бондар · рівні», as the row of the list says it (EnrollmentPlanRow).
+    private string FromAndKind
+    {
+        get
+        {
+            var kind = Localizer[$"MyPlans.Kind.{Enrollment.Summary.Form}"].Value;
+            return string.IsNullOrEmpty(From) ? kind : $"{From} · {kind}";
+        }
+    }
+
+    private string ProgressWords
+    {
+        get
+        {
+            var plan = Enrollment.Summary;
+            if (CurrentStatus == "Completed")
+                return Localizer["MyPlans.Done"].Value;
+            if (IsLevels)
+                return plan.LevelName ?? string.Empty;
+            return plan.HoursGoalMinutes is { } goal
+                ? string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.HoursOf"].Value, Hours(plan.HoursMinutes), Hours(goal))
+                : string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.Hours"].Value, Hours(plan.HoursMinutes));
+        }
+    }
+
+    private static string Hours(int minutes) => (minutes / 60).ToString(CultureInfo.CurrentCulture);
+
+    private string LevelState(int index) =>
+        CurrentStatus == "Completed" || index < (Enrollment.Summary.LevelIndex ?? 0) ? "done"
+        : index == (Enrollment.Summary.LevelIndex ?? 0) ? "now"
+        : "next";
+
+    private string LevelNameAt(int index) => Enrollment.Summary.Levels is { } names && index < names.Count ? names[index] : string.Empty;
+
     private StepProgressDto? ProgressFor(Guid stepId) => _progress?.Progress.FirstOrDefault(p => p.StepId == stepId);
 
     private string StatusTone => CurrentStatus switch
@@ -203,8 +295,11 @@
         _completingStepId = null;
         _steps = [];
         _progress = null;
+        _loading = false;
+        _failed = false;
         RefreshDock();
-        await LoadAsync();
+        if (!HasNoSteps)
+            await LoadAsync();
     }
 
     private async Task LoadAsync()
@@ -289,7 +384,8 @@
         if (_confirming)
             return;
 
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        // A plan with no steps closes with «Готово» after the act (boards MyPlanLevels, MyPlanHours); from 768 px the panel's own ✕ does it (DockRoles.Done).
+        var keys = HasNoSteps ? [] : new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (CurrentStatus == "Active")
         {
@@ -299,6 +395,9 @@
                 "cancel", EventCallback.Factory.Create(this, OpenConfirmation),
                 Enabled: !_withdrawing, Role: DockRoles.ConfirmOpener));
         }
+
+        if (HasNoSteps)
+            keys.Add(new DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseAsync), DockKeyKind.Primary, Role: DockRoles.Done));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,

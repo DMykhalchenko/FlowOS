@@ -953,6 +953,30 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains($"4 ", cut.Find(".dp-tile--wide .dp-t-eyebrow").TextContent);                // «k з n» stays in the caption either way
     }
 
+    // #13924, boards MenuPlacesLearnLevels and MenuPlacesLearnHours: the level's name over three segments, the person's own one half full; the hours of the goal over one bar.
+    [Fact]
+    public void Tiles_APlanByLevels_NamesTheLevel_AndHalfFillsItsSegment()
+    {
+        GivenFacts(new(null, null, [new("Скрипка", null, 1, 3, Guid.NewGuid(), "Levels", "Базовий")], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-tile--wide .dp-bar")));
+        Assert.EndsWith("· Базовий", cut.Find(".dp-tile--wide .dp-t-eyebrow").TextContent.Trim());
+        Assert.Equal(["is-on", "is-now", ""], cut.FindAll(".dp-tile--wide .dp-bar > i").Select(i => i.ClassName ?? ""));
+    }
+
+    [Fact]
+    public void Tiles_APlanByHours_SaysTheHours_OverOneBar()
+    {
+        GivenFacts(new(null, null, [new("Медитація", null, 750, 2400, Guid.NewGuid(), "Hours")], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-tile--wide .dp-bar")));
+        Assert.EndsWith("· 12 of 40 h", cut.Find(".dp-tile--wide .dp-t-eyebrow").TextContent.Trim());
+        Assert.Equal("750", cut.Find(".dp-tile--wide progress.dp-bar--solid").GetAttribute("value"));
+        Assert.Empty(cut.FindAll(".dp-tile--wide .dp-bar > i"));
+    }
+
     // Author of the boards, 02.11: «Моє наступне» opens THAT class (/me/event/{SlotId}, the host's view).
     [Fact]
     public void Tiles_TheNextClassOfATeacher_OpensThatClass()

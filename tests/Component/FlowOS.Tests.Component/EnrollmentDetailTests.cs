@@ -135,6 +135,66 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
 
     private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
 
+    private static EnrollmentFeedItem FormItem(string form, string status = "Active") => new(Item(status).Summary with
+    {
+        OwnerName = "Марія Б.",
+        Form = form,
+        LevelName = form == "Levels" ? "Basic" : null,
+        LevelIndex = form == "Levels" ? 1 : null,
+        LevelCount = form == "Levels" ? 3 : 0,
+        Levels = form == "Levels" ? ["Beginner", "Basic", "Middle"] : null,
+        HoursMinutes = form == "Hours" ? 750 : 0,
+        HoursGoalMinutes = form == "Hours" ? 2400 : null,
+        RequiredTotal = 0,
+    });
+
+    private IRenderedComponent<EnrollmentDetail> RenderForm(EnrollmentFeedItem item)
+    {
+        // A plan with no steps is all on its row: a read would fail here.
+        RegisterClients(new FakeLearningPathClient([]), new FakeEnrollmentClient(ActiveProgress()) { ReadFails = true });
+        return Render<EnrollmentDetail>(p => p.Add(c => c.Enrollment, item));
+    }
+
+    // #13924, board MyPlanLevels — the levels by name, the ones behind passed, the current one the person's; no step count, no «Active» badge; «Withdraw» and «Done».
+    [Fact]
+    public void APlanByLevels_ShowsItsLevels_AndNoStepCount()
+    {
+        var cut = RenderForm(FormItem("Levels"));
+
+        Assert.Equal(["1 · Beginner passed", "2 · Basic your level", "3 · Middle"],
+            cut.FindAll(".end-level").Select(l => string.Join(' ', l.Children.Select(c => c.TextContent.Trim()))));
+        Assert.Equal("Марія Б. · levels", cut.Find(".end-hero-sub").TextContent.Trim());
+        Assert.Equal("Basic", cut.Find(".end-fact dd").TextContent.Trim());
+        Assert.Equal("Марія Б marks your level.", cut.Find(".end-note").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".end-badge"));
+        Assert.Empty(cut.FindAll(".end-failed"));
+        Assert.Equal(["Withdraw", "Done"], Keys.Select(k => k.Label));
+        Assert.Equal((DockKeyKind.Primary, DockRoles.Done), (Keys[1].Kind, Keys[1].Role));
+    }
+
+    // Board MyPlanHours — the hours of the goal in words and as a bar.
+    [Fact]
+    public void APlanByHours_ShowsItsHours_AsWordsAndABar()
+    {
+        var cut = RenderForm(FormItem("Hours"));
+
+        Assert.Equal("12 of 40 h", cut.Find(".end-fact dd").TextContent.Trim());
+        var bar = cut.Find("progress.end-bar");
+        Assert.Equal(("750", "2400"), (bar.GetAttribute("value"), bar.GetAttribute("max")));
+        Assert.Empty(cut.FindAll(".end-level"));
+        Assert.Equal(["Withdraw", "Done"], Keys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public void AFinishedPlanByLevels_HasEveryLevelPassed_AndOnlyDone()
+    {
+        var cut = RenderForm(FormItem("Levels", "Completed"));
+
+        Assert.All(cut.FindAll(".end-level"), l => Assert.Contains("end-level--done", l.ClassList));
+        Assert.Single(cut.FindAll(".end-badge"));
+        Assert.Equal(["Done"], Keys.Select(k => k.Label));
+    }
+
     private static EnrollmentProgressView ActiveProgress() => new(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
         DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
 
