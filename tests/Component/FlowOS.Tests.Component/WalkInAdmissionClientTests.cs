@@ -53,6 +53,18 @@ public sealed class WalkInAdmissionClientTests
         await h.Payments.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default);
     }
 
+    // #14053 (DEC-458) — the class is a teacher's, and the one admitting is a Host of the studio.
+    [Fact]
+    public async Task AStudioHost_AdmitsAPerson_ToATeachersClass()
+    {
+        var h = new Harness(hostOfATeachersClass: true);
+
+        var result = await h.Client.AdmitAsync(h.Admit(first: "Олена", last: "Коваль"), h.Conductor, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(h.Occurrence.Parts, p => p.Role == ActRole.Student);
+    }
+
     [Fact]
     public async Task AnExistingClientOfTheStudio_IsAdmittedWithoutCreatingAnotherOne()
     {
@@ -259,7 +271,7 @@ public sealed class WalkInAdmissionClientTests
         public Harness(
             int capacity = 10, int alreadyBooked = 0, int? countUnderLock = null, bool mayConduct = true, bool occurrenceOpened = true,
             bool bookingsCannotBeFoundAgain = false, string? cashRefusedWith = null, bool cashThrows = false,
-            bool practitionersClassInTheHall = false)
+            bool practitionersClassInTheHall = false, bool hostOfATeachersClass = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
@@ -268,7 +280,10 @@ public sealed class WalkInAdmissionClientTests
             slot.OpenBooking();
             SlotId = slot.Id.Value;
 
-            Occurrence = ActOccurrence.OpenOnSchedule(Tenant, new AttSlotId(SlotId), TrustSubjectRef.From(Conductor), start.AddHours(1));
+            Occurrence = ActOccurrence.OpenOnSchedule(
+                Tenant, new AttSlotId(SlotId), TrustSubjectRef.From(Conductor), start.AddHours(1),
+                conductor: hostOfATeachersClass ? TrustSubjectRef.From(PlatformActorId.New()) : null);
+
 
             var occurrences = Substitute.For<IActOccurrenceRepository>();
             if (occurrenceOpened)
@@ -298,6 +313,8 @@ public sealed class WalkInAdmissionClientTests
             var attendance = Substitute.For<IAttendanceAdminClient>();
             attendance.MayConductAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
                 .Returns(ci => mayConduct && ci.ArgAt<Guid>(0) == Tenant.Value && ci.ArgAt<Guid>(1) == SlotId && ci.ArgAt<Guid>(2) == Conductor.Value);
+
+            attendance.ActsAsHostAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(hostOfATeachersClass);
 
             var bookingClient = Substitute.For<IBookingAdminClient>();
             bookingClient.GetSlotAvailabilityAsync(Tenant, SlotId, Arg.Any<CancellationToken>())

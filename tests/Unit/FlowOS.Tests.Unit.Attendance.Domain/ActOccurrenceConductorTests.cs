@@ -96,20 +96,64 @@ public sealed class ActOccurrenceConductorTests
         Act(occ, action, teacher, teacher, student, walkIn);
     }
 
+    // #14053 (DEC-458) — a Host of the studio conducts beside the named teacher; the composing layer says who is a Host.
+    [Theory]
+    [MemberData(nameof(ConductActions))]
+    public void AStudioHost_Performs_EachConductAction_BesideTheTeacher(string action)
+    {
+        var (occ, host, teacher, student) = TeacherConducted();
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, teacher, CommitKind.WalkIn);
+
+        Act(occ, action, host, teacher, student, walkIn, actingAsHost: true);
+    }
+
+    [Fact]
+    public void AStudioHostWhoClosesAnothersClass_IsNotMarkedPresentByIt_AndMaySaySoAfterwards()
+    {
+        var (occ, host, teacher, student) = TeacherConducted();
+        occ.RecordTeacherPresent(teacher, host, actingAsHost: true);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked, actingAsHost: true);
+
+        occ.Seal(host, Assembled, actingAsHost: true);
+
+        var hostPart = Assert.Single(occ.Parts, p => p.Role == ActRole.Host);
+        Assert.Equal(PartFulfilment.NotFulfilled, hostPart.Fulfilment);
+        Assert.Equal(NonFulfilmentSource.Timeout, hostPart.NonFulfilmentSource);
+
+        occ.SelfAttestAfterSeal(host, Assembled, occ.ExpectedEndAt);
+
+        Assert.Equal(PartFulfilment.Present, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    // A class with no studio has no Host (#12719), so the claim to be one opens nothing there.
+    [Fact]
+    public void AClassWithNoStudio_IgnoresTheClaimToBeAHost()
+    {
+        var teacher = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(null, SlotId.New(), teacher, DateTimeOffset.UnixEpoch, conductor: teacher);
+        var student = ASubject();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordStudentPresent(student, ASubject(), CommitKind.WalkIn, actingAsHost: true));
+
+        Assert.Equal("act.not_conductor", ex.Message);
+    }
+
     private static void Act(
-        ActOccurrence occ, string action, TrustSubjectRef actor, TrustSubjectRef teacher, TrustSubjectRef student, TrustSubjectRef walkIn)
+        ActOccurrence occ, string action, TrustSubjectRef actor, TrustSubjectRef teacher, TrustSubjectRef student, TrustSubjectRef walkIn,
+        bool actingAsHost = false)
     {
         switch (action)
         {
-            case "RecordStudentPresent": occ.RecordStudentPresent(student, actor, CommitKind.Booked); break;
-            case "RecordTeacherPresent": occ.RecordTeacherPresent(teacher, actor); break;
-            case "RecordPartNotFulfilled": occ.RecordPartNotFulfilled(actor, ActRole.Student, student); break;
-            case "HostResolvePresence": occ.HostResolvePresence(walkIn, PartFulfilment.NotFulfilled, actor, DateTimeOffset.UtcNow); break;
-            case "RemoveWalkInPart": occ.RemoveWalkInPart(walkIn, actor); break;
+            case "RecordStudentPresent": occ.RecordStudentPresent(student, actor, CommitKind.Booked, actingAsHost); break;
+            case "RecordTeacherPresent": occ.RecordTeacherPresent(teacher, actor, actingAsHost); break;
+            case "RecordPartNotFulfilled": occ.RecordPartNotFulfilled(actor, ActRole.Student, student, actingAsHost); break;
+            case "HostResolvePresence": occ.HostResolvePresence(walkIn, PartFulfilment.NotFulfilled, actor, DateTimeOffset.UtcNow, actingAsHost); break;
+            case "RemoveWalkInPart": occ.RemoveWalkInPart(walkIn, actor, actingAsHost); break;
             case "Seal":
                 occ.RecordTeacherPresent(teacher, teacher);
                 occ.RecordStudentPresent(student, teacher, CommitKind.Booked);
-                occ.Seal(actor, Assembled);
+                occ.Seal(actor, Assembled, actingAsHost);
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }

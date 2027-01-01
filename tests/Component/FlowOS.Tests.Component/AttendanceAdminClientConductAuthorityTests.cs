@@ -7,6 +7,9 @@ using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
@@ -19,15 +22,15 @@ using AttSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 namespace FlowOS.Tests.Component;
 
 // DEC-147 (#6362) — "enforced server-side, not only by hiding the key": the REAL AttendanceAdminClient, which
-// is what every conduct key calls. A named conductor is also refused by the aggregate itself
-// (ActOccurrenceConductorTests); the host fallback — ANY Host of the studio when the class has no teacher with a
-// platform account — is an Identity fact the aggregate cannot see, and this client is the only place it is checked.
+// is what every conduct key calls. A stranger is also refused by the aggregate itself
+// (ActOccurrenceConductorTests); who is a Host of the studio — ANY of whom conducts any of its classes (DEC-458,
+// #14053) — is an Identity fact the aggregate cannot see, and this client is the only place it is checked.
 public sealed class AttendanceAdminClientConductAuthorityTests
 {
     private static readonly TenantId Tenant = TenantId.New();
 
     [Fact]
-    public async Task TheHost_CannotAddAWalkIn_ToAClassTheTeacherConducts()
+    public async Task TheHost_AddsAWalkIn_ToAClassTheTeacherConducts()
     {
         var host = PlatformActorId.New();
         var teacher = PlatformActorId.New();
@@ -35,6 +38,39 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         var occ = h.Occurrence(host, conductor: teacher);
 
         var result = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, host.Value, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
+    // #14053 (DEC-458) — the hall's Host is no Host of a class a practitioner holds in that hall: the students are the practitioner's (D50-E6).
+    [Fact]
+    public async Task TheHallsHost_HasNoSayInARentersClass_AndTheRenterHasIt()
+    {
+        var host = PlatformActorId.New();
+        var renter = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        h.RentTheHallTo(renter);
+        var occ = h.Occurrence(host, conductor: renter);
+
+        var refused = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, host.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", refused.ErrorCode);
+        Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.False(await h.Client.ActsAsHostAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
+        Assert.True(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, renter.Value, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SomeoneWhoIsNeitherTeacherNorHost_CannotAddAWalkIn()
+    {
+        var host = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: PlatformActorId.New());
+
+        var result = await h.Client.AddWalkInAsync(
+            Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, PlatformActorId.New().Value, CancellationToken.None);
 
         Assert.Equal("act.not_conductor", result.ErrorCode);
         Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
@@ -57,14 +93,14 @@ public sealed class AttendanceAdminClientConductAuthorityTests
     // #6365 — the same conduct gate applies to the anonymous-visitor door, checked BEFORE the CRM write so a
     // refusal never leaves an orphan Client record behind (flagged in review by Tesseract, #6372/#6373).
     [Fact]
-    public async Task TheHost_CannotAddAnAnonymousVisitor_ToAClassTheTeacherConducts()
+    public async Task SomeoneWhoIsNeitherTeacherNorHost_CannotAddAnAnonymousVisitor()
     {
         var host = PlatformActorId.New();
         var teacher = PlatformActorId.New();
         var h = new Harness(hosts: [host]);
         var occ = h.Occurrence(host, conductor: teacher);
 
-        var result = await h.Client.AddAnonymousVisitorWalkInAsync(Tenant.Value, occ.Id.Value, "Гість 1", host.Value, CancellationToken.None);
+        var result = await h.Client.AddAnonymousVisitorWalkInAsync(Tenant.Value, occ.Id.Value, "Гість 1", PlatformActorId.New().Value, CancellationToken.None);
 
         Assert.Equal("act.not_conductor", result.ErrorCode);
         Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
@@ -124,7 +160,7 @@ public sealed class AttendanceAdminClientConductAuthorityTests
     }
 
     [Fact]
-    public async Task TheHost_CannotClose_AClassTheTeacherConducts()
+    public async Task TheHost_Closes_AClassTheTeacherConducts()
     {
         var host = PlatformActorId.New();
         var teacher = PlatformActorId.New();
@@ -133,13 +169,12 @@ public sealed class AttendanceAdminClientConductAuthorityTests
 
         var result = await h.Client.SealOccurrenceForSlotAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None);
 
-        Assert.Equal(SealOccurrenceResultKind.Refused, result.Kind);
-        Assert.Equal("act.not_conductor", result.ErrorCode);
-        Assert.NotEqual(OccurrenceStatus.Sealed, occ.Status);
+        Assert.Equal(SealOccurrenceResultKind.Sealed, result.Kind);
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
     }
 
     [Fact]
-    public async Task MayConduct_AnswersForTheTeacher_AndNotForTheHost()
+    public async Task MayConduct_AnswersForTheTeacherAndTheHost_AndForNobodyElse()
     {
         var host = PlatformActorId.New();
         var teacher = PlatformActorId.New();
@@ -147,12 +182,13 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         var occ = h.Occurrence(host, conductor: teacher);
 
         Assert.True(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, teacher.Value, CancellationToken.None));
-        Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.True(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, PlatformActorId.New().Value, CancellationToken.None));
     }
 
-    // #7351 (D14-T5) — «Усі прийшли» goes through the same conduct gate as every other mark: only the class's conductor.
+    // #7351 (D14-T5) — «Усі прийшли» goes through the same conduct gate as every other mark: the class's teacher or a Host.
     [Fact]
-    public async Task TheHost_CannotMarkEveryonePresent_InAClassTheTeacherConducts()
+    public async Task TheHost_MarksEveryonePresent_InAClassTheTeacherConducts()
     {
         var host = PlatformActorId.New();
         var teacher = PlatformActorId.New();
@@ -162,9 +198,8 @@ public sealed class AttendanceAdminClientConductAuthorityTests
 
         var result = await h.Client.MarkAllStudentsPresentAsync(Tenant.Value, occ.Id.Value, host.Value, CancellationToken.None);
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal("act.not_conductor", result.ErrorCode);
-        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(PartFulfilment.Present, Assert.Single(occ.Parts, p => p.Role == ActRole.Student).Fulfilment);
     }
 
     [Fact]
@@ -224,6 +259,17 @@ public sealed class AttendanceAdminClientConductAuthorityTests
     private sealed class Harness
     {
         private readonly List<ActOccurrence> _store = [];
+        private ScheduleSlot _slot = Slot(owner: null);
+
+        // A class a practitioner holds in the studio's hall carries the studio's tenant and the practitioner as owner.
+        public void RentTheHallTo(PlatformActorId renter) => _slot = Slot(SlotOwner.Practitioner(renter));
+
+        private static ScheduleSlot Slot(SlotOwner? owner)
+        {
+            var start = new DateTimeOffset(2099, 1, 5, 10, 0, 0, TimeSpan.Zero);
+            return ScheduleSlot.CreateHistoricalFixture(
+                Tenant, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Yoga", HallId.New(), priceKopecks: 25000, ownedBy: owner);
+        }
 
         public AttendanceAdminClient Client { get; }
         public ICrmAdminClient CrmClient { get; }
@@ -241,8 +287,12 @@ public sealed class AttendanceAdminClientConductAuthorityTests
             hostResolver.IsHostOfTenantAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => hosts.Contains(ci.Arg<PlatformActorId>()));
 
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(_ => _slot);
+
             var services = new ServiceCollection()
                 .AddSingleton(repository)
+                .AddSingleton(slots)
                 .AddSingleton(hostResolver)
                 .AddSingleton(Substitute.For<IPresenceProof>())
                 .AddSingleton(Substitute.For<ISealedVisitConsumptionPort>())

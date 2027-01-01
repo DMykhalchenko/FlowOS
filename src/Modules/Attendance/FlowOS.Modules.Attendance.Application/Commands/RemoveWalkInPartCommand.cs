@@ -10,7 +10,8 @@ public sealed record RemoveWalkInPartCommand(
     TenantId TenantId,
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Subject,
-    TrustSubjectRef RemovedBy);
+    TrustSubjectRef RemovedBy,
+    bool ActingAsHost = false);
 
 public sealed class RemoveWalkInPartHandler
 {
@@ -23,7 +24,7 @@ public sealed class RemoveWalkInPartHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.RemoveWalkInPart(command.Subject, command.RemovedBy);
+        occurrence.RemoveWalkInPart(command.Subject, command.RemovedBy, command.ActingAsHost);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

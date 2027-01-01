@@ -16,7 +16,7 @@ namespace FlowOS.Web.Attendance;
 
 // #5624 — the second of three reminders in epic #5591: an occurrence past its expected end that nobody
 // has closed yet. Owner ruling (2026-09-14): the teacher who ran it is reminded 2h after the class ends;
-// if still unclosed 24h after the class ends, both the teacher and the host are reminded once more —
+// if still unclosed 12h after the class ends, both the teacher and the host are reminded once more —
 // then silence, and OccurrenceTimeoutService takes over. Composed in Web because it spans Attendance
 // (occurrence state), Scheduling (the slot's assigned instructor) and Notifications (dispatch), and no
 // module may reference another (#1904) — same shape as ClassLifecycleSweeper.
@@ -34,9 +34,8 @@ public sealed class UnclosedOccurrenceReminderSweeper
     public const string EscalationTemplateKey = "attendance.occurrence_needs_closing_escalation";
 
     internal static readonly TimeSpan TeacherReminderDelay = TimeSpan.FromHours(2);
-    // #5722 — kept as the same value OccurrenceTimeoutService anchors its own cutoff on (that service adds
-    // its own handoff buffer on top — see OccurrenceTimeoutPolicy), so the two can never drift apart.
-    internal static readonly TimeSpan EscalationDelay = OccurrenceTimeoutPolicy.GraceWindow;
+    // #14053 (owner, 2027-01-01) — the Host is told half-way through the grace day, so there is time left to close the class before it closes by itself.
+    internal static readonly TimeSpan EscalationDelay = TimeSpan.FromHours(12);
 
     private readonly IActOccurrenceRepository _occurrences;
     private readonly BookingHostRecipientResolver _teacherResolver;
@@ -64,7 +63,7 @@ public sealed class UnclosedOccurrenceReminderSweeper
     {
         var sent = 0;
 
-        // Escalation first: at the 24h mark an occurrence is due for BOTH stages, and running escalation
+        // Escalation first: at the 12h mark an occurrence is due for BOTH stages, and running escalation
         // first costs nothing (each stage re-reads the occurrence) while keeping the two independent —
         // neither result depends on the other's order.
         sent += await SweepStageAsync(
@@ -163,7 +162,7 @@ public sealed class UnclosedOccurrenceReminderSweeper
     }
 
     // DEC-366 — the reminder of a class with no studio. The teacher is the HOST part of the occurrence (the sweeper that opened it anchored the class on
-    // the slot's practitioner owner); there is no host beside them, so the +24 h escalation goes to the same person, once. Sent in the teacher's name
+    // the slot's practitioner owner); there is no host beside them, so the +12 h escalation goes to the same person, once. Sent in the teacher's name
     // (D42-W3), with no studio. Already sealed or abandoned occurrences are not in FindOpenPastGrace, which is how «the mark is already set» silences it.
     private async Task<int> RemindStudioLessAsync(OpenOccurrenceRef occurrenceRef, string templateKey, CancellationToken cancellationToken)
     {
