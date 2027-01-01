@@ -465,18 +465,18 @@
         _restored = false;
         _restoreDraft = false;
 
+        var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
+        var signedIn = auth?.User.Identity?.IsAuthenticated == true;
+
         // An unresolvable slug arrives HERE — PublicSurfaceExistenceMiddleware's 404 matches only /s/{slug}
         // and /s/{slug}/classes, and its own comment records that the conversion routes are answered by
         // Blazor instead. So a null context is this page's NotFound, the same message a missing plan gets.
-        _context = await Purchases.GetPurchaseContextAsync(Slug, PlanId, CancellationToken.None);
+        _context = await Purchases.GetPurchaseContextAsync(Slug, PlanId, signedIn ? ReadIdentity(auth!) : null, CancellationToken.None);
         if (_context is null || _context.Plan is null)
         {
             _state = PurchaseState.NotFound;
             return;
         }
-
-        var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
-        var signedIn = auth?.User.Identity?.IsAuthenticated == true;
 
         // A gift the visitor paid for is read BEFORE every refusal of the sale: a plan withdrawn or a gate closed after the money moved
         // takes nothing back from the buyer (D52-X39c).

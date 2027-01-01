@@ -692,7 +692,7 @@ else
 
         try
         {
-            var purchase = await Purchases.GetPurchaseContextAsync(tenantSlug, planId, CancellationToken.None);
+            var purchase = await Purchases.GetPurchaseContextAsync(tenantSlug, planId, viewer: null, CancellationToken.None);
             return purchase is { IsBookingOpen: true, Plan: { IsActive: true } plan }
                 ? new DoorContext(asGift ? "Auth.GiftContext" : "Auth.PlanContext", plan.Name, PublicPriceDisplay.Format(plan.PriceKopecks), purchase.StudioName)
                 : null;
