@@ -232,6 +232,82 @@ check(
 done = run_hook("git push origin fix/thing-1", OPEN)
 check("main(): open unarmed PR is silent", done.returncode == 0 and done.stdout == "")
 
+print("\na redirect is not an argument (flowos-ops#3505)")
+for tail in (" 2>&1", " >out.log", " > out.log 2>&1", " 2>/dev/null", " &>>out.log"):
+    looked_up.clear()
+    verdict("git push origin fix/other-9" + tail, MERGED)
+    check(f"`{tail.strip()}` leaves the branch", looked_up == ["fix/other-9"])
+    check(
+        f"origin main{tail} is blocked",
+        blocked("git push origin main" + tail, on_feature),
+    )
+
+print("\na command on a second line is a command")
+check(
+    "push to main on a second line is blocked",
+    blocked("echo hi\ngit push origin main", on_feature),
+)
+check(
+    "a continued line is one command",
+    blocked("git push origin \\\n  main", on_feature),
+)
+check(
+    "a push after a heredoc's opener line is blocked",
+    blocked("cat <<EOF > f && git push origin main\nbody\nEOF", on_feature),
+)
+check(
+    "a heredoc body that quotes a push is text",
+    not blocked("cat > f <<'EOF'\ngit push origin main\nEOF", on_feature),
+)
+check(
+    "a quoted line that quotes a push is text",
+    not blocked('git commit -m "notes\ngit push origin main"', on_feature),
+)
+check(
+    "a comment with an apostrophe hides nothing",
+    blocked("# don't\ngit push origin main", on_feature),
+)
+check(
+    "HEAD:refs/heads/main is blocked",
+    blocked("git push origin HEAD:refs/heads/main", on_feature),
+)
+
+print("\nthe push is judged where the command runs (cd, git -C)")
+with tempfile.TemporaryDirectory() as root:
+    main_repo, other = os.path.join(root, "on-main"), os.path.join(root, "other")
+    os.mkdir(main_repo)
+    os.mkdir(other)
+
+    def by_directory(cwd):
+        return "main" if os.path.samefile(cwd, main_repo) else "fix/elsewhere-1"
+
+    def judged(command, start):
+        return guard.decide(command, start, by_directory)[0]
+
+    check(
+        "cd to a feature checkout passes",
+        not judged(f"cd {other} && git push", main_repo),
+    )
+    check("cd to main is blocked", judged(f"cd {main_repo} && git push", other))
+    check(
+        "a relative cd is followed",
+        judged("cd ../on-main\ngit push origin HEAD", other),
+    )
+    check("git -C to main is blocked", judged(f"git -C {main_repo} push", other))
+    check("git -c k=v push is still a push", judged("git -c a=b push", main_repo))
+    check(
+        "a cd inside a subshell does not outlive it",
+        judged(f"(cd {other} && ls); git push", main_repo),
+    )
+    check(
+        "inside the subshell it counts",
+        not judged(f"(cd {other} && git push)", main_repo),
+    )
+    check(
+        "a cd that cannot be followed keeps the directory",
+        judged("cd /no/such/dir && git push", main_repo),
+    )
+
 print("\nfail-open on a malformed payload")
 check("empty command decides nothing", not blocked(""))
 check("None command decides nothing", not guard.decide(None, "/tmp", on_main)[0])
