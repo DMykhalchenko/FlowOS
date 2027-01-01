@@ -49,13 +49,23 @@ public sealed class PlanOfferClientTests
         return purchase;
     }
 
-    private void Owe(MembershipPurchaseDto purchase, bool checkoutOpened)
+    private void Owe(MembershipPurchaseDto purchase, bool checkoutOpened, bool refused = false, bool expired = false, bool again = false)
     {
         var payer = PaymentClientId.ForCrmClient(_client);
         var reference = MembershipPurchaseOrderId.For(purchase.Id);
         var order = Order.Create(_space, ConnectionOwner.Studio(_space), payer, reference, 240_000, "Абонемент 8", Now);
         _orders.FindBySubjectRefAsync(_space, reference, Arg.Any<CancellationToken>()).Returns(order);
-        IReadOnlyList<Payment> attempts = checkoutOpened ? [Payment.Create(_space, order.Id, payer, reference, 240_000, "Абонемент 8", provider: PaymentProvider.Monobank)] : [];
+        Payment Opened() => Payment.Create(_space, order.Id, payer, reference, 240_000, "Абонемент 8", provider: PaymentProvider.Monobank);
+        List<Payment> attempts = checkoutOpened ? [Opened()] : [];
+        if (refused)
+        {
+            attempts[0].AttachMonobankInvoice(new MonobankInvoiceId("invoice-1"), "https://pay.example/1", Now);
+            attempts[0].MarkFailedByMonobank("59", "{}", Now);
+        }
+        if (expired)
+            attempts[0].Expire(Now);
+        if (again)
+            attempts.Add(Opened());
         _payments.GetByOrderAsync(order.Id, _space, Arg.Any<CancellationToken>()).Returns(attempts);
     }
 
@@ -81,6 +91,43 @@ public sealed class PlanOfferClientTests
         Owe(Bought("Requested"), checkoutOpened);
 
         Assert.Equal(checkoutOpened, (await Read())!.Attempt!.CardBegun);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ACardThatCameToNothing_LeavesNoAttempt_UnlessAnotherPaymentGoesOn(bool anotherGoesOn, bool offeredAnew)
+    {
+        Space();
+        Owe(Bought("Requested"), checkoutOpened: true, refused: true, again: anotherGoesOn);
+
+        var attempt = (await Read())!.Attempt;
+
+        Assert.Equal((offeredAnew, anotherGoesOn), (attempt is null, attempt?.CardBegun == true));
+    }
+
+    [Fact]
+    public async Task APaymentLeftToExpire_LeavesNoAttempt()
+    {
+        Space();
+        Owe(Bought("Requested"), checkoutOpened: true, expired: true);
+
+        Assert.Null((await Read())!.Attempt);
+    }
+
+    [Fact]
+    public async Task AfterARefusedCard_TheDeskTakesANewPurchase()
+    {
+        Space();
+        var refused = Bought("Requested");
+        Owe(refused, checkoutOpened: true, refused: true);
+        _purchases.ResolveClientIdAsync(_space, _actor, Arg.Any<CancellationToken>()).Returns(_client);
+        var anew = refused with { Id = Guid.NewGuid() };
+        _purchases.RequestPurchaseAsync(_space, _client, _plan, Arg.Any<CancellationToken>()).Returns(anew);
+
+        var answer = await Build().BuyAtTheSpaceAsync(_actor, "lotus", _plan, CancellationToken.None);
+
+        Assert.Equal((anew.Id, false), (answer!.Attempt!.Purchase.Id, answer.Attempt.CardBegun));
     }
 
     [Fact]

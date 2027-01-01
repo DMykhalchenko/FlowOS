@@ -65,20 +65,25 @@ internal sealed class PlanOfferClient(
         var membership = latest is { Status: nameof(MembershipPurchaseStatus.Completed), MembershipId: { } id }
             ? await purchases.GetActiveMembershipAsync(tenant, id, cancellationToken).ConfigureAwait(false)
             : null;
-        var begun = latest.Status == nameof(MembershipPurchaseStatus.Requested) && await IsCardBegunAsync(tenant, latest.Id, cancellationToken).ConfigureAwait(false);
-        return new PlanAttemptDto(latest, begun, membership?.ValidUntil);
+        IReadOnlyList<Payment> tried = latest.Status == nameof(MembershipPurchaseStatus.Requested)
+            ? await PaymentsOfAsync(tenant, latest.Id, cancellationToken).ConfigureAwait(false)
+            : [];
+        // #14012 — the bank refused the card, or the payment was left to expire: nothing of this purchase goes on, so the plan is offered anew, as the site's page does.
+        if (tried.Count > 0 && tried.All(p => p.Status is PaymentStatus.Failed or PaymentStatus.Expired))
+            return null;
+
+        return new PlanAttemptDto(latest, CardBegun: tried.Any(p => p.Status == PaymentStatus.Pending), membership?.ValidUntil);
     }
 
     // A checkout leaves a pending payment under the order of the purchase, whichever provider opened it; a purchase to be paid at the space has an order and no payment.
-    private async Task<bool> IsCardBegunAsync(TenantId tenant, Guid purchase, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Payment>> PaymentsOfAsync(TenantId tenant, Guid purchase, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var order = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
             .FindBySubjectRefAsync(tenant, MembershipPurchaseOrderId.For(purchase), cancellationToken).ConfigureAwait(false);
         if (order is null)
-            return false;
+            return [];
 
-        var payments = await scope.ServiceProvider.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
-        return payments.Any(p => p.Status == PaymentStatus.Pending);
+        return await scope.ServiceProvider.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
     }
 }
