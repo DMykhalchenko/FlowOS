@@ -19,7 +19,7 @@ internal sealed class PlanOfferClient(
 {
     public async Task<PlanOfferDto?> GetAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken)
     {
-        if (await purchases.GetPurchaseContextAsync(space, planId, cancellationToken).ConfigureAwait(false) is not { Plan: { } plan } context)
+        if (await purchases.GetPurchaseContextAsync(space, planId, actor, cancellationToken).ConfigureAwait(false) is not { Plan: { } plan } context)
             return null;
 
         var buyer = await people.GetAsync(actor.Value, cancellationToken).ConfigureAwait(false);
@@ -48,7 +48,7 @@ internal sealed class PlanOfferClient(
         if (!offer.IsOpen || !offer.AcceptsAtTheSpace)
             throw new InvalidOperationException(DomainErrorCodes.Membership.PlanNotAvailable);
 
-        if (await purchases.GetPurchaseContextAsync(space, planId, cancellationToken).ConfigureAwait(false) is not { } context)
+        if (await purchases.GetPurchaseContextAsync(space, planId, actor, cancellationToken).ConfigureAwait(false) is not { } context)
             return null;
 
         var client = await purchases.ResolveClientIdAsync(context.TenantId, actor, cancellationToken).ConfigureAwait(false);

@@ -165,7 +165,7 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
     {
         var plan = new MembershipPlanDto(PlanId, "Абонемент на 8 занять", 8, false, 60, 160000, active);
         var purchases = Substitute.For<IMembershipPurchaseClient>();
-        purchases.GetPurchaseContextAsync("prana-lviv", PlanId, Arg.Any<CancellationToken>())
+        purchases.GetPurchaseContextAsync("prana-lviv", PlanId, null, Arg.Any<CancellationToken>())
             .Returns(new StorefrontPurchaseContext(Tenant, "Prana Lviv", plan, open, null));
         Services.AddSingleton(purchases);
         return RenderDoor(query, new PublicSlotLookup(null, AlreadyStarted: false));
@@ -200,7 +200,7 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
     public void AFailedPlanLookup_DoesNotTakeTheDoorDown()
     {
         var purchases = Substitute.For<IMembershipPurchaseClient>();
-        purchases.GetPurchaseContextAsync(default!, default, default).ReturnsForAnyArgs<StorefrontPurchaseContext?>(_ => throw new InvalidOperationException("the database is unreachable"));
+        purchases.GetPurchaseContextAsync(default!, default, default, default).ReturnsForAnyArgs<StorefrontPurchaseContext?>(_ => throw new InvalidOperationException("the database is unreachable"));
         Services.AddSingleton(purchases);
 
         var cut = RenderDoor($"?returnUrl=%2Fs%2Fprana-lviv%2Fbuy%2F{PlanId}", new PublicSlotLookup(null, AlreadyStarted: false));

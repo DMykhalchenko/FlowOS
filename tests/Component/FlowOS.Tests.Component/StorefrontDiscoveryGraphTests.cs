@@ -276,7 +276,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<FlowOS.Web.Memberships.StorefrontPurchaseContext?> GetPurchaseContextAsync(
-            string tenantSlug, Guid planId, CancellationToken cancellationToken)
+            string tenantSlug, Guid planId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? viewer, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Memberships.StorefrontPurchaseContext?>(
                 new FlowOS.Web.Memberships.StorefrontPurchaseContext(
                     new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid()),
