@@ -17,7 +17,7 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231205124_AddAdClickPermissions";
+    public override string LastMigrationId => "20270101053538_AddPendingAdsConversions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -289,6 +289,44 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("space_ads_conversion_connections", "integrations");
             });
 
+        modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.SpacePendingAdsConversion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset>("RecordedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("recorded_at");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subject_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("VisitorKey")
+                    .HasColumnType("uuid")
+                    .HasColumnName("visitor_key");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "VisitorKey");
+
+                b.HasIndex("TenantId", "Kind", "SubjectId")
+                    .IsUnique();
+
+                b.ToTable("space_pending_ads_conversions", "integrations");
+            });
+
         modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherAdClickPermission", b =>
             {
                 b.Property<Guid>("ActorId")
@@ -369,6 +407,44 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("ActorId");
 
                 b.ToTable("teacher_ads_conversion_connections", "integrations");
+            });
+
+        modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherPendingAdsConversion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("ActorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("actor_id");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset>("RecordedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("recorded_at");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subject_id");
+
+                b.Property<Guid>("VisitorKey")
+                    .HasColumnType("uuid")
+                    .HasColumnName("visitor_key");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ActorId", "VisitorKey");
+
+                b.HasIndex("ActorId", "Kind", "SubjectId")
+                    .IsUnique();
+
+                b.ToTable("teacher_pending_ads_conversions", "integrations");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.AlarmSignalInboxEntry", b =>

@@ -174,6 +174,12 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdClickPermissionRepository, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRepository>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.AllowAdClickHandler>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.RefuseAdClickHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IPendingAdsConversionRepository, FlowOS.Modules.Integrations.Infrastructure.AdsConversions.PendingAdsConversionRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.RecordAdsConversionHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.SendPendingAdsConversionsHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdsConversionSenderWorker>(
+            "integrations-ads-conversion-sender",
+            FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdsConversionSenderWorker.SweepInterval);
         services.AddHeartbeatWorker<FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRetentionWorker>(
             "integrations-ad-click-permission-retention",
             FlowOS.Modules.Integrations.Infrastructure.AdsConversions.AdClickPermissionRetentionWorker.SweepInterval);

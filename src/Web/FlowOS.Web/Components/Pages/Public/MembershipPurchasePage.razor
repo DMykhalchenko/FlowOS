@@ -19,6 +19,7 @@
 @using FlowOS.Web.Drafts
 @using Microsoft.AspNetCore.Components.Forms
 @implements IDisposable
+@inject FlowOS.Web.Integrations.IAdConversions AdConversions
 @inject IReleaseFlagGate ReleaseGate
 @inject IDraftStore Drafts
 @inject TimeProvider Clock
@@ -1016,6 +1017,7 @@
             // order this checkout charges — priced from the event, not from the live plan.
             var purchase = await Purchases.RequestPurchaseAsync(
                 _context.TenantId, clientId, PlanId, CancellationToken.None);
+            await AdConversions.MembershipRequestedAsync(_context.TenantId, purchase.Id);
 
             if ((_payOnSite || OnSiteOnly) && _context.AcceptsOnSite)
             {
@@ -1118,6 +1120,7 @@
         {
             var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, CancellationToken.None);
             var purchase = await Purchases.RequestGiftPurchaseAsync(_context.TenantId, clientId, PlanId, gift, CancellationToken.None);
+            await AdConversions.MembershipRequestedAsync(_context.TenantId, purchase.Id);
 
             var baseUrl = PublicSite.Origin(Nav.BaseUri);
             _checkout = await Purchases.StartCheckoutAsync(

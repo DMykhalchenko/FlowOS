@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using FlowOS.Modules.Integrations.Application.AdsConversions;
 using FlowOS.Modules.Integrations.Domain.AdsConversions;
@@ -58,6 +59,58 @@ public sealed partial class MetaConversionsApiClient : IMetaConversionsApi
         }
     }
 
+    public async Task<MetaSendOutcome> SendEventAsync(
+        MetaDatasetId datasetId, string accessToken, MetaConversionEvent conversion, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.GraphApiBaseUrl}/{datasetId.Value}/events")
+        {
+            Content = JsonContent.Create(PayloadOf(conversion)),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        try
+        {
+            using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+                return MetaSendOutcome.Accepted;
+
+            var code = ErrorCodeOf(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            var outcome = VerdictOf(response.StatusCode, code) is MetaTokenCheck.Unreachable ? MetaSendOutcome.Unreachable : MetaSendOutcome.Refused;
+            LogNotSent(_logger, (int)response.StatusCode, code, outcome);
+            return outcome;
+        }
+        catch (HttpRequestException)
+        {
+            return MetaSendOutcome.Unreachable;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return MetaSendOutcome.Unreachable;
+        }
+    }
+
+    // A dictionary, so a fact that is absent is an absent field and not a null one.
+    private static Dictionary<string, object> PayloadOf(MetaConversionEvent conversion)
+    {
+        var visitor = new Dictionary<string, object> { ["fbc"] = conversion.ClickMark };
+        if (conversion.UserAgent is { } userAgent)
+            visitor["client_user_agent"] = userAgent;
+
+        var told = new Dictionary<string, object>
+        {
+            ["event_name"] = conversion.Name,
+            ["event_time"] = conversion.At.ToUnixTimeSeconds(),
+            ["event_id"] = conversion.Id.ToString("N"),
+            ["action_source"] = "website",
+            ["event_source_url"] = conversion.PageAddress,
+            ["user_data"] = visitor,
+        };
+        if (conversion.Value is { } value)
+            told["custom_data"] = new Dictionary<string, object> { ["currency"] = "UAH", ["value"] = value };
+
+        return new Dictionary<string, object> { ["data"] = new[] { told } };
+    }
+
     private static MetaTokenCheck VerdictOf(HttpStatusCode status, int? code) => code switch
     {
         InvalidTokenCode or SessionInvalidCode => MetaTokenCheck.Refused,
@@ -87,4 +140,7 @@ public sealed partial class MetaConversionsApiClient : IMetaConversionsApi
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Meta did not confirm a conversions token: HTTP {Status}, Graph error {Code}, read as {Verdict}")]
     private static partial void LogNotAccepted(ILogger logger, int status, int? code, MetaTokenCheck verdict);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Meta did not take a conversion: HTTP {Status}, Graph error {Code}, read as {Outcome}")]
+    private static partial void LogNotSent(ILogger logger, int status, int? code, MetaSendOutcome outcome);
 }

@@ -11,6 +11,9 @@ public interface IAdsConversionConnectionRepository
 
     Task<TeacherAdsConversionConnection?> FindForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
+    /// <summary>As the database has it now, for reading only: a pass over many events must see an owner who disconnected meanwhile.</summary>
+    Task<AdsConversionConnection?> ReadAsync(AdsRecipient recipient, CancellationToken cancellationToken);
+
     // GDPR erasure: the row itself goes, not only its token.
     Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

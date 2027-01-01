@@ -31,6 +31,9 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+    // #13976 — what the page told after a booking or a purchase.
+    internal FakeAdConversions AdConversions { get; } = new();
+
     // #7789 — the booked sheet reads the student's own note; a test that is not about it gets «no row».
     protected FlowOS.Web.Booking.IBookingStudentNoteClient StudentNotes { get; } = NSubstitute.Substitute.For<FlowOS.Web.Booking.IBookingStudentNoteClient>();
 
@@ -252,6 +255,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient());
         Services.AddSingleton<FlowOS.Web.Integrations.IAdsConversionsClient>(new FakeAdsConversionsClient());
         Services.AddSingleton<FlowOS.Web.Integrations.IAdConsentClient>(new FakeAdConsentClient());
+        Services.AddSingleton<FlowOS.Web.Integrations.IAdConversions>(AdConversions);
         Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
 
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
