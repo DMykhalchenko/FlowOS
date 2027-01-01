@@ -25,6 +25,7 @@ internal static class FirstPartyCatalogueEndpoints
         app.MapGet("/api/me/catalogue/teachers/{slug}", ReadTeacherAsync).AllowAnonymous();
         app.MapPost("/api/me/catalogue/spaces", ReadSpacesAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/catalogue/spaces/{slug}", ReadSpaceAsync).AllowAnonymous();
+        app.MapGet("/api/me/catalogue/spaces/{slug}/classes", ReadSpaceClassesAsync).AllowAnonymous();
         app.MapPut("/api/me/catalogue/spaces/{slug}/favorite", FavoriteSpaceAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/catalogue/schedule", ReadScheduleAsync).AllowAnonymous().DisableAntiforgery();
     }
@@ -95,6 +96,20 @@ internal static class FirstPartyCatalogueEndpoints
 
         FirstPartyApiEndpoints.SpeakAsAsked(http);
         return await spaces.ReadAsync(slug, caller.ActorId, http.RequestAborted) is { } page ? Results.Json(page, FirstPartyJson.Options) : Absent();
+    }
+
+    // The full schedule of one space (#14047): the classes of /s/{slug}/classes between two moments, and with `head` what the page says about the space.
+    private static async Task<IResult> ReadSpaceClassesAsync(
+        string slug, DateTimeOffset? from, DateTimeOffset? to, bool? head, HttpContext http, ResolveFirstPartyCallerHandler callers, ISpaceClassesReader classes, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+        if (from is not { } start || to is not { } end || end <= start || end - start > TimeSpan.FromDays(ISpaceClassesReader.MaxDays))
+            return Invalid();
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return await classes.ReadAsync(slug, start.ToUniversalTime(), end.ToUniversalTime(), head == true, caller.ActorId, http.RequestAborted) is { } read ? Results.Json(read, FirstPartyJson.Options) : Absent();
     }
 
     private static async Task<IResult> FavoriteSpaceAsync(

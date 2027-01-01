@@ -11,6 +11,14 @@
         text-align: center;
     }
 
+    /* «‹» while there is no frame to hold it: the schedule is being read, could not be, or there is none. The place is the frame's own. */
+    .cls-back-alone {
+        display: flex;
+        align-items: center;
+        height: 56px;
+        padding: 0 6px;
+    }
+
     /* The page's panel inside PublicDeskFrame (boards SpaceClasses, DeskSpaceClasses): the frame owns the width and the head, so the shell
        is only a column. The loading skeleton is drawn outside the frame and keeps its own 480px column. */
     .cls-shell {
@@ -342,7 +350,7 @@
     }
 
     /* ══════════ #2846 S3 — view switcher + week/month grids ══════════
-       Only the active view is rendered (StudioClassesPage), so no view-hiding is needed here. The switcher
+       Only the active view is rendered (SpaceClassesView), so no view-hiding is needed here. The switcher
        is hidden on mobile so the page is agenda-locked there; the week/month grids get their grid layout
        only ≥ the tablet breakpoint, so on a narrow width they stack into an agenda-like column. */
     .cls-switcher { display: none; }

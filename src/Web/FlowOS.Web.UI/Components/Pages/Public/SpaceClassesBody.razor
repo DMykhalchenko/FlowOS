@@ -1,0 +1,43 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The full schedule of a space for a screen with no server behind it (#14047): SpaceClassesView over the first-party read, with what stands under it drawn from the same answer. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Public
+@using FlowOS.Web.Relationships
+@inject ISpaceClassesReader Classes
+
+<SpaceClassesView @ref="_view" Slug="@Slug" ViewQuery="@ViewQuery" MonthQuery="@MonthQuery" Read="ReadAsync" OnRead="@(read => _head = read?.Head ?? _head)"
+                  MediaHost="@MediaHost" PanelOpen="PanelOpen" OnBook="OnBook" OnBack="OnBack" OnFailure="@(e => OnFailure?.Invoke(e) == true)">
+    <Under>
+        <CatalogueLines SeekPath="@(_head?.SeekOn == true ? SeekRoutes.SpacePath(Slug) : null)" Link="_head?.MoreClasses" Guide="_head?.Guide" Also="@context" />
+    </Under>
+</SpaceClassesView>
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    [Parameter] public string? ViewQuery { get; set; }
+
+    [Parameter] public string? MonthQuery { get; set; }
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    [Parameter] public bool PanelOpen { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and the page says nothing about it.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private SpaceClassesView? _view;
+    private SpaceClassesHead? _head;
+
+    /// <summary>Counts the places of the classes on the screen anew.</summary>
+    public Task ReloadAsync() => _view?.ReloadAsync() ?? Task.CompletedTask;
+
+    private Task<SpaceClasses?> ReadAsync(DateTimeOffset from, DateTimeOffset to, bool withHead, CancellationToken cancellationToken) =>
+        Classes.ReadAsync(Slug, from, to, withHead, new PlatformActorId(ActorId), cancellationToken);
+}

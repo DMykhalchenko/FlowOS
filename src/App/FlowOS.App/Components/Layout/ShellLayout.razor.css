@@ -149,6 +149,11 @@
     scroll-padding-bottom: 0;
 }
 
+/* A page with no photo to the edge starts under the status bar. */
+.sh--inset .sh-main {
+    padding-top: env(safe-area-inset-top);
+}
+
 .sh--public .sh-main ::deep .pub-hero-screen {
     height: calc(100svh - env(safe-area-inset-bottom));
 }
