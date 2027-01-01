@@ -637,6 +637,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #12528 — the published learning plans of /p and /s: none unless a test says so, so no page draws a «Плани» key.
         Services.TryAddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, NullPlanStartClient>();
         Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftClient, NullTeacherGiftClient>();
+        Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftOfferClient, FlowOS.Web.Memberships.TeacherGiftOfferClient>();
         Services.TryAddScoped<FlowOS.Web.Memberships.ITeacherGiftSalesClient, NullTeacherGiftSalesClient>();
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
@@ -2088,7 +2089,7 @@ public abstract class FlowOSTestContext : BunitContext
             Task.FromResult<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto>>([]);
 
         public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto> OrderAsync(
-            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid planId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken) =>
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid planId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken, Guid? order = null) =>
             throw new NotSupportedException();
 
         public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherGiftOrderDto?> GetOrderAsync(Guid orderId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, CancellationToken cancellationToken) =>

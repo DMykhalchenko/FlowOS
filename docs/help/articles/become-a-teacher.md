@@ -1,6 +1,7 @@
 ---
 slug: become-a-teacher
 title: Як відкрити свою сторінку викладача
+description: "Як створити сторінку викладача у FlowOS: що ви викладаєте, адреса сторінки й місто. Три поля — і можна додавати перше заняття."
 role: learning
 section: Профіль
 route: /activate

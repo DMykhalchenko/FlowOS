@@ -1,6 +1,7 @@
 ---
 slug: accept-payment
 title: Як прийняти оплату
+description: "Як записати у FlowOS готівку, оплату терміналом чи онлайн: спосіб, клієнт і сума. Усі платежі простору — в одному списку, з неповною оплатою включно."
 role: space
 section: Гроші
 route: /me/feed?group=payments

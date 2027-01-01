@@ -1,0 +1,179 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Ordering a teacher's plan as a gift in the app (#14051). The order stands in the address of the screen; where it stands now only the server knows, so it is read anew when the app is in front again. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Memberships
+@implements IDisposable
+@inject ITeacherGiftOfferClient Gifts
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<TeacherGiftPurchase> Logger
+
+<TeacherGiftView Slug="@Slug" PlanId="PlanId" Offer="_offer" Form="_form" Loading="_loading" Failure="@(_failed ? Failed : null)" Busy="_busy" WordsStand="@(_busy || _unanswered)"
+                 Error="@_error" OnOrder="OrderAsync" OnBack="OnBack" />
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>The name of the teacher in the address.</summary>
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    [Parameter, EditorRequired] public Guid PlanId { get; set; }
+
+    /// <summary>The order the address names.</summary>
+    [Parameter] public Guid? OrderId { get; set; }
+
+    /// <summary>The order is placed: the host puts it into the address.</summary>
+    [Parameter, EditorRequired] public EventCallback<Guid> OnOrdered { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private (string Slug, Guid Plan, Guid? Order) _shown;
+    private TeacherGiftOffer? _offer;
+    private GiftForm _form = default!;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _busy;
+    private string? _error;
+
+    // One name for every press of this form: pressed again after an answer that was lost on the way, it is the same order.
+    private Guid _order;
+    // A press got no answer: that order may already stand, so other words are not taken until the server answers.
+    private bool _unanswered;
+
+    private PlatformActorId Actor => new(ActorId);
+
+    private RenderFragment Failed => @<FlowErrorState Title="@Shared["Error.BoundaryTitle"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shown == (Slug, PlanId, OrderId) && _form is not null)
+            return;
+
+        _shown = (Slug, PlanId, OrderId);
+        _error = null;
+        // The order just placed is on the screen already; only its address is new.
+        if (_offer?.Order is { } placed && placed.Id == OrderId && placed.PlanId == PlanId)
+            return;
+
+        _form = new GiftForm(Localizer);
+        _order = Guid.CreateVersion7();
+        _unanswered = false;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception e) when (e is not OperationCanceledException || !_gone.IsCancellationRequested)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The gift of a teacher's plan could not be read.");
+            _failed = true;
+        }
+        catch (OperationCanceledException)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        var asked = _shown;
+        var read = await Gifts.GetAsync(asked.Slug, asked.Plan, Actor, asked.Order, _gone.Token);
+        if (asked != _shown)
+            return;
+
+        _offer = read;
+        _loading = false;
+    }
+
+    /// <summary>The app is in front again: the teacher may have confirmed the money meanwhile.</summary>
+    public void LookAgain()
+    {
+        if (_offer?.Order is { Status: TeacherGiftOrderStatus.AwaitingPayment } && !_loading)
+            _ = InvokeAsync(ReadAgainAsync);
+    }
+
+    private async Task ReadAgainAsync()
+    {
+        try
+        {
+            await ReadAsync();
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            // What is on the screen was true a moment ago and stays.
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The order of a gift could not be read.");
+        }
+    }
+
+    private async Task OrderAsync()
+    {
+        if (_busy || _offer is not { Plan: not null } offer || !await _form.Context.ValidateAsync())
+            return;
+
+        _busy = true;
+        _error = null;
+        Guid? placed = null;
+        try
+        {
+            var (order, refused) = await DomainAction.TryAsync(() =>
+                Gifts.OrderAsync(Slug, PlanId, Actor, _order, _form.Fields.RecipientName!.Trim(), _form.Fields.Wish, CancellationToken.None));
+            _unanswered = false;
+            if (refused?.Code == DomainErrorCodes.Gift.RecipientNameInvalid)
+                _form.RefuseRecipient();
+            else if (refused is not null)
+                _error = refused.IsKnown ? refused.Message : Shared["Common.UnexpectedError"].Value;
+            else if (order is null)
+                _offer = null;
+            else
+            {
+                _offer = offer with { Order = order };
+                placed = order.Id;
+            }
+        }
+        catch (Exception e)
+        {
+            // No answer: the order may have been placed, and the next press asks for that same one.
+            _unanswered = true;
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The order of a gift got no answer.");
+            _error = Shared["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (placed is { } id)
+            await OnOrdered.InvokeAsync(id);
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

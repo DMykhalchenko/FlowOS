@@ -1,6 +1,7 @@
 ---
 slug: sell-teacher-abonement
 title: Як продати абонемент своєму учневі
+description: "Як викладачу продавати власні абонементи: кількість занять, строк і ціна, продаж з картки учня й оплата готівкою чи терміналом."
 role: teaching
 section: Гроші
 route: /practitioner/packages

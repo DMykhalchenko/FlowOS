@@ -1,6 +1,7 @@
 ---
 slug: profile-checklist
 title: Як заповнити профіль учня, щоб вас було видно при записі
+description: "Як заповнити профіль учня, щоб викладачі й простори впізнали вас при записі: фото, імʼя, телефон, пошта і що вас цікавить."
 role: learning
 section: Профіль
 route: /settings?place=learn&open=profile

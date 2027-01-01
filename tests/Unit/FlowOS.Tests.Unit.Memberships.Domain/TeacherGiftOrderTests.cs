@@ -14,6 +14,17 @@ public sealed class TeacherGiftOrderTests
     private static TeacherMembershipPlan Plan(int? giftMonths = 6) => TeacherMembershipPlan.Create(
         new PlatformActorId(Guid.NewGuid()), "Стандарт", 8, false, 60, 140_000, Now, giftValidMonths: giftMonths);
 
+    // #14051 — the buyer's screen names the order before it sends it, so a lost answer does not make a second one.
+    [Fact]
+    public void AnOrder_KeepsTheIdItWasGiven_AndHasOneOfItsOwnWithout()
+    {
+        var (plan, buyer) = (Plan(), new PlatformActorId(Guid.NewGuid()));
+        var id = TeacherGiftOrderId.New();
+
+        Assert.Equal(id, plan.OrderGift(buyer, "Марія", null, Now, id).Id);
+        Assert.NotEqual(default, plan.OrderGift(buyer, "Марія", null, Now).Id);
+    }
+
     [Fact]
     public void OrderGift_SnapshotsThePlanAndWaitsForTheMoney()
     {

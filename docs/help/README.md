@@ -6,7 +6,7 @@ The help centre (`/help`, `/help/{slug}`, the help sheet that the «?» key, or 
 
 ## Write or change an article
 
-One file per article: `docs/help/articles/<slug>.md` — the slug is the file name. The frontmatter format and every key are in the spec (*The source of an article*); the parser (`src/Web/FlowOS.Web/Help/HelpArticleParser.cs`) is strict and names the line it does not understand. A guard (`HelpArticleFilesGuardTests`) reads every file: it parses, the slug is the file name, «Далі» names existing articles, every route is a page the product has.
+One file per article: `docs/help/articles/<slug>.md` — the slug is the file name. The frontmatter format and every key are in the spec (*The source of an article*); the parser (`src/Web/FlowOS.Web/Help/HelpArticleParser.cs`) is strict and names the line it does not understand. A guard (`HelpArticleFilesGuardTests`) reads every file: it parses, the slug is the file name, «Далі» names existing articles, every route is a page the product has, and the `description` (what a search result says) is 90–160 characters and not repeated.
 
 **A change that changes a user path updates the article of that path in the same PR** (Definition of Done, `AGENTS.md`). `pwsh scripts/tooling/help-check.ps1 -Changed` names the articles whose pages your change touched and whose files it did not; a change that does not alter the path says so with a line `Help: none - <reason>` in the PR body. Move `updated:` with every edit of the text.
 

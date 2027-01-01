@@ -53,7 +53,7 @@ internal static class LlmsTxtBuilder
             sb.Append("- [Довідка FlowOS](").Append(baseUrl).Append("/help): як записатися, оплатити, створити заняття, здати зал.\n");
             foreach (var article in articles)
                 sb.Append("- [").Append(OneLine(article.Title)).Append("](").Append(baseUrl).Append("/help/").Append(article.Slug).Append(')')
-                    .Append(": ").Append(OneLine(article.Steps.Count > 0 ? article.Steps[0].Text : article.Title)).Append('\n');
+                    .Append(": ").Append(OneLine(article.Description)).Append('\n');
         }
 
         Section(sb, baseUrl, advertised, "Правові документи", Legal);

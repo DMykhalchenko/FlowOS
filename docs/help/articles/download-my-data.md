@@ -1,6 +1,7 @@
 ---
 slug: download-my-data
 title: Як завантажити копію своїх даних
+description: "Як отримати копію своїх персональних даних із FlowOS: запит у розділі «Приватність» і готовий файл. Пошта для цього не потрібна."
 role: learning
 section: Приватність
 route: /settings?active=privacy

@@ -10,6 +10,7 @@ public sealed class HelpArticleParserTests
         ---
         slug: pay-by-link
         title: Як оплатити за посиланням
+        description: "Як оплатити заняття карткою: посилання, сума й оплата."
         role: learning
         section: Оплата
         route: /me/payments
@@ -48,6 +49,7 @@ public sealed class HelpArticleParserTests
 
         Assert.Equal("pay-by-link", article.Slug);
         Assert.Equal("Як оплатити за посиланням", article.Title);
+        Assert.Equal("Як оплатити заняття карткою: посилання, сума й оплата.", article.Description);
         Assert.Equal(HelpRole.Learning, article.Role);
         Assert.Equal("Оплата", article.Section);
         Assert.Equal("/me/payments", article.Route);
@@ -98,6 +100,7 @@ public sealed class HelpArticleParserTests
     [Theory]
     [InlineData("slug: pay-by-link\n", "")]
     [InlineData("title: Як оплатити за посиланням\n", "")]
+    [InlineData("description: \"Як оплатити заняття карткою: посилання, сума й оплата.\"\n", "")]
     [InlineData("role: learning\n", "")]
     [InlineData("route: /me/payments\n", "")]
     [InlineData("updated: 2026-11-09\n", "")]

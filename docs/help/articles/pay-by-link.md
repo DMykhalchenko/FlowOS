@@ -1,6 +1,7 @@
 ---
 slug: pay-by-link
 title: Як оплатити за посиланням
+description: "Як оплатити запис на заняття карткою за посиланням від студії: сума, сторінка monobank або LiqPay і стан «Оплачено» після оплати."
 role: learning
 section: Оплата
 route: /b/{token}

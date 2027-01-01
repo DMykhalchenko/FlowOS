@@ -1,6 +1,7 @@
 ---
 slug: create-class
 title: Як створити заняття
+description: "Як викладачу створити заняття у FlowOS: тип і назва, дні й час, зал чи онлайн, кількість місць, ціна й що робити, коли записів мало."
 role: teaching
 section: Розклад
 route: /admin/schedule/new
