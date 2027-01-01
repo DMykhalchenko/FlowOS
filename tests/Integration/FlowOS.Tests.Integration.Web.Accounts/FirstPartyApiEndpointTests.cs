@@ -148,6 +148,8 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
         { "GET", "/api/me/gift/Ab3_efgh-j0123456789AB" },
         { "POST", "/api/me/gift/Ab3_efgh-j0123456789AB/activation" },
+        { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift" },
+        { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "PUT", "/api/me/push-token" },
         { "DELETE", "/api/me/push-token" },
     };
@@ -673,6 +675,64 @@ public sealed class FirstPartyApiEndpointTests
         db.Add(purchase.IssueGift(code, now, TimeZoneInfo.Utc, now, buyer));
         await db.SaveChangesAsync();
         return code.Value;
+    }
+
+    // #14033 — a gift is bought by the token's person and read by them only. The stand has no Pro and takes no card, so the payment is refused and the purchase stays unpaid.
+    [Fact]
+    public async Task AGift_IsToldToItsBuyerOnly_AndAPlanNotSoldAsOneIsRefused()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Gift", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        Guid plain, gift;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var stand = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None))!;
+            var plans = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+            var (ordinary, giftable) = (Plan(stand.Id, null), Plan(stand.Id, 6));
+            plans.AddRange(ordinary, giftable);
+            await plans.SaveChangesAsync();
+            (plain, gift) = (ordinary.Id.Value, giftable.Id.Value);
+        }
+
+        static string At(Guid plan) => $"/api/me/studios/demo-stand/plans/{plan}/gift";
+        const string Words = "{\"recipientName\":\"Оля\",\"wish\":\"Вітаю\"}";
+
+        Assert.Equal("membership.plan_not_giftable", await RefusalAsync(At(plain), Words, HttpStatusCode.Conflict));
+        Assert.Equal("gift.recipient_name_invalid", await RefusalAsync(At(gift), "{\"recipientName\":\" \"}", HttpStatusCode.Conflict));
+        Assert.Equal("invalid_request", await RefusalAsync(At(gift), "not json", HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "POST", At(gift), student.Access)).StatusCode);
+        Assert.Equal("not_found", await RefusalAsync(At(Guid.NewGuid()), Words, HttpStatusCode.NotFound));
+        Assert.Equal("platform.pro_required", await RefusalAsync(At(gift), Words, HttpStatusCode.Conflict));
+
+        Guid bought;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var purchases = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+            bought = (await purchases.Set<FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase>().ToListAsync()).Single(p => p.PlanId.Value == gift).Id.Value;
+        }
+
+        using (var mine = await Json(await SendAsync(client, "GET", $"{At(gift)}/{bought}", student.Access)))
+        {
+            Assert.Equal("Оля", mine.RootElement.GetProperty("purchase").GetProperty("gift").GetProperty("recipientName").GetString());
+            Assert.False(mine.RootElement.GetProperty("cardBegun").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, mine.RootElement.GetProperty("code").ValueKind);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"{At(gift)}/{bought}", other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"{At(plain)}/{bought}", student.Access)).StatusCode);
+
+        async Task<string?> RefusalAsync(string path, string body, HttpStatusCode status)
+        {
+            var answer = await PostJsonAsync(client, path, student.Access, body);
+            Assert.Equal(status, answer.StatusCode);
+            using var read = await Json(answer);
+            return read.RootElement.GetProperty("error").GetString();
+        }
+
+        static FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan Plan(TenantId tenant, int? months) =>
+            FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan.Create(tenant, "Абонемент 8", 8, false, 30, 240_000, giftValidMonths: months);
     }
 
     private static async Task<JsonDocument> JsonInAsync(HttpClient client, string language, string path, string access)

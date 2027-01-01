@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Собі · У подарунок» of a plan sold both ways (board BuyPlanGift). *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mp-tabs">
+    <FlowSegmented Filled="true" AriaLabel="@Localizer["Purchase.Gift.Tabs"].Value"
+                   Items="@(new[] { Localizer["Purchase.Gift.TabSelf"].Value, Localizer["Purchase.Gift.TabGift"].Value })"
+                   ActiveIndex="@(Gift ? 1 : 0)" ActiveIndexChanged="@(index => GiftChanged.InvokeAsync(index == 1))" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public bool Gift { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback<bool> GiftChanged { get; set; }
+}

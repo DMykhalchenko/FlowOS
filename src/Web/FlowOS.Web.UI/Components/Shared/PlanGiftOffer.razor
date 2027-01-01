@@ -1,0 +1,83 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A plan of a space offered as a gift (boards BuyPlanGift, BuyPlanGiftErrors, BuyPlanGiftResume, BuyPlanGiftClosed, BuyPlanGiftSignedIn), on the page of the site and the screen of the app (#14033).
+   The header is the live plan before the money moves and the SNAPSHOT of an unfinished payment. *@
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mp-offer-head">
+    <div class="mp-offer-eyebrow">@SpaceName · @Localizer["Purchase.Eyebrow"]</div>
+    <h1 class="mp-offer-title">@Localizer["Purchase.Gift.Title", Unfinished is null ? PlanPurchaseText.Title(Plan, Localizer) : PlanPurchaseText.Title(Unfinished, Localizer)]</h1>
+    <div class="mp-priceline">@(Unfinished is { } agreed
+        ? PlanPurchaseText.PriceLine(agreed.PriceKopecks, agreed.VisitCount, agreed.IsUnlimited, agreed.ValidityDays, agreed.FirstVisitStartWithinDays, asGift: true, Localizer)
+        : PlanPurchaseText.PriceLine(Plan.PriceKopecks, Plan.VisitCount, Plan.IsUnlimited, Plan.ValidityDays, Plan.FirstVisitStartWithinDays, asGift: true, Localizer))</div>
+    @if (StudioPlanTerms.ScopeLine(Plan, Localizer) is { Length: > 0 } scope)
+    {
+        <div class="mp-priceline mp-scope" data-testid="plan-scope">@Localizer["Purchase.Scope", scope]</div>
+    }
+</div>
+@if (!IsOpen)
+{
+    <div class="mp-banner" data-testid="gift-closed"><b>@Localizer["Purchase.Gift.ClosedTitle"]</b> @Localizer["Purchase.Gift.ClosedBody", SpaceName]</div>
+}
+else if (Unfinished is { } begun)
+{
+    <div class="mp-banner is-warn" data-testid="gift-resume"><b>@Localizer["Purchase.Gift.ResumeTitle"]</b> · @Localizer["Purchase.Gift.ResumeBody", Ago(begun.RequestedAt)]</div>
+}
+@Tabs
+<GiftFields @key="Form" Context="Form.Context" ReadOnly="@(ReadOnly || Unfinished is not null)"
+            ValidUntil="@PlanPurchaseText.GiftWorksUntil(Clock.GetUtcNow(), Unfinished?.Gift?.ValidMonths ?? Plan.GiftValidMonths ?? 0, StudioTime)" />
+<PlanSpaceTerms Text="@Plan.TermsText" />
+<PurchaseWays />
+@Refusal
+<div class="mp-foot">
+    @if (Restored)
+    {
+        <div class="mp-toast" role="status" data-testid="gift-restored"><span><b>@Localizer["Purchase.Gift.RestoredTitle"]</b> @Localizer["Purchase.Gift.RestoredBody"]</span></div>
+    }
+    <PurchaseConsent Also="ConsentAlso" />
+    @Key
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SpaceName { get; set; } = string.Empty;
+
+    /// <summary>The plan; its text from the space is null where the release keeps it hidden.</summary>
+    [Parameter, EditorRequired] public MembershipPlanDto Plan { get; set; } = default!;
+
+    [Parameter, EditorRequired] public GiftForm Form { get; set; } = default!;
+
+    /// <summary>The gift whose payment was begun and is to be finished with the same words.</summary>
+    [Parameter] public MembershipPurchaseDto? Unfinished { get; set; }
+
+    [Parameter] public bool IsOpen { get; set; } = true;
+
+    /// <summary>A payment is open for exactly these words.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The words typed before the sign-in are back.</summary>
+    [Parameter] public bool Restored { get; set; }
+
+    [Parameter] public RenderFragment? Tabs { get; set; }
+
+    /// <summary>Why the last press did not buy.</summary>
+    [Parameter] public RenderFragment? Refusal { get; set; }
+
+    /// <summary>The host's own end of the consent line.</summary>
+    [Parameter] public RenderFragment? ConsentAlso { get; set; }
+
+    /// <summary>The one key: what it does is the host's.</summary>
+    [Parameter, EditorRequired] public RenderFragment Key { get; set; } = default!;
+
+    private string Ago(DateTimeOffset since)
+    {
+        var elapsed = Clock.GetUtcNow() - since;
+        return elapsed.TotalHours >= 1
+            ? Localizer["Purchase.Gift.HoursAgo", (int)elapsed.TotalHours]
+            : Localizer["Purchase.Gift.MinutesAgo", Math.Max(1, (int)elapsed.TotalMinutes)];
+    }
+}

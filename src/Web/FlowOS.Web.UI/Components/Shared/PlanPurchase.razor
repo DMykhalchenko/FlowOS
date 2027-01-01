@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Buying a plan of a space for oneself: the app's half of what the web does in /s/{slug}/buy/{plan} (net11 3.9z, #14003; boards BuyPlan, BuyPlanTerms).
+@* Buying a plan of a space, for oneself or as a gift (#14033): the app's half of what the web does in /s/{slug}/buy/{plan} (net11 3.9z, #14003; boards BuyPlan, BuyPlanTerms).
    «На місці» ends here. A card is paid on the site's page, which also continues a payment that was begun; what came of it is read from the server when the person returns, never guessed from the return itself. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -14,7 +14,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<PlanPurchase> Logger
 
-<PurchaseShell OnBack="OnBack">
+<PurchaseShell OnBack="OnBack" Gift="_asGift">
     @if (_failed)
     {
         <FlowErrorState Title="@Shared["Error.BoundaryTitle"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
@@ -26,6 +26,10 @@
     else if (_offer is not { } offer)
     {
         <p class="mp-refusal" role="status">@Localizer["Purchase.NotFound"]</p>
+    }
+    else if (_asGift && offer.IsGiftable)
+    {
+        <PlanGiftPurchase @ref="_gift" @key="_shown" ActorId="ActorId" Space="@Space" Offer="offer" Typed="_typed" Tabs="Tabs(offer)" OnPay="@(() => OnWeb.InvokeAsync(Page + "?gift=1"))" />
     }
     else if (Told(offer) is { } attempt)
     {
@@ -97,6 +101,9 @@
 
     [Parameter, EditorRequired] public Guid PlanId { get; set; }
 
+    /// <summary>The address opens the plan as a gift.</summary>
+    [Parameter] public bool AsGift { get; set; }
+
     [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
 
     /// <summary>Opens a page of the site over the app.</summary>
@@ -107,7 +114,10 @@
     [CascadingParameter] private ScreenReturn? Return { get; set; }
 
     private readonly CancellationTokenSource _gone = new();
-    private (string Space, Guid Plan) _shown;
+    private (string Space, Guid Plan, bool Gift) _shown;
+    private bool _asGift;
+    private PlanGiftPurchase? _gift;
+    private GiftForm _typed = default!;
     private ScreenReturn? _heard;
     private PlanOfferDto? _offer;
     private bool _loading = true;
@@ -132,10 +142,12 @@
                 _heard.Happened += ReadAgain;
         }
 
-        if ((Space, PlanId) == _shown)
+        if ((Space, PlanId, AsGift) == _shown)
             return;
 
-        _shown = (Space, PlanId);
+        _shown = (Space, PlanId, AsGift);
+        _asGift = AsGift;
+        _typed = new GiftForm(Localizer);
         _sentToPay = false;
         _atTheSpace = false;
         _refusal = null;
@@ -148,25 +160,35 @@
     {
         null => null,
         { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) } open => open.CardBegun
-            ? _sentToPay ? open : null
+            ? _sentToPay || open.Paid ? open : null
             // A space that takes only a card has no desk to pay at: the payment was never opened, and the plan is offered again.
             : offer.AcceptsAtTheSpace ? open : null,
         { } ended => ended.Purchase.Id == _past ? null : ended,
     };
 
-    private RenderFragment? Tabs(PlanOfferDto offer) => !offer.IsGiftable ? null : @<div class="mp-tabs">
-        <FlowSegmented Filled="true" AriaLabel="@Localizer["Purchase.Gift.Tabs"].Value"
-                       Items="@(new[] { Localizer["Purchase.Gift.TabSelf"].Value, Localizer["Purchase.Gift.TabGift"].Value })"
-                       ActiveIndex="0" ActiveIndexChanged="@(index => index == 1 ? OnWeb.InvokeAsync(Page + "?gift=1") : Task.CompletedTask)" />
-    </div>;
+    private RenderFragment? Tabs(PlanOfferDto offer) => !offer.IsGiftable ? null : @<PurchaseTabs Gift="_asGift" GiftChanged="SwitchAsync" />;
+
+    private async Task SwitchAsync(bool gift)
+    {
+        if (gift == _asGift)
+            return;
+
+        _asGift = gift;
+        _refusal = null;
+        // A gift may have been begun since the plan was read; the plan stays on the screen meanwhile.
+        if (!gift)
+            await LoadAsync(quietly: true);
+    }
 
     private string Page => $"/s/{Uri.EscapeDataString(Space)}/buy/{PlanId}";
 
-    private async Task LoadAsync()
+    private Task LoadAsync() => LoadAsync(quietly: false);
+
+    private async Task LoadAsync(bool quietly)
     {
         var asked = _shown;
         _failed = false;
-        _loading = true;
+        _loading = !quietly;
         try
         {
             var offer = await Offers.GetAsync(new PlatformActorId(ActorId), asked.Space, asked.Plan, _gone.Token);
@@ -193,9 +215,15 @@
         }
     }
 
-    // The person is back from the browser, paid or not: only the server knows.
+    // The person is back from the browser, paid or not: only the server knows. A gift is read on its own, so that what was typed stays.
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
+        if (_gift is not null && _asGift)
+        {
+            await _gift.LookAgainAsync();
+            return;
+        }
+
         await LoadAsync();
         StateHasChanged();
     });
@@ -203,7 +231,7 @@
     /// <summary>The app is in front again, from the bank's app or from anywhere else: a purchase that waits for its payment may be paid by now.</summary>
     public void LookAgain()
     {
-        if (_offer?.Attempt is { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) })
+        if ((_asGift && _gift is not null) || _offer?.Attempt is { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) })
             ReadAgain();
     }
 
