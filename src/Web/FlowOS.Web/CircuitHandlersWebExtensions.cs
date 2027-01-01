@@ -26,6 +26,11 @@ public static class CircuitHandlersWebExtensions
             Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
             FlowOS.Web.Integrations.AdVisitCaptureHandler>();
 
+        // DEC-457 (#14021) — the visitor's country decides whether a «Новини» switch starts on; the page and the circuit handler are one instance.
+        services.AddScoped<FlowOS.Web.Booking.NewsSwitchDefault>();
+        services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler>(
+            sp => sp.GetRequiredService<FlowOS.Web.Booking.NewsSwitchDefault>());
+
         services.AddScoped<
             Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
             FlowOS.Web.Embed.EmbedCultureCircuitHandler>();

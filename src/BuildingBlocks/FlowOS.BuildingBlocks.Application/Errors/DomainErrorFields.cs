@@ -405,6 +405,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
         [DomainErrorCodes.Crm.MarketingConsentVersionInvalid] = Names.General,
         [DomainErrorCodes.Crm.MarketingConsentChannelInvalid] = Names.General,
+        [DomainErrorCodes.Crm.MarketingConsentBasisInvalid] = Names.General,
         [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
         [DomainErrorCodes.Crm.ClientPhoneDuplicate] = Names.Phone,
         [DomainErrorCodes.Crm.MergeSameClient] = Names.General,

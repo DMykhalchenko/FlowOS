@@ -18,6 +18,9 @@ using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
+using MarketingConsentBasis = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis;
+using MarketingConsentChannel = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel;
+using MarketingConsentWording = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording;
 
 namespace FlowOS.Web.Embed;
 
@@ -99,9 +102,10 @@ public interface IWidgetBookingClient
     /// <param name="attribution">
     /// #7256 — where the visitor came from, as the page built it from the frame URL (<see cref="WidgetAttribution"/>).
     /// </param>
+    /// <param name="news">DEC-457 — what the «Новини простору» switch says: left on, turned on, or null when it is off.</param>
     Task<WidgetBookingResult> BookAsync(
         string slug, Guid slotId, WidgetPhoneProof proof, string? fullName, AttributionInfo? attribution,
-        CancellationToken cancellationToken);
+        MarketingConsentBasis? news, CancellationToken cancellationToken);
 }
 
 public sealed class WidgetBookingClient : IWidgetBookingClient
@@ -221,7 +225,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
 
     public async Task<WidgetBookingResult> BookAsync(
         string slug, Guid slotId, WidgetPhoneProof proof, string? fullName, AttributionInfo? attribution,
-        CancellationToken cancellationToken)
+        MarketingConsentBasis? news, CancellationToken cancellationToken)
     {
         if (proof.ExpiresAt <= _clock.GetUtcNow())
             return WidgetBookingResult.Refused(ProofExpired);
@@ -319,6 +323,11 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 Consent: await services.GetRequiredService<FlowOS.Web.Booking.IPlatformConsentResolver>()
                     .ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.Widget, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false))
             { Author = BookingAuthor.Person }, cancellationToken).ConfigureAwait(false);
+
+            // DEC-281 item 2, DEC-457 — the news of the space, only for a booking that was made.
+            if (news is { } basis)
+                await services.GetRequiredService<GiveMarketingConsentHandler>().HandleAsync(new GiveMarketingConsentCommand(
+                    slot.TenantId, new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(crmClientId), MarketingConsentWording.CurrentVersion, MarketingConsentChannel.Widget, basis), cancellationToken).ConfigureAwait(false);
 
             return membershipId is not null
                 ? new WidgetBookingResult(true, null, WidgetSettlement.Membership, null)

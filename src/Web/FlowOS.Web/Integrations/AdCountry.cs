@@ -6,6 +6,7 @@ namespace FlowOS.Web.Integrations;
 /// <summary>
 /// Where nothing is sent to Meta and the link is not shown: the EEA, the United Kingdom, Switzerland, and a country the proxy does not name (DEC-456).
 /// Read from the request, never stored.
+/// The same test decides whether a «Новини» switch of a booking form starts on (DEC-457 item 6).
 /// </summary>
 internal static class AdCountry
 {

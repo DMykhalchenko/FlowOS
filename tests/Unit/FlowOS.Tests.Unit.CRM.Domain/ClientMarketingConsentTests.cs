@@ -24,7 +24,7 @@ public sealed class ClientMarketingConsentTests
     {
         var client = AClient();
 
-        client.GiveMarketingConsent(3, channel, Now);
+        client.GiveMarketingConsent(3, channel, MarketingConsentBasis.TurnedOn, Now);
 
         Assert.Equal(new MarketingConsent(Now, 3, channel), client.MarketingConsent);
         Assert.True(Assert.Single(client.DomainEvents.OfType<ClientMarketingConsentChanged>()).Given);
@@ -34,9 +34,9 @@ public sealed class ClientMarketingConsentTests
     public void GivingTwice_KeepsTheFirstConsent_AndRaisesNothingMore()
     {
         var client = AClient();
-        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
+        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn, Now);
 
-        client.GiveMarketingConsent(2, MarketingConsentChannel.Widget, Now.AddDays(1));
+        client.GiveMarketingConsent(2, MarketingConsentChannel.Widget, MarketingConsentBasis.TurnedOn, Now.AddDays(1));
 
         Assert.Equal(new MarketingConsent(Now, 1, MarketingConsentChannel.PublicPage), client.MarketingConsent);
         Assert.Single(client.DomainEvents.OfType<ClientMarketingConsentChanged>());
@@ -46,7 +46,7 @@ public sealed class ClientMarketingConsentTests
     public void Withdraw_TakesEffectAtOnce_AndIsIdempotent()
     {
         var client = AClient();
-        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
+        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn, Now);
 
         client.WithdrawMarketingConsent(Now.AddHours(1));
         client.WithdrawMarketingConsent(Now.AddHours(2));
@@ -69,12 +69,12 @@ public sealed class ClientMarketingConsentTests
     public void Erase_ClearsTheConsent_AndAnErasedClientCannotGiveOne()
     {
         var client = AClient();
-        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
+        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn, Now);
 
         client.Erase(Now.AddDays(1));
 
         Assert.Null(client.MarketingConsent);
-        var ex = Assert.Throws<InvalidOperationException>(() => client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now.AddDays(2)));
+        var ex = Assert.Throws<InvalidOperationException>(() => client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn, Now.AddDays(2)));
         Assert.Equal("crm.client_erased", ex.Message);
     }
 
@@ -105,5 +105,116 @@ public sealed class ClientMarketingConsentTests
         var back = System.Text.Json.JsonSerializer.Deserialize<MarketingConsent>(System.Text.Json.JsonSerializer.Serialize(consent, (System.Text.Json.JsonSerializerOptions?)null), (System.Text.Json.JsonSerializerOptions?)null);
 
         Assert.Equal(consent, back);
+    }
+}
+
+// DEC-457 (#14021) — the switch is on by default: what was left on is recorded apart from what the person turned on, and a refusal is remembered.
+public sealed class ClientNewsSwitchLeftOnTests
+{
+    private static readonly DateTimeOffset Now = new(2027, 1, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private static Client AClient() => Client.Create(TenantId.New(), "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+    private static void Give(Client client, MarketingConsentBasis basis, int day) =>
+        client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, basis, Now.AddDays(day));
+
+    [Fact]
+    public void ASwitchLeftOn_IsRecordedAsLeftOn()
+    {
+        var client = AClient();
+
+        Give(client, MarketingConsentBasis.LeftOn, 0);
+
+        Assert.Equal(MarketingConsentBasis.LeftOn, client.MarketingConsent!.Basis);
+        Assert.True(Assert.Single(client.DomainEvents.OfType<ClientMarketingConsentChanged>()).Given);
+    }
+
+    [Fact]
+    public void ThePersonsOwnSwitch_ReplacesOneLeftOn_AndRaisesNothingMore()
+    {
+        var client = AClient();
+        Give(client, MarketingConsentBasis.LeftOn, 0);
+
+        Give(client, MarketingConsentBasis.TurnedOn, 1);
+
+        Assert.Equal(new MarketingConsent(Now.AddDays(1), 1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn), client.MarketingConsent);
+        Assert.Single(client.DomainEvents.OfType<ClientMarketingConsentChanged>());
+    }
+
+    [Fact]
+    public void ASwitchLeftOn_NeverReplacesThePersonsOwn()
+    {
+        var client = AClient();
+        Give(client, MarketingConsentBasis.TurnedOn, 0);
+
+        Give(client, MarketingConsentBasis.LeftOn, 1);
+
+        Assert.Equal((Now, MarketingConsentBasis.TurnedOn), (client.MarketingConsent!.GivenAtUtc, client.MarketingConsent.Basis));
+    }
+
+    [Fact]
+    public void AfterARefusal_ASwitchLeftOnDoesNotSubscribeAgain_ButOneTurnedOnDoes()
+    {
+        var client = AClient();
+        Give(client, MarketingConsentBasis.LeftOn, 0);
+        client.WithdrawMarketingConsent(Now.AddDays(1));
+
+        Give(client, MarketingConsentBasis.LeftOn, 2);
+
+        Assert.Null(client.MarketingConsent);
+        Assert.Equal(Now.AddDays(1), client.MarketingRefusedAt);
+
+        Give(client, MarketingConsentBasis.TurnedOn, 3);
+
+        Assert.Equal(MarketingConsentBasis.TurnedOn, client.MarketingConsent!.Basis);
+        Assert.Null(client.MarketingRefusedAt);
+    }
+
+    [Fact]
+    public void ARecordWrittenBeforeTheDefaultChanged_ReadsAsTurnedOn()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<MarketingConsent>(
+            """{"GivenAtUtc":"2026-11-16T09:00:00+00:00","Version":1,"Channel":1}""", (System.Text.Json.JsonSerializerOptions?)null);
+
+        Assert.Equal(MarketingConsentBasis.TurnedOn, old!.Basis);
+    }
+
+    [Fact]
+    public void TheBasisMustBeKnown_AndItsNumbersAreAppendOnly()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => new MarketingConsent(Now, 1, MarketingConsentChannel.Widget, (MarketingConsentBasis)9));
+
+        Assert.Equal("crm.marketing_consent_basis_invalid", ex.Message);
+        Assert.Equal((1, 2), ((int)MarketingConsentBasis.TurnedOn, (int)MarketingConsentBasis.LeftOn));
+    }
+
+    [Fact]
+    public void Erase_ForgetsTheRefusalToo()
+    {
+        var client = AClient();
+        Give(client, MarketingConsentBasis.LeftOn, 0);
+        client.WithdrawMarketingConsent(Now.AddDays(1));
+
+        client.Erase(Now.AddDays(2));
+
+        Assert.Null(client.MarketingRefusedAt);
+    }
+
+    [Theory]
+    [InlineData(MarketingConsentBasis.LeftOn, false)]
+    [InlineData(MarketingConsentBasis.TurnedOn, true)]
+    public void AMerge_CarriesTheRefusal_UnlessThePersonTurnedTheSwitchOnOnTheCardThatStays(MarketingConsentBasis survivors, bool kept)
+    {
+        var survivor = AClient();
+        var retired = Client.Create(survivor.TenantId, "Ana", "Doe", "ana.two@example.com", gdprConsentGiven: true);
+        Give(retired, MarketingConsentBasis.LeftOn, 0);
+        retired.WithdrawMarketingConsent(Now.AddDays(1));
+        Give(survivor, survivors, 2);
+
+        survivor.MergeFrom(retired, Now.AddDays(3));
+
+        Assert.Equal(kept, survivor.MarketingConsent is not null);
+        Assert.Equal(kept ? null : Now.AddDays(1), survivor.MarketingRefusedAt);
+        Assert.Null(retired.MarketingRefusedAt);
     }
 }

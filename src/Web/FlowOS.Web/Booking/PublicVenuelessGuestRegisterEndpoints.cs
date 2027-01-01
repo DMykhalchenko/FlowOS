@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -10,7 +11,6 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
 using FlowOS.Web.Integrations;
 using FlowOS.Web.Scheduling;
-using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Booking;
@@ -25,9 +25,9 @@ namespace FlowOS.Web.Booking;
 /// </summary>
 /// <remarks>
 /// A class with no studio has no tenant, no CRM client, no membership, no trial and no payment step (the page's «money» note): the seat is
-/// booked for the ACTOR, exactly as the signed-in door <c>/venueless-events/{slotId}/book</c> books it. A guest who switched on
-/// «Новини {teacher}» follows the teacher through the same <see cref="IFollowClient"/> «В обране» uses — consent by an explicit action
-/// (D28); with the switch off nothing is followed.
+/// booked for the ACTOR, exactly as the signed-in door <c>/venueless-events/{slotId}/book</c> books it. A guest who keeps or turns on
+/// «Новини {teacher}» follows the teacher through the same <see cref="FollowActorHandler"/> «В обране» ends in
+/// (D28). The switch is on by default (DEC-457): the edge records whether it was left on or turned on; with the switch off nothing is followed.
 /// </remarks>
 public static class PublicVenuelessGuestRegisterEndpoints
 {
@@ -56,7 +56,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
         AdConversionRecorder adConversions,
         IPlatformConsentResolver consentResolver,
         IEventDetailClient eventDetail,
-        IFollowClient follow,
+        FollowActorHandler follow,
         IConfiguration configuration,
         TimeProvider clock,
         ILoggerFactory loggerFactory,
@@ -154,12 +154,13 @@ public static class PublicVenuelessGuestRegisterEndpoints
             var booking = await booker.BookWithConsentAsync(slot, actorId, BookingAuthor.Person, bookerIsInstructor,
                 await consentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, clock.GetUtcNow(), cancellationToken), cancellationToken);
 
-            // Consent by an explicit action (D28): the teacher is followed only when the switch was on, and never the person's own self.
-            if (request.FollowTeacher == "true")
+            // D28, DEC-457: the teacher is followed only when the switch was on (left on is believed only where it starts on), and never the person's own self.
+            if (NewsSwitch.BasisOf(request.FollowTeacher) is { } news && (news == MarketingConsentBasis.TurnedOn || NewsSwitchDefault.ForRequest(ctx.Request)))
             {
                 var model = await eventDetail.GetAsync(request.SlotId, cancellationToken);
-                if (model?.InstructorActorId is { } teacher && teacher != actorId.Value)
-                    await follow.SetFollowingTeacherAsync(actorId, new PlatformActorId(teacher), follow: true, cancellationToken);
+                // A practitioner's own class names no separate leader, so the owner is the teacher the switch speaks of.
+                if ((model?.InstructorActorId ?? model?.OwnerActorId) is { } teacher && teacher != actorId.Value)
+                    await follow.HandleAsync(new FollowActorCommand(actorId, new PlatformActorId(teacher), LeftOn: news == MarketingConsentBasis.LeftOn), cancellationToken);
             }
 
             await PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
@@ -185,9 +186,9 @@ public static class PublicVenuelessGuestRegisterEndpoints
         + $"&guestName={Uri.EscapeDataString(request.FullName ?? string.Empty)}"
         + $"&guestError={Uri.EscapeDataString(error)}"
         + (attemptsLeft is { } left ? $"&guestAttemptsLeft={left}" : string.Empty)
-        + (request.FollowTeacher == "true" ? "&guestFollow=true" : string.Empty);
+        + $"&{NewsSwitch.QueryName}={NewsSwitch.Carried(request.FollowTeacher)}";
 }
 
 // Every member is posted, empty when unused: the [FromForm] complex-type binder 400s a form that omits one (the same reason BookingGuestRegisterRequest
-// binds PaymentWay as a string). FollowTeacher is "true" when «Новини {teacher}» was on, empty otherwise.
+// binds PaymentWay as a string). FollowTeacher is «Новини {teacher}»: "true" when turned on, "left" when left on, empty when off (NewsSwitch).
 internal sealed record VenuelessGuestRegisterRequest(Guid SlotId, string? PhoneNumber, string? FullName, string? Code, string? FollowTeacher, string? AdClick = null);

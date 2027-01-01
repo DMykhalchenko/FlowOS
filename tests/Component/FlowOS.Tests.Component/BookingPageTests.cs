@@ -422,6 +422,55 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".ws-lang"));
     }
 
+    // DEC-457 (#14021): outside the EEA, the UK and Switzerland the «Новини простору» switch starts on.
+    [Theory]
+    [InlineData("UA", "true")]
+    [InlineData("DE", "false")]
+    public void Guest_FindsTheNewsSwitch_OnOrOff_ByTheCountry(string country, string on)
+    {
+        UseVisitorCountry(country);
+
+        var (cut, _) = RenderGuestForm();
+
+        Assert.Equal(on, cut.Find(".bk-guest-news button[role=switch]").GetAttribute("aria-checked"));
+    }
+
+    // DEC-457 item 3: turned off stays off on the way back from a sign-in.
+    [Fact]
+    public async Task ANewsSwitchTurnedOff_ComesBackOff_FromTheSignInWays()
+    {
+        UseVisitorCountry("UA");
+        var (cut, _) = RenderGuestForm();
+
+        await cut.Find(".bk-guest-news button[role=switch]").ClickAsync(new());
+        cut.Find(".bk-guest-signin-hint").Click();
+
+        var back = $"/s/demo-studio/book/{SlotId}?guestNews=off";
+        Assert.Equal($"/account/sign-in?method=email&returnUrl={Uri.EscapeDataString(back)}", cut.Find("a.ws-row[href*='method=email']").GetAttribute("href"));
+    }
+
+    // The door is posted what the person did: left on, turned on again, or off.
+    [Theory]
+    [InlineData(0, "left")]
+    [InlineData(1, "")]
+    [InlineData(2, "true")]
+    public async Task TheRegisterForm_PostsWhatThePersonDidWithTheNewsSwitch(int taps, string posted)
+    {
+        UseVisitorCountry("UA");
+        _trialPolicy = null;
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), tenantStatus: tenantStatus);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        for (var tap = 0; tap < taps; tap++)
+            await cut.Find(".bk-guest-news button[role=switch]").ClickAsync(new());
+
+        await SubmitPhoneAsync(cut, "+380671237602", "Ada Lovelace");
+
+        cut.WaitForAssertion(() => Assert.Equal(posted, cut.Find("input[name=MarketingNews]").GetAttribute("value") ?? string.Empty));
+    }
+
     // D52-S5 «нет даних — приховати, не підставляти» (owner 28.10): a host with no Telegram bot has no Telegram row — it would
     // lead to `telegram_unavailable`, a promise without its keeping. The sibling test above is the control: with the bot
     // configured the same sheet draws it, so the absence here is the configuration's doing and not a sheet that drew nothing.

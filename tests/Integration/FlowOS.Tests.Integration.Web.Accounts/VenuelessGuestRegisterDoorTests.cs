@@ -73,6 +73,22 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
         Assert.Null(StoredCode(key).ConsumedAtUtc);
     }
 
+    // DEC-457 item 3 — what a refusal carries back to the form: off stays off, the person's own yes stays theirs.
+    [Theory]
+    [InlineData("", "off")]
+    [InlineData("left", "left")]
+    [InlineData("true", "true")]
+    public async Task ARefusal_CarriesTheNewsSwitchBackToTheForm(string posted, string carried)
+    {
+        var key = AccountPhoneKey.Create("+380671237001");
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "   ", code, posted);
+
+        Assert.EndsWith($"&guestNews={carried}", response.Headers.Location!.OriginalString, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ANumberKeyingAnAccount_IsASignIn_AndNeedsNoName()
     {

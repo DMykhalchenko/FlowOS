@@ -198,7 +198,54 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".vlb-signin-hint"));
     }
 
-    // #7319 3c-2 (EventBook, D52-S12): the guest's own path — name and phone, the sign-in line, the follow switch OFF by default, the consent line naming the
+    // DEC-457 (#14021): outside the EEA, the UK and Switzerland the switch starts on.
+    [Theory]
+    [InlineData("UA", "true")]
+    [InlineData("PL", "false")]
+    public void Guest_FindsTheFollowSwitch_OnOrOff_ByTheCountry(string country, string on)
+    {
+        UseVisitorCountry(country);
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.Equal(on, cut.Find(".flow-switch").GetAttribute("aria-checked")));
+    }
+
+    // DEC-457 item 3: turned off stays off — after the door's refusal, and on the way back from a sign-in.
+    [Fact]
+    public void ASwitchTurnedOff_StaysOff_AfterTheDoorsRedirect()
+    {
+        UseVisitorCountry("UA");
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=create_failed&guestNews=off");
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-guest-error")));
+        Assert.Equal("false", cut.Find(".flow-switch").GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public void ASwitchTurnedOff_ComesBackOff_FromTheSignInWays()
+    {
+        UseVisitorCountry("UA");
+        // What the sheet of sign-in ways asks for as it opens.
+        Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions()));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        var cut = RenderPage(signedIn: false);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-switch")));
+
+        cut.Find(".flow-switch").Click();
+        cut.Find(".vlb-signin-hint").Click();
+
+        var back = $"/events/{_slotId}/book?guestNews=off";
+        Assert.Equal($"/account/sign-in?method=email&returnUrl={Uri.EscapeDataString(back)}", cut.Find("a.ws-row[href*='method=email']").GetAttribute("href"));
+    }
+
+    // #7319 3c-2 (EventBook, D52-S12): the guest's own path — name and phone, the sign-in line, the follow switch off where no country is known, the consent line naming the
     // teacher, and one action; the follow is consent by an explicit action (D28).
     [Fact]
     public void Guest_MeetsNameAndPhone_TheFollowSwitchOff_TheConsentLineNamingTheTeacher_AndOneAction()
@@ -250,7 +297,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     {
         _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         Services.GetRequiredService<NavigationManager>().NavigateTo(
-            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=create_failed&guestFollow=true");
+            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=create_failed&guestNews=true");
 
         var cut = RenderPage(signedIn: false);
 
