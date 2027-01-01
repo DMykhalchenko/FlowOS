@@ -30,12 +30,44 @@ namespace FlowOS.Tests.Integration.Web;
 // #11867 / ADR-0032 §5-6 — the routes the shell calls as the signed-in person. For each one: no token, a token of the wrong kind and a stopped session are refused,
 // and the person is the token's, never the request's.
 [Trait("Category", "RequiresContainer")]
-public sealed class FirstPartyApiEndpointTests
+public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.RefusalHost shared)
+    : IClassFixture<FirstPartyApiEndpointTests.RefusalHost>
 {
     private const string Client = "flowos-shell-android";
     private const string Redirect = "https://flowos.in.ua/app-link/callback";
     private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     private const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+    // #14049 — a refused request changes nothing, so every route is asked of one host with one signed-in person: a host for each route made this class the
+    // longest part of the ci job.
+    public sealed class RefusalHost : IAsyncLifetime
+    {
+        private FirstPartyHost? _factory;
+        private int _callers;
+
+        public string Refresh { get; private set; } = string.Empty;
+
+        public async ValueTask InitializeAsync()
+        {
+            _factory = await FirstPartyHost.StartAsync();
+            Refresh = (await SignInAsync(_factory, CreateClient())).Refresh;
+        }
+
+        // Each caller comes from an address of its own, as with a host of its own: the limit on one address would answer 429 in place of the refusal.
+        public HttpClient CreateClient()
+        {
+            var caller = Interlocked.Increment(ref _callers);
+            var client = _factory!.CreateClient();
+            client.DefaultRequestHeaders.Add("CF-Connecting-IP", $"10.0.{caller / 256}.{caller % 256}");
+            return client;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_factory is not null)
+                await _factory.DisposeAsync();
+        }
+    }
 
     public static TheoryData<string, string> Routes => new()
     {
@@ -161,15 +193,13 @@ public sealed class FirstPartyApiEndpointTests
     [MemberData(nameof(Routes))]
     public async Task EveryRoute_RefusesNoTokenAndTheWrongKindOfToken(string method, string path)
     {
-        await using var factory = await FirstPartyHost.StartAsync();
-        var client = factory.CreateClient();
-        var shell = await SignInAsync(factory, client);
+        var client = shared.CreateClient();
 
         var none = await SendAsync(client, method, path, token: null);
         Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
         Assert.Contains("invalid_token", none.Headers.WwwAuthenticate.ToString());
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, shell.Refresh)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, shared.Refresh)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, "fos_ft_not-a-real-token")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, method, path, "something-else")).StatusCode);
     }

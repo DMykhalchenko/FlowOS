@@ -167,25 +167,29 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         var host = new FirstPartyHost { _settings = settings };
         await host._postgres.InitializeAsync();
         var database = "flowos_first_party_" + Guid.NewGuid().ToString("N");
-        await host._postgres.EnsureDatabaseAsync(database);
+        await host._postgres.EnsureDatabaseFromTemplateAsync(database, "first_party_core", MigrateCoreModulesAsync);
         host._connectionString = host._postgres.GetConnectionString(database);
+        return host;
+    }
+
+    private static async Task MigrateCoreModulesAsync(string connectionString)
+    {
         await using var platform = new PlatformDbContext(
-            new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(host._connectionString).Options);
+            new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(connectionString).Options);
         await platform.Database.MigrateAsync();
         await using var crm = new FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext(
-            new DbContextOptionsBuilder<FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext>().UseNpgsql(host._connectionString).Options);
+            new DbContextOptionsBuilder<FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext>().UseNpgsql(connectionString).Options);
         await crm.Database.MigrateAsync();
         await using var scheduling = new FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext(
-            new DbContextOptionsBuilder<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>().UseNpgsql(host._connectionString).Options);
+            new DbContextOptionsBuilder<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>().UseNpgsql(connectionString).Options);
         await scheduling.Database.MigrateAsync();
         await using var booking = new FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext(
-            new DbContextOptionsBuilder<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>().UseNpgsql(host._connectionString).Options);
+            new DbContextOptionsBuilder<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>().UseNpgsql(connectionString).Options);
         await booking.Database.MigrateAsync();
         await using var notifications = new NotificationsDbContext(
             new DbContextOptionsBuilder<NotificationsDbContext>()
-                .UseNpgsql(host._connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications")).Options);
+                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications")).Options);
         await notifications.Database.MigrateAsync();
-        return host;
     }
 
     // A host with EVERY module's schema (the application's own startup applies them, as on a deployed stand) and the bookable stand seeded: a studio that is open for booking, a published class
@@ -195,7 +199,7 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         var host = new FirstPartyHost { _settings = settings };
         await host._postgres.InitializeAsync();
         var database = "flowos_first_party_" + Guid.NewGuid().ToString("N");
-        await host._postgres.EnsureDatabaseAsync(database);
+        await host._postgres.EnsureDatabaseFromTemplateAsync(database, "first_party_all", MigrateAllModulesAsync);
         host._connectionString = host._postgres.GetConnectionString(database);
 
         host._appliesMigrations = true;
@@ -204,6 +208,14 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
         await using var scope = host.Services.CreateAsyncScope();
         await new DemoBookableStandScenario().SeedAsync(scope.ServiceProvider, CancellationToken.None);
         return host;
+    }
+
+    // #14049 — applied by the application's own startup, once per test process; every host gets a copy of the result and finds nothing left to apply. The template
+    // host is disposed before the first copy is taken, and it never initialises the container of its own.
+    private static async Task MigrateAllModulesAsync(string connectionString)
+    {
+        await using var host = new FirstPartyHost { _connectionString = connectionString, _appliesMigrations = true };
+        _ = host.Services;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
