@@ -1,6 +1,7 @@
 ---
 slug: find-hall
 title: Як знайти зал на годину
+description: "Як викладачу знайти й забронювати зал погодинно: дата й час, від 1 до 8 годин, район і відстань. Ціна за годину — біля кожного залу."
 role: teaching
 section: Зали
 route: /practitioner/find-hall

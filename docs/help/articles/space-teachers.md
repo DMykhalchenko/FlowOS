@@ -1,6 +1,7 @@
 ---
 slug: space-teachers
 title: Як запросити викладача в простір
+description: "Як запросити викладача у свій простір: пошук за дисципліною, запрошення, розклад і записи кожного ведучого. І як додати інструкторів."
 role: space
 section: Простір
 route: /practitioner/instructors

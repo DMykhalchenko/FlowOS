@@ -1,6 +1,7 @@
 ---
 slug: sign-in-ways
 title: Як увійти у FlowOS: телефон, Face ID та інші способи
+description: "Як увійти у FlowOS: код на телефон, Google, Facebook, Telegram, e-mail, Face ID чи ключ доступу. Кілька способів — один обліковий запис."
 role: learning
 section: Вхід
 route: /account/sign-in

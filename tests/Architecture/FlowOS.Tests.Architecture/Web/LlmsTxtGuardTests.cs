@@ -17,7 +17,7 @@ public sealed class LlmsTxtGuardTests
 
     private static readonly HelpArticle[] Articles =
     [
-        new("how-to-book", "Як записатися", HelpRole.Learning, "Учень", "/help/how-to-book", 2, new DateOnly(2026, 11, 1), [],
+        new("how-to-book", "Як записатися", "Як записатися на заняття онлайн.", HelpRole.Learning, "Учень", "/help/how-to-book", 2, new DateOnly(2026, 11, 1), [],
             [new HelpStep(1, "Відкрити", "Відкрийте сторінку заняття.\nНатисніть «Записатися».", "main", null)], "intro"),
     ];
 
@@ -49,6 +49,12 @@ public sealed class LlmsTxtGuardTests
                 advertised.Contains(path) || path.StartsWith("/help/", StringComparison.Ordinal),
                 $"{path} is in llms.txt but not advertised by the sitemap.");
         }
+    }
+
+    [Fact]
+    public void AnArticle_IsListedWithItsDescription()
+    {
+        Assert.Contains($"]({Base}/help/how-to-book): Як записатися на заняття онлайн.\n", LlmsTxtBuilder.Build(Base, Articles), StringComparison.Ordinal);
     }
 
     // The control for the two rules above: they must be able to say no. A route the sitemap does not

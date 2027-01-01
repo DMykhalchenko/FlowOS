@@ -1,6 +1,7 @@
 ---
 slug: sell-membership
 title: Як продати абонемент
+description: "Як продати абонемент учневі студії: оберіть учня й вид абонемента або задайте свої умови — і візьміть оплату карткою за посиланням."
 role: space
 section: Гроші
 route: /me/feed?group=memberships

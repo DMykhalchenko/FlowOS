@@ -1,6 +1,7 @@
 ---
 slug: count-ad-bookings
 title: Як бачити записи з реклами в Meta
+description: "Як бачити записи й покупки абонементів з реклами в Meta: ID набору даних, токен доступу і що саме FlowOS передає — без імен, телефонів і пошти."
 role: space
 section: Інтеграції
 route: /settings?place=space&active=integrations

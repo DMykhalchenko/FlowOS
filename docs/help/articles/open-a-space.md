@@ -1,6 +1,7 @@
 ---
 slug: open-a-space
 title: Як відкрити свій простір
+description: "Як додати свій простір у FlowOS: тип приміщення і хто проводить заняття — оренда погодинно, свій розклад або і те, і те."
 role: learning
 section: Профіль
 route: /onboarding/host
