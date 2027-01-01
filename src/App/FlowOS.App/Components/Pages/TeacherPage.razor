@@ -41,9 +41,19 @@
     // «‹» is the phone's «back»; a page opened by a link from outside gives its place to the catalogue.
     private async Task LeavePageAsync()
     {
-        if (await HasPageBehindAsync())
-            await Page.InvokeVoidAsync("history.back");
-        else
-            Navigation.NavigateTo("/practitioners", replace: true);
+        try
+        {
+            if (await HasPageBehindAsync())
+            {
+                await Page.InvokeVoidAsync("history.back");
+                return;
+            }
+        }
+        catch (JSException)
+        {
+            // The catalogue is still reached by its own address, below.
+        }
+
+        Navigation.NavigateTo("/practitioners", replace: true);
     }
 }
