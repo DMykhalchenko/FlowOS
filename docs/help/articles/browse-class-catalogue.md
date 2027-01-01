@@ -1,6 +1,7 @@
 ---
 slug: browse-class-catalogue
 title: Як знайти заняття в каталозі
+description: "Як знайти заняття у своєму місті без акаунта: календар на тиждень чи місяць, вибір дат і часу доби, коротка довідка про викладача й простір."
 role: learning
 section: Запис
 route: /classes/{city}/{group}

@@ -1,6 +1,7 @@
 ---
 slug: sell-in-shop
 title: Як додати товар у Магазин
+description: "Як додати товар у магазин студії на FlowOS: фото, назва, категорія, ціна й залишок. Покупець замовляє онлайн і забирає на рецепції."
 role: space
 section: Гроші
 route: /admin/shop/products

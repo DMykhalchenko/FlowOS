@@ -1,6 +1,7 @@
 ---
 slug: student-contacts
 title: Хто бачить ваш телефон і пошту
+description: "Хто у FlowOS бачить ваш телефон і пошту та як їх приховати: окремі перемикачі для викладачів і просторів. Писати вам однаково зможуть."
 role: learning
 section: Безпека
 route: /settings?active=security

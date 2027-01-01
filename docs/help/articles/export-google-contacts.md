@@ -1,6 +1,7 @@
 ---
 slug: export-google-contacts
 title: Як перенести учнів із Google Контактів
+description: "Як перенести учнів із Google Контактів у FlowOS: файл Google CSV, імпорт без ручного налаштування колонок, перевірка повторів і згода учнів."
 role: space
 section: Учні
 route: /me/feed?group=clients&import=true
