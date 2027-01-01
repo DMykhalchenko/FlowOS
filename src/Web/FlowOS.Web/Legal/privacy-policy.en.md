@@ -33,6 +33,18 @@ a teacher's advertising, if you did not switch it off.
 **What you do in the product:** the classes you book, whether you attended, memberships you hold, and
 the notifications sent to you.
 
+**News of a space or a teacher:** a booking form has a "News" switch. For a visitor from a known
+country outside the European Economic Area, the United Kingdom and Switzerland it starts on, for
+everyone else off, and you can change it before you book. For the news of a space the platform keeps
+on your client record the date, the form, the version of the wording, whether you turned the switch on
+yourself or left it on, and the date you refused. For the news of a teacher it keeps that you follow
+them, and likewise whether that was your own act or a switch left on. If you stop following, the
+platform keeps that date, and a switch left on does not make you follow them again. If you turned the switch on, the
+ground is your consent. If you left it on, the ground is part three of article 10 of the Law of
+Ukraine "On Electronic Commerce": commercial messages without consent for as long as you can refuse
+further ones. Every such mailing will carry a way to refuse; the platform does not send separate news
+mailings yet. You can stop following a teacher on their page.
+
 **Payments:** the amount, currency, status, and the reference the payment provider gave us.
 **The platform never receives or stores your card number.** Card details are entered on the payment
 provider's own page or terminal. If you choose to save a card for reuse, what is kept is a token

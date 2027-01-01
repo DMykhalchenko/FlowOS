@@ -65,6 +65,9 @@ public abstract class SheetPage : ComponentBase, IDisposable
         }
     }
 
+    /// <summary>The page is read from its beginning, whatever place the page before it was left at.</summary>
+    protected Task ShowFromTopAsync() => TellListAsync("top");
+
     private async Task TellListAsync(string what)
     {
         try

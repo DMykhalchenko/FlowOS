@@ -8,6 +8,7 @@ public static class RelationshipsWebExtensions
     {
         // #12147 layer 3 — the «Шукаю» form (D52-X63): its reads and the one write, each in a scope of its own (ADR-0014).
         services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
+        services.AddScoped<FlowOS.Web.Relationships.ISeekFormReader, FlowOS.Web.Relationships.SeekFormReader>();
         services.AddScoped<FlowOS.Web.Relationships.ISeekRequestSender, FlowOS.Web.Relationships.SeekFormClient>();
 
         services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();

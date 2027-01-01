@@ -1,0 +1,119 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The «Шукаю» form for a screen with no server behind it (#14038): reads whose link it is, sends the request of the signed-in person and reads back what was sent. *@
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Relationships
+@implements IDisposable
+@inject ISeekFormReader Seek
+@inject ICityReference Cities
+@inject IDisciplineTaxonomyReader Taxonomy
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SeekFormBody> Logger
+
+@if (_failed)
+{
+    <div class="sfb-note"><FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="ReadAsync" RetryText="@Shared["Common.Retry"]" /></div>
+}
+else if (_reading)
+{
+    <div class="sfb-note" aria-busy="true"><FlowSkeleton Lines="6" /></div>
+}
+else
+{
+    @* Another link is another form: nothing said or pressed on the last one stays. *@
+    <SeekForm @key="(Kind, Slug)" Form="_form" Start="_start" Sent="_sent" SignedIn="true" MediaHost="@MediaHost" OnSend="SendAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public SeekTargetKind Kind { get; set; }
+
+    [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>The choice the address carries; what this form cannot offer is dropped.</summary>
+    [Parameter] public SeekRequestDraft? Start { get; set; }
+
+    /// <summary>The request that was sent.</summary>
+    [Parameter] public Guid? Sent { get; set; }
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    /// <summary>Raised with the id of the request that was sent; the page gives it back as <see cref="Sent"/>.</summary>
+    [Parameter] public EventCallback<Guid> OnSent { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private (SeekTargetKind Kind, string Slug, Guid? Sent)? _asked;
+    private SeekFormView? _form;
+    private SeekRequestDraft? _start;
+    private SeekRequestSent? _sent;
+    private bool _reading = true;
+    private bool _failed;
+
+    private PlatformActorId Person => new(ActorId);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_asked == (Kind, Slug, Sent))
+            return;
+
+        _asked = (Kind, Slug, Sent);
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        var asked = _asked;
+        _failed = false;
+        _reading = true;
+        try
+        {
+            var form = Kind == SeekTargetKind.General
+                ? new SeekFormView(Kind, string.Empty, string.Empty, null, null, SeekDisciplineChips.General(Taxonomy))
+                : await Seek.FindAsync(Kind, Slug, _gone.Token);
+            var sent = form is not null && Sent is { } id ? await Seek.GetSentAsync(Person, Kind, Slug, id, _gone.Token) : null;
+            if (asked != _asked)
+                return;
+
+            _form = form;
+            _sent = sent;
+            _start = form is not null && Start is { } start ? SeekFormState.Of(start).On(form, Taxonomy, Cities).ToDraft() : null;
+            _reading = false;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+        }
+        catch (Exception e)
+        {
+            if (asked != _asked || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The request form could not be read.");
+            _failed = true;
+        }
+    }
+
+    // A repeat after a lost answer is joined to the live request by the server, so it is one request.
+    private async Task SendAsync(SeekRequestDraft draft)
+    {
+        if (await Seek.SendAsync(Person, Kind, Slug, draft, _gone.Token) is not { } id)
+        {
+            _form = null;
+            return;
+        }
+
+        // The form goes at once: what was sent is read under the new address, and until then nothing is left to press.
+        _reading = true;
+        await OnSent.InvokeAsync(id);
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

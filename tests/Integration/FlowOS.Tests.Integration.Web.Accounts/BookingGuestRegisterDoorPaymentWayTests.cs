@@ -117,7 +117,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime
 
         var key = NewPhone();
         using (var client = NewClient())
-            await PostRegisterAsync(client, key, "Bo", await SendCodeAsync(client, key), PaymentChoice.FirstFree, marketingNews: true);
+            await PostRegisterAsync(client, key, "Bo", await SendCodeAsync(client, key), PaymentChoice.FirstFree, news: "true");
         var consenting = (await ClientsOfTheSpaceAsync()).Single(c => c.MarketingConsent is not null);
         Assert.Equal(FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage, consenting.MarketingConsent!.Channel);
 
@@ -438,9 +438,29 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime
 
     private static AccountPhoneKey NewPhone() => AccountPhoneKey.Create($"+38067124{Interlocked.Increment(ref _phoneSeed):D4}");
 
+    // DEC-457 (#14021) — a switch left on is recorded apart from one turned on, and is believed only where the switch starts on.
+    [Theory]
+    [InlineData("left", "UA", FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis.LeftOn)]
+    [InlineData("left", "PL", null)]
+    [InlineData("left", null, null)]
+    [InlineData("true", null, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis.TurnedOn)]
+    [InlineData("", "UA", null)]
+    public async Task TheDoorRecordsWhatThePersonDidWithTheNewsSwitch(string posted, string? country, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis? basis)
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        using var client = NewClient();
+        if (country is not null)
+            client.DefaultRequestHeaders.Add("CF-IPCountry", country);
+
+        await PostRegisterAsync(client, key, "Ada", await SendCodeAsync(client, key), PaymentChoice.FirstFree, news: posted);
+
+        Assert.Equal(basis, (await ClientsOfTheSpaceAsync()).Single().MarketingConsent?.Basis);
+    }
+
     // Every field is posted, empty rather than omitted, exactly as the page posts them: the form binder 400s a form that omits one.
     private Task<HttpResponseMessage> PostRegisterAsync(
-        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice? paymentWay, bool marketingNews = false) =>
+        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice? paymentWay, string news = "") =>
         client.PostAsync("/public/book/register", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Slug"] = Slug,
@@ -450,7 +470,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime
             ["Email"] = string.Empty,
             ["Code"] = code,
             ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
-            ["MarketingNews"] = marketingNews ? "true" : string.Empty,
+            ["MarketingNews"] = news,
             ["Note"] = string.Empty,
             ["AdClick"] = string.Empty,
         }));

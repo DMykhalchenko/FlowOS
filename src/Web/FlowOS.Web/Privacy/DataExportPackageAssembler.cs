@@ -173,7 +173,7 @@ public sealed class DataExportPackageAssembler
             if (marketingConsents.Count > 0)
             {
                 Write(archive, MarketingConsentsEntry, JsonSerializer.Serialize(
-                    marketingConsents.Select(m => new { space_id = m.TenantId.Value, client_id = m.ClientId.Value, given_at = m.GivenAtUtc, version = m.Version, channel = m.Channel.ToString() }), Json));
+                    marketingConsents.Select(m => new { space_id = m.TenantId.Value, client_id = m.ClientId.Value, given_at = m.GivenAtUtc, version = m.Version, channel = m.Channel?.ToString(), basis = m.Basis?.ToString(), refused_at = m.RefusedAtUtc }), Json));
                 sections.Add(new SectionManifest("crm.marketing_consents", marketingConsents.Count));
             }
 

@@ -20,42 +20,21 @@ public static class ShellHistory
         }
     }
 
-    /// <summary>The number of the open step, as the router keeps it in the history; null when it keeps none.</summary>
-    public static async Task<int?> StepAsync(this IJSRuntime js)
+    /// <summary>Back to the list this page was opened from, over the pages of that list read on the way; false when the list is not behind this page.</summary>
+    public static async Task<bool> GoBackToAsync(this IJSRuntime js, string list)
     {
         try
         {
-            return await js.GetValueAsync<int?>("history.state._index");
-        }
-        catch (JSException)
-        {
-            return null;
-        }
-    }
+            var steps = await js.InvokeAsync<int>("flowosListPlace.stepsTo", list);
+            if (steps == 0)
+                return false;
 
-    public static async Task<bool> GoAsync(this IJSRuntime js, int steps)
-    {
-        try
-        {
             await js.InvokeVoidAsync("history.go", steps);
             return true;
         }
         catch (JSException)
         {
             return false;
-        }
-    }
-
-    /// <summary>The page is shown from its top.</summary>
-    public static async Task ToTopAsync(this IJSRuntime js)
-    {
-        try
-        {
-            await js.InvokeVoidAsync("flowosListPlace.toTop");
-        }
-        catch (JSException)
-        {
-            // Only the place on the page is lost.
         }
     }
 

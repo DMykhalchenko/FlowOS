@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The help of the app (net11 3.9ad, #14041) at the site's own addresses and in the site's views (boards HelpIndex, HelpArticle, HelpArticleNotHelped): a reading page with no head and no dock.
-   One component for both addresses, so an article knows that the list it was opened from is still behind it. *@
+   One component for both addresses, so the articles are not read again between the list and an article. *@
 @page "/help"
 @page "/help/{Slug}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
@@ -22,8 +22,6 @@
 
     protected override bool SheetOpen => false;
 
-    // Where the list stands in the history, while nothing but the help was opened after it.
-    private int? _list;
     private string? _shown;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -34,15 +32,13 @@
 
         _shown = Slug;
         // The page of the shell scrolls, not the document, and it keeps the place of whatever was shown before.
-        await JS.ToTopAsync();
-        if (Slug is null)
-            _list = await JS.StepAsync();
+        await ShowFromTopAsync();
     }
 
     // Back to the list the article was opened from, over the articles read on the way, so the phone's «back» on the list leads out of the help; an article opened from elsewhere gives its place to the list.
     private async Task ToListAsync()
     {
-        if (_list is { } list && await JS.StepAsync() is { } here && here > list && await JS.GoAsync(list - here))
+        if (await JS.GoBackToAsync("/help"))
             return;
 
         Navigation.NavigateTo("/help", replace: true);

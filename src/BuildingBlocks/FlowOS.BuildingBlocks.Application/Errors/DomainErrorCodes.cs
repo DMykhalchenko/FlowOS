@@ -378,6 +378,7 @@ public static class DomainErrorCodes
         public const string ClientNotFound = "crm.client_not_found";
         public const string MarketingConsentVersionInvalid = "crm.marketing_consent_version_invalid";
         public const string MarketingConsentChannelInvalid = "crm.marketing_consent_channel_invalid";
+        public const string MarketingConsentBasisInvalid = "crm.marketing_consent_basis_invalid";
         public const string ClientDuplicate = "crm.client_duplicate";
         public const string ClientPhoneDuplicate = "crm.client_phone_duplicate";
         public const string MergeSameClient = "crm.merge_same_client";

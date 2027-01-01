@@ -41,7 +41,7 @@ public sealed class SpacePublicBoardCssGuardTests
 
     [Fact]
     public void TheConsentLinksOfTheRequestForm_AreUnderlined()
-        => Assert.Contains("text-decoration: underline", Rule(Read("FlowOS.Web", "Components", "Pages", "Public", "SeekFormPage.razor.css"), ".skf-consent ::deep a"));
+        => Assert.Contains("text-decoration: underline", Rule(Read("FlowOS.Web.UI", "Components", "Pages", "Public", "SeekForm.razor.css"), ".skf-consent ::deep a"));
 
     [Fact]
     public void TheDeskSchedule_DropsTheSeatsByItsOwnWidth_NotByTheScreen()

@@ -15,6 +15,8 @@ internal static class FirstPartyPlanOfferEndpoints
     {
         app.MapGet(Route, ReadAsync).AllowAnonymous();
         app.MapPost(Route + "/purchase", BuyAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost(Route + "/gift", BuyGiftAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapGet(Route + "/gift/{purchaseId:guid}", ReadGiftAsync).AllowAnonymous();
     }
 
     private static async Task<IResult> ReadAsync(
@@ -41,6 +43,35 @@ internal static class FirstPartyPlanOfferEndpoints
         }
     }
 
-    private static IResult Answer(PlanOfferDto? offer) =>
+    // #14033 — the words travel in the body and the code only in the answer, so neither is in an address that a log keeps.
+    private static async Task<IResult> BuyGiftAsync(
+        string slug, Guid planId, HttpContext http, ResolveFirstPartyCallerHandler callers, IPlanOfferClient offers, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        if (await FirstPartyApiEndpoints.BodyAsync<PlanGiftRequest>(http) is not { } gift)
+            return FirstPartyApiEndpoints.Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        try
+        {
+            return Answer(await offers.BuyAsGiftAsync(caller.ActorId, slug, planId, gift.RecipientName ?? string.Empty, gift.Wish, http.RequestAborted));
+        }
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
+        {
+            return FirstPartyApiEndpoints.Refused(e.Message, StatusCodes.Status409Conflict);
+        }
+    }
+
+    private static async Task<IResult> ReadGiftAsync(
+        string slug, Guid planId, Guid purchaseId, HttpContext http, ResolveFirstPartyCallerHandler callers, IPlanOfferClient offers, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        return caller is null ? refusal! : Answer(await offers.GetGiftAsync(caller.ActorId, slug, planId, purchaseId, http.RequestAborted));
+    }
+
+    private static IResult Answer<T>(T? offer)
+        where T : class =>
         offer is null ? FirstPartyApiEndpoints.Refused("not_found", StatusCodes.Status404NotFound) : Results.Json(offer, FirstPartyJson.Options);
 }

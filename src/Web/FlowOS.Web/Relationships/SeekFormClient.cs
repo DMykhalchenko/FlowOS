@@ -72,7 +72,7 @@ internal sealed class SeekFormClient : ISeekFormClient, ISeekRequestSender
         SeekDisciplineChips.General(_taxonomy));
 
     public Task<Guid> SendAsync(PlatformActorId student, SeekRequestDraft draft, CancellationToken cancellationToken) =>
-        SendAsync(student, General(), new SeekFormState(draft.Discipline, draft.Format, draft.Days, draft.Parts, draft.Level, draft.City, draft.District), cancellationToken);
+        SendAsync(student, General(), SeekFormState.Of(draft), cancellationToken);
 
     public async Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)
     {
@@ -98,7 +98,7 @@ internal sealed class SeekFormClient : ISeekFormClient, ISeekRequestSender
         return id.Value;
     }
 
-    public async Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken)
+    public async Task<SeekRequestSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var request = await scope.ServiceProvider.GetRequiredService<ISessionInterestRequestRepository>()
@@ -106,8 +106,8 @@ internal sealed class SeekFormClient : ISeekFormClient, ISeekRequestSender
         if (request is null || request.StudentId != student || !SentThrough(request, target))
             return null;
 
-        return new SeekFormSent(
-            new SeekFormState(
+        return new SeekRequestSent(
+            new SeekRequestDraft(
                 request.Discipline, request.Format, request.WhenDays, request.WhenParts, request.Level, request.PlaceCitySlug, request.PlaceDistrictSlug),
             request.ExpiresAtUtc);
     }

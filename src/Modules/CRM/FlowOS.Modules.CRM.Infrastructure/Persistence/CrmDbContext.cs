@@ -50,7 +50,8 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.Status).HasColumnName("status");
             b.Property(c => c.GdprConsentGiven).HasColumnName("gdpr_consent_given").HasDefaultValue(false);
             b.Property(c => c.GdprConsentAt).HasColumnName("gdpr_consent_at");
-            // DEC-281 item 2 — «Новини простору»; jsonb, NULL = no consent.
+            b.Property(c => c.MarketingRefusedAt).HasColumnName("marketing_refused_at");
+            // DEC-281 item 2 — «Новини простору»; jsonb, NULL = no mailings.
             b.Property(c => c.MarketingConsent)
              .HasColumnName("marketing_consent")
              .HasColumnType("jsonb")

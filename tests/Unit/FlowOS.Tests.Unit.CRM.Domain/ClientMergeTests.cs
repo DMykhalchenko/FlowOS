@@ -150,7 +150,7 @@ public sealed class ClientMergeTests
     {
         var survivor = Plain("Олена", "olena@example.com");
         var retired = Plain("Оля", "olya@example.com");
-        retired.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
+        retired.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, MarketingConsentBasis.TurnedOn, Now);
 
         survivor.MergeFrom(retired, Now);
 

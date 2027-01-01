@@ -244,7 +244,7 @@ public sealed class TeacherDemandPageTests : FlowOSTestContext
         public Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken) =>
+        public Task<SeekRequestSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

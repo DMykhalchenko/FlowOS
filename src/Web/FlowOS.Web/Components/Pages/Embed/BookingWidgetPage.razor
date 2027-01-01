@@ -21,6 +21,7 @@
 @using FlowOS.Web.Scheduling
 @inject IBookingWidgetClient Widget
 @inject IWidgetBookingClient Booking
+@inject FlowOS.Web.Booking.NewsSwitchDefault NewsDefault
 @inject EmbedCircuitCulture CircuitCulture
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject ILogger<BookingWidgetPage> Logger
@@ -826,7 +827,7 @@
         // The code is spent from here on. Whatever the booking answers, the form must not ask for it again:
         // a refusal that leaves the class bookable is retried on the proof, with one «Записатись» key.
         _form = Form.Confirm;
-        var result = await Booking.BookAsync(Slug, chosen.SlotId, _proof, _name, _attribution, CancellationToken.None);
+        var result = await Booking.BookAsync(Slug, chosen.SlotId, _proof, _name, _attribution, FlowOS.Web.Booking.NewsSwitch.Basis(_newsChoice, NewsDefault.On), CancellationToken.None);
         if (result.Booked)
         {
             _result = result;
@@ -880,7 +881,17 @@
 
     // DEC-281 / D30-K1 (board WidgetBook): booking is the consent, said before the key that books; the line adds that an account can be made AFTER the booking, since the frame cannot make one.
     // The legal pages open outside the frame, like every other link here.
-    private RenderFragment ConsentLine => @<p class="bw-consent" data-testid="widget-consent">@((MarkupString)ConsentHtml)</p>;
+    // DEC-457 — «Новини простору» stands with the consent line (board WidgetBook): null while the visitor has not touched the switch.
+    private bool? _newsChoice;
+    private bool NewsOn => FlowOS.Web.Booking.NewsSwitch.IsOn(_newsChoice, NewsDefault.On);
+
+    private RenderFragment ConsentLine => @<text>
+        <div class="bw-news">
+            <span>@Localizer["Booking.Guest.News"]</span>
+            <FlowSwitch Checked="NewsOn" aria-label="@Localizer["Booking.Guest.News"]" OnToggle="() => _newsChoice = !NewsOn" />
+        </div>
+        <p class="bw-consent" data-testid="widget-consent">@((MarkupString)ConsentHtml)</p>
+    </text>;
 
     private string ConsentHtml =>
         Localizer["Booking.ConsentLine", "/terms", "/privacy"].Value.Replace("<a ", "<a target=\"_blank\" rel=\"noopener\" ", StringComparison.Ordinal)

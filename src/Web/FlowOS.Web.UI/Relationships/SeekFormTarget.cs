@@ -23,5 +23,6 @@ internal sealed record SeekFormTarget(
 {
     public string Path => SeekRoutes.PathOf(Kind, Slug);
 
-    public string Initials => string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    /// <summary>What the form draws of it.</summary>
+    public SeekFormView View => new(Kind, Slug, Name, AreaLine, LogoRef, Disciplines);
 }

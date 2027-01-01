@@ -167,6 +167,7 @@ public static class MauiProgram
         // «Заняття» (#13990): the class catalogue of the site.
         builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueReader>(sp => new HttpClassCatalogueReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.ITeacherPageReader>(sp => new HttpTeacherPageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Relationships.ISeekFormReader>(sp => new HttpSeekFormReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton(sp => new HttpSpaceShopClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Shop.ISpaceShopReader>(sp => sp.GetRequiredService<HttpSpaceShopClient>());
         builder.Services.AddSingleton<FlowOS.Web.Shop.IPublicShopOrderClient>(sp => sp.GetRequiredService<HttpSpaceShopClient>());

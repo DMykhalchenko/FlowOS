@@ -331,10 +331,10 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         var subject = PlatformActorId.New();
         var given = new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero);
         var consenting = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
-        consenting.GiveMarketingConsent(2, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.Widget, given);
+        consenting.GiveMarketingConsent(2, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.Widget, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis.TurnedOn, given);
         var silent = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
         var erased = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
-        erased.GiveMarketingConsent(1, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage, given);
+        erased.GiveMarketingConsent(1, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentBasis.TurnedOn, given);
         erased.Erase(given);
 
         await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options))

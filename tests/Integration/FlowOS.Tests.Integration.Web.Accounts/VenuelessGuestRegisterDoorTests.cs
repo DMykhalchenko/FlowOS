@@ -3,11 +3,19 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Hiding;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -39,6 +47,9 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
     private readonly BookingPhoneOtpWebFactory _factory;
     private readonly WebApplicationFactory<Program> _app;
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
+    private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
+    private readonly IEdgeRepository _edges = Substitute.For<IEdgeRepository>();
+    private readonly IEventDetailClient _events = Substitute.For<IEventDetailClient>();
 
     public VenuelessGuestRegisterDoorTests(BookingPhoneOtpWebFactory factory)
     {
@@ -53,6 +64,17 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
         {
             services.RemoveAll<IScheduleSlotRepository>();
             services.AddSingleton(_slots);
+            services.RemoveAll<IBookingRepository>();
+            services.AddSingleton(_bookings);
+            services.RemoveAll<IEdgeRepository>();
+            services.AddSingleton(_edges);
+            services.RemoveAll<IEventDetailClient>();
+            services.AddSingleton(_events);
+            // The editions in force live in a database this host does not have; with none the booking records no consent.
+            services.RemoveAll<IPlatformConsentResolver>();
+            services.AddSingleton(Substitute.For<IPlatformConsentResolver>());
+            services.RemoveAll<ISlotHidingGate>();
+            services.AddSingleton(Substitute.For<ISlotHidingGate>());
         }));
     }
 
@@ -71,6 +93,22 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
         Assert.Contains("guestError=booking.guest_name_required", response.Headers.Location!.OriginalString);
         Assert.StartsWith($"/events/{SlotId}/book?", response.Headers.Location.OriginalString);
         Assert.Null(StoredCode(key).ConsumedAtUtc);
+    }
+
+    // DEC-457 item 3 — what a refusal carries back to the form: off stays off, the person's own yes stays theirs.
+    [Theory]
+    [InlineData("", "off")]
+    [InlineData("left", "left")]
+    [InlineData("true", "true")]
+    public async Task ARefusal_CarriesTheNewsSwitchBackToTheForm(string posted, string carried)
+    {
+        var key = AccountPhoneKey.Create("+380671237001");
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "   ", code, posted);
+
+        Assert.EndsWith($"&guestNews={carried}", response.Headers.Location!.OriginalString, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -276,6 +314,38 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
 
         Assert.Equal($"/events/{SlotId}/book", response.Headers.Location!.OriginalString);
         Assert.Null(StoredCode(key).ConsumedAtUtc);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATeachersOwnClass_IsBookedWithTheNewsOn_AndTheOwnerIsFollowedUnlessTheyBlockedTheGuest(bool blocked)
+    {
+        var key = AccountPhoneKey.Create(blocked ? "+380671237015" : "+380671237014");
+        var slot = ABookableVenuelessSlot();
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(slot);
+        _bookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<SlotId>(), Arg.Any<Func<CancellationToken, Task<VenuelessBookingDto>>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<Func<CancellationToken, Task<VenuelessBookingDto>>>()(CancellationToken.None));
+        // No separate leader is named: the class is the teacher's own.
+        _events.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(new EventDetailViewModel(
+                slot.Id.Value, "Park yoga", slot.TimeRange!.Value.StartUtc, slot.TimeRange.Value.EndUtc, StudioName: string.Empty, TenantId: null,
+                InstructorDisplayName: "Teacher", InstructorActorId: null, Capacity: 5, Booked: 0, Status: "BookingOpen", HallName: null,
+                PriceKopecks: null, OwnerActorId: slot.Owner.Id));
+        var block = blocked ? FollowBlock.Open(new PlatformActorId(slot.Owner.Id), new PlatformActorId(Guid.NewGuid())) : null;
+        _edges.FindFollowBlockAsync(Arg.Any<PlatformActorId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(block);
+        // A number that already has an account: a new one would need the facet store too, which is not what is asked here.
+        await SeedPhoneKeyedAccountAsync(key);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: string.Empty, code, follow: "true");
+
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("booked=", location);
+        Assert.DoesNotContain("guestError", location);
+        await _edges.Received(blocked ? 0 : 1).AddFollowAsync(Arg.Is<FollowEdge>(e => e.FollowedId == slot.Owner.Id && !e.LeftOn), Arg.Any<CancellationToken>());
     }
 
     // A class led by a practitioner with no studio, far enough ahead to be bookable whatever the clock reads (Create refuses a start in the past).

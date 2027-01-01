@@ -269,6 +269,13 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         public Task<IReadOnlyList<PlatformActorId>> GetBlockedByActorAsync(PlatformActorId blockerId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
 
+        public Task<FlowOS.Modules.Relationships.Domain.Aggregates.FollowRefusal?> FindFollowRefusalAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) =>
+            Task.FromResult<FlowOS.Modules.Relationships.Domain.Aggregates.FollowRefusal?>(null);
+
+        public Task AddFollowRefusalAsync(FlowOS.Modules.Relationships.Domain.Aggregates.FollowRefusal refusal, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task RemoveFollowRefusalAsync(FlowOS.Modules.Relationships.Domain.Aggregates.FollowRefusal refusal, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task AddFollowBlockAsync(FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock block, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task RemoveFollowBlockAsync(FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock block, CancellationToken cancellationToken) => Task.CompletedTask;

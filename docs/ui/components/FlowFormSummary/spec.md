@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `FlowFormSummary` (with `FormFieldRegistry`) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFormSummary.razor`, `FormFieldRegistry.cs` |
+| **Source** | `src/Web/FlowOS.Web.UI/Components/Shared/FlowFormSummary.razor`, `FormFieldRegistry.cs` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — fields · `docs/ui/redesign/decisions-D45-validation.md` (D45-V3, V6) |
 | **Decisions** | D45-V1…V3 (DEC-348) |
 | **Mockup** | the canvas board, not a parallel file: `../../redesign/canvas/ValidationPhone.html` («Перевірте 2 поля: телефон, згода з умовами») |
