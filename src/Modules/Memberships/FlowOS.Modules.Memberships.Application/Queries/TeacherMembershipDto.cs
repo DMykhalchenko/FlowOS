@@ -71,4 +71,7 @@ public sealed record TeacherGiftOrderDto(
     public static TeacherGiftOrderDto From(TeacherGiftOrder o) =>
         new(o.Id.Value, o.ActorId.Value, o.PlanId.Value, o.VisitCount, o.IsUnlimited, o.PlanName, o.PriceKopecks, o.ValidMonths,
             o.RecipientName, o.Wish, o.Status, o.OrderedAt, o.ConfirmBy, o.Buyer.Value, o.ValidityDays);
+
+    // A record writes out every member, and the code must not reach a log.
+    public override string ToString() => $"{nameof(TeacherGiftOrderDto)} {Id} {Status}";
 }
