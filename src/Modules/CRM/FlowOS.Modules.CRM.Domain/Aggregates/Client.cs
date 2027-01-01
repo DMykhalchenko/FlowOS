@@ -30,19 +30,28 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     public bool GdprConsentGiven { get; private set; }
     public DateTimeOffset? GdprConsentAt { get; private set; }
 
-    // DEC-281 item 2 — «Новини простору»: null = not consented (the default). Cleared on Erase and on withdrawal.
+    // DEC-281 item 2 — «Новини простору»: null = no mailings. Cleared on Erase and on withdrawal.
     public MarketingConsent? MarketingConsent { get; private set; }
 
-    // Idempotent: a second «yes» keeps the first consent (its time and wording are what the person agreed to).
-    public void GiveMarketingConsent(int version, MarketingConsentChannel channel, DateTimeOffset now)
+    // DEC-457 item 4 — when the person refused the mailings; a switch they did not touch never brings them back.
+    public DateTimeOffset? MarketingRefusedAt { get; private set; }
+
+    // Idempotent: a second «yes» keeps the first record (its time and wording are what the person saw). One exception: a switch the person turned on themselves replaces one left on.
+    public void GiveMarketingConsent(int version, MarketingConsentChannel channel, MarketingConsentBasis basis, DateTimeOffset now)
     {
         if (IsErased)
             throw new InvalidOperationException("crm.client_erased");
-        if (MarketingConsent is not null)
+        if (basis == MarketingConsentBasis.LeftOn && MarketingRefusedAt is not null)
             return;
 
-        MarketingConsent = new MarketingConsent(now, version, channel);
-        _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: true, now));
+        var held = MarketingConsent;
+        if (held is not null && !(held.Basis == MarketingConsentBasis.LeftOn && basis == MarketingConsentBasis.TurnedOn))
+            return;
+
+        MarketingConsent = new MarketingConsent(now, version, channel, basis);
+        MarketingRefusedAt = null;
+        if (held is null)
+            _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: true, now));
     }
 
     // Takes effect at once and is idempotent: nothing to withdraw raises nothing.
@@ -52,6 +61,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             return;
 
         MarketingConsent = null;
+        MarketingRefusedAt = now;
         _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: false, now));
     }
     public bool IsErased { get; private set; }
@@ -542,6 +552,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         GuardianActorId = null;
         PrivateNote = null;
         MarketingConsent = null;
+        MarketingRefusedAt = null;
         IsErased = true;
         _events.Add(new ClientDataErased(TenantId, Id, now, linkedActorId));
     }
@@ -553,8 +564,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // What the survivor takes from the retired record, all in this one change so a failed save loses nothing: a phone it lacks
     // (with the retired record's «not confirmed» flag, DEC-282 item 5), the earlier relationship start, and a line in its
     // private note with the retired name, email, date and note — the email lives there because it is unique in the tenant
-    // until the tombstone is saved, so it cannot move onto the survivor in the same save. Marketing consent is NOT carried:
-    // «no consent» means both never asked and withdrawn, so copying one would revive what a person took back.
+    // until the tombstone is saved, so it cannot move onto the survivor in the same save. Marketing consent is NOT carried; a refusal
+    // is (DEC-457), unless the person turned the switch on themselves on the card that stays.
     public void MergeFrom(Client retired, DateTimeOffset now)
     {
         if (MergeRefusal(this, retired) is { } refusal)
@@ -577,6 +588,14 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
         if (retired.RelationshipStartedAt < RelationshipStartedAt)
             RelationshipStartedAt = retired.RelationshipStartedAt;
+
+        if (retired.MarketingRefusedAt is { } refused && MarketingConsent is not { Basis: MarketingConsentBasis.TurnedOn })
+        {
+            if (MarketingConsent is not null)
+                _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: false, now));
+            MarketingConsent = null;
+            MarketingRefusedAt = MarketingRefusedAt > refused ? MarketingRefusedAt : refused;
+        }
 
         var retiredActorId = retired.LinkedActorId;
         // The same child under two cards stays somebody's child; a card with an account is nobody's.
@@ -637,6 +656,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         GuardianActorId = null;
         PrivateNote = null;
         MarketingConsent = null;
+        MarketingRefusedAt = null;
         IsErased = true;
         MergedIntoClientId = survivor;
     }

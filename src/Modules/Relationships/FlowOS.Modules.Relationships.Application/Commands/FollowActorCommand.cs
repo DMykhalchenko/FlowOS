@@ -7,7 +7,7 @@ using FlowOS.Modules.Relationships.Domain.Aggregates;
 
 namespace FlowOS.Modules.Relationships.Application.Commands;
 
-public sealed record FollowActorCommand(PlatformActorId FollowerId, PlatformActorId FollowedId);
+public sealed record FollowActorCommand(PlatformActorId FollowerId, PlatformActorId FollowedId, bool LeftOn = false);
 
 public sealed class FollowActorHandler
 {
@@ -27,7 +27,7 @@ public sealed class FollowActorHandler
         if (block is not null)
             throw new InvalidOperationException(DomainErrorCodes.Relationships.FollowBlocked);
 
-        var edge = FollowEdge.Open(command.FollowerId, FollowedRef.ForActor(command.FollowedId));
+        var edge = FollowEdge.Open(command.FollowerId, FollowedRef.ForActor(command.FollowedId), command.LeftOn);
         await _edges.AddFollowAsync(edge, cancellationToken).ConfigureAwait(false);
         await _edges.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
