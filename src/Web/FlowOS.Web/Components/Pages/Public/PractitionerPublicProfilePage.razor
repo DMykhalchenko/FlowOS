@@ -96,7 +96,7 @@
 }
 else
 {
-    <TeacherView Page="_page!" Slug="@Slug" Tab="@Tab"
+    <TeacherView Page="_page!" Slug="@Slug" Tab="@Tab" Sheet="@Sheet"
                  OwnerGalleryHref="@OwnerGalleryHref"
                  OwnerNote="@OwnerNote"
                  PanelOpen="@(BookSession is not null)"
@@ -107,10 +107,6 @@ else
                  FavoriteBusy="_followBusy"
                  OnFavorite="FavoriteAsync"
                  Notice="@_followError">
-        <GiftTabContent>
-            @* #12603 (board DeskPublicGift, D52-X88) — the same plans and the same sentence as the phone's sheet, standing in the tab. *@
-            <PublicTeacherGiftPlans Plans="_giftPlans" BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")" Inline="true" />
-        </GiftTabContent>
         <ChildContent>
             @* #12528 (boards PublicProfilePlans, PublicPlanStart, D52-J) — the teacher's published plans and «Почати», as sheets over this page. *@
             <PublicLearningPlans Owner="@FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(Profile.ActorId))"
@@ -120,14 +116,6 @@ else
                                  ListOpen="@(Sheet == LearningSheet)"
                                  PlanSlug="@Plan"
                                  Resume="@(Start == "1")" />
-
-            @* #12603 (board PublicProfileGiftPlans, D52-X88) — the teacher's plans sold as a gift. *@
-            @if (Sheet == GiftSheet)
-            {
-                <PublicTeacherGiftPlans Plans="_giftPlans"
-                                        OwnerName="@Profile.DisplayName"
-                                        BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")" />
-            }
 
             @* #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment): a guest's «В обране» opens the sheet of ways to sign in,
                titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
@@ -292,7 +280,6 @@ else
         _ownerStatus = ownerStatus;
         _page = parts?.Page;
         _plans = parts?.Plans ?? [];
-        _giftPlans = parts?.Gifts ?? [];
 
         await ResolveFollowStateAsync();
     }
@@ -421,9 +408,6 @@ else
     [SupplyParameterFromQuery(Name = "plan")] public string? Plan { get; set; }
     [SupplyParameterFromQuery(Name = "start")] public string? Start { get; set; }
 
-    // #12603 — `sheet=gifts` opens the teacher's plans sold as a gift.
-    private const string GiftSheet = "gifts";
-    private IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto> _giftPlans = [];
     private IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView> _plans = [];
 
     // #7319 3b-2 — the class whose booking sheet stands over the page.

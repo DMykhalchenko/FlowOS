@@ -1800,7 +1800,7 @@ Email: {Email}
     <value>Заняття досі потребує закриття</value>
   </data>
   <data name="Email.attendance.occurrence_needs_closing_escalation.Body" xml:space="preserve">
-    <value>Заняття завершилося понад добу тому й досі не закрите. Закрийте його найближчим часом — інакше воно закриється автоматично, без запису відвідуваності.</value>
+    <value>Заняття завершилося понад 12 годин тому й досі не закрите. Закрийте його найближчим часом — інакше воно закриється автоматично, без запису відвідуваності.</value>
   </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>Для вас звільнилося місце</value>

@@ -7573,6 +7573,7 @@ broken one (#4788).
   when the class has no teacher with a platform account
 - Status: **Proposed — awaiting owner ratification before #6362's conduct PR merges.** The ruling is
 - Supplemented: **Supplemented by DEC-255 (D21-K9):** after the occurrence is open the Teacher part is moved by a separate host-only command.
+- Amended: **Amended by DEC-458:** a Host of the studio conducts beside the teacher, named or not.
   the owner's (2026-09-26); the shape below is the implementer's and is what needs ratifying.
 - Priority: P1
 - Owner: Danylo (ruling 2026-09-26 on #6362: «Проводит занятие тот, кто указан преподавателем в
@@ -13062,3 +13063,21 @@ broken one (#4788).
 - Refines: DEC-281 (**Refined:** item 2, the default and its ground); DEC-298 (**Refined:** item 1, the default of «Новини {викладач}»).
 - Consequences: the policy and the help article say the same (the policy words follow version 11 of #13976); the record of the consent gains «how it was set».
 - Impacted Docs: the boards `SpaceBook`, `DeskSpaceBook`, `EventBook`, `WidgetBook` and their variants; `decisions-D28-consents-limits.md`; the specs of the booking forms, with the code.
+
+## DEC-458
+
+- Title: A Host of the studio marks and closes any class of the studio, beside its teacher
+- Status: Decided (owner, 2027-01-01, in the team chat): items 1 and 2. Items 3-4 are the author's reading; the owner's approving review of the PR that adds this entry ratifies them
+- Priority: P1
+- Owner: Danylo
+- Related: #14053, #6362, #5624, DEC-059, DEC-147, DEC-255, DEC-390
+- Context: DEC-147 let a Host conduct only a class whose teacher has no platform account. The letter about an unclosed class asked the Host to close it, and the Host had no key to do so; one hour later the class closed by itself with no one marked.
+- Decision:
+  1. A Host of the studio may do every conduct action on any class of that studio, whoever its teacher is. The teacher's own right is unchanged.
+  2. The Host is told about an unclosed class 12 hours after its end, not 24. The class still closes by itself after the grace day (DEC-059).
+  3. A Host who opens or closes a class somebody else leads is not marked present by that act: their own part waits for their word, and a part still unanswered at the close is closed as not fulfilled by timeout, so it can be self-attested later.
+  4. A class with no studio has no Host; nothing changes there.
+  5. A class a practitioner holds in the studio's hall (a rented hall) is not covered: the hall's Host does not conduct it or correct it while a teacher is named on it (D50-E6 — the students are that practitioner's). With no teacher named, the fallback of DEC-147 stands (#14063).
+- Amends: DEC-147 (who conducts; the Host is no longer only the fallback).
+- Consequences: a presence marked by a Host carries the same weight as one marked by the teacher.
+- Impacted Docs: `invariants.md` (INV-ACT-004, INV-ACT-005).

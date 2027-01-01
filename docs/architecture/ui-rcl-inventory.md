@@ -619,7 +619,7 @@ All are classes declared inside a `.razor` file, so the .NET 11 validation sourc
 | `Shared/FlowClientPicker.razor` | `InlineCreateModel` | 7 / 3 |
 | `Shared/LearningPathEditor.razor` | `LearningPathEditorModel`, `StepEditorItem` | 4 / 2 |
 
-So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsValidator` is in 11 `.razor` files and `<EditForm>` in 12 (`GiftFields.razor` has a form without the validator). The two `ContentHub` pages render no validation message. `ValidationMessageStore` (server errors on fields) is used by `ServerFieldErrors.cs`, `MembershipPurchasePage.razor` and `TeacherGiftBuyPage.razor`.
+So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsValidator` is in 11 `.razor` files and `<EditForm>` in 12 (`GiftFields.razor` has a form without the validator). The two `ContentHub` pages render no validation message. `ValidationMessageStore` (server errors on fields) is used by `ServerFieldErrors.cs` and `GiftForm.cs`.
 
 ## «Запит», «Знайти» and «Заняття» on the app's own screens (net11, #13957)
 
@@ -633,9 +633,9 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 
 ## The page of a teacher in the app (net11 3.9w, #13988)
 
-- **One view, two hosts.** `TeacherView` in the library draws `/p/{slug}` from one record, `TeacherPage`, and everything it is made of moved with it (`PublicHero`, `PublicDeskFrame`, `Gallery`, `PeerTeachers`, `PractitionerDeskSchedule`). The page of the site stays in the host: it has the head, the prerender, the booking sheet, the plans, the gifts and the sign-in. Its parts reach the view as content and events.
+- **One view, two hosts.** `TeacherView` in the library draws `/p/{slug}` from one record, `TeacherPage`, and everything it is made of moved with it (`PublicHero`, `PublicDeskFrame`, `Gallery`, `PeerTeachers`, `PractitionerDeskSchedule`). The page of the site stays in the host: it has the head, the prerender, the booking sheet, the learning plans and the sign-in. Its parts reach the view as content and events.
 - **The read.** `ITeacherPageReader`: `TeacherPageReader` in the host composes the page and publishes it on the site; over HTTP it is `GET /api/me/catalogue/teachers/{slug}`. It answers what anybody sees at the address; a profile that is not public is a 404 for its owner too. Only `Favorite` depends on who asks, and it is null for the teacher themselves.
-- **The app.** `TeacherPageBody` reads and shows the page; `TeacherPage.razor` opens a class over it (`?event=`), as the catalogue does. The page is the whole screen: `ShellTarget.IsTeacher` takes the app's head and dock away, and «‹» of the photo goes back, or to «Знайти» when the page was opened by a link. `?book=` of the site becomes `?event=`; `?sheet=`, `?plan=`, `?start=`, `?follow=` and the pages under `/p/{slug}/` open in the browser.
+- **The app.** `TeacherPageBody` reads and shows the page; `TeacherPage.razor` opens a class over it (`?event=`), as the catalogue does. The page is the whole screen: `ShellTarget.IsTeacher` takes the app's head and dock away, and «‹» of the photo goes back, or to «Знайти» when the page was opened by a link. `?book=` of the site becomes `?event=`, and `?sheet=gifts` is the app's too (#14051); `?plan=`, `?start=`, `?follow=` and the pages under `/p/{slug}/` open in the browser.
 
 ## The page of a space in the app (net11 3.9y, #13999)
 
@@ -651,8 +651,16 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **«На місці» ends in the app.** An unfinished purchase is answered as it stands, so a repeated press buys once. A purchase waiting for the desk is shown as such whenever the screen is opened.
 - **A card is paid on the site's page**, opened over the app. `CardBegun` is a pending payment under the order of the purchase: such a purchase is continued there at the price agreed. On the return the app reads the server and says bought, being settled or cancelled. The same is asked when the app comes to the front with a purchase that waits. A begun payment is handed back by `CheckoutResumption` whichever provider holds it, so a second purchase is not offered beside it. When every payment of the purchase was refused by the bank or expired, the server tells no attempt and the plan is offered again with both ways to pay, as on the site (#14012).
 - **A gift (#14033).** `?gift=1` and the tab «У подарунок» open `PlanGiftPurchase` in the app. The form (`PlanGiftOffer` over `GiftFields` and `GiftForm`) and what came of it (`PlanGiftState`) are the library's, drawn by the page of the site too. `POST …/gift` makes the purchase with its words and opens the payment; an unfinished gift is answered as it stands, so a repeated press buys once. The card is taken on the site's page at `?gift=1`, which continues that payment. `GET …/gift/{purchase}` says paying, not paid or ready to its buyer only; the code is in that answer and nowhere else (`PlanGiftDto.ToString` leaves it out). A gift begun in the app sends no «purchase requested» conversion; the site does.
-- **What stays on the web.** The address a payment returns to (`?purchase=`, which may be a gift) and the plans of a teacher (`/p/{slug}/buy/…`): `ShellTarget` sends them to the browser.
+- **What stays on the web.** The address a payment returns to (`?purchase=`, which may be a gift): `ShellTarget` sends it to the browser.
 - **The screen** is a step of its own: no head and no dock of the app (`ShellTarget.IsPurchase`, `sh--step`). «‹ Назад» is the step back; opened by a link, it leads to «Мої абонементи».
+
+## The gift of a teacher's plan in the app (net11 3.9af, #14051)
+
+- **One view, two hosts.** `TeacherGiftView` draws every state of `/p/{slug}/buy/{plan}`: the form, waiting, closed, ready. The page of the site keeps the sign-in with the words kept over it, the ad conversion and the privacy link; the app's half is `TeacherGiftPurchase`. The list of plans sold as a gift, `PublicTeacherGiftPlans`, is a part of `TeacherView` and comes with the page (`TeacherPage.Gifts`).
+- **The client.** Both read `ITeacherGiftOfferClient`; over HTTP it is `GET /api/me/catalogue/teachers/{slug}/plans/{plan}/gift`, and `GET` and `PUT …/gift/{order}`. An order is told to its buyer only. While the gift of a teacher is switched off nothing is offered; an order placed before stays readable.
+- **One order.** The screen names the order before it sends it, so the same one sent again after a lost answer is the order already placed. Until the server answers, the words cannot be changed.
+- **No payment.** The money goes to the teacher directly. The screen reads the order anew when the app comes to the front; the code is in that answer and nowhere else (`TeacherGiftOrderDto.ToString` leaves it out).
+- **The screen** is a step of its own (`ShellTarget.IsGiftOfTeacher`, `sh--step`). After ordering, `?order=` takes the place of the form, so «‹ Назад» leads to where the form was opened from. Signed out, the address is the site's.
 
 ## The shop of a space in the app (net11 3.9aa, #14019)
 

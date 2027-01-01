@@ -19,7 +19,7 @@ using FlowOS.Web.Student;
 namespace FlowOS.Web.Public;
 
 /// <summary>The page with what only the site draws over it: the plans of its sheets.</summary>
-public sealed record TeacherPageParts(TeacherPage Page, IReadOnlyList<PublicPlanView> Plans, IReadOnlyList<TeacherMembershipPlanDto> Gifts);
+public sealed record TeacherPageParts(TeacherPage Page, IReadOnlyList<PublicPlanView> Plans);
 
 // The page of a teacher for a visitor of the site and for a request of the app alike.
 public sealed class TeacherPageReader(
@@ -32,7 +32,7 @@ public sealed class TeacherPageReader(
         if (await practitioners.GetPublicProfileBySlugAsync(slug, cancellationToken) is not { } profile)
             return null;
 
-        var (page, _, _) = await ComposeAsync(profile, preview: false, cancellationToken);
+        var (page, _) = await ComposeAsync(profile, preview: false, cancellationToken);
         return viewer is { } person && person.Value != profile.ActorId
             ? page with { Favorite = await follows.IsFollowingActorAsync(person, new PlatformActorId(profile.ActorId), cancellationToken) }
             : page;
@@ -56,9 +56,9 @@ public sealed class TeacherPageReader(
         return new TeacherPageParts(
             new TeacherPage(
                 profile, avatar, sessions, [.. studios.Select(s => new TeacherPageStudio(s.TenantName, s.TenantSlug, s.TenantLogoRef))], pages, Audiences(profile), confirmed?.Username, held,
-                published.Count > 0, giftable.Count > 0, released.IsEnabled(ReleaseFlags.RelationshipsSeek),
+                published.Count > 0, giftable, released.IsEnabled(ReleaseFlags.RelationshipsSeek),
                 await links.ForTeacherAsync(profile.Slug, cancellationToken), await peers.ForTeacherAsync(profile.Slug, cancellationToken), Favorite: null),
-            published, giftable);
+            published);
     }
 
     private List<string> Audiences(PublicPractitionerProfileDto profile)

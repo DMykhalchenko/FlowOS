@@ -10,7 +10,8 @@ public sealed record RecordStudentPresentCommand(
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Student,
     TrustSubjectRef RecordedBy,
-    CommitKind CommitKind);
+    CommitKind CommitKind,
+    bool ActingAsHost = false);
 
 public sealed class RecordStudentPresentHandler
 {
@@ -23,7 +24,7 @@ public sealed class RecordStudentPresentHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.RecordStudentPresent(command.Student, command.RecordedBy, command.CommitKind);
+        occurrence.RecordStudentPresent(command.Student, command.RecordedBy, command.CommitKind, command.ActingAsHost);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

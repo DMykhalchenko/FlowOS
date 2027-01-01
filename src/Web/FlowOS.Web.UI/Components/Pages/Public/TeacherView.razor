@@ -73,7 +73,7 @@
                 break;
             case GiftTab:
                 @* #12603 (board DeskPublicGift, D52-X88) — the same plans and the same sentence as the phone's sheet, standing in the tab. *@
-                @GiftTabContent
+                <PublicTeacherGiftPlans Plans="Page.Gifts" BasePath="@Here" Inline="true" />
                 break;
             case ContactTab:
                 <ul class="pub-desk-contacts">
@@ -106,6 +106,12 @@
                 break;
         }
     </PublicDeskFrame>
+
+    @* #12603 (board PublicProfileGiftPlans, D52-X88) — the teacher's plans sold as a gift. *@
+    @if (Sheet == GiftSheet)
+    {
+        <PublicTeacherGiftPlans Plans="Page.Gifts" OwnerName="@Profile.DisplayName" BasePath="@Here" OnClose="OnSheetClose" />
+    }
 
     @ChildContent
 
@@ -274,14 +280,19 @@
 
     [Parameter] public RenderFragment? DeskQuietLink { get; set; }
 
-    /// <summary>The plans of the tab «Подарунок».</summary>
-    [Parameter] public RenderFragment? GiftTabContent { get; set; }
+    /// <summary>The sheet of the page the address asks for.</summary>
+    [Parameter] public string? Sheet { get; set; }
+
+    /// <summary>What closes that sheet, where the host steps back itself (the app).</summary>
+    [Parameter] public EventCallback OnSheetClose { get; set; }
 
     /// <summary>The sheets of the host over the page.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private const string LearningSheet = "learning";
     private const string GiftSheet = "gifts";
+
+    private string Here => $"/p/{Uri.EscapeDataString(Slug)}";
 
     private PublicPractitionerProfileDto Profile => Page.Profile;
 

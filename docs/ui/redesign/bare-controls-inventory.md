@@ -117,7 +117,6 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web.UI/Components/Pages/Public/SeekForm.razor` | 14 | 1 | 0 | text 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor` | 8 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/StudioRequestSheet.razor` | 2 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Pages/Public/TeacherGiftBuyPage.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor` | 5 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardAudienceRow.razor` | 2 | 0 | 0 | — | FlowButton |
@@ -200,6 +199,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web.UI/Components/Shared/PlanGiftState.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/PlanGiftPurchase.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/PlanPurchase.razor` | 2 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/TeacherGiftView.razor` | 3 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/PurchaseShell.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/PurchaseWays.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/PanelStepChrome.razor` | 1 | 0 | 0 | — | FlowButton |

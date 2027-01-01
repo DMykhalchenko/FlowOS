@@ -3,7 +3,6 @@
    (`?sheet=gifts`), the «Подарунок» tab's panel from 48rem (`Inline`). A row opens the gift of that plan. Nothing at all without a plan. *@
 @using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Web.Payments
-@using FlowOS.Web.Profile
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -17,7 +16,7 @@
     }
     else
     {
-        <FlowSheet Label="@Localizer["TeacherGift.SheetTitle"].Value" LabelledBy="tg-sheet-title" OnClose="Close" CssClass="tg-sheet" HidesDock="true">
+        <FlowSheet Label="@Localizer["TeacherGift.SheetTitle"].Value" LabelledBy="tg-sheet-title" OnClose="CloseAsync" CssClass="tg-sheet" HidesDock="true">
             <div class="tg" data-testid="teacher-gift-plans">
                 <h2 class="tg-title" id="tg-sheet-title">@Localizer["TeacherGift.SheetTitle"]</h2>
                 <p class="tg-sub">@OwnerName</p>
@@ -33,7 +32,17 @@
     [Parameter, EditorRequired] public string BasePath { get; set; } = string.Empty;
     [Parameter] public bool Inline { get; set; }
 
-    private void Close() => Nav.NavigateTo(BasePath);
+    /// <summary>The host closes the sheet itself: the app has a history of its own.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Task CloseAsync()
+    {
+        if (OnClose.HasDelegate)
+            return OnClose.InvokeAsync();
+
+        Nav.NavigateTo(BasePath);
+        return Task.CompletedTask;
+    }
 
     private RenderFragment Body => @<text>
         <p class="tg-note">@Localizer["TeacherGift.SheetNote"]</p>
@@ -42,7 +51,7 @@
             <a class="tg-row" href="@($"{BasePath}/buy/{plan.Id}")">
                 <span class="tg-row-dot" aria-hidden="true"></span>
                 <span class="tg-row-text">
-                    <span class="tg-row-name">@(plan.IsUnlimited || plan.VisitCount <= 0 ? plan.Name : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount))</span>
+                    <span class="tg-row-name">@(plan.IsUnlimited || plan.VisitCount <= 0 ? plan.Name : UkrainianPlurals.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount))</span>
                     <span class="tg-row-terms">@PublicPriceDisplay.Format(plan.PriceKopecks) · @Localizer["Purchase.Gift.Validity", plan.ValidityDays]</span>
                 </span>
                 <span aria-hidden="true">›</span>
