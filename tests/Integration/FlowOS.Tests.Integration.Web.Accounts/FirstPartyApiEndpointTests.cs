@@ -578,7 +578,7 @@ public sealed class FirstPartyApiEndpointTests
             var orders = await shop.Orders.AsNoTracking().ToListAsync();
             Assert.Equal(order, Assert.Single(orders, o => o.LineItems.Any(l => l.ProductName == "Килимок")).Id.Value);
             var platform = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
-            (await platform.Tenants.SingleAsync(t => t.Id == stand)).Suspend("test", "closed", DateTimeOffset.UnixEpoch);
+            (await platform.Tenants.SingleAsync(t => t.Id == stand)).Suspend("test", "Closed by the test of the shop.", DateTimeOffset.UnixEpoch);
             await platform.SaveChangesAsync();
         }
 
