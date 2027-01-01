@@ -65,6 +65,9 @@ public sealed class FollowEdge : IPlatformOwned, IHasDomainEvents
     public static FollowEdge Open(PlatformActorId follower, PlatformActorId followed)
         => Open(follower, FollowedRef.ForActor(followed));
 
+    // DEC-457 — an own act of following takes over an edge a switch left on; the reverse never happens.
+    public void ConfirmByFollower() => LeftOn = false;
+
     // Follower removes their own outgoing follow.
     public void Sever()
     {

@@ -201,15 +201,16 @@ public sealed class ClientNewsSwitchLeftOnTests
     }
 
     [Theory]
-    [InlineData(MarketingConsentBasis.LeftOn, false)]
-    [InlineData(MarketingConsentBasis.TurnedOn, true)]
-    public void AMerge_CarriesTheRefusal_UnlessThePersonTurnedTheSwitchOnOnTheCardThatStays(MarketingConsentBasis survivors, bool kept)
+    [InlineData(MarketingConsentBasis.LeftOn, 2, false)]
+    [InlineData(MarketingConsentBasis.TurnedOn, 2, true)]
+    [InlineData(MarketingConsentBasis.TurnedOn, 0, false)]
+    public void AMerge_CarriesTheRefusal_UnlessThePersonTurnedTheSwitchOnLaterOnTheCardThatStays(MarketingConsentBasis survivors, int givenOnDay, bool kept)
     {
         var survivor = AClient();
         var retired = Client.Create(survivor.TenantId, "Ana", "Doe", "ana.two@example.com", gdprConsentGiven: true);
         Give(retired, MarketingConsentBasis.LeftOn, 0);
         retired.WithdrawMarketingConsent(Now.AddDays(1));
-        Give(survivor, survivors, 2);
+        Give(survivor, survivors, givenOnDay);
 
         survivor.MergeFrom(retired, Now.AddDays(3));
 

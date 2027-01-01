@@ -18,7 +18,16 @@ public sealed class FollowActorHandler
     public async Task HandleAsync(FollowActorCommand command, CancellationToken cancellationToken)
     {
         var existing = await _edges.FindFollowAsync(command.FollowerId, FollowedRef.ForActor(command.FollowedId), cancellationToken).ConfigureAwait(false);
-        if (existing is not null) return;
+        if (existing is not null)
+        {
+            if (existing.LeftOn && !command.LeftOn)
+            {
+                existing.ConfirmByFollower();
+                await _edges.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return;
+        }
 
         // #4907 — the block is the followed actor's safety valve; a blocked actor must not be able to
         // re-establish the very edge the block exists to stop. Blocker is the FOLLOWED actor here, blocked

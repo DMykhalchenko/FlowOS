@@ -40,6 +40,24 @@ public sealed class FollowActorHandlerTests
         Assert.Equal(1, repo.SaveChangesCallCount);
     }
 
+    [Theory]
+    [InlineData(true, false, false, 2)]
+    [InlineData(true, true, true, 1)]
+    [InlineData(false, true, false, 1)]
+    public async Task ARepeatedFollow_TurnsALeftOnEdgeIntoAnOwnAct_AndNeverTheReverse(bool first, bool second, bool leftOn, int saves)
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        var handler = new FollowActorHandler(repo);
+
+        await handler.HandleAsync(new FollowActorCommand(follower, followed, LeftOn: first), default);
+        await handler.HandleAsync(new FollowActorCommand(follower, followed, LeftOn: second), default);
+
+        Assert.Equal(leftOn, Assert.Single(repo.FollowEdges).LeftOn);
+        Assert.Equal(saves, repo.SaveChangesCallCount);
+    }
+
     [Fact]
     public async Task Follow_Self_Throws()
     {

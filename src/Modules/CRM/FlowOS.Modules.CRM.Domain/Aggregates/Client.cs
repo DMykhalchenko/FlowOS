@@ -589,7 +589,9 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         if (retired.RelationshipStartedAt < RelationshipStartedAt)
             RelationshipStartedAt = retired.RelationshipStartedAt;
 
-        if (retired.MarketingRefusedAt is { } refused && MarketingConsent is not { Basis: MarketingConsentBasis.TurnedOn })
+        // The later act wins: a switch turned on after the refusal stays, one turned on before it does not.
+        if (retired.MarketingRefusedAt is { } refused
+            && (MarketingConsent is not { Basis: MarketingConsentBasis.TurnedOn } turnedOn || turnedOn.GivenAtUtc < refused))
         {
             if (MarketingConsent is not null)
                 _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: false, now));

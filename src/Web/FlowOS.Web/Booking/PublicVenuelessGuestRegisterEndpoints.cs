@@ -160,7 +160,17 @@ public static class PublicVenuelessGuestRegisterEndpoints
                 var model = await eventDetail.GetAsync(request.SlotId, cancellationToken);
                 // A practitioner's own class names no separate leader, so the owner is the teacher the switch speaks of.
                 if ((model?.InstructorActorId ?? model?.OwnerActorId) is { } teacher && teacher != actorId.Value)
-                    await follow.HandleAsync(new FollowActorCommand(actorId, new PlatformActorId(teacher), LeftOn: news == MarketingConsentBasis.LeftOn), cancellationToken);
+                {
+                    // The seat is taken: a follow the teacher refuses (a block) must not turn that into a refused booking, nor tell of the block.
+                    try
+                    {
+                        await follow.HandleAsync(new FollowActorCommand(actorId, new PlatformActorId(teacher), LeftOn: news == MarketingConsentBasis.LeftOn), cancellationToken);
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        logger.LogInformation(ex, "The teacher of a studio-less class was not followed after a guest booking");
+                    }
+                }
             }
 
             await PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
