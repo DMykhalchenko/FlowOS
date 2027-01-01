@@ -26,6 +26,17 @@ public sealed class AdsConversionConnectionRepository(IntegrationsDbContext db) 
         _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
     };
 
+    public Task RecordEventAsync(AdsRecipient recipient, string datasetId, DateTimeOffset at, CancellationToken cancellationToken) => recipient switch
+    {
+        AdsRecipient.Space space => db.SpaceAdsConversionConnections
+            .Where(c => c.TenantId == space.TenantId && c.DatasetId == datasetId && (c.LastEventAt == null || c.LastEventAt < at))
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.LastEventAt, at), cancellationToken),
+        AdsRecipient.Teacher teacher => db.TeacherAdsConversionConnections
+            .Where(c => c.ActorId == teacher.ActorId && c.DatasetId == datasetId && (c.LastEventAt == null || c.LastEventAt < at))
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.LastEventAt, at), cancellationToken),
+        _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
+    };
+
     public async Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         if (await FindForTeacherAsync(actorId, cancellationToken).ConfigureAwait(false) is { } connection)

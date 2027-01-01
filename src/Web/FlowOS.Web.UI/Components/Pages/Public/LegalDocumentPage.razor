@@ -113,6 +113,11 @@ else
             }
         </header>
 
+        @if (_kind == LegalDocumentKind.PrivacyPolicy)
+        {
+            <div class="legal-permissions"><AdPermissions /></div>
+        }
+
         @* #7558 (boards LegalDocNextOpen, LegalDeskNextOpen, D52-X22): the announced version opened before its date — a neutral plate in place of «Нове у версії». *@
         @if (Document.InForceVersion is { } inForce)
         {

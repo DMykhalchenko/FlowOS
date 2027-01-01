@@ -1,0 +1,117 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #13976 (DEC-456, boards LegalDocAdConsent, …Withdrawn, …OneLeft and LegalDesk…): what this browser allowed for Meta, one row per recipient. Drawn only where a permission
+   is in force; «Відкликати» puts its sentence in the place of the row until the page is left. *@
+@using System.Globalization
+@using FlowOS.Web.Integrations
+@inject IAdPermissionsClient Client
+@inject IJSRuntime JS
+@inject ILogger<AdPermissions> Logger
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IAsyncDisposable
+
+@if (_rows.Count > 0)
+{
+    <section class="adp" aria-labelledby="adp-title">
+        <h2 class="adp-title" id="adp-title">@Localizer["AdPermission.Title"]</h2>
+        @if (_rows.Any(r => !_withdrawn.Contains(r.RecipientKey)))
+        {
+            <p class="adp-copy">@Localizer["AdPermission.Body"]</p>
+        }
+        @foreach (var row in _rows)
+        {
+            @if (_withdrawn.Contains(row.RecipientKey))
+            {
+                <p @key="row.RecipientKey" class="adp-copy adp-said" role="status">@Localizer["AdPermission.Withdrawn", row.RecipientName]</p>
+            }
+            else
+            {
+                <div @key="row.RecipientKey" class="adp-row">
+                    <span class="adp-who">
+                        <span class="adp-name">@row.RecipientName</span>
+                        <span class="adp-until">@Localizer["AdPermission.Until", Day(row.ExpiresAt)]</span>
+                    </span>
+                    <FlowButton Style="FlowButtonStyle.Secondary" Class="adp-key" Text="@Localizer["AdPermission.Withdraw"]" AriaLabel="@($"{Localizer["AdPermission.Withdraw"]}: {row.RecipientName}")" Disabled="_busy" Click="() => WithdrawAsync(row)" />
+                </div>
+            }
+        }
+        @if (_failed)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["AdPermission.Failed"]</p>
+        }
+    </section>
+}
+
+@code {
+    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+
+    private readonly HashSet<string> _withdrawn = [];
+    private IReadOnlyList<AdPermissionRow> _rows = [];
+    private IJSObjectReference? _module;
+    private Guid _visitor;
+    private bool _busy;
+    private bool _failed;
+
+    // After the render: the key is the browser's own, and the prerendered policy is the same for everyone.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        // An addition to the policy: a failure here is logged and the document stays as it is.
+        try
+        {
+            _module = await OptionalJsModule.ImportAsync(JS, "ad-consent", Logger);
+            if (_module is null || await _module.InvokeAsync<Guid?>("known") is not { } visitor)
+                return;
+
+            _visitor = visitor;
+            _rows = await Client.ListAsync(visitor, CancellationToken.None);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The visitor's ad permissions could not be shown");
+        }
+    }
+
+    private async Task WithdrawAsync(AdPermissionRow row)
+    {
+        if (_busy)
+            return;
+
+        (_busy, _failed) = (true, false);
+        try
+        {
+            await Client.WithdrawAsync(_visitor, row.RecipientKey, CancellationToken.None);
+            _withdrawn.Add(row.RecipientKey);
+            if (_rows.All(r => _withdrawn.Contains(r.RecipientKey)))
+                await OptionalJsModule.InvokeVoidAsync(_module, Logger, "forget");
+        }
+        catch (Exception ex)
+        {
+            _failed = true;
+            Logger.LogError(ex, "The visitor's ad permission could not be withdrawn");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Day(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Kyiv).ToString("m", CultureInfo.CurrentCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
+        }
+    }
+}

@@ -134,6 +134,7 @@ public sealed class AdClickPermissionTests
             Task.FromResult<TeacherAdsConversionConnection?>(null);
 
         public Task<AdsConversionConnection?> ReadAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task RecordEventAsync(AdsRecipient recipient, string datasetId, DateTimeOffset at, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public void Add(AdsConversionConnection connection) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -151,6 +152,7 @@ public sealed class AdClickPermissionTests
         public void Add(AdClickPermission permission) => Added.Add(permission);
         public List<AdClickPermission> Removed { get; } = [];
         public void Remove(AdClickPermission permission) => Removed.Add(permission);
+        public Task<IReadOnlyList<AdClickPermission>> ListCurrentAsync(Guid visitorKey, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
 

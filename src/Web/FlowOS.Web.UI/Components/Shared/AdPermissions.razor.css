@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards LegalDocAdConsent and LegalDeskAdConsent (#13976): a white card at the head of the policy. */
+
+.adp {
+    margin: 0 0 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--paper-3);
+    color: var(--sumi);
+}
+
+.adp-title {
+    margin: 0;
+    font: 700 16px var(--sans);
+}
+
+.adp-copy {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.adp-row,
+.adp-copy + .adp-said,
+.adp-said + .adp-said,
+.adp-row + .adp-said {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.adp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+}
+
+.adp-who {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+.adp-name {
+    display: block;
+    font-size: 15px;
+}
+
+.adp-until {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.adp-row ::deep .adp-key {
+    min-height: 44px;
+    padding: 0 18px;
+    font: 700 14px var(--sans);
+    color: var(--sumi);
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    border-radius: 22px;
+}

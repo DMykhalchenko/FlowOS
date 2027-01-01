@@ -17,7 +17,7 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101053538_AddPendingAdsConversions";
+    public override string LastMigrationId => "20270101063549_AddAdsConversionLastEvent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -262,6 +262,10 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(32)")
                     .HasColumnName("dataset_id");
 
+                b.Property<DateTimeOffset?>("LastEventAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_event_at");
+
                 b.Property<DateTimeOffset>("TermsAcceptedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("terms_accepted_at");
@@ -381,6 +385,10 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("dataset_id");
+
+                b.Property<DateTimeOffset?>("LastEventAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_event_at");
 
                 b.Property<DateTimeOffset>("TermsAcceptedAt")
                     .HasColumnType("timestamp with time zone")

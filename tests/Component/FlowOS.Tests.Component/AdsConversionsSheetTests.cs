@@ -58,6 +58,15 @@ public sealed class AdsConversionsSheetTests : FlowOSTestContext
         Assert.Equal([true], _changes);
     }
 
+    [Fact]
+    public void AConnectionThatSentAnEvent_SaysWhen()
+    {
+        var cut = Open(new FakeAdsConversionsClient(enabled: true, Connected with { LastEventAt = new DateTimeOffset(2026, 12, 31, 12, 20, 0, TimeSpan.Zero) }));
+
+        Assert.Matches("31.*14:20|14:20.*31", cut.Find(".acs-note--last").TextContent);
+        Assert.DoesNotContain(Text("NoEvents"), cut.Markup, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(DomainErrorCodes.AdsConversions.TokenRefused, "ads-token")]
     [InlineData(DomainErrorCodes.AdsConversions.MetaUnreachable, "ads-token")]
