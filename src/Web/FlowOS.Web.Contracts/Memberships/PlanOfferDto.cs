@@ -22,7 +22,7 @@ public sealed record PlanOfferDto(
     DateTimeOffset? ActiveUntilUtc,
     PlanAttemptDto? Attempt);
 
-/// <summary>The person's newest purchase of this plan for themselves: the terms they agreed to, never the plan's of today.</summary>
+/// <summary>The person's newest purchase of this plan for themselves: the terms they agreed to, never the plan's of today. One whose card was refused, or whose payment expired, is not told.</summary>
 public sealed record PlanAttemptDto(
     MembershipPurchaseDto Purchase,
     // A payment by card was begun and is not finished: it is continued, never started anew.
