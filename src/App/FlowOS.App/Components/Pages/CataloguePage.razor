@@ -1,29 +1,25 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Знайти» of the app (net11 3.9v, #13973): the site's catalogue of teachers and spaces, at its own address and with its filters. «Записатися» opens the class over the list (`?event=`), as over the calendar.
-   The page of a teacher or of a space and the tab «Заняття» are the web's until the app has them; the closing line for a teacher without an account is not drawn, for the person here has one. *@
+@* «Знайти» of the app (net11 3.9v, #13973): the site's catalogue of teachers and spaces, at its own address and with its filters. «Записатися» opens the class over the list, as over the calendar.
+   The page of a teacher or of a space is the web's until the app has it; the closing line for a teacher without an account is not drawn, for the person here has one. *@
 @page "/practitioners"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
-@inherits SheetPage
-@using FlowOS.App.PlatformServices
-@using FlowOS.ClientHttp
+@inherits BookingSheetPage
 @using FlowOS.Web.Components.Pages.Public
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
-@inject ShellBrowser Browser
-@inject FirstPartyHttpOptions Host
 
 @if (Actor is { } actor)
 {
-    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
         <Master>
-            <CatalogueView @ref="_list" SeekHref="@DockPageActionTargets.NewRequest" MediaHost="@_mediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
+            <CatalogueView @ref="_list" SeekHref="@DockPageActionTargets.NewRequest" MediaHost="@MediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
         </Master>
         <Detail>
             @if (Event is { } slot)
             {
-                <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
                     <NotBooked>
-                        <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
                     </NotBooked>
                 </BookedClass>
             }
@@ -32,48 +28,7 @@
 }
 
 @code {
-    [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
-
-    // The filters are the rest of the address, and the list under a closed sheet is the one it was opened from.
-    protected override string Address => "/" + Navigation.ToBaseRelativePath(Navigation.GetUriWithQueryParameter("event", (Guid?)null));
-
-    protected override bool SheetOpen => Event is not null;
-
-    private string? _mediaHost;
     private CatalogueView? _list;
-    private BookedClass? _sheet;
-    private int _returns;
 
-    protected override async Task OnInitializedAsync()
-    {
-        _mediaHost = Host.BaseAddress.GetLeftPart(UriPartial.Authority);
-        Browser.CameBack += ReadAgain;
-        await base.OnInitializedAsync();
-    }
-
-    private async Task CloseAndReloadAsync()
-    {
-        await CloseAsync();
-        await ReloadListAsync();
-    }
-
-    // The same sheet becomes the booked class, and the card behind it counts the places anew.
-    private async Task ShowBookingAsync(bool owed)
-    {
-        if (_sheet is { } sheet)
-            await sheet.ReloadAsync(awaitDebt: owed);
-        await ReloadListAsync();
-    }
-
-    private Task ReloadListAsync() => _list?.ReloadScheduleAsync() ?? Task.CompletedTask;
-
-    // A class was paid or booked on the web, or nothing at all: only the server knows.
-    private void ReadAgain() => _ = InvokeAsync(async () =>
-    {
-        await ShowBookingAsync(owed: false);
-        _returns++;
-        StateHasChanged();
-    });
-
-    protected override void Leave() => Browser.CameBack -= ReadAgain;
+    protected override Task ReloadListAsync() => _list?.ReloadScheduleAsync() ?? Task.CompletedTask;
 }

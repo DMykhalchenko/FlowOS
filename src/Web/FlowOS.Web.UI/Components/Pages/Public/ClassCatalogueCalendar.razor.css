@@ -9,6 +9,7 @@ button {
 }
 .cc-cal-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -24,6 +25,7 @@ button {
 /* The key is a 32 px round, its touch area 44 (D52-C16b). */
 .cc-cal-step {
     position: relative;
+    flex: none;
     width: 32px;
     height: 32px;
     margin: 6px;
@@ -52,6 +54,10 @@ button {
     margin: 0;
     font: 600 21px/1.2 var(--display);
     white-space: nowrap;
+}
+
+.cc-cal-long {
+    display: none;
 }
 
 .cc-cal-switch {
@@ -368,6 +374,14 @@ button {
     .cc-cal-title {
         font-family: inherit;
         font-size: 18px;
+    }
+
+    .cc-cal-short {
+        display: none;
+    }
+
+    .cc-cal-long {
+        display: inline;
     }
 
     .cc-strip {

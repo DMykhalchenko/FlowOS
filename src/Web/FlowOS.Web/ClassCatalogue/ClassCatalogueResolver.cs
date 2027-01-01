@@ -4,19 +4,6 @@ using FlowOS.BuildingBlocks.Domain.Catalogue;
 
 namespace FlowOS.Web.ClassCatalogue;
 
-/// <summary>What the catalogue says about one page: how many classes and teachers it holds and the state that follows (§4.3).</summary>
-public sealed record ClassCatalogueResolution(ClassCatalogueTarget Target, ClassCataloguePageState State, int Classes, int Teachers)
-{
-    /// <summary>The page's own path, which is also its canonical.</summary>
-    public string CanonicalPath => Target.Path;
-
-    /// <summary>Only an Indexable page is in the sitemap; a Thin one answers but is in no sitemap and no <c>llms.txt</c>.</summary>
-    public bool InSitemap => State == ClassCataloguePageState.Indexable;
-
-    /// <summary>The robots directive the page carries: Thin says <c>noindex, follow</c> (its links still lead somewhere), Indexable and Absent say nothing.</summary>
-    public string? RobotsDirective => State == ClassCataloguePageState.Thin ? "noindex, follow" : null;
-}
-
 public interface IClassCatalogueResolver
 {
     /// <summary>The state of one page. <c>Absent</c> — a 404 — when the release flag is off, when the target is not a page, or when it holds no qualifying class.</summary>

@@ -19,7 +19,7 @@
         <div class="cc-cal-head">
             <span class="cc-cal-nav">
                 <button type="button" class="cc-cal-step" aria-label="@Localizer["Catalogue.Cal.Prev"]" disabled="@(!CanStep(-1))" @onclick="() => Step(-1)">‹</button>
-                <h2 class="cc-cal-title">@Title(week)</h2>
+                <h2 class="cc-cal-title"><span class="cc-cal-short">@Title(week, "MMM", "MMMM")</span><span class="cc-cal-long">@Title(week, "MMMM", "MMMM yyyy")</span></h2>
                 <button type="button" class="cc-cal-step" aria-label="@Localizer["Catalogue.Cal.Next"]" disabled="@(!CanStep(1))" @onclick="() => Step(1)">›</button>
             </span>
             <span class="cc-cal-switch" role="group" aria-label="@Localizer["Catalogue.Cal.Calendar"]">
@@ -101,7 +101,7 @@
                     <div class="cc-near">
                         <span class="cc-near-when"><span class="cc-near-time">@Time(row)</span><span>@Short(Date(row))</span></span>
                         <span class="cc-near-main">
-                            <a class="cc-near-title" href="@ClassCataloguePage.BookHref(row)">@row.Title</a>
+                            <a class="cc-near-title" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate">@row.Title</a>
                             <span class="cc-near-line">@string.Join(" · ", new[] { TimeWord(ClassCatalogueFilter.TimeOf(Local(row.StartUtc).Hour)), row.Teacher }.Where(p => p is not null))</span>
                         </span>
                         @Price(row)
@@ -144,7 +144,7 @@
                     {
                         <div class="cc-card-slot">
                             <span class="cc-card-time">@Time(row)</span>
-                            <a class="cc-card-title" href="@ClassCataloguePage.BookHref(row)">@row.Title</a>
+                            <a class="cc-card-title" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate">@row.Title</a>
                             @if (row.Teacher is { } teacher)
                             {
                                 @if (row.TeacherSlug is { } profile)
@@ -191,6 +191,9 @@
 </div>
 
 @code {
+    /// <summary>Opens a class over the page instead of its booking page.</summary>
+    [Parameter] public EventCallback<Guid> OnBook { get; set; }
+
     [Parameter] public EventCallback<ClassCataloguePeekSubject> OnPeek { get; set; }
 
     [Parameter, EditorRequired] public ClassCatalogueView View { get; set; }
@@ -216,6 +219,8 @@
 
     /// <summary>«5 занять», in the page's plural rule.</summary>
     [Parameter, EditorRequired] public Func<int, string> Classes { get; set; } = default!;
+
+    private EventCallback<MouseEventArgs> Booking(ClassCatalogueRow row) => ClassesView.Booking(this, OnBook, row);
 
     private DateOnly _anchor;
     private DateOnly? _selected;
@@ -280,9 +285,10 @@
         _selected = null;
     }
 
-    private string Title(IReadOnlyList<DateOnly> week) => View == ClassCatalogueView.Week
-        ? ClassCatalogueDates.Label(week[0], week[^1], Culture, "MMMM")
-        : Capitalised(_anchor.ToString("MMMM yyyy", Culture));
+    // A phone has no room for the whole of it: «9–15 лист», «Листопад»; the desktop writes «9–15 листопада», «Листопад 2026».
+    private string Title(IReadOnlyList<DateOnly> week, string weekMonth, string month) => View == ClassCatalogueView.Week
+        ? ClassCatalogueDates.Label(week[0], week[^1], Culture, weekMonth)
+        : Capitalised(_anchor.ToString(month, Culture));
 
     private string Capitalised(string value) => value.Length == 0 ? value : char.ToUpper(value[0], Culture) + value[1..];
 
@@ -330,12 +336,12 @@
         {
             @if (!row.Confidential && row.TakesQueue)
             {
-                <a class="cc-pill cc-pill--queue" href="@ClassCataloguePage.BookHref(row)">@Localizer["Catalogue.JoinQueue"]</a>
+                <a class="cc-pill cc-pill--queue" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate">@Localizer["Catalogue.JoinQueue"]</a>
             }
         }
         else
         {
-            <a class="cc-pill" href="@ClassCataloguePage.BookHref(row)">@(PriceText(row) is { Length: > 0 } sum ? sum : Localizer["Catalogue.Book"].Value) →</a>
+            <a class="cc-pill" href="@ClassesView.BookHref(row)" @onclick="@Booking(row)" @onclick:preventDefault="@OnBook.HasDelegate">@(PriceText(row) is { Length: > 0 } sum ? sum : Localizer["Catalogue.Book"].Value) →</a>
         }
     </text>;
 }
