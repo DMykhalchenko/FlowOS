@@ -160,7 +160,7 @@
     {
         null => null,
         { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) } open => open.CardBegun
-            ? _sentToPay ? open : null
+            ? _sentToPay || open.Paid ? open : null
             // A space that takes only a card has no desk to pay at: the payment was never opened, and the plan is offered again.
             : offer.AcceptsAtTheSpace ? open : null,
         { } ended => ended.Purchase.Id == _past ? null : ended,

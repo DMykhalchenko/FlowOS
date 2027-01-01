@@ -102,10 +102,8 @@ internal sealed class PlanOfferClient(
         }
 
         var ready = mine.Gift is { CanBeActivated: true } gift ? gift : null;
-        return new PlanGiftDto(
-            mine.Purchase,
-            mine.Purchase.Status == nameof(MembershipPurchaseStatus.Requested) && await CardWaitsAsync(context.TenantId, mine.Purchase.Id, cancellationToken).ConfigureAwait(false),
-            ready?.Code, ready?.ValidUntil);
+        return await UnfinishedGiftAsync(context.TenantId, mine.Purchase, cancellationToken).ConfigureAwait(false)
+            ?? new PlanGiftDto(mine.Purchase, CardBegun: false, ready?.Code, ready?.ValidUntil);
     }
 
     private string Site()
@@ -114,13 +112,21 @@ internal sealed class PlanOfferClient(
         return origin.Origin($"{request.Scheme}://{request.Host}/").TrimEnd('/');
     }
 
-    private async Task<PlanGiftDto?> UnfinishedGiftAsync(TenantId tenant, MembershipPurchaseDto purchase, CancellationToken cancellationToken) =>
-        purchase.Status == nameof(MembershipPurchaseStatus.Requested) && await CardWaitsAsync(tenant, purchase.Id, cancellationToken).ConfigureAwait(false)
-            ? new PlanGiftDto(purchase, CardBegun: true, Code: null, ValidUntilUtc: null)
-            : null;
+    // A paid purchase stays Requested until the outbox completes it, so a settled payment goes on as a pending one does.
+    private async Task<PlanGiftDto?> UnfinishedGiftAsync(TenantId tenant, MembershipPurchaseDto purchase, CancellationToken cancellationToken)
+    {
+        if (purchase.Status != nameof(MembershipPurchaseStatus.Requested))
+            return null;
 
-    private async Task<bool> CardWaitsAsync(TenantId tenant, Guid purchase, CancellationToken cancellationToken) =>
-        (await PaymentsOfAsync(tenant, purchase, cancellationToken).ConfigureAwait(false)).Any(p => p.Status == PaymentStatus.Pending);
+        var goingOn = (await PaymentsOfAsync(tenant, purchase.Id, cancellationToken).ConfigureAwait(false)).Where(p => !Refused(p)).ToList();
+        return goingOn.Count == 0
+            ? null
+            : new PlanGiftDto(purchase, CardBegun: true, Code: null, ValidUntilUtc: null, Paid: goingOn.Any(Settled));
+    }
+
+    private static bool Refused(Payment payment) => payment.Status is PaymentStatus.Failed or PaymentStatus.Expired;
+
+    private static bool Settled(Payment payment) => payment.Status != PaymentStatus.Pending && !Refused(payment);
 
     private async Task<PlanAttemptDto?> AttemptAsync(TenantId tenant, MembershipPurchaseDto latest, CancellationToken cancellationToken)
     {
@@ -131,10 +137,10 @@ internal sealed class PlanOfferClient(
             ? await PaymentsOfAsync(tenant, latest.Id, cancellationToken).ConfigureAwait(false)
             : [];
         // #14012 — the bank refused the card, or the payment was left to expire: nothing of this purchase goes on, so the plan is offered anew, as the site's page does.
-        if (tried.Count > 0 && tried.All(p => p.Status is PaymentStatus.Failed or PaymentStatus.Expired))
+        if (tried.Count > 0 && tried.All(Refused))
             return null;
 
-        return new PlanAttemptDto(latest, CardBegun: tried.Any(p => p.Status == PaymentStatus.Pending), membership?.ValidUntil);
+        return new PlanAttemptDto(latest, CardBegun: tried.Any(p => !Refused(p)), membership?.ValidUntil, Paid: tried.Any(Settled));
     }
 
     // A checkout leaves a pending payment under the order of the purchase, whichever provider opened it; a purchase to be paid at the space has an order and no payment.

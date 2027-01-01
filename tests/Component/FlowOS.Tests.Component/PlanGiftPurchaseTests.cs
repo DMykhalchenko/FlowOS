@@ -157,6 +157,34 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
     }
 
     [Fact]
+    public void APaidGiftNotMadeYet_IsSaidToBeProcessed_WithNothingToPay_UntilItIsReady()
+    {
+        var paid = Gift() with { Paid = true };
+        var cut = Draw(Offer(paid));
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=gift-paying]"));
+        Assert.Empty(cut.FindAll("button.mp-buy"));
+
+        Now(paid with { Purchase = paid.Purchase with { Status = "Completed" }, CardBegun = false, Paid = false, Code = "GIFT-CODE", ValidUntilUtc = Now().AddMonths(6) });
+        cut.InvokeAsync(_return.Tell);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-bought]")));
+    }
+
+    [Fact]
+    public void AGiftPaidWhileTheScreenOfferedItAgain_DoesNotOpenThePayment()
+    {
+        Sells(Gift() with { Paid = true });
+        var cut = Draw(Offer());
+        Type(cut, "Оля");
+
+        cut.Find(".mp-foot .mp-buy").Click();
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=gift-paying]"));
+        Assert.Empty(_web);
+    }
+
+    [Fact]
     public void AClosedSpace_ShowsTheFormWithTheKeyOff_AndAPlanNotSoldAsAGiftIsOfferedForOneself()
     {
         var closed = Draw(Offer() with { IsOpen = false });

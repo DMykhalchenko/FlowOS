@@ -62,6 +62,8 @@ else
     protected override void OnInitialized()
     {
         _unfinished = Offer.Gift;
+        // One that is paid has nothing to continue: where it stands is shown at once.
+        _told = _unfinished is { Paid: true } ? _unfinished : null;
         _form = _unfinished is { } begun ? new GiftForm(Localizer, begun.Purchase.Gift) : Typed;
     }
 
@@ -155,7 +157,7 @@ else
     {
         _unfinished = begun;
         _told = begun;
-        return OnPay.InvokeAsync();
+        return begun.Paid ? Task.CompletedTask : OnPay.InvokeAsync();
     }
 
     public void Dispose()

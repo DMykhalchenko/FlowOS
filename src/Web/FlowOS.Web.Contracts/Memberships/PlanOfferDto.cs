@@ -30,16 +30,20 @@ public sealed record PlanAttemptDto(
     // A payment by card was begun and is not finished: it is continued, never started anew.
     bool CardBegun,
     // Of the membership the purchase gave, while it is active.
-    DateTimeOffset? ValidUntilUtc);
+    DateTimeOffset? ValidUntilUtc,
+    // The money landed and the membership is not given yet: there is nothing left to pay.
+    bool Paid = false);
 
 /// <summary>#14033 — a gift the person buys: the purchase with its words, and once the money landed the gift itself.</summary>
 public sealed record PlanGiftDto(
     MembershipPurchaseDto Purchase,
-    // A payment by card was begun and is not finished. An unfinished purchase without one was refused by the bank, or its payment expired.
+    // A payment by card was begun and nothing refused it. An unfinished purchase without one was refused by the bank, or its payment expired.
     bool CardBegun,
     // Opens the gift for whoever holds it, so it is answered to its buyer only, and only while the gift can be activated.
     string? Code,
-    DateTimeOffset? ValidUntilUtc)
+    DateTimeOffset? ValidUntilUtc,
+    // The money landed and the gift is not made yet: there is nothing left to pay, so the payment is neither continued nor offered anew.
+    bool Paid = false)
 {
     // A record writes out every member, and the code must not reach a log.
     public override string ToString() => $"{nameof(PlanGiftDto)} {Purchase.Id} {Purchase.Status}";

@@ -627,6 +627,7 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal("membership.plan_not_giftable", await RefusalAsync(At(plain), Words, HttpStatusCode.Conflict));
         Assert.Equal("gift.recipient_name_invalid", await RefusalAsync(At(gift), "{\"recipientName\":\" \"}", HttpStatusCode.Conflict));
         Assert.Equal("invalid_request", await RefusalAsync(At(gift), "not json", HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "POST", At(gift), student.Access)).StatusCode);
         Assert.Equal("not_found", await RefusalAsync(At(Guid.NewGuid()), Words, HttpStatusCode.NotFound));
         Assert.Equal("platform.pro_required", await RefusalAsync(At(gift), Words, HttpStatusCode.Conflict));
 

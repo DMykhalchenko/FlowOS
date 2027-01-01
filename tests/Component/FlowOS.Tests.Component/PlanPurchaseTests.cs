@@ -125,6 +125,18 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         waiting.WaitForAssertion(() => Assert.NotEmpty(waiting.FindAll(".is-acquired")));
     }
 
+    // The money landed and the membership is a moment behind it.
+    [Fact]
+    public void APaidPurchaseNotCompletedYet_IsSaidToBeProcessed_WithNothingToPay()
+    {
+        Answer(Offer(Attempt("Requested", cardBegun: true) with { Paid = true }));
+
+        var cut = Draw();
+
+        Assert.Contains("processed", cut.Find(".mp-remark").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(cut.FindAll(".mp-buy, .mp-ways"));
+    }
+
     [Fact]
     public void ThePersonWhoCameBackWithoutPaying_IsOfferedThePlanStill()
     {

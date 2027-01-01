@@ -51,17 +51,7 @@ internal static class FirstPartyPlanOfferEndpoints
         if (caller is null)
             return refusal!;
 
-        PlanGiftRequest? gift;
-        try
-        {
-            gift = await http.Request.ReadFromJsonAsync<PlanGiftRequest>(FirstPartyJson.Options, http.RequestAborted);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            gift = null;
-        }
-
-        if (gift is null)
+        if (await FirstPartyApiEndpoints.BodyAsync<PlanGiftRequest>(http) is not { } gift)
             return FirstPartyApiEndpoints.Refused("invalid_request", StatusCodes.Status400BadRequest);
 
         try

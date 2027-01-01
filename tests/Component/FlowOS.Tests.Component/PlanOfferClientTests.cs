@@ -59,7 +59,7 @@ public sealed class PlanOfferClientTests
         return purchase;
     }
 
-    private void Owe(MembershipPurchaseDto purchase, bool checkoutOpened, bool refused = false, bool expired = false, bool again = false)
+    private void Owe(MembershipPurchaseDto purchase, bool checkoutOpened, bool refused = false, bool expired = false, bool again = false, bool paid = false)
     {
         var payer = PaymentClientId.ForCrmClient(_client);
         var reference = MembershipPurchaseOrderId.For(purchase.Id);
@@ -76,6 +76,11 @@ public sealed class PlanOfferClientTests
             attempts[0].Expire(Now);
         if (again)
             attempts.Add(Opened());
+        if (paid)
+        {
+            attempts[^1].AttachMonobankInvoice(new MonobankInvoiceId("invoice-2"), "https://pay.example/2", Now);
+            attempts[^1].MarkCompletedByMonobank("{}", Now);
+        }
         _payments.GetByOrderAsync(order.Id, _space, Arg.Any<CancellationToken>()).Returns(attempts);
     }
 
@@ -123,6 +128,15 @@ public sealed class PlanOfferClientTests
         Owe(Bought("Requested"), checkoutOpened: true, expired: true);
 
         Assert.Null((await Read())!.Attempt);
+    }
+
+    [Fact]
+    public async Task APaidPurchaseNotCompletedYet_IsToldPaid_NotLeftToTheDesk()
+    {
+        Space();
+        Owe(Bought("Requested"), checkoutOpened: true, paid: true);
+
+        Assert.True((await Read())!.Attempt is { CardBegun: true, Paid: true });
     }
 
     [Fact]
@@ -285,5 +299,23 @@ public sealed class PlanOfferClientTests
         _purchases.GetBuyerGiftPurchaseAsync(_space, open.Id, _plan, _actor, Arg.Any<CancellationToken>()).Returns(new BuyerGiftPurchase(open, null));
 
         Assert.Equal(waits, (await Build().GetGiftAsync(_actor, "lotus", _plan, open.Id, CancellationToken.None))!.CardBegun);
+    }
+
+    // The callback settles the payment first, and the outbox makes the gift after it: in between the purchase is still Requested and nothing of it is pending.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]   // The first card was refused, the second one paid.
+    public async Task APaidGiftNotMadeYet_GoesOn_AndIsNeverBoughtAnew(bool secondTry)
+    {
+        Space();
+        var open = Bought("Requested", gift: Words);
+        Owe(open, checkoutOpened: true, refused: secondTry, again: secondTry, paid: true);
+        _purchases.GetBuyerGiftPurchaseAsync(_space, open.Id, _plan, _actor, Arg.Any<CancellationToken>()).Returns(new BuyerGiftPurchase(open, null));
+
+        Assert.True(await Build().GetGiftAsync(_actor, "lotus", _plan, open.Id, CancellationToken.None) is { CardBegun: true, Paid: true, Code: null });
+        Assert.True((await Read(ReleaseFlags.MembershipsGift))!.Gift is { Paid: true });
+        Assert.Equal(open.Id, (await BuyGift(ReleaseFlags.MembershipsGift))!.Purchase.Id);
+        await _purchases.DidNotReceiveWithAnyArgs().RequestGiftPurchaseAsync(default, default, default, default!, default);
+        await _purchases.DidNotReceiveWithAnyArgs().StartCheckoutAsync(default, default, default!, default, default!, default!, default!, default!, default);
     }
 }
