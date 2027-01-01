@@ -4325,7 +4325,7 @@
     <value>Ваші записи й оплати збережені — нічого не зникло</value>
   </data>
   <data name="StudioHome.Off.Teachers" xml:space="preserve">
-    <value>Мої викладачі</value>
+    <value>Викладачі</value>
   </data>
   <data name="StudioHome.Off.Contact" xml:space="preserve">
     <value>Звʼязатися з простором: {0}</value>
