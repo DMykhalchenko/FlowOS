@@ -215,6 +215,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         _client.GetAsync(default, default, default).ReturnsForAnyArgs(_ => throw new HttpRequestException("no network"), _ => Booked());
         var cut = Draw();
 
+        Assert.Contains("Failed to load the event.", cut.Find("[role=alert]").TextContent);   // #14028
         cut.Find(".fer-retry").Click();
 
         Assert.Contains("Vinyasa flow", cut.Markup);

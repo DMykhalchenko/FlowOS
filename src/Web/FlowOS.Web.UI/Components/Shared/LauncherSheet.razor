@@ -7,6 +7,8 @@
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Settings
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+@using System.Globalization
 @using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Primitives
 @inject NavigationManager Nav
@@ -272,7 +274,13 @@ else
         return withDay && start.Date != StudioClock.Today.Date ? $"{start.ToString("ddd", culture)} {time}" : time;
     }
 
-    private string PlanProgress(MenuPlanFact plan) => string.Format(Shared["Menu.D.PlanProgress"].Value, plan.Done, plan.Total);
+    // #13924 (boards MenuPlacesLearnLevels, MenuPlacesLearnHours): the level's name, the hours of the goal, or the steps done.
+    private string PlanProgress(MenuPlanFact plan) => plan.Form switch
+    {
+        nameof(PathForm.Levels) => plan.LevelName ?? string.Empty,
+        nameof(PathForm.Hours) => string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.HoursOf"].Value, plan.Done / 60, plan.Total / 60),
+        _ => string.Format(Shared["Menu.D.PlanProgress"].Value, plan.Done, plan.Total),
+    };
 
     // The progress of a plan (author of the boards, 02.11): up to 12 steps — one segment per step, the done ones filled (MenuPlacesStudent, MenuPlacesPlans); from 13 — one solid bar with its fill, and «k з n» in the caption.
     private const int MaxPlanSegments = 12;
@@ -280,9 +288,9 @@ else
     // D52-X44 (#11633): «Мої плани» is a page of its own, not a group of «Актуальне».
     private const string PlansPage = "/me/plans";
 
-    private static RenderFragment PlanBar(MenuPlanFact plan) => plan.Total > MaxPlanSegments
+    private static RenderFragment PlanBar(MenuPlanFact plan) => plan.Form == nameof(PathForm.Hours) || plan.Total > MaxPlanSegments
         ? @<progress class="dp-bar dp-bar--solid" aria-hidden="true" max="@plan.Total" value="@plan.Done"></progress>
-        : @<span class="dp-bar" aria-hidden="true">@for (var i = 0; i < plan.Total; i++) {<i class="@(i < plan.Done ? "is-on" : null)"></i>}</span>;
+        : @<span class="dp-bar" aria-hidden="true">@for (var i = 0; i < plan.Total; i++) {<i class="@(i < plan.Done ? "is-on" : i == plan.Done && plan.Form == nameof(PathForm.Levels) ? "is-now" : null)"></i>}</span>;
 
     // A tap on a plan opens THAT plan's card in the learner's own cell «Навчання»; «Ще N ›» opens the cell with all of them (author of the boards, 02.11).
     private static string PlanHref(MenuPlanFact plan) => plan.EnrollmentId == Guid.Empty

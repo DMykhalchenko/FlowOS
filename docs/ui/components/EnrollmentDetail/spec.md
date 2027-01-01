@@ -29,7 +29,7 @@ A teacher-plan enrollment (`PlanOwner.Kind == Practitioner`) has no tenant at al
 | `Enrollment` | `EnrollmentFeedItem` | — | **EditorRequired.** The row (id, learning path id + title, status, progress fraction, and — since #6306 — the plan's own `PlanOwner`); no fetch on open for the hero. |
 | `OnStepCompleted` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a step is successfully marked complete, carrying the state **read back** from `GetEnrollmentProgressQueryHandler` (already exists — `GetEnrollmentProgressQuery`) — never inferred client-side, so a `MarkStepComplete` call that also silently completed the WHOLE enrollment (the last required step) is reflected honestly rather than left showing "Active" one tap after the domain moved to "Completed." |
 | `OnResolved` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a successful **Withdraw**, carrying the same read-back type `OnStepCompleted` already uses (no separate `EnrollmentDto` exists — `IEnrollmentClient.WithdrawAsync` returns `EnrollmentProgressView`, which already carries `Status`/`CompletedAt`). The cell moves the row to the settled half of «Навчання» in place and clears the selection — the `HostLeaseDetail` shape. |
-| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key, and by «Готово» of a plan with no steps. |
 
 Hosts: the cell «Навчання» of `/me/feed` on the web, `/me/plans?plan=…` in the app (#13921).
 
@@ -43,6 +43,17 @@ Hosts: the cell «Навчання» of `/me/feed` on the web, `/me/plans?plan=�
 - **Completion line** — for a `Completed` enrollment: the completed date (`CompletedAt`), plain fact, no further action implied.
 - **Not read** (#13921) — «Не вдалося завантажити план.» with «Спробувати ще раз» in place of the steps, never an empty list; a host that shows the failure itself (`ScreenFailure`, the app) is asked first.
 - **Error** — a localized domain error under the body for a `Withdraw` refusal (`enrollment.not_active` — already withdrawn or completed), same placement and rule as every §6b sibling's error slot.
+
+## A plan by levels or by hours (#13924, boards MyPlanLevels, MyPlanHours and their `Desk*` pair)
+
+Such a plan has no steps, so nothing is fetched on open and nothing is marked here.
+
+- **Hero** — the title, then «owner · kind» («… · рівні», «… · години практики»). No eyebrow, and the badge is drawn only when the plan is no longer active.
+- **Progress** — the row's own words, as one labelled fact: the level's name, or «12 з 40 год».
+- **Levels** — the numbered list: the passed ones «пройдено», the student's own one «ваш рівень», the later ones muted; a finished plan has every level passed. Below it: «Рівень відзначає {owner}.»
+- **Hours** — one bar, and what counts: the student's hours in classes of the plan's discipline since the day they started it.
+- **Dock** — «Відкликати» (the same confirmation step) and «Готово», the main key, which closes the sheet. There is no «Назад». From 768 px «Готово» is not drawn (`DockRoles.Done`): the panel's ✕ closes it.
+- **The menu tile «Мій план»** says the same: the level's name over one segment per level with the student's own one half full, or the hours over one solid bar.
 
 ## Dock
 
