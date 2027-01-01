@@ -1,0 +1,14 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* /help of the site: the address, the head of the document and the list, which the app draws too (HelpIndexView, #14041). Public: no sign-in (D52-H3). Canon: docs/ui/pages/help/spec.md. *@
+@page "/help"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Components.Pages.Help
+@using FlowOS.Web.Help
+@inject IHelpCatalogue Catalogue
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["Help.PageTitle"]</PageTitle>
+<PublicPageMeta Title="@Localizer["Help.Title"]" Description="@HelpIndexView.FactsOf(Localizer, Catalogue.All.Count)" />
+
+<HelpIndexView />

@@ -8,5 +8,6 @@ namespace FlowOS.App.PlatformServices;
 internal sealed class ShellReleaseFlagGate : IReleaseFlagGate
 {
     // D52-K22: the main action in the dock's fourth slot and the filter as chips, in place of the «Дії» key and its column.
-    public bool IsEnabled(ReleaseFlag flag) => flag == ReleaseFlags.ShellDockPrimaryAction;
+    // D52-K25 (#14041): the mark that opens «Чим допомогти?», in place of the «?» key.
+    public bool IsEnabled(ReleaseFlag flag) => flag == ReleaseFlags.ShellDockPrimaryAction || flag == ReleaseFlags.HelpChoice;
 }

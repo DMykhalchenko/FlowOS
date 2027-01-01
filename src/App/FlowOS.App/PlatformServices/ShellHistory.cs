@@ -20,6 +20,24 @@ public static class ShellHistory
         }
     }
 
+    /// <summary>Back to the list this page was opened from, over the pages of that list read on the way; false when the list is not behind this page.</summary>
+    public static async Task<bool> GoBackToAsync(this IJSRuntime js, string list)
+    {
+        try
+        {
+            var steps = await js.InvokeAsync<int>("flowosListPlace.stepsTo", list);
+            if (steps == 0)
+                return false;
+
+            await js.InvokeVoidAsync("history.go", steps);
+            return true;
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>A step back; a page opened by a link from outside has none and gives its place to <paramref name="otherwise"/>.</summary>
     public static async Task LeavePageAsync(this IJSRuntime js, NavigationManager navigation, string otherwise)
     {

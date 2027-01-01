@@ -26,5 +26,18 @@
             const main = page();
             if (main) main.scrollTop = 0;
         },
+        // How far back in the history the list stands that this page was opened from, when only its own pages lie between; 0 when it is not there. The history is asked, not the page: a page is made anew each time the person comes back to it.
+        stepsTo: function (list) {
+            const history = window.navigation;
+            if (!history || !history.currentEntry) return 0;
+            const steps = history.entries();
+            const here = history.currentEntry.index;
+            for (let i = here - 1; i >= 0; i--) {
+                const path = (steps[i].url || '').replace(/^[^/]*\/\/[^/]*/, '').split(/[?#]/)[0];
+                if (path === list) return i - here;
+                if (!path.startsWith(list + '/')) return 0;
+            }
+            return 0;
+        },
     };
 })();
