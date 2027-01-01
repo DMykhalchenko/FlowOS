@@ -28,6 +28,15 @@ public sealed class AdClickPermissionRepository(IntegrationsDbContext db) : IAdC
         _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
     };
 
+    public Task DeleteUsedAsync(AdClickPermission permission, CancellationToken cancellationToken) => permission switch
+    {
+        SpaceAdClickPermission space => db.SpaceAdClickPermissions
+            .Where(p => p.TenantId == space.TenantId && p.VisitorKey == space.VisitorKey && p.GivenAt == space.GivenAt).ExecuteDeleteAsync(cancellationToken),
+        TeacherAdClickPermission teacher => db.TeacherAdClickPermissions
+            .Where(p => p.ActorId == teacher.ActorId && p.VisitorKey == teacher.VisitorKey && p.GivenAt == teacher.GivenAt).ExecuteDeleteAsync(cancellationToken),
+        _ => throw new ArgumentOutOfRangeException(nameof(permission)),
+    };
+
     public async Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
         await db.SpaceAdClickPermissions.Where(p => p.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false)
         + await db.TeacherAdClickPermissions.Where(p => p.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

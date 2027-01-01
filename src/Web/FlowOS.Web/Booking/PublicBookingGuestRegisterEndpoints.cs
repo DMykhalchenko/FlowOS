@@ -14,6 +14,7 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
+using FlowOS.Web.Integrations;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
@@ -83,6 +84,7 @@ public static class PublicBookingGuestRegisterEndpoints
         IPhoneClaimService phoneClaims,
         IScheduleSlotRepository slotRepo,
         ActorSlotBooker actorBooker,
+        AdConversionRecorder adConversions,
         IConfiguration configuration,
         ILoggerFactory loggerFactory,
         [Microsoft.AspNetCore.Mvc.FromForm] BookingGuestRegisterRequest request,
@@ -211,6 +213,7 @@ public static class PublicBookingGuestRegisterEndpoints
                     await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken), cancellationToken, request.StudentNote);
 
                 await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
+                await adConversions.BookedAsync(AdVisitorCookie.Read(ctx.Request), request.SlotId, actorBooking.Id);
 
                 return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={actorBooking.Id}");
             }
@@ -340,6 +343,7 @@ public static class PublicBookingGuestRegisterEndpoints
             { Author = BookingAuthor.Person }, cancellationToken);
 
             await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
+            await adConversions.BookedAsync(AdVisitorCookie.Read(ctx.Request), request.SlotId, booking.Id);
 
             return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={booking.Id}");
         }

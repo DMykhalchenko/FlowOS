@@ -86,6 +86,30 @@ public sealed class AdsConversionConnectionRepositoryTests(SharedPostgresContain
         Assert.Equal("three", (await new AdsConversionConnectionRepository(read).FindForSpaceAsync(space, default))!.AccessTokenRef);
     }
 
+    // The sender goes over many events in one unit of work, and an owner may disconnect between two of them.
+    [Fact]
+    public async Task AReadSeesWhatWasDisconnectedSinceTheLastOne()
+    {
+        var (space, teacher) = (TenantId.New(), PlatformActorId.New());
+        await ConnectAsync(SpaceAdsConversionConnection.For(space), "111");
+        await ConnectAsync(TeacherAdsConversionConnection.For(teacher), "222");
+        await using var sender = Db();
+        var reads = new AdsConversionConnectionRepository(sender);
+        Assert.Equal("111", (await reads.ReadAsync(new AdsRecipient.Space(space), default))?.DatasetId);
+        Assert.Equal("222", (await reads.ReadAsync(new AdsRecipient.Teacher(teacher), default))?.DatasetId);
+
+        await using (var settings = Db())
+        {
+            var repository = new AdsConversionConnectionRepository(settings);
+            (await repository.FindForSpaceAsync(space, default))!.Disconnect(Now);
+            (await repository.FindForTeacherAsync(teacher, default))!.Disconnect(Now);
+            await repository.SaveChangesAsync(default);
+        }
+
+        Assert.Null((await reads.ReadAsync(new AdsRecipient.Space(space), default))!.AccessTokenRef);
+        Assert.Null((await reads.ReadAsync(new AdsRecipient.Teacher(teacher), default))!.AccessTokenRef);
+    }
+
     [Fact]
     public async Task EachOwnerReadsOnlyTheirOwnConnection_EvenWhenASpaceAndATeacherShareAnId()
     {
@@ -131,7 +155,7 @@ public sealed class AdsConversionConnectionRepositoryTests(SharedPostgresContain
 
         await using var db = Db();
         var probe = new TeacherAdsConversionConnectionEmptinessProbe(db);
-        var erase = new EraseTeacherAdsConversionsHandler(new AdsConversionConnectionRepository(db), new AdClickPermissionRepository(db));
+        var erase = new EraseTeacherAdsConversionsHandler(new AdsConversionConnectionRepository(db), new AdClickPermissionRepository(db), new PendingAdsConversionRepository(db));
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(erased, default));
 
         await erase.HandleAsync(new EraseTeacherAdsConversionsCommand(erased), default);

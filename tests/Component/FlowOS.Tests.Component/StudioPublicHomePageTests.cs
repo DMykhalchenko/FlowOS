@@ -65,6 +65,19 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #13976 — beneath a booking the sheet's page asks the visitor of an ad; two questions would name two recipients.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void TheMetaQuestion_IsAskedByThePage_ButNotFromBeneathABooking(bool embedded, int questions)
+    {
+        RenderPage();
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug).Add(c => c.Embedded, embedded));
+
+        Assert.Equal(questions, cut.FindComponents<FlowOS.Web.Components.Shared.AdConsentNotice>().Count);
+    }
+
     // <HeadContent> reaches the markup only alongside a <HeadOutlet> (StudioClassesPageTests, #3963).
     private IRenderedComponent<IComponent> RenderPageWithHead(string? telephone = null, string? mapUrl = null, FlowOS.Web.SEO.StudioBusinessFacts? business = null)
     {

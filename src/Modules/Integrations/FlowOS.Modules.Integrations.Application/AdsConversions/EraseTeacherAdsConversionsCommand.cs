@@ -11,15 +11,19 @@ public sealed class EraseTeacherAdsConversionsHandler
 {
     private readonly IAdsConversionConnectionRepository _connections;
     private readonly IAdClickPermissionRepository _permissions;
+    private readonly IPendingAdsConversionRepository _pending;
 
-    public EraseTeacherAdsConversionsHandler(IAdsConversionConnectionRepository connections, IAdClickPermissionRepository permissions)
+    public EraseTeacherAdsConversionsHandler(
+        IAdsConversionConnectionRepository connections, IAdClickPermissionRepository permissions, IPendingAdsConversionRepository pending)
     {
         _connections = connections;
         _permissions = permissions;
+        _pending = pending;
     }
 
     public async Task HandleAsync(EraseTeacherAdsConversionsCommand command, CancellationToken cancellationToken)
     {
+        await _pending.DeleteAllForAsync(new AdsRecipient.Teacher(command.ActorId), cancellationToken).ConfigureAwait(false);
         await _permissions.DeleteAllForAsync(new AdsRecipient.Teacher(command.ActorId), cancellationToken).ConfigureAwait(false);
         await _connections.RemoveForTeacherAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
         await _connections.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

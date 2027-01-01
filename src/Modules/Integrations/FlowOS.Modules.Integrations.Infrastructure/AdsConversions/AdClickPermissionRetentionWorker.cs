@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Integrations.Application.AdsConversions;
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -20,8 +21,13 @@ internal sealed class AdClickPermissionRetentionWorker(
     protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
+        var now = clock.GetUtcNow();
         var purged = await scope.ServiceProvider.GetRequiredService<IAdClickPermissionRepository>()
-            .DeleteExpiredAsync(clock.GetUtcNow(), cancellationToken)
+            .DeleteExpiredAsync(now, cancellationToken)
+            .ConfigureAwait(false);
+        // A conversion older than that is one Meta refuses; it names a booking, so it does not stay either.
+        await scope.ServiceProvider.GetRequiredService<IPendingAdsConversionRepository>()
+            .DeleteRecordedBeforeAsync(now - AdClickPermission.Lifetime, cancellationToken)
             .ConfigureAwait(false);
 
         if (purged > 0)

@@ -32,6 +32,8 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<TeacherAdsConversionConnection> TeacherAdsConversionConnections => Set<TeacherAdsConversionConnection>();
     public DbSet<SpaceAdClickPermission> SpaceAdClickPermissions => Set<SpaceAdClickPermission>();
     public DbSet<TeacherAdClickPermission> TeacherAdClickPermissions => Set<TeacherAdClickPermission>();
+    public DbSet<SpacePendingAdsConversion> SpacePendingAdsConversions => Set<SpacePendingAdsConversion>();
+    public DbSet<TeacherPendingAdsConversion> TeacherPendingAdsConversions => Set<TeacherPendingAdsConversion>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -295,6 +297,34 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.GivenAt).HasColumnName("given_at");
             b.Property(e => e.ExpiresAt).HasColumnName("expires_at");
             b.HasIndex(e => e.ExpiresAt);
+        });
+
+        builder.Entity<SpacePendingAdsConversion>(b =>
+        {
+            b.ToTable("space_pending_ads_conversions", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+            b.Property(e => e.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(e => e.VisitorKey).HasColumnName("visitor_key");
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(32).HasColumnName("kind");
+            b.Property(e => e.SubjectId).HasColumnName("subject_id");
+            b.Property(e => e.RecordedAt).HasColumnName("recorded_at");
+            b.HasIndex(e => new { e.TenantId, e.Kind, e.SubjectId }).IsUnique();
+            b.HasIndex(e => new { e.TenantId, e.VisitorKey });
+        });
+
+        builder.Entity<TeacherPendingAdsConversion>(b =>
+        {
+            b.ToTable("teacher_pending_ads_conversions", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+            b.Property(e => e.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(e => e.VisitorKey).HasColumnName("visitor_key");
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(32).HasColumnName("kind");
+            b.Property(e => e.SubjectId).HasColumnName("subject_id");
+            b.Property(e => e.RecordedAt).HasColumnName("recorded_at");
+            b.HasIndex(e => new { e.ActorId, e.Kind, e.SubjectId }).IsUnique();
+            b.HasIndex(e => new { e.ActorId, e.VisitorKey });
         });
 
         builder.Entity<ZoomConnection>(b =>

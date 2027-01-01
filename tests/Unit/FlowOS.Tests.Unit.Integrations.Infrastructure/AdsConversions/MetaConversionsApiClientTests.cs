@@ -100,4 +100,90 @@ public sealed class MetaConversionsApiClientTests
         Assert.DoesNotContain(Token, line, StringComparison.Ordinal);
         Assert.DoesNotContain("text with", line, StringComparison.Ordinal);
     }
+
+    private static MetaConversionEvent Purchase() => new()
+    {
+        Name = MetaConversionEvent.Purchase,
+        Id = Guid.Parse("11111111-2222-3333-4444-555555555555"),
+        At = new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero),
+        PageAddress = "https://flowos.example/s/studio",
+        ClickMark = "fb.1.1798761600000.click",
+        UserAgent = "Mozilla/5.0",
+        Value = 1250.50m,
+    };
+
+    // Rules 4 and 5 (DEC-456): the whole body, so a field added to it has to be added here too.
+    [Fact]
+    public async Task APurchase_IsSentWithExactlyTheAgreedFields()
+    {
+        string? body = null;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"events_received":1}""") };
+        });
+
+        Assert.Equal(MetaSendOutcome.Accepted, await Build(handler).Client.SendEventAsync(Dataset, Token, Purchase(), CancellationToken.None));
+
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Post, sent.Method);
+        Assert.Equal("https://graph.facebook.com/v25.0/1234567890123456/events", sent.RequestUri!.ToString());
+        Assert.Equal($"Bearer {Token}", sent.Headers.Authorization!.ToString());
+        Assert.Equal(
+            """{"data":[{"event_name":"Purchase","event_time":1798804800,"event_id":"11111111222233334444555555555555","action_source":"website","event_source_url":"https://flowos.example/s/studio","user_data":{"fbc":"fb.1.1798761600000.click","client_user_agent":"Mozilla/5.0"},"custom_data":{"currency":"UAH","value":1250.50}}]}""",
+            body);
+    }
+
+    [Fact]
+    public async Task ABookingWithoutAUserAgent_HasNeitherTheFieldNorASum()
+    {
+        string? body = null;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var booking = new MetaConversionEvent
+        {
+            Name = MetaConversionEvent.Schedule,
+            Id = Guid.NewGuid(),
+            At = DateTimeOffset.UnixEpoch,
+            PageAddress = "https://flowos.example/p/olena",
+            ClickMark = "fb.1.1.c",
+            UserAgent = null,
+            Value = null,
+        };
+
+        await Build(handler).Client.SendEventAsync(Dataset, Token, booking, CancellationToken.None);
+
+        Assert.DoesNotContain("client_user_agent", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("custom_data", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("null", body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(400, 190, MetaSendOutcome.Refused)]
+    [InlineData(400, 100, MetaSendOutcome.Refused)]
+    [InlineData(403, 200, MetaSendOutcome.Refused)]
+    [InlineData(400, 4, MetaSendOutcome.Unreachable)]
+    [InlineData(500, 1, MetaSendOutcome.Unreachable)]
+    [InlineData(429, 100, MetaSendOutcome.Unreachable)]
+    public async Task AnEventMetaDidNotTake_IsGivenUpOrTriedAgain(int status, int code, MetaSendOutcome expected)
+    {
+        var (client, log) = Build(StubHttpMessageHandler.Returning((HttpStatusCode)status, Error(code)));
+
+        Assert.Equal(expected, await client.SendEventAsync(Dataset, Token, Purchase(), CancellationToken.None));
+
+        var line = Assert.Single(log.Lines);
+        Assert.DoesNotContain(Token, line, StringComparison.Ordinal);
+        Assert.DoesNotContain("text with", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("click", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADroppedConnection_KeepsTheEventForLater()
+    {
+        Assert.Equal(MetaSendOutcome.Unreachable, await Build(new StubHttpMessageHandler(_ => throw new HttpRequestException("down"))).Client.SendEventAsync(Dataset, Token, Purchase(), CancellationToken.None));
+        Assert.Equal(MetaSendOutcome.Unreachable, await Build(new StubHttpMessageHandler(_ => throw new TaskCanceledException("timeout"))).Client.SendEventAsync(Dataset, Token, Purchase(), CancellationToken.None));
+    }
 }

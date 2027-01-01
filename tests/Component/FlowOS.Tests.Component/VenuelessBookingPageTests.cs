@@ -98,6 +98,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Equal(_actorId, _bookingClient.LastActorId!.Value.Value);
         Assert.Equal(_slotId, _bookingClient.LastSlotId);
         cut.WaitForAssertion(() => Assert.Contains("booked", cut.Markup, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal((_slotId, _bookingClient.BookingId), Assert.Single(AdConversions.Booked));
     }
 
     // #13771 — and on the confirmation of a class that has no studio.
@@ -423,6 +424,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
 
     private sealed class FakeVenuelessBookingClient : IVenuelessBookingClient
     {
+        public Guid BookingId { get; } = Guid.NewGuid();
         public bool BookCalled { get; private set; }
         public PlatformActorId? LastActorId { get; private set; }
         public Guid? LastSlotId { get; private set; }
@@ -433,7 +435,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
             LastActorId = actorId;
             LastSlotId = slotId;
             return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto(
-                Guid.NewGuid(), actorId.Value, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
+                BookingId, actorId.Value, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
         }
     }
 }

@@ -22,4 +22,6 @@ public interface IMetaConversionsApi
 {
     /// <summary>Asks Meta whether it accepts the token. Sends no event.</summary>
     Task<MetaTokenCheck> CheckTokenAsync(MetaDatasetId datasetId, string accessToken, CancellationToken cancellationToken);
+
+    Task<MetaSendOutcome> SendEventAsync(MetaDatasetId datasetId, string accessToken, MetaConversionEvent conversion, CancellationToken cancellationToken);
 }

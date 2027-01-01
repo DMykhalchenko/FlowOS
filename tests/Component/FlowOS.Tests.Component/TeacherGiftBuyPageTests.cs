@@ -88,6 +88,7 @@ public sealed class TeacherGiftBuyPageTests : FlowOSTestContext
         cut.Find("[data-testid=teacher-gift-order]").Click();
 
         cut.WaitForAssertion(() => Assert.EndsWith($"/p/{Slug}/buy/{Plan.Id}?order={order.Id}", Nav.Uri));
+        Assert.Equal((new PlatformActorId(Teacher), order.Id), Assert.Single(AdConversions.Ordered));
     }
 
     [Fact]
@@ -98,6 +99,7 @@ public sealed class TeacherGiftBuyPageTests : FlowOSTestContext
         cut.Find("[data-testid=teacher-gift-order]").Click();
 
         Assert.DoesNotContain(_gifts.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(ITeacherGiftClient.OrderAsync));
+        Assert.Empty(AdConversions.Ordered);
     }
 
     [Fact]
