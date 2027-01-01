@@ -4,8 +4,8 @@ using FlowOS.Modules.Integrations.Domain.AdsConversions;
 namespace FlowOS.Modules.Integrations.Application.AdsConversions;
 
 /// <summary>
-/// Stores the permission, only for a recipient whose connection is on (DEC-456, rule 2): a connection switched off between the notice and the
-/// press leaves nothing behind.
+/// Stores the permission, only for a recipient whose connection is on (DEC-456, rule 2): a connection switched off between the
+/// visit and the booking leaves nothing behind.
 /// </summary>
 public sealed class AllowAdClickHandler(
     IAdsConversionConnectionRepository connections,

@@ -67,6 +67,26 @@ public sealed class PendingAdsConversionRepositoryTests(SharedPostgresContainer 
     }
 
     [Fact]
+    public async Task SwitchedOff_OnlyThisBrowsersRowsOfThisOwnerAreDeleted()
+    {
+        var (space, other, teacher) = (TenantId.New(), TenantId.New(), PlatformActorId.New());
+        var (visitor, stranger) = (Guid.NewGuid(), Guid.NewGuid());
+        await RecordAsync(SpacePendingAdsConversion.Of(space, visitor, AdsConversionKind.Booking, Guid.NewGuid(), Now));
+        await RecordAsync(SpacePendingAdsConversion.Of(space, stranger, AdsConversionKind.Booking, Guid.NewGuid(), Now));
+        await RecordAsync(SpacePendingAdsConversion.Of(other, visitor, AdsConversionKind.Booking, Guid.NewGuid(), Now));
+        await RecordAsync(TeacherPendingAdsConversion.Of(teacher, visitor, AdsConversionKind.Booking, Guid.NewGuid(), Now));
+
+        await using (var db = Db())
+        {
+            await new PendingAdsConversionRepository(db).DeleteForVisitorAsync(new AdsRecipient.Space(space), visitor, default);
+            await new PendingAdsConversionRepository(db).DeleteForVisitorAsync(new AdsRecipient.Teacher(teacher), visitor, default);
+        }
+
+        var left = (await ListAsync()).Cast<SpacePendingAdsConversion>().Select(r => (r.TenantId, r.VisitorKey)).ToHashSet();
+        Assert.Equal([(space, stranger), (other, visitor)], left);
+    }
+
+    [Fact]
     public async Task AVisitorsOtherRow_IsSeenOnlyUnderItsOwnOwner()
     {
         var visitor = Guid.NewGuid();

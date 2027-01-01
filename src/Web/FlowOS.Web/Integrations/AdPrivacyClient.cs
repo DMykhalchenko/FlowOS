@@ -12,53 +12,44 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 namespace FlowOS.Web.Integrations;
 
 // Anonymous callers: the owner is resolved here from what the address names, never taken from the page. Each operation has its own child scope (ADR-0014).
-public sealed class AdConsentClient(IServiceScopeFactory scopeFactory, IReleaseFlagGate flags) : IAdConsentClient
+public sealed class AdPrivacyClient(IServiceScopeFactory scopeFactory, IReleaseFlagGate flags, AdVisit visit) : IAdPrivacyClient
 {
-    public async Task<AdConsentAsk?> AskForAsync(AdPage page, CancellationToken cancellationToken)
+    public Task<AdPrivacyOwner?> ArrivedForAsync(CancellationToken cancellationToken) => FindAsync(null, cancellationToken);
+
+    public Task<AdPrivacyOwner?> OwnerOfAsync(AdPage page, CancellationToken cancellationToken) => FindAsync(page, cancellationToken);
+
+    private async Task<AdPrivacyOwner?> FindAsync(AdPage? page, CancellationToken cancellationToken)
     {
-        if (!flags.IsEnabled(ReleaseFlags.IntegrationsAdsConversions))
+        if (visit is not { ClickId: { } clickId, Landing: { } landing } || !flags.IsEnabled(ReleaseFlags.IntegrationsAdsConversions))
             return null;
 
         await using var scope = scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        if (await OwnerOfAsync(services, page, cancellationToken).ConfigureAwait(false) is not { } owner)
+        if (await ResolveAsync(services, landing, cancellationToken).ConfigureAwait(false) is not { } owner)
+            return null;
+
+        if (page is not null && page != landing
+            && (await ResolveAsync(services, page, cancellationToken).ConfigureAwait(false))?.Recipient != owner.Recipient)
             return null;
 
         if (!await services.GetRequiredService<IAdsConversionConnectionRepository>().IsOnAsync(owner.Recipient, cancellationToken).ConfigureAwait(false))
             return null;
 
-        return new AdConsentAsk(AdsRecipientKey.Of(owner.Recipient), owner.Name);
+        return new AdPrivacyOwner(AdsRecipientKey.Of(owner.Recipient), owner.Name, owner.Recipient is AdsRecipient.Teacher, clickId);
     }
 
-    public async Task AllowAsync(AdPage page, Guid visitorKey, string clickId, string? userAgent, CancellationToken cancellationToken)
+    // Not behind the flag: it only deletes.
+    public async Task TurnOffAsync(string recipientKey, Guid visitorKey, CancellationToken cancellationToken)
     {
-        if (!flags.IsEnabled(ReleaseFlags.IntegrationsAdsConversions))
+        if (AdsRecipientKey.Parse(recipientKey) is not { } recipient)
             return;
 
         await using var scope = scopeFactory.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        if (await OwnerOfAsync(services, page, cancellationToken).ConfigureAwait(false) is not { } owner)
-            return;
-
-        await services.GetRequiredService<AllowAdClickHandler>()
-            .HandleAsync(new AllowAdClickCommand(owner.Recipient, visitorKey, clickId, userAgent), cancellationToken)
-            .ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<RefuseAdClickHandler>()
+            .HandleAsync(new RefuseAdClickCommand(recipient, visitorKey), cancellationToken).ConfigureAwait(false);
     }
 
-    // Not behind the flag: a refusal only deletes.
-    public async Task RefuseAsync(AdPage page, Guid visitorKey, CancellationToken cancellationToken)
-    {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        if (await OwnerOfAsync(services, page, cancellationToken).ConfigureAwait(false) is not { } owner)
-            return;
-
-        await services.GetRequiredService<RefuseAdClickHandler>()
-            .HandleAsync(new RefuseAdClickCommand(owner.Recipient, visitorKey), cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private static async Task<Owner?> OwnerOfAsync(IServiceProvider services, AdPage page, CancellationToken cancellationToken)
+    private static async Task<Owner?> ResolveAsync(IServiceProvider services, AdPage page, CancellationToken cancellationToken)
     {
         var tenants = services.GetRequiredService<ITenantRepository>();
         var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
@@ -96,7 +87,7 @@ public sealed class AdConsentClient(IServiceScopeFactory scopeFactory, IReleaseF
         }
     }
 
-    // A space that is not active shows its status page, not an offer: nobody is asked there.
+    // A space that is not active shows its status page, not an offer: nothing is counted there.
     private static Owner? OfSpace(Tenant? tenant) =>
         tenant is { Status: TenantStatus.Active } ? new Owner(new AdsRecipient.Space(tenant.Id), tenant.Name) : null;
 

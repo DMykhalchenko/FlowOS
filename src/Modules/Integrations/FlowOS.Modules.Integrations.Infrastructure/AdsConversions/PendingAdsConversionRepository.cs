@@ -44,6 +44,13 @@ public sealed class PendingAdsConversionRepository(IntegrationsDbContext db) : I
         _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
     };
 
+    public Task DeleteForVisitorAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken) => recipient switch
+    {
+        AdsRecipient.Space space => db.SpacePendingAdsConversions.Where(c => c.TenantId == space.TenantId && c.VisitorKey == visitorKey).ExecuteDeleteAsync(cancellationToken),
+        AdsRecipient.Teacher teacher => db.TeacherPendingAdsConversions.Where(c => c.ActorId == teacher.ActorId && c.VisitorKey == visitorKey).ExecuteDeleteAsync(cancellationToken),
+        _ => throw new ArgumentOutOfRangeException(nameof(recipient)),
+    };
+
     public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => recipient switch
     {
         AdsRecipient.Space space => db.SpacePendingAdsConversions.Where(c => c.TenantId == space.TenantId).ExecuteDeleteAsync(cancellationToken),

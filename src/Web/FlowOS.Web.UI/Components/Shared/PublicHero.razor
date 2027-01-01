@@ -101,7 +101,18 @@
         @if (!string.IsNullOrWhiteSpace(About))
         {
             <p class="pub-hero-about">@About</p>
-            <a class="pub-hero-about-more" href="@AboutHref">@AboutMoreLabel</a>
+        }
+        @* #13976 (boards SpacePublicAdLink, PublicProfileAdLink): the host's quiet link stands at the other end of the line of «Докладніше ›». *@
+        @if (QuietLink is not null)
+        {
+            <div class="pub-hero-quiet">
+                @AboutMore
+                @QuietLink
+            </div>
+        }
+        else
+        {
+            @AboutMore
         }
         @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). *@
     </div>
@@ -299,6 +310,12 @@
     [Parameter] public string? AboutHref { get; set; }
 
     [Parameter] public string AboutMoreLabel { get; set; } = "";
+
+    /// <summary>The host's own quiet link, last in the identity; null when it has none.</summary>
+    [Parameter] public RenderFragment? QuietLink { get; set; }
+
+    private RenderFragment? AboutMore => string.IsNullOrWhiteSpace(About) ? null
+        : @<a class="pub-hero-about-more" href="@AboutHref">@AboutMoreLabel</a>;
 
     // The pill at the foot; absent when there is nothing to book.
     [Parameter] public string? BookHref { get; set; }

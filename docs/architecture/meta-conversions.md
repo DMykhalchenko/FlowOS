@@ -1,7 +1,7 @@
 # Meta conversions — a space or a teacher connects their own dataset
 
 Trace ID: TRC-META-CONVERSIONS-001
-Status: **RATIFIED — the owner's approving review of PR #13978, 2026-12-31 (DEC-456, #13976).** Built behind `Release.Integrations.AdsConversions` (off by default): layers 1–5 of §7, which still ask for a permission by a notice; rule 3 as amended on 2027-01-01 comes with layer 6. The Ukrainian texts of §5 and §6 are drafts and are not in force.
+Status: **RATIFIED — the owner's approving review of PR #13978, 2026-12-31 (DEC-456, #13976).** Built behind `Release.Integrations.AdsConversions` (off by default): layers 1–6 of §7, rule 3 as amended on 2027-01-01. The Ukrainian texts of §5 and §6 are drafts and are not in force.
 Related: `meta-integration-v2.md` §3 items 6 and 7 (amended by this file), DEC-304, DEC-324, DEC-331, DEC-332, ADR-0014
 
 ## 1. What it is
@@ -21,7 +21,7 @@ The privacy policy already separates the two roles (section «Хто розпо�
 
 1. **Owner of the connection = owner of the class or membership.** A teacher's class in a rented hall goes to the teacher's dataset, never to the hall's. No connection of that owner: nothing is sent.
 2. **Only a visitor who came by a Meta ad** (`fbclid` in the address) to a page of an owner with a connection switched on. Everyone else sees nothing new and nothing is sent about them. That visitor sees a quiet link «Приватність і реклама» on the page of the space or the teacher and at the end of the consent line of the booking and the purchase form (where there is no such line, alone in its place). **No switch or question stands in a form, and nothing lies over the owner's pages** (owner, 2027-01-01). Until the form is sent the click mark lives only in the memory of the open page; a visitor whose page was loaded anew on the way to the form does not see the link and is not counted. GA and GTM stay off these pages.
-3. **The link opens a window with one switch, «Реклама простору в Meta» / «Реклама викладача в Meta»; it is on, and the visitor may turn it off** (owner, 2027-01-01). It is per owner and counts at once, before a booking or after it. Turned off: nothing is sent, also not what was waiting; `fbclid` is not stored, and it stays off for this owner in this browser until the visitor turns it on. The same can be done on `/privacy` while an event waits. **A visitor who refused marketing in the cookie notice of FlowOS** (`decided` and not `marketing`) has already said no: nothing is sent and the link is not shown. No choice made there is not a refusal. **For a visitor from the EEA, the United Kingdom or Switzerland, and when the country is unknown, nothing is sent and the link is not shown:** there a prior yes is needed, and nobody is asked for it. The country is read from the request and is not stored.
+3. **The link opens a window with one switch, «Реклама простору в Meta» / «Реклама викладача в Meta»; it is on, and the visitor may turn it off** (owner, 2027-01-01). It is per owner and counts at once, before a booking or after it. Turned off: nothing is sent, also not what was waiting; `fbclid` is not stored, and it stays off for this owner in this browser until the visitor turns it on. The same can be done on `/privacy` while an event waits. **A visitor who refused marketing in the cookie notice of FlowOS** (`decided` and not `marketing`) has already said no: nothing is sent and the link is not shown; refused after a booking, it deletes what was still waiting, for every owner. No choice made there is not a refusal. **For a visitor from the EEA, the United Kingdom or Switzerland, and when the country is unknown, nothing is sent and the link is not shown:** there a prior yes is needed, and nobody is asked for it. The country is read from the request and is not stored.
 4. **What is sent:** the event name (`Schedule` for a booking, `Purchase` for a membership), its time and a random event id, the address of the owner's public page (`/s/{slug}` or `/p/{slug}`; never the booking page, whose address carries the class id, rule 5), the ad click mark (`fbc`), the browser's user agent, and for a purchase the sum actually paid and the currency.
 5. **What is never sent:** name, phone, e-mail, FlowOS ids, the class title, the discipline, the teacher, the IP address. Meta forbids events that reveal health data, and a class title can.
 6. **Kept by FlowOS:** the click mark and the user agent, only after a form sent while the switch was on, until the event is sent, at most 7 days (Meta refuses older events), then erased. A refused event is not kept for later.
@@ -61,9 +61,9 @@ Meta, read 2026-12-31: [Business Tools Terms](https://www.facebook.com/legal/bus
 
 ## 5. The privacy policy
 
-**In the code now:** version 10, `src/Web/FlowOS.Web/Legal/privacy-policy.{uk,en}.md`, with its summaries `….v10.changes.md`. What it says about this feature stands in «Хто розпоряджається вашими даними», «Як ви до нас потрапили», «Файли cookie та локальне сховище» and «Хто ще отримує дані». A changed file publishes the next version by itself at the next start of the host. The statement «Ми не продаємо ваші дані й не передаємо їх рекламним мережам» (DEC-324 item 4, D52-X60) gives way to «Рекламним мережам ми не передаємо їх без вашого дозволу».
+**In the code now:** version 11 (layer 6), `src/Web/FlowOS.Web/Legal/privacy-policy.{uk,en}.md`, with its summaries `….v11.changes.md`. What it says about this feature stands in «Хто розпоряджається вашими даними», «Як ви до нас потрапили», «Файли cookie та локальне сховище» and «Хто ще отримує дані». A changed file publishes the next version by itself at the next start of the host. The statement «Ми не продаємо ваші дані й не передаємо їх рекламним мережам» (DEC-324 item 4, D52-X60) gives way to the replaced sentence below.
 
-**With layer 6 the text changes as follows** (uk; en is written with the code):
+**What version 11 says instead of version 10** (uk; the files are the source, this is the reason in one place):
 
 Added to «Хто розпоряджається вашими даними»:
 
@@ -85,7 +85,7 @@ Clarified in «Як ви до нас потрапили», after «Вона не
 
 > Студія чи викладач можуть повідомляти Meta про ваш запис або покупку, якщо ви прийшли з їхньої реклами. Це можна вимкнути за посиланням «Приватність і реклама» на їхній сторінці й у формі.
 
-**These texts go into `src/Web/FlowOS.Web/Legal/` only with layer 6:** the policy describes what the program does today.
+«Файли cookie та локальне сховище» names the two cookies of this feature: the random number of the browser, set only with a sent form, and the mark that the switch is off.
 
 ## 6. Draft — «Умови обробки даних» for the person who connects
 
@@ -113,7 +113,7 @@ The last row is an assumption, not yet seen with a real token: the test event of
 
 ### The sender (layer 4)
 
-The page or the door that made the booking or the order records a waiting row, only when the switch for this recipient was on. The row holds the owner, the visitor's key, what was made and a random event id; the click mark and the user agent stay in the permission alone. A failure here is logged and never reaches the person who booked.
+The page or the door that made the booking or the order records a waiting row, only when the switch for this recipient was on and the owner of what was made is the owner whose ad brought the visitor. The row holds the owner, the visitor's key, what was made and a random event id; the click mark and the user agent stay in the permission alone. A failure here is logged and never reaches the person who booked.
 
 `AdsConversionSenderWorker` looks at the waiting rows once a minute. For each it reads again the connection, the permission and the booking or the purchase, so a visitor who changed their mind or an owner who disconnected stops what was not sent yet.
 
@@ -143,7 +143,7 @@ Sending needs the public address of the host (`Account:BaseUrl`). Without it the
 
 1. In Events Manager the owner of a Meta account makes a **separate dataset for the test**, so that the test booking is not counted among the real ones, and a Conversions API token for it.
 2. That person types both into «Конверсії реклами» on staging. The token is not passed to anyone, in chat or otherwise.
-3. Anyone opens the owner's page on staging with `?fbclid=<any text>`, from Ukraine, leaves the switch of «Приватність і реклама» on (until layer 6: presses «Дозволити») and books a class.
+3. Anyone opens the owner's page on staging with `?fbclid=<any text>`, from Ukraine, leaves the switch of «Приватність і реклама» on and books a class.
 4. Within two minutes the sheet says «Остання подія», and the dataset in Events Manager shows one `Schedule`. If the sheet still says «Подій ще не було», the log of the host names the code Meta answered with.
 
 FlowOS sends no `test_event_code`, so the event is looked for in the dataset's overview and not in the tab «Test events».
@@ -154,7 +154,7 @@ FlowOS sends no `test_event_code`, so the event is looked for in the dataset's o
 2. The settings sheet for a space, then for a teacher.
 3. The notice, the permission, the short-lived click mark.
 4. The sender on a confirmed booking and a settled membership purchase; tests of rules 1, 3, 5 and 6 and of tenant isolation.
-5. The policy in uk and en, a help article, the last accepted event in the settings, and the two places where the visitor answers: below 1024 px the question of a booking stands in the booking sheet (`SpaceBookAdConsent`, `EventBookAdConsent`), because the sheet covers the foot of the page there, and the permission is withdrawn at the head of `/privacy` (`LegalDocAdConsent`), one row per recipient this browser has allowed. The test event on staging is made by a person who holds the dataset and its token, by «The test event (staging)» above.
+5. The policy in uk and en, a help article, the last accepted event in the settings, and the two places where the visitor answered then: a card in the booking sheet (replaced by layer 6) and the head of `/privacy` (`LegalDocAdConsent`), one row per recipient. The test event on staging is made by a person who holds the dataset and its token, by «The test event (staging)» above.
 6. The link and the window of rules 2 and 3 in place of the notice and the card of layers 3 and 5, the country and the refusal of marketing cookies, the new words on `/privacy` and in the settings sheet, the terms and the policy.
 
 Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `SpacePublicAdLink`, `PublicProfileAdLink`, `DeskSpacePublicAdLink`, `DeskPublicAdLink`, `AdPrivacy`, `AdPrivacyOff`, `AdPrivacyTeacher`, `AdPrivacyBook`, `DeskAdPrivacy`, `SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`, `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, `LegalDocAdConsentOneLeft`, their `LegalDesk…` pairs, and the row in `IntegrationsMore`.

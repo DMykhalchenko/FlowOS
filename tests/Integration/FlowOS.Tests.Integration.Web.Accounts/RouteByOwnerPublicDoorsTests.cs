@@ -173,13 +173,15 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
         var phone = NewPhone();
         // The door signs the new account in, and the app's own key ring lives under /var/flowos, which a test process cannot write.
         var keyDir = Path.Combine(Path.GetTempPath(), "flowos-route-by-owner-tests", Guid.NewGuid().ToString("N"));
-        // #13976 — the visitor of an ad who allowed it: this door has no circuit, so the key comes with the request's cookie.
+        // #13976 — the visitor of an ad: this door has no circuit, so the click comes with the form and the key with the cookie.
         var visitor = Guid.NewGuid();
-        var allowed = TeacherAdClickPermission.Of(hall.Practitioner, visitor);
         var now = _factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
-        allowed.Give(MetaClickMark.FromClick("click", now), "Mozilla/5.0", now);
+        var connection = TeacherAdsConversionConnection.For(hall.Practitioner);
+        connection.Connect(MetaDatasetId.Parse("123456789012345"), "cipher", AcceptedProcessingTerms.Accept(AdsConversionTerms.CurrentVersion, hall.Practitioner.Value, now), now);
+        var connections = Substitute.For<IAdsConversionConnectionRepository>();
+        connections.FindForTeacherAsync(hall.Practitioner, Arg.Any<CancellationToken>()).Returns(connection);
         var permissions = Substitute.For<IAdClickPermissionRepository>();
-        permissions.FindAsync(new AdsRecipient.Teacher(hall.Practitioner), visitor, Arg.Any<CancellationToken>()).Returns(allowed);
+        permissions.FindAsync(new AdsRecipient.Teacher(hall.Practitioner), visitor, Arg.Any<CancellationToken>()).Returns(TeacherAdClickPermission.Of(hall.Practitioner, visitor));
         var conversions = Substitute.For<IPendingAdsConversionRepository>();
         conversions.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
         using var app = _factory.WithWebHostBuilder(b =>
@@ -188,12 +190,13 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
             b.ConfigureTestServices(services =>
             {
                 services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDir)).SetApplicationName("FlowOS");
-                services.AddSingleton(permissions).AddSingleton(conversions);
+                services.AddSingleton(permissions).AddSingleton(conversions).AddSingleton(connections);
             });
         });
         using var http = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
         http.DefaultRequestHeaders.Add("Cookie", $"flowos_ad_visitor={visitor}");
         http.DefaultRequestHeaders.Add("CF-Connecting-IP", "198.51.100.73");
+        http.DefaultRequestHeaders.Add("CF-IPCountry", "UA");
 
         var send = await http.PostAsJsonAsync("/public/book/phone-otp/send", new { PhoneNumber = phone });
         Assert.Equal(HttpStatusCode.OK, send.StatusCode);
@@ -209,6 +212,7 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
             ["MarketingNews"] = string.Empty,
             // #7789 — a form posts a line break as CR LF.
             ["Note"] = "Коліно\r\nболить",
+            ["AdClick"] = $"teacher:{hall.Practitioner.Value:N}|click",
         };
 
         var response = await http.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));

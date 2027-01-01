@@ -12277,46 +12277,55 @@
   <data name="AfterBooking.NotSaved" xml:space="preserve">
     <value>Не вдалося зберегти: {0}</value>
   </data>
-  <data name="AdConsent.Region" xml:space="preserve">
-    <value>Дозвіл на передачу даних у Meta</value>
-  </data>
-  <data name="AdConsent.Title" xml:space="preserve">
-    <value>Ви прийшли з реклами у Facebook чи Instagram</value>
-  </data>
-  <data name="AdConsent.Body" xml:space="preserve">
-    <value>{0} просить дозволу повідомити компанію Meta, якщо ви запишетесь або купите абонемент. Meta обробляє дані за межами України. Імені, телефону й назви заняття серед них немає.</value>
-  </data>
-  <data name="AdConsent.Deny" xml:space="preserve">
-    <value>Не дозволяти</value>
-  </data>
-  <data name="AdConsent.Allow" xml:space="preserve">
-    <value>Дозволити</value>
-  </data>
-  <data name="AdConsent.What" xml:space="preserve">
-    <value>Що передається</value>
-  </data>
-  <data name="AdConsent.Policy" xml:space="preserve">
-    <value>Політика приватності</value>
-  </data>
   <data name="AdPermission.Title" xml:space="preserve">
-    <value>Ваш дозвіл для реклами в Meta</value>
+    <value>Ваші дані для реклами в Meta</value>
   </data>
   <data name="AdPermission.Body" xml:space="preserve">
-    <value>Ви дозволили повідомити Meta про ваш запис або покупку абонемента.</value>
+    <value>Meta дізнається про ваш запис або покупку абонемента.</value>
   </data>
   <data name="AdPermission.Until" xml:space="preserve">
-    <value>діє до {0}</value>
+    <value>буде передано до {0}</value>
   </data>
   <data name="AdPermission.Withdraw" xml:space="preserve">
-    <value>Відкликати</value>
+    <value>Вимкнути</value>
   </data>
   <data name="AdPermission.Withdrawn" xml:space="preserve">
-    <value>Дозвіл відкликано. {0} більше не повідомляє Meta про ваші записи й покупки. Передане раніше залишається в Meta.</value>
+    <value>Передавання вимкнено. {0} більше не повідомляє Meta про ваші записи й покупки. Передане раніше залишається в Meta.</value>
   </data>
   <data name="AdPermission.Failed" xml:space="preserve">
-    <value>Не вдалося відкликати дозвіл. Спробуйте ще раз.</value>
+    <value>Не вдалося вимкнути. Спробуйте ще раз.</value>
   </data>
-  <data name="AdConsent.WhatHref" xml:space="preserve">
+  <data name="AdPrivacy.Link" xml:space="preserve">
+    <value>Приватність і реклама</value>
+  </data>
+  <data name="AdPrivacy.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="AdPrivacy.Text.Space" xml:space="preserve">
+    <value>Ви прийшли з реклами цього простору у Facebook чи Instagram. Коли ви записуєтесь або купуєте абонемент, про це дізнається Meta, щоб простір бачив, чи діє реклама.</value>
+  </data>
+  <data name="AdPrivacy.Text.Teacher" xml:space="preserve">
+    <value>Ви прийшли з реклами цього викладача у Facebook чи Instagram. Коли ви записуєтесь або купуєте абонемент, про це дізнається Meta, щоб викладач бачив, чи діє реклама.</value>
+  </data>
+  <data name="AdPrivacy.Switch.Space" xml:space="preserve">
+    <value>Реклама простору в Meta</value>
+  </data>
+  <data name="AdPrivacy.Switch.Teacher" xml:space="preserve">
+    <value>Реклама викладача в Meta</value>
+  </data>
+  <data name="AdPrivacy.On" xml:space="preserve">
+    <value>запис або покупка · без імені й телефону · дані за межі України</value>
+  </data>
+  <data name="AdPrivacy.Off" xml:space="preserve">
+    <value>Meta не дізнається про ваш запис чи покупку</value>
+  </data>
+  <data name="AdPrivacy.What" xml:space="preserve">
+    <value>Що саме передається</value>
+  </data>
+  <data name="AdPrivacy.Failed" xml:space="preserve">
+    <value>Не вдалося вимкнути. Спробуйте ще раз.</value>
+  </data>
+  <data name="AdPrivacy.WhatHref" xml:space="preserve">
     <value>/privacy#section-4</value>
   </data>
   <data name="Enrollment.Progress" xml:space="preserve">

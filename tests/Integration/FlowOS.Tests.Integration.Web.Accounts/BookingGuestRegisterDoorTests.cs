@@ -230,6 +230,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
             ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
             ["MarketingNews"] = string.Empty,
             ["Note"] = string.Empty,
+            ["AdClick"] = string.Empty,
         };
 
         return client.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));
