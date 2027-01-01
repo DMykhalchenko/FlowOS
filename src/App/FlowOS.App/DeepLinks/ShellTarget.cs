@@ -9,9 +9,10 @@ public static class ShellTarget
     private const string Settings = "/settings";
     private const string Plans = "/me/plans";
     private const string Feedback = "/me/feedback";
+    private const string Classes = "/classes";
 
     // The pages the app draws: its own (the @page lines of Components/Pages) and «Повідомлення» (#13892) and «Мої абонементи» (#13905) of the shared library, which have no layout of their own. The router also finds the library's other pages, but those are drawn in the web's layout, whose services the app does not have: the view stopped answering (#13832).
-    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/practitioners", "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", "/me/whats-new", Feedback, Messages, "/me/memberships", "/not-found" };
+    private static readonly HashSet<string> s_drawn = new(StringComparer.OrdinalIgnoreCase) { "", "/me/feed", "/me/notifications", "/calendar", "/practitioners", Classes, "/me/payments", Plans, "/me/teachers", "/me/settings/disciplines", "/me/requests", "/me/whats-new", Feedback, Messages, "/me/memberships", "/not-found" };
 
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security", "?active=privacy" };
@@ -35,6 +36,9 @@ public static class ShellTarget
         if (path.Equals(Settings, StringComparison.OrdinalIgnoreCase))
             return s_settings.Contains(address[path.Length..].TrimStart('/').Split('#')[0]);
 
+        if (IsClasses(path))
+            return true;
+
         if (IsTeacher(address))
             return !Query(address).Any(p => s_overTeacher.Contains(p.Split('=')[0]));
 
@@ -44,6 +48,10 @@ public static class ShellTarget
         return Guid.TryParse(path[Conversation.Length..], out _)
             || (path.Equals(Conversation + "new", StringComparison.OrdinalIgnoreCase) && StartsAsThePerson(address[path.Length..].TrimStart('/').Split('#')[0]));
     }
+
+    // A city, a group of classes in it and a district (#13990). Whether such a page exists the page itself says.
+    private static bool IsClasses(string path) =>
+        path.StartsWith(Classes + "/", StringComparison.OrdinalIgnoreCase) && path[(Classes.Length + 1)..].Split('/') is { Length: <= 3 } names && names.All(n => n.Length > 0);
 
     // One parameter and no other: `as` writes for a space, `card` attaches a teacher's profile, and no parameter at all is the space's picker — those are the web's.
     private static bool StartsAsThePerson(string query) =>

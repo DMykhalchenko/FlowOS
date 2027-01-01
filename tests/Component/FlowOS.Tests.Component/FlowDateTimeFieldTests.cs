@@ -339,7 +339,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
     [Fact]
     public void Trigger_ShowsWeekdayDayAndMonth_AndTheYearOnlyWhenItIsNotThisYear()
     {
-        var thisYear = DateTime.Now.Year;
+        var thisYear = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().Today.Year;
         var cut = Render<FlowDateTimeField>(p => p
             .Add(c => c.Value, $"{thisYear}-07-10T14:30")
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
@@ -417,7 +417,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
     [Fact]
     public void Trigger_CarriesTheWeekday()
     {
-        var thisYear = DateTime.Now.Year;
+        var thisYear = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().Today.Year;
         var date = new DateTime(thisYear, 7, 10);
         var cut = Render<FlowDateTimeField>(p => p
             .Add(c => c.Value, date.ToString("yyyy-MM-ddTHH:mm"))

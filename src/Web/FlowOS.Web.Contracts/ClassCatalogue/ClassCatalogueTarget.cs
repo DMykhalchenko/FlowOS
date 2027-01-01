@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 
 namespace FlowOS.Web.ClassCatalogue;
@@ -14,6 +15,7 @@ public sealed record ClassCatalogueTarget(string? City, string? Group, string? D
     public const string Root = "/classes";
 
     /// <summary>The page's own path, lower case, no trailing slash, no query — its canonical (§4.4). Filters are query strings and never change it.</summary>
+    [JsonIgnore]
     public string Path => (City, Group, District) switch
     {
         (null, _, _) => Root,
@@ -23,6 +25,7 @@ public sealed record ClassCatalogueTarget(string? City, string? Group, string? D
     };
 
     /// <summary>The page of the same group in the whole city — the page a district page belongs to; the target itself when it names no district.</summary>
+    [JsonIgnore]
     public ClassCatalogueTarget WithoutDistrict => this with { District = null };
 
     public static ClassCatalogueTarget? TryParse(string? city, string? group, ICityReference cities, ICatalogueReader catalogue) =>

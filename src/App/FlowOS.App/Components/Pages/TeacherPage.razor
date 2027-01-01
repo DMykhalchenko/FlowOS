@@ -3,29 +3,25 @@
    A class opens over the page (`?event=`), as over the catalogue; the plans, the gifts and the pages the teacher writes are the web's until the app has them. *@
 @page "/p/{Slug}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
-@inherits SheetPage
-@using FlowOS.App.PlatformServices
-@using FlowOS.ClientHttp
+@inherits BookingSheetPage
 @using FlowOS.Web.Components.Pages.Public
 @using FlowOS.Web.Components.Shared
 @using Microsoft.JSInterop
-@inject ShellBrowser Browser
-@inject FirstPartyHttpOptions Host
 @inject IJSRuntime Page
 
 @if (Actor is { } actor)
 {
-    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
         <Master>
-            <TeacherPageBody @ref="_body" ActorId="actor" Slug="@Slug" Tab="@Tab" MediaHost="@_mediaHost" PanelOpen="@(Event is not null)"
+            <TeacherPageBody @ref="_body" ActorId="actor" Slug="@Slug" Tab="@Tab" MediaHost="@MediaHost" PanelOpen="@SheetOpen"
                              OnBook="@(slot => OpenSheet("event", slot))" OnBack="LeavePageAsync" OnFailure="EndWhenSignedOut" />
         </Master>
         <Detail>
             @if (Event is { } slot)
             {
-                <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
                     <NotBooked>
-                        <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
                     </NotBooked>
                 </BookedClass>
             }
@@ -36,57 +32,28 @@
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
-    [SupplyParameterFromQuery(Name = "event")] private Guid? Event { get; set; }
-
     [SupplyParameterFromQuery(Name = "tab")] private string? Tab { get; set; }
 
-    protected override string Address => $"/p/{Uri.EscapeDataString(Slug)}{(Tab is null ? null : $"?tab={Uri.EscapeDataString(Tab)}")}";
-
-    protected override bool SheetOpen => Event is not null;
-
-    private string? _mediaHost;
     private TeacherPageBody? _body;
-    private BookedClass? _sheet;
-    private int _returns;
 
-    protected override async Task OnInitializedAsync()
-    {
-        _mediaHost = Host.BaseAddress.GetLeftPart(UriPartial.Authority);
-        Browser.CameBack += ReadAgain;
-        await base.OnInitializedAsync();
-    }
+    protected override Task ReloadListAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
 
     // «‹» is the phone's «back»; a page opened by a link from outside gives its place to the catalogue.
     private async Task LeavePageAsync()
     {
-        if (await HasPageBehindAsync())
-            await Page.InvokeVoidAsync("history.back");
-        else
-            Navigation.NavigateTo("/practitioners", replace: true);
+        try
+        {
+            if (await HasPageBehindAsync())
+            {
+                await Page.InvokeVoidAsync("history.back");
+                return;
+            }
+        }
+        catch (JSException)
+        {
+            // The catalogue is still reached by its own address, below.
+        }
+
+        Navigation.NavigateTo("/practitioners", replace: true);
     }
-
-    private async Task CloseAndReloadAsync()
-    {
-        await CloseAsync();
-        await ReloadPageAsync();
-    }
-
-    private async Task ShowBookingAsync(bool owed)
-    {
-        if (_sheet is { } sheet)
-            await sheet.ReloadAsync(awaitDebt: owed);
-        await ReloadPageAsync();
-    }
-
-    private Task ReloadPageAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
-
-    // A class was paid or booked on the web, or nothing at all: only the server knows.
-    private void ReadAgain() => _ = InvokeAsync(async () =>
-    {
-        await ShowBookingAsync(owed: false);
-        _returns++;
-        StateHasChanged();
-    });
-
-    protected override void Leave() => Browser.CameBack -= ReadAgain;
 }

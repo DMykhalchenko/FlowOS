@@ -299,7 +299,7 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
 
         Assert.Empty(cut.FindAll("h1"));
-        Assert.Equal("/", cut.Find("a.cc-link").GetAttribute("href"));
+        Assert.Equal("/", cut.Find("a.cc-key").GetAttribute("href"));
     }
 
 
