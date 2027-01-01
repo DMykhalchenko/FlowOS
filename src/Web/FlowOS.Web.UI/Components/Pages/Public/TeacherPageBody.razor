@@ -13,7 +13,7 @@
 
 @if (_page is { } page)
 {
-    <TeacherView Page="page" Slug="@Slug" Tab="@Tab" MediaHost="@MediaHost"
+    <TeacherView Page="page" Slug="@Slug" Tab="@Tab" Sheet="@Sheet" OnSheetClose="OnSheetClose" MediaHost="@MediaHost"
                  OwnerGalleryHref="@(page.Profile.ActorId == ActorId ? "/practitioner/profile/edit?active=gallery&from=public" : null)"
                  ShowFavorite="@(page.Favorite is not null)" Favorited="@(page.Favorite == true)" FavoriteBusy="_busy" OnFavorite="ToggleFavoriteAsync"
                  Notice="@_notice" PanelOpen="PanelOpen" OnBook="OnBook" OnBack="OnBack" />
@@ -43,6 +43,10 @@ else
     [Parameter, EditorRequired] public string Slug { get; set; } = "";
 
     [Parameter] public string? Tab { get; set; }
+
+    [Parameter] public string? Sheet { get; set; }
+
+    [Parameter] public EventCallback OnSheetClose { get; set; }
 
     [Parameter] public string? MediaHost { get; set; }
 

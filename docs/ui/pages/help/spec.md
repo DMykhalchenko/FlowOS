@@ -27,6 +27,7 @@ A markdown file `docs/help/articles/<slug>.md`, embedded in the web image (`Flow
 |---|---|
 | `slug` | URL part, `a-z 0-9 -`, equals the file name |
 | `title` | «Як …» — the page title and the list entry |
+| `description` | one sentence for a search result, a link preview and `/llms.txt` (#14050): what the article helps to do, 90–160 characters, its own for each article. The page does not draw it, so a change of it alone does not move `updated` |
 | `role` | `learning` (Навчання) · `teaching` (Викладання) · `space` (Простір) — the group in the list |
 | `section` | the product area shown in the eyebrow |
 | `route` | the app path the article belongs to — the «?» key on that page opens this article (layer 2) |

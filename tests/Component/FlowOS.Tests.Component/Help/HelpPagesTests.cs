@@ -2,6 +2,7 @@ using System.Globalization;
 using Bunit;
 using FlowOS.Web.Components.Pages.Help;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Help;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,7 +73,7 @@ public sealed class HelpPagesTests : FlowOSTestContext
     [Fact]
     public void Index_ARoleWithThreeArticlesOrFewer_ShowsThemAll_AndNoButton()
     {
-        HelpArticle Article(string slug) => new(slug, "Стаття " + slug, HelpRole.Learning, "Розділ", "/me/feed", 1, new DateOnly(2026, 11, 23), [], [new HelpStep(1, "Крок", "Текст", "body", "/me/feed")], string.Empty);
+        HelpArticle Article(string slug) => new(slug, "Стаття " + slug, "Опис " + slug, HelpRole.Learning, "Розділ", "/me/feed", 1, new DateOnly(2026, 11, 23), [], [new HelpStep(1, "Крок", "Текст", "body", "/me/feed")], string.Empty);
         Services.AddSingleton<IHelpCatalogue>(new FixedCatalogue([Article("a"), Article("b"), Article("c")]));
 
         var cut = Render<HelpIndexPage>();
@@ -136,6 +137,16 @@ public sealed class HelpPagesTests : FlowOSTestContext
         Assert.Equal(4, steps.Count);
         Assert.Equal("1", steps[0].QuerySelector(".hv-num")!.TextContent.Trim());
         Assert.Equal("Відкрийте «Календар» і торкніться «+» на дні", steps[0].QuerySelector(".hv-step-title")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void Article_TellsASearchResultItsOwnDescription_NotItsFirstStep()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        var description = cut.FindComponent<PublicPageMeta>().Instance.Description;
+        Assert.StartsWith("Як створити серію занять на кілька тижнів", description, StringComparison.Ordinal);
+        Assert.DoesNotContain(description!, cut.Find(".hv-step").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -160,6 +160,7 @@ public static class MauiProgram
         // «Мої абонементи» (#13905): the library's page; a link it hands on is the site's, not the web view's.
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IStudentMembershipsClient>(sp => new HttpStudentMembershipsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IPlanOfferClient>(sp => new HttpPlanOfferClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Memberships.ITeacherGiftOfferClient>(sp => new HttpTeacherGiftOfferClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IGiftRedemptionClient>(sp => new HttpGiftRedemptionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));
         // «Викладачі» (#13923): one client for the page and for the card and the sharing sheet of a teacher.

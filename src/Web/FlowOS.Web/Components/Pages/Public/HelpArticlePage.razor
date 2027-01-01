@@ -19,7 +19,7 @@
 else
 {
     <PageTitle>@_article.Title — FlowOS</PageTitle>
-    <PublicPageMeta Title="@_article.Title" Description="@_article.Steps[0].Text">
+    <PublicPageMeta Title="@_article.Title" Description="@_article.Description">
         @* #9977 — the way back up: home, the help index, this article. No HowTo and no FAQPage (owner 10.11): the steps are not a question and its answer. *@
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([
             (Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)),

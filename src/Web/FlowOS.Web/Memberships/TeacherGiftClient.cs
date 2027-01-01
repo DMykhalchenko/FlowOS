@@ -31,14 +31,14 @@ public sealed class TeacherGiftClient : ITeacherGiftClient
     }
 
     public async Task<TeacherGiftOrderDto> OrderAsync(
-        PlatformActorId teacherId, Guid planId, PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken)
+        PlatformActorId teacherId, Guid planId, PlatformActorId buyer, string? recipientName, string? wish, CancellationToken cancellationToken, Guid? order = null)
     {
         if (!_release.IsEnabled(ReleaseFlags.MembershipsTeacherGift))
             throw new InvalidOperationException("membership.plan_not_giftable");
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<OrderTeacherGiftHandler>()
-            .HandleAsync(new OrderTeacherGiftCommand(teacherId, new MembershipPlanId(planId), buyer, recipientName, wish), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new OrderTeacherGiftCommand(teacherId, new MembershipPlanId(planId), buyer, recipientName, wish, order is { } named ? new TeacherGiftOrderId(named) : null), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<TeacherGiftOrderDto?> GetOrderAsync(Guid orderId, PlatformActorId buyer, CancellationToken cancellationToken)

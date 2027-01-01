@@ -1,6 +1,7 @@
 ---
 slug: rent-your-hall
 title: Як орендувати свій зал
+description: "Як здавати свій зал погодинно через FlowOS: ціна за годину, вечірній тариф, правила оренди та підтвердження запитів вручну чи автоматично."
 role: space
 section: Зали
 route: /practitioner/venues
