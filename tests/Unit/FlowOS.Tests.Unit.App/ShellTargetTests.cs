@@ -156,7 +156,7 @@ public sealed class ShellTargetTests
     [InlineData("/gift/Ab3_efgh-j0123456789AB", true, true)]
     [InlineData("/gift/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/me/feed", false, true)]
-    [InlineData("/s/lotus/shop", true, false)]
+    [InlineData("/privacy", true, false)]
     public void AGift_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn) => Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
 
     [Theory]
