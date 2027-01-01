@@ -157,7 +157,7 @@
     top: env(safe-area-inset-top);
 }
 
-/* Buying a plan is a step of its own (board BuyPlan): «‹ Назад» and the wordmark above, the key at the foot, no head and no dock of the app. */
+/* Buying a plan and activating a gift are steps of their own (boards BuyPlan, GiftRedeem): their own top row above, the key at the foot, no head and no dock of the app. */
 .sh--step .sh-head,
 .sh--step ::deep .dock-wrap,
 .sh--step ::deep .dock-fade {
@@ -168,7 +168,8 @@
     padding: env(safe-area-inset-top) 0 0;
 }
 
-.sh--step .sh-main ::deep .mp-shell {
+.sh--step .sh-main ::deep .mp-shell,
+.sh--step .sh-main ::deep .gr-shell {
     min-height: calc(100dvh - env(safe-area-inset-top));
 }
 

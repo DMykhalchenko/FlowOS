@@ -8,6 +8,7 @@
 @inject FlowOS.Web.PlatformServices.IThemePreference Theme
 @inject ILogger<Routes> Logger
 @inject NavigationManager Navigation
+@inject ExternalAuthStateProvider Identity
 @inject FlowOS.App.PlatformServices.ShellBrowser Browser
 @implements IDisposable
 <CascadingAuthenticationState>
@@ -50,7 +51,7 @@
             return;
         }
 
-        if (!ShellTarget.Draws(target.PathAndQuery))
+        if (!ShellTarget.DrawsFor(Identity.IsSignedIn, target.PathAndQuery))
         {
             context.PreventNavigation();
             await Browser.OpenPageAsync(target.PathAndQuery + target.Fragment);

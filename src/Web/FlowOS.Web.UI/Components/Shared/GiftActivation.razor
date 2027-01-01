@@ -1,0 +1,112 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Activating a gift by its link for a signed-in person: the app's half of what the web does in /gift/{code} (net11 3.9ab, #14024; boards GiftRedeem*, TeacherGiftRedeem). *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Memberships
+@implements IDisposable
+@inject IGiftRedemptionClient Gifts
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<GiftActivation> Logger
+
+@if (_unread)
+{
+    <GiftRedeemView>
+        <FlowErrorState Title="@Localizer["Gift.Redeem.Error.Title"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+    </GiftRedeemView>
+}
+else if (_sheet is null)
+{
+    <GiftRedeemView>
+        <div aria-busy="true"><FlowSkeleton Lines="4" /></div>
+    </GiftRedeemView>
+}
+else
+{
+    <GiftRedeemView Sheet="_sheet" Failed="_failed" Busy="_busy" OnActivate="ActivateAsync" ClassesOfSpace="?sheet=sched" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private string? _shown;
+    private GiftSheet? _sheet;
+    private bool _unread;
+    private bool _failed;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Code == _shown)
+            return;
+
+        _shown = Code;
+        _sheet = null;
+        _failed = false;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var asked = Code;
+        _unread = false;
+        try
+        {
+            var sheet = await Gifts.ReadAsync(asked, new PlatformActorId(ActorId), _gone.Token);
+            if (asked == _shown)
+                _sheet = sheet;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            // Never the code: it opens the gift for whoever reads the log.
+            Logger.LogWarning(e, "The gift could not be read.");
+            _unread = true;
+        }
+    }
+
+    private async Task ActivateAsync()
+    {
+        if (_busy)
+            return;
+
+        var asked = Code;
+        _busy = true;
+        try
+        {
+            var sheet = await Gifts.ActivateAsync(asked, new PlatformActorId(ActorId), CancellationToken.None);
+            if (asked != _shown)
+                return;
+
+            _sheet = sheet;
+            _failed = false;
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The gift could not be activated.");
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

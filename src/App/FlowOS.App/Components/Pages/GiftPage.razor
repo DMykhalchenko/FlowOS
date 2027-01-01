@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Activating a gift in the app (net11 3.9ab, #14024), at the site's own address and in the site's view (boards GiftRedeem*): a step with no head and no dock, and no «‹», as on the board. *@
+@page "/gift/{Code}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.Web.Components.Shared
+
+@if (Actor is { } actor)
+{
+    <GiftActivation ActorId="actor" Code="@Code" />
+}
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    protected override string Address => $"/gift/{Code}";
+
+    protected override bool SheetOpen => false;
+}
