@@ -10012,6 +10012,15 @@
           "enrollmentId": {
             "type": "string",
             "format": "uuid"
+          },
+          "form": {
+            "type": "string"
+          },
+          "levelName": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

@@ -223,6 +223,7 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
     {
         _client.GetAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("no network"));
         var cut = Draw();
+        Assert.Contains("Something went wrong", cut.Find("[role=alert]").TextContent);   // #14028: this screen has no events to fail to load
         Answer(Offer(Attempt("Completed", until: Until)));
         cut.Find(".fer-retry").Click();
         Assert.NotEmpty(cut.FindAll(".mp-ways"));

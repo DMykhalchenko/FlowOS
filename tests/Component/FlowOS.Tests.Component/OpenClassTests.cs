@@ -177,6 +177,7 @@ public sealed class OpenClassTests : FlowOSTestContext
         _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("no network"));
         var cut = Draw();
         Assert.Single(cut.FindAll("[role=alert]"));
+        Assert.Contains("Failed to load the event.", cut.Find("[role=alert]").TextContent);   // #14028
         Assert.Null(Dock);
 
         Answer(Open());
