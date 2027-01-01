@@ -5,7 +5,7 @@ Trace ID: N/A (#7528, #2168, #6652, #7437)
 | field | value |
 |---|---|
 | **Route** | `/invite/{token}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/InvitePage.razor` (layer 2 of #7528; today the route is a GET endpoint that redirects — `src/Web/FlowOS.Web/Account/InvitationEndpoints.cs`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/InvitePage.razor` (#7528); what it draws is `InviteView` of `FlowOS.Web.UI`, shared with the app (#14077) |
 | **Layout** | AccountLayout |
 | **Auth** | anon (a signed-in visitor is served by the same page) |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) |
@@ -62,6 +62,12 @@ against the address the circuit was opened from (#11604).
 - «Не зараз» leaves the page and spends nothing.
 - **The inviter's identity row** (boards `Invite`, `InstructorInvite`, `…Done`): a 64px round key with the inviter's
   initial and the name beside it, above the title. An inviter with no name draws no row.
+
+## In the app
+
+The same view at the same address, a step with no head and no dock (#14077). Only for a person who is signed in; for one who is not, the link opens the page of the site, which carries the invitation
+through its sign-in. The language and the theme are not drawn: the app keeps both in its settings. A link that does not open leads to «На головну», since the person is signed in already. A refused press
+says why above the key, and the invitation stays.
 
 ## The instructor's done state
 

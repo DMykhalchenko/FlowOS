@@ -702,3 +702,11 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The app.** `HelpReader` is the loading, the failure and the two views; `HelpPage` is both addresses in one component, so «‹ Довідка» of an article returns to the list it was opened from. The help has no head or dock of the app (`ShellTarget.IsHelp`, `sh--step`). The mark of the help stands first in the head of every page (`ShellReleaseFlagGate` names `Release.Help.Choice`) and opens «Чим допомогти?» in `HelpSheet` over the page, with the article of the page in it; the phone's «back» closes it as any sheet drawn in place. For a signed-out person the links open the site, where the help is public.
 - **The person's classes in «Чим допомогти?»** are `GET /api/me/help/choice` (`HttpHelpChoiceClient`), the answer of the site's own `HelpChoiceClient`. `HelpChoiceState` keeps them for the one person they were read for: the app lives on after a sign-out. A failed read leaves the calm mark and the help itself.
 - **What stays on the web.** «Гіди».
+
+## Accepting an invitation in the app (net11 3.9an, #14077)
+
+- **One view, two hosts.** `InviteView` draws every state of `/invite/{token}` from an `InvitationLanding`, inside the frame of `AccountLayout`. The page of the site keeps the sign-in, the limit of lookups across the prerender, the language and the theme; the app's half is `InvitationAcceptance`.
+- **One acceptance.** `InvitationClient` spends a link of any of the three kinds for a signed-in person; the key of the site (`InvitationEndpoints`) and the API both call it. Over HTTP it is `GET /api/me/invite/{token}` and `POST …/acceptance`. `ByThisPress` tells an invitation just accepted from one accepted before.
+- **The token is a credential.** `SecretPathRedactionEnricher` masks the segment after `invite`, on the site's own address too. Looks and presses spend the count of the site's page (60 in 10 minutes, 429 `invitation_lookups_spent`).
+- **A link that does not open** leads a signed-in person home, not to the sign-in.
+- **Signed out, an invitation is the site's** (`ShellTarget.DrawsFor`), as a gift is.

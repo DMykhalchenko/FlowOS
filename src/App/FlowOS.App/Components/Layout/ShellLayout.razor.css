@@ -171,6 +171,7 @@
 .sh--step .sh-main ::deep .mp-shell,
 .sh--step .sh-main ::deep .tgb-shell,
 .sh--step .sh-main ::deep .gr-shell,
+.sh--step .sh-main ::deep .account-shell,
 .sh--step .sh-main ::deep .hi,
 .sh--step .sh-main ::deep .hf {
     min-height: calc(100dvh - env(safe-area-inset-top));

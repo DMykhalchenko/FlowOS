@@ -1,0 +1,123 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Accepting an invitation by its link for a signed-in person: the app's half of what the web does in /invite/{token} (net11 3.9an, #14077; boards Invite, InstructorInvite, InstructorInviteDone, LinkExpired, InviteTooMany). *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Account
+@implements IDisposable
+@inject IInvitationClient Invitations
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<InvitationAcceptance> Logger
+
+@if (_unread)
+{
+    <InviteView>
+        <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+    </InviteView>
+}
+else if (_landing is null)
+{
+    <InviteView>
+        <div aria-busy="true"><FlowSkeleton Lines="4" /></div>
+    </InviteView>
+}
+else
+{
+    <InviteView Landing="_landing" JustAccepted="_landing.ByThisPress" SignedIn="true" Refusal="@_refusal" OnAccept="AcceptAsync" HomeUrl="/" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Token { get; set; } = string.Empty;
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private string? _shown;
+    private InvitationLanding? _landing;
+    private string? _refusal;
+    private bool _unread;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Token == _shown)
+            return;
+
+        _shown = Token;
+        _landing = null;
+        _refusal = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var asked = Token;
+        _unread = false;
+        try
+        {
+            var landing = await Invitations.ReadAsync(asked, _gone.Token);
+            if (asked == _shown)
+                _landing = landing;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            // Never the token: it lets in whoever reads the log.
+            Logger.LogWarning(e, "The invitation could not be read.");
+            _unread = true;
+        }
+    }
+
+    private async Task AcceptAsync()
+    {
+        if (_busy)
+            return;
+
+        var asked = Token;
+        _busy = true;
+        try
+        {
+            var landing = await Invitations.AcceptAsync(asked, new PlatformActorId(ActorId), CancellationToken.None);
+            if (asked != _shown)
+                return;
+
+            _refusal = null;
+            // The instructor is told where the classes went; the other two go on to «Актуальне», as on the site.
+            if (landing is { ByThisPress: true, Kind: not InvitationKind.Instructor })
+                Navigation.NavigateTo("/me/feed", new NavigationOptions { ReplaceHistoryEntry = true });
+            else
+                _landing = landing;
+        }
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
+        {
+            if (asked == _shown)
+                _refusal = DomainErrorLocalizer.Localize(e.Message);
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The invitation could not be accepted.");
+            _refusal = Localizer["MembershipJoin.Failed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

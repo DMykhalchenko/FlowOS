@@ -18,6 +18,8 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -186,6 +188,8 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
         { "GET", "/api/me/gift/Ab3_efgh-j0123456789AB" },
         { "POST", "/api/me/gift/Ab3_efgh-j0123456789AB/activation" },
+        { "GET", "/api/me/invite/Ab3_efgh-j0123456789AB" },
+        { "POST", "/api/me/invite/Ab3_efgh-j0123456789AB/acceptance" },
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift" },
         { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "PUT", "/api/me/push-token" },
@@ -706,6 +710,69 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             using var body = await Json(refused);
             Assert.Equal("gift_lookups_spent", body.RootElement.GetProperty("error").GetString());
         }
+    }
+
+    // #14077 — the link ties the person of the access token to the teacher, once; to the next one it is an accepted invitation, and the teacher cannot accept their own.
+    [Fact]
+    public async Task ATeachersInvitation_IsAcceptedByThePersonOfTheToken_Once()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var teacher = await SignInAsync(factory, client);
+        var student = await SignInAsync(factory, client);
+        var late = await SignInAsync(factory, client);
+        var at = "/api/me/invite/" + await InviteAStudentAsync(factory, teacher.UserId);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", at, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "POST", at + "/acceptance", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/invite/nobody-sent-this", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", "/api/me/invite/nobody-sent-this/acceptance", student.Access)).StatusCode);
+
+        var own = await SendAsync(client, "POST", at + "/acceptance", teacher.Access);
+        Assert.Equal((HttpStatusCode.Conflict, "relationships.self_edge_forbidden"), (own.StatusCode, (await Json(own)).RootElement.GetProperty("error").GetString()));
+
+        Assert.Equal(("Pending", false), await StateAsync("GET", at, student));
+        Assert.Equal(("Accepted", true), await StateAsync("POST", at + "/acceptance", student));
+        Assert.Equal(("Accepted", false), await StateAsync("POST", at + "/acceptance", late));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var edges = scope.ServiceProvider.GetRequiredService<IEdgeRepository>();
+        Assert.NotNull(await edges.FindTeacherEdgeAsync(new PlatformActorId(teacher.UserId), new PlatformActorId(student.UserId), CancellationToken.None));
+        Assert.Null(await edges.FindTeacherEdgeAsync(new PlatformActorId(teacher.UserId), new PlatformActorId(late.UserId), CancellationToken.None));
+
+        async Task<(string?, bool)> StateAsync(string method, string path, Shell person)
+        {
+            using var landing = await Json(await SendAsync(client, method, path, person.Access));
+            Assert.Equal("Teacher", landing.RootElement.GetProperty("kind").GetString());
+            return (landing.RootElement.GetProperty("state").GetString(), landing.RootElement.GetProperty("byThisPress").GetBoolean());
+        }
+    }
+
+    // #14077 — looks and presses spend the count of the site's page, and past it nothing is said about the link.
+    [Fact]
+    public async Task TooManyInvitations_AreRefused_WithoutSayingWhetherTheLinkExists()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("RateLimiting:TeacherInvitation:LookupPerIpPermitLimit", "1"));
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/invite/nobody-sent-this", person.Access)).StatusCode);
+
+        foreach (var (method, path) in new[] { ("GET", "/api/me/invite/nobody-sent-this"), ("POST", "/api/me/invite/nobody-sent-this/acceptance") })
+        {
+            var refused = await SendAsync(client, method, path, person.Access);
+            Assert.Equal((HttpStatusCode.TooManyRequests, "invitation_lookups_spent"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
+        }
+    }
+
+    private static async Task<string> InviteAStudentAsync(FirstPartyHost factory, Guid teacher)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var invitations = scope.ServiceProvider.GetRequiredService<ITeacherStudentInvitationRepository>();
+        var invitation = TeacherStudentInvitation.Issue(new PlatformActorId(teacher), "Марія", "maria@example.com", scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow());
+        await invitations.AddAsync(invitation, CancellationToken.None);
+        await invitations.SaveChangesAsync(CancellationToken.None);
+        return invitation.Token.Value;
     }
 
     private static async Task<string> SellAGiftAsync(FirstPartyHost factory)
