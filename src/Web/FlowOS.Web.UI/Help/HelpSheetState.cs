@@ -22,6 +22,9 @@ public sealed class HelpSheetState
 
     public void Close() => Show(slug: null, choice: false);
 
+    /// <summary>The articles were read again: what is open is drawn anew (#14058).</summary>
+    public void Redraw() => Changed?.Invoke();
+
     private void Show(string? slug, bool choice)
     {
         if (OpenSlug == slug && ChoiceOpen == choice)

@@ -4,7 +4,6 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
-using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -53,7 +52,6 @@ public sealed class LeaderCardClient : ILeaderCardClient
             .CountPresentStudentsBySlotsAsync(tenantId, [.. past.Select(s => s.Id.Value)], cancellationToken).ConfigureAwait(false);
         var halls = (await services.GetRequiredService<IHallRepository>().GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))
             .ToDictionary(h => h.Id, h => h.Name);
-        var studio = await services.GetRequiredService<ITenantRepository>().FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         LeaderCardClass ToClass(ScheduleSlot slot) => new(
             slot.Id.Value,
@@ -81,7 +79,6 @@ public sealed class LeaderCardClient : ILeaderCardClient
 
         return new LeaderCardDto(
             leader,
-            studio?.Name ?? string.Empty,
             [.. schedule.Select(ToClass).OrderBy(c => c.StartUtc)],
             [.. past.Select(ToClass).Where(c => c.Came is not null).OrderByDescending(c => c.StartUtc)],
             slug,

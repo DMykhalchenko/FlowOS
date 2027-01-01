@@ -49,10 +49,10 @@
     .ldf-close { display: flex; }
 }
 
-/* #13737: a card that is the whole page on a phone (LeaderCard) stands in the content's own gutter, and its last row rests above the dock. */
+/* Board LeaderCard (D52-K37): 20 px either side of the sheet, the gutter the sheet itself keeps. */
 @media (max-width: 767.98px) {
     .ldf--page .ldf-body {
-        padding: 0 0 120px;
+        padding: 8px 0 0;
     }
 }
 
