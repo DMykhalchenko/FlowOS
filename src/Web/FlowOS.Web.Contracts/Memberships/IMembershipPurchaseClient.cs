@@ -55,7 +55,8 @@ public interface IMembershipPurchaseClient
 {
     /// <summary>
     /// The studio, its gate, and the plan named by the route — or <c>null</c> when the SLUG resolves to
-    /// nothing a visitor is owed a page for (no such studio, suspended, deactivated).
+    /// nothing a visitor is owed a page for (no such studio, suspended, deactivated, or withheld by DEC-401 from
+    /// everybody but the review account it belongs to, which is why <paramref name="viewer"/> is asked for).
     /// </summary>
     /// <remarks>
     /// Two different nulls, and the page renders the same message for both: a null return (no such studio)
@@ -68,7 +69,7 @@ public interface IMembershipPurchaseClient
     /// read that filtered by <c>IsActive</c> would collapse the second into the first.
     /// </remarks>
     Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
-        string tenantSlug, Guid planId, CancellationToken cancellationToken);
+        string tenantSlug, Guid planId, PlatformActorId? viewer, CancellationToken cancellationToken);
 
     /// <summary>The tenant's own CRM client for this actor, or null — read only, never minted (#11595).</summary>
     Task<Guid?> FindClientIdAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);

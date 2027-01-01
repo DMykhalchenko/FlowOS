@@ -34,10 +34,11 @@ public sealed class MembershipPurchaseClientOnlineLimitTests
         services.AddScoped(_ => tenants);
         services.AddScoped(_ => plans);
         services.AddScoped(_ => payments);
+        services.AddScoped(_ => Substitute.For<IWithheldTenants>());
         await using var provider = services.BuildServiceProvider();
         var client = new MembershipPurchaseClient(provider.GetRequiredService<IServiceScopeFactory>());
 
-        var context = await client.GetPurchaseContextAsync("prostir", Guid.NewGuid(), CancellationToken.None);
+        var context = await client.GetPurchaseContextAsync("prostir", Guid.NewGuid(), viewer: null, CancellationToken.None);
 
         Assert.NotNull(context);
         Assert.Equal((acceptsOnSite, expectedLimit), (context.AcceptsOnSite, context.OnlineLimitReached));
