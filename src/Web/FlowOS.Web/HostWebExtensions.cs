@@ -626,6 +626,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
         services.AddScoped<FlowOS.Web.Integrations.IAdsConversionsClient, FlowOS.Web.Integrations.AdsConversionsClient>();
         services.AddScoped<FlowOS.Web.Integrations.IAdConsentClient, FlowOS.Web.Integrations.AdConsentClient>();
+        services.AddScoped<FlowOS.Web.Integrations.IAdPermissionsClient, FlowOS.Web.Integrations.AdPermissionsClient>();
         services.AddScoped<FlowOS.Web.Integrations.AdConversionRecorder>();
         services.AddScoped<FlowOS.Web.Integrations.IAdConversions, FlowOS.Web.Integrations.AdConversions>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdsConversionFacts, FlowOS.Web.Integrations.AdsConversionFacts>();

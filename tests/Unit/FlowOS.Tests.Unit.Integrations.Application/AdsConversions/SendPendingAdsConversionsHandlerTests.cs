@@ -93,6 +93,34 @@ public sealed class SendPendingAdsConversionsHandlerTests
         Assert.True(_permissions.Has(ToSpace, Visitor));
     }
 
+    [Theory]
+    [InlineData(MetaSendOutcome.Accepted, 1)]
+    [InlineData(MetaSendOutcome.Refused, 0)]
+    [InlineData(MetaSendOutcome.Unreachable, 0)]
+    public async Task TheOwnerSeesTheMomentOfAnEvent_OnlyWhenMetaTookIt(MetaSendOutcome answer, int times)
+    {
+        _answer = answer;
+        Allow(ToTeacher);
+        await RecordAsync(ToTeacher, Guid.NewGuid());
+
+        await PassAsync();
+
+        await _connections.Received(times).RecordEventAsync(ToTeacher, TeacherDataset, Now.AddMinutes(-2), Arg.Any<CancellationToken>());
+        await _connections.DidNotReceive().RecordEventAsync(ToSpace, Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AFailureToSaveThatMoment_LeavesTheEventCountedAsSent_AndItIsNotSentAgain()
+    {
+        _connections.RecordEventAsync(Arg.Any<AdsRecipient>(), Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("down"));
+        Allow(ToTeacher);
+        await RecordAsync(ToTeacher, Guid.NewGuid());
+
+        Assert.Equal(new AdsConversionsPass(1, 0, 0), await PassAsync());
+        Assert.Equal(new AdsConversionsPass(0, 0, 0), await PassAsync());
+        Assert.Single(_sent);
+    }
+
     [Fact]
     public async Task APurchase_WaitsForTheMoney_ThenCarriesTheSum_Once()
     {
@@ -294,6 +322,7 @@ public sealed class SendPendingAdsConversionsHandlerTests
 
         public void Add(AdClickPermission permission) => throw new NotSupportedException();
         public void Remove(AdClickPermission permission) => throw new NotSupportedException();
+        public Task<IReadOnlyList<AdClickPermission>> ListCurrentAsync(Guid visitorKey, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;

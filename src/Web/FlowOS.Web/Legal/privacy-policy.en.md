@@ -12,6 +12,10 @@ There are two different roles, and which one applies changes who decides what ha
   about you: your name, contact details, your bookings, attendance and payments. **The studio decides
   what goes in it and how long it is kept.** The platform stores it on the studio's behalf. If you
   want that record changed or erased, the studio is who to ask.
+- **A studio's or a teacher's advertising** — if you came from their ad on Facebook or Instagram and
+  gave permission, the platform tells Meta about your booking or your membership purchase. The studio
+  or the teacher decides to do this and answers for how the data is used. The platform sends it on
+  their instruction.
 
 ## What the platform collects
 
@@ -21,7 +25,8 @@ password (only as a cryptographic hash), a display name and a profile picture.
 
 **How you found us:** if you arrived through a campaign link, the platform stores the campaign
 parameters and the *host name* of the referring site. It does not store your IP address, your browser
-user-agent, or the full referring URL.
+user-agent, or the full referring URL. There is one exception: the browser user-agent for a studio's or
+a teacher's advertising, if you allowed it.
 
 **Devices you sign in from:** to tell you about a sign-in from a new device, the platform sets a known-device cookie (a random number) in your browser and keeps, for each device, a hash of that number, a «browser · system» name read from the browser, the way you signed in, and the dates of the first and the latest sign-in. The IP address and the place of the sign-in are not stored. The first sign-in after registration is not counted as new.
 
@@ -110,7 +115,9 @@ The platform sets these in your browser:
 - a **known-device cookie**, a random number by which the platform recognises a browser you have already signed in from (400 days);
 - a **language cookie** and a **theme setting**, so the interface renders the way you chose;
 - a **consent record**, storing the cookie choice you made;
-- an **attribution record**, holding the campaign parameters described above.
+- an **attribution record**, holding the campaign parameters described above;
+- a **permission cookie for a studio's or a teacher's advertising**, a random number kept for 7 days. It
+  appears only when you have pressed «Allow».
 
 The first four are necessary for the site to work. Analytics and marketing cookies are **off unless
 you turn them on** — the consent banner defaults to denied, and nothing analytics-related loads until
@@ -129,6 +136,13 @@ you accept. You can reopen those settings at any time from the cookie-settings l
 - **Telegram** — only for accounts deliberately linked, as described above.
 - **Meta** (Facebook, Instagram, Messenger) — only what you chose to connect, as described in
   "Facebook, Instagram and Messenger data" below.
+- **Meta, for a studio's or a teacher's advertising** — only if the studio or the teacher turned this
+  on, you came from their ad and you pressed «Allow». What is sent: the event (a booking or a
+  purchase), its time, the page address, the ad click mark, the browser user-agent and the purchase
+  amount. What is not sent: your name, phone number, email address, the class name, your IP address.
+  Meta processes data outside Ukraine, including in Ireland and the United States. Before sending, the
+  platform keeps the click mark and the user-agent for at most 7 days, then erases them. You can
+  withdraw the permission at any time at the top of this page; what was sent earlier stays with Meta.
 - **Google** — only the calendar events described above, sent directly from the platform's servers to
   Google's Calendar API to create, update, or remove an event on a practitioner's connected calendar.
   This data goes to Google alone: the platform does not forward, sell, or otherwise disclose Google
@@ -145,7 +159,8 @@ you accept. You can reopen those settings at any time from the cookie-settings l
 - **Analytics** — only where a studio operates the platform with analytics enabled, and only after
   you have consented. Analytics is not enabled by default.
 
-The platform does not sell personal data, and does not share it for third-party advertising.
+The platform does not sell personal data. It does not pass it to advertising networks without your
+permission. The only such case is described above: a studio's or a teacher's advertising on Meta.
 
 ## How your data is protected
 
@@ -246,7 +261,8 @@ anything else, use the **Privacy** tab in your account settings.
 ## Facebook, Instagram and Messenger data
 
 This section gathers, in one place, everything the platform does with data from Meta products
-(Facebook, Instagram, Messenger). Each of the four uses below starts only when a person chooses it.
+(Facebook, Instagram, Messenger). Each of the four uses below starts only when a person chooses it. A
+studio's or a teacher's advertising is described separately, in "Who else receives data".
 
 **What the platform receives and stores.**
 

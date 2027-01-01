@@ -14,6 +14,9 @@ public interface IAdsConversionConnectionRepository
     /// <summary>As the database has it now, for reading only: a pass over many events must see an owner who disconnected meanwhile.</summary>
     Task<AdsConversionConnection?> ReadAsync(AdsRecipient recipient, CancellationToken cancellationToken);
 
+    /// <summary>Remembers the moment of an event this dataset took, for the owner to see. An older event, or a dataset replaced since, changes nothing.</summary>
+    Task RecordEventAsync(AdsRecipient recipient, string datasetId, DateTimeOffset at, CancellationToken cancellationToken);
+
     // GDPR erasure: the row itself goes, not only its token.
     Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
