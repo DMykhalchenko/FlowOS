@@ -213,3 +213,17 @@
     align-items: center;
     gap: 12px;
 }
+
+/* D52-K37: on a phone a tap on the strip of the list above the open sheet closes it. The strip is already faded by the sheet itself, so this layer only takes the tap. */
+.isb-open {
+    display: contents;
+}
+
+@media (max-width: 767px) {
+    .isb-open ::deep > .fmd > .fmd-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 19;
+    }
+}

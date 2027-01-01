@@ -4,7 +4,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 
 namespace FlowOS.Web.Scheduling;
 
-/// <summary>The page of one leader of the space (#13737, D52-K31, boards LeaderCard / LeaderCardInstructor).</summary>
+/// <summary>The page of one leader of the space (#13737, D52-K31/K37, boards LeaderCard / LeaderCardInstructor).</summary>
 public interface ILeaderCardClient
 {
     /// <summary>Null when the space has no such leader: another space's, an archived one, or none at all.</summary>
@@ -17,7 +17,6 @@ public interface ILeaderCardClient
 /// <param name="CollaborationSinceUtc">When the live collaboration with the space began.</param>
 public sealed record LeaderCardDto(
     StudioLeaderDto Leader,
-    string SpaceName,
     IReadOnlyList<LeaderCardClass> Schedule,
     IReadOnlyList<LeaderCardClass> Led,
     string? ProfileSlug,

@@ -16,10 +16,7 @@
 
 <PageTitle>@Localizer["Settings.List.Facilitators"] — FlowOS</PageTitle>
 
-@* On a phone the leader's page has its own way back, to the list (board LeaderCard). *@
-<div class="@(LeaderId is null ? null : "ip-back--leader")">
-    <SettingsBackLink Place="SettingsPlace.Space" />
-</div>
+<SettingsBackLink Place="SettingsPlace.Space" />
 
 <InstructorsSettingsBody Tenant="_tenantId" OpenInviteOnLoad="@(Invite == "1")" CreatedId="CreatedId" LeaderId="LeaderId" />
 

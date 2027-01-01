@@ -81,20 +81,10 @@
     }
 </div>; }
 
-@if (CardOpen)
-{
-    @* A leader's page is the whole screen on a phone (board LeaderCard), every other card a sheet over the list. *@
-    <FlowMasterDetail Sheet="@(!PageOpen)" DetailOpen="true" OnDismiss="CloseCards">
-        <Master>@list</Master>
-        <Detail>
-            @Card
-        </Detail>
-    </FlowMasterDetail>
-}
-else
-{
-    @list
-}
+@* Mounted with the list, closed or open: the focus enters the card when it opens and returns to its row when it closes, so Esc is heard (FlowMasterDetail follows the change, not the mount). *@
+<div class="isb-open">
+    <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="CardOpen" OnDismiss="CloseCards" Master="list" Detail="@(CardOpen ? Card : null)" />
+</div>
 
 @code {
     private const string ListRoute = "/practitioner/instructors";

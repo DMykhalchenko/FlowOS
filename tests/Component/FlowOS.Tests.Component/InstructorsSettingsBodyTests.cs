@@ -36,7 +36,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton(_cards);
         Services.AddSingleton(_invitations);
         _invitations.GetPendingTargetsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
-        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus", "panel-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = Bunit.JSRuntimeMode.Loose;
     }
 
@@ -53,7 +53,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     private void HasCards(params StudioLeaderDto[] leaders)
     {
         foreach (var leader in leaders)
-            _cards.GetAsync(_tenant, leader.Id, Arg.Any<CancellationToken>()).Returns(new LeaderCardDto(leader, "Space", [], [], null, null));
+            _cards.GetAsync(_tenant, leader.Id, Arg.Any<CancellationToken>()).Returns(new LeaderCardDto(leader, [], [], null, null));
     }
 
     private IRenderedComponent<InstructorsSettingsBody> RenderBody() =>
@@ -417,7 +417,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ThePageOfALeader_StandsBesideTheList_WithTheirRowMarked_AndTheCloseLeadsToTheList()
+    public void TheCardOfALeader_IsASheetOverTheList_WithTheirRowMarked_AndTheCloseLeadsToTheList()
     {
         Returns(Leader("Maria", Guid.NewGuid()), Leader("Ostap"));
         var cut = RenderBody();
@@ -425,11 +425,43 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Open(cut, "Ostap");
 
         Assert.Contains("Ostap", Assert.Single(cut.FindAll(".ld-row[aria-current=true]")).TextContent);
-        Assert.Empty(cut.FindAll(".fmd--sheet"));   // the whole screen on a phone, not a sheet over the list
+        Assert.Single(cut.FindAll(".fmd--sheet"));   // D52-K37: a sheet over the list on a phone, not a page in its place
 
         cut.Find("button[name=leader-card-close]").Click();
 
         Assert.EndsWith("/practitioner/instructors", Nav.Uri);
+    }
+
+    [Fact]
+    public void TheListAboveTheCard_ClosesItOnATap()
+    {
+        Returns(Leader("Ostap"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Ostap");
+
+        cut.Find(".fmd-scrim").Click();
+
+        Assert.EndsWith("/practitioner/instructors", Nav.Uri);
+    }
+
+    [Fact]
+    public void TheFocus_EntersTheCard_AndReturnsToTheList_SoEscIsHeard()
+    {
+        var focus = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.OfScript("panel-focus")}");
+        focus.Mode = Bunit.JSRuntimeMode.Loose;
+        Returns(Leader("Ostap"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+
+        Open(cut, "Ostap");
+        cut.WaitForAssertion(() => Assert.Single(focus.Invocations["open"]));
+        cut.Find(".fmd-detail").KeyDown("Escape");
+
+        Assert.EndsWith("/practitioner/instructors", Nav.Uri);
+        cut.Render(p => p.Add(x => x.LeaderId, (Guid?)null));
+        cut.WaitForAssertion(() => Assert.Single(focus.Invocations["close"]));
+        Assert.Empty(cut.FindAll(".fmd-detail"));
     }
 
     private void OpenRemoval(IRenderedComponent<InstructorsSettingsBody> cut, string name)

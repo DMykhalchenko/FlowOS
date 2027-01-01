@@ -3,8 +3,6 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
-using FlowOS.Modules.Platform.Application.Tenants;
-using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -41,10 +39,8 @@ public sealed class LeaderCardClientTests
         roster.GetLeadersAsync(Studio, Arg.Any<CancellationToken>()).Returns([_leader]);
         var halls = Substitute.For<IHallRepository>();
         halls.GetByTenantAsync(Studio, Arg.Any<CancellationToken>()).Returns([_hall]);
-        var tenants = Substitute.For<ITenantRepository>();
-        tenants.FindAsync(Studio, Arg.Any<CancellationToken>()).Returns(Tenant.Create(Studio, "Простір Дихання", "dyhannia"));
         return new LeaderCardClient(new ServiceCollection()
-            .AddSingleton(roster).AddSingleton(_slots).AddSingleton(_bookings).AddSingleton(_occurrences).AddSingleton(halls).AddSingleton(tenants)
+            .AddSingleton(roster).AddSingleton(_slots).AddSingleton(_bookings).AddSingleton(_occurrences).AddSingleton(halls)
             .AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), new At(Now)))
             .BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -88,8 +84,7 @@ public sealed class LeaderCardClientTests
 
         var card = await Client().GetAsync(Studio, _leader.Id, CancellationToken.None);
 
-        Assert.Equal("Простір Дихання", card!.SpaceName);
-        Assert.Equal([closed.Id.Value, unclosed.Id.Value, next.Id.Value], card.Schedule.Select(c => c.SlotId));
+        Assert.Equal([closed.Id.Value, unclosed.Id.Value, next.Id.Value], card!.Schedule.Select(c => c.SlotId));
         Assert.Equal([(closed.Id.Value, 10), (lastWeek.Id.Value, 7)], card.Led.Select(c => (c.SlotId, c.Came!.Value)));
         Assert.Equal((9, "Камерний зал", 12), (card.Schedule[^1].Booked, card.Schedule[^1].Hall, card.Schedule[^1].Capacity));
         Assert.Null(card.Schedule[1].Came);
