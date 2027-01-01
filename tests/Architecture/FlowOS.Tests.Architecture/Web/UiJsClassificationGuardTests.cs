@@ -118,7 +118,6 @@ public sealed class UiJsClassificationGuardTests
     private static readonly Dictionary<string, string> NotInTheApp = new(StringComparer.Ordinal)
     {
         ["address-map-picker"] = "the map of an address: its Leaflet files are the host's, and no page of the app has it",
-        ["schedule-days"] = "the public schedule of a teacher: the web's page",
         ["submit-form"] = "posts the bank's checkout form from the document: the app opens the payment in the browser",
     };
 

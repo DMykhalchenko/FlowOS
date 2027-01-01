@@ -16,6 +16,10 @@ public static class ShellTarget
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security", "?active=privacy" };
 
+    // The page of a teacher (#13988). What the site opens over it from the address — the plans, the gifts, the way back from a sign-in — is the web's.
+    private const string Teacher = "/p/";
+    private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "sheet", "plan", "start", "follow", "book" };
+
     private static readonly string[] s_counterparts = ["?with=", "?space="];
 
     // The page of the web → what holds the same sheet open over the list.
@@ -30,6 +34,9 @@ public static class ShellTarget
 
         if (path.Equals(Settings, StringComparison.OrdinalIgnoreCase))
             return s_settings.Contains(address[path.Length..].TrimStart('/').Split('#')[0]);
+
+        if (IsTeacher(address))
+            return !Query(address).Any(p => s_overTeacher.Contains(p.Split('=')[0]));
 
         if (!IsConversation(path))
             return false;
@@ -49,6 +56,12 @@ public static class ShellTarget
         && address.Split('#')[0].Split('?', 2) is [_, var query]
         && query.Split('&').Any(p => p.StartsWith("q=", StringComparison.OrdinalIgnoreCase)
             || (p.StartsWith("group=", StringComparison.OrdinalIgnoreCase) && !p.Equals("group=actual", StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>The address is of the page of a teacher, which is the whole screen: a photo with its own «‹» (board PublicProfileBack). What lies under it (`/p/{slug}/pages/…`) is not.</summary>
+    public static bool IsTeacher(string address) =>
+        PathOf(address) is var path && path.StartsWith(Teacher, StringComparison.OrdinalIgnoreCase) && path.Length > Teacher.Length && path.IndexOf('/', Teacher.Length) < 0;
+
+    private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 
     /// <summary>The address is of one conversation: on a phone it is the whole screen.</summary>
     public static bool IsConversation(string address) => PathOf(address).StartsWith(Conversation, StringComparison.OrdinalIgnoreCase);
@@ -75,8 +88,14 @@ public static class ShellTarget
                 return $"/me/feed?{sheet}={id}";
         }
 
-        return PlanOf(href);
+        return BookingOf(href) ?? PlanOf(href);
     }
+
+    // On the page of a teacher the web books a class over it; the app opens the class there.
+    private static string? BookingOf(string href) =>
+        IsTeacher(href) && Query(href).FirstOrDefault(p => p.StartsWith("book=", StringComparison.OrdinalIgnoreCase)) is { } booked && Guid.TryParse(booked[5..], out var slot)
+            ? $"{PathOf(href)}?event={slot}"
+            : null;
 
     // The web opens a plan in the cell «Навчання» of the feed; the app has the cell's plans as a page of their own (#13921).
     private static string? PlanOf(string href)

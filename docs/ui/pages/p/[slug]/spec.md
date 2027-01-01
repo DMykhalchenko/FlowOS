@@ -12,7 +12,7 @@
 | field | value |
 |---|---|
 | **Route** | `/p/{Slug}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor` over the shared view `src/Web/FlowOS.Web.UI/Components/Pages/Public/TeacherView.razor`; the app: `src/App/FlowOS.App/Components/Pages/TeacherPage.razor` (#13988) |
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |

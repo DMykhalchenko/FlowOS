@@ -4,8 +4,9 @@ title: Як додати товар у Магазин
 role: space
 section: Гроші
 route: /admin/shop/products
+state: host-clients
 minutes: 2
-updated: 2026-12-29
+updated: 2027-01-01
 related: [accept-payment]
 steps:
   - title: Відкрийте «Магазин»

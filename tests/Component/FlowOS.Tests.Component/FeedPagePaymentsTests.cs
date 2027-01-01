@@ -444,6 +444,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     public void PaymentsGroup_WithARowThatAsks_DrawsTheDividersOfTheDaysBelowItAtTheirOwnDates()
     {
         using var culture = UiCultureScope.Use("uk");
+        // A row of another year writes its year and a row of today its weekday: the studio stands a few days after the rows.
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedClock(ListRowDay.AddDays(3))));
         var store = new PaymentsOnlyFeedStore([
             Debt("Хатха-йога", 25000),
             Item("Vinyasa drop-in", 15000, "Completed", ListRowDay),

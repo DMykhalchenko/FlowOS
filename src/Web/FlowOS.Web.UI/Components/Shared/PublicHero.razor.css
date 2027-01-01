@@ -393,6 +393,7 @@
 
 /* The wordmark is a child component's <svg>, so it carries that component's scope, not this one's. */
 .pub-hero-brand ::deep svg {
+    color: inherit;
     height: 16px;
     width: auto;
 }

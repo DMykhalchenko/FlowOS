@@ -2,37 +2,25 @@
 @page "/p/{Slug}"
 @layout LandingLayout
 @attribute [AllowAnonymous]
-@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Aggregates
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
-@using FlowOS.Web.Payments
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
 @using FlowOS.Web.SEO.SocialCards
-@using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
-@using FlowOS.Web.ContentHub
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Student
 @using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @inject IPractitionerClient Practitioner
-@inject FlowOS.Web.Practitioner.IConductedClassesClient Conducted
-@inject FlowOS.Web.Messenger.IPractitionerInstagramClient InstagramClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
-@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
-@inject IPersonAvatarClient PersonAvatar
+@inject FlowOS.Web.Public.TeacherPageReader PageReader
 @inject IFollowClient FollowClient
-@inject IPublicPlatformContentClient PublicContent
-@inject FlowOS.Web.Scheduling.IPublicScheduleClient Schedule
-@inject FlowOS.Web.Practitioner.ICollaborationClient Collaborations
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
-@inject FlowOS.Web.LearningPaths.IPlanStartClient PlanStart
-@inject FlowOS.Web.Memberships.ITeacherGiftClient Gifts
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
@@ -60,7 +48,7 @@
         var description = PublicMetaDescriptions.Practitioner(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, Profile.DisplayName,
             Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)), Profile.City,
-            NextSession is { } next ? NextWhen(next.StartUtc, relative: false) : null,
+            NextSession is { } next ? StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm") : null,
             NextSession?.StudioName, NextSession?.PriceKopecks);
         var profileTitle = PublicMetaDescriptions.PractitionerTitle(Localizer, Profile.DisplayName, Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)), Profile.City);
         var url = CanonicalUrl;
@@ -72,22 +60,22 @@
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="@profileTitle" />
         <meta name="twitter:description" content="@description" />
-        @* #3884 — the practitioner's own avatar (_avatarRef is a media KEY, not a URL — the hero <img>
+        @* #3884 — the practitioner's own avatar (AvatarRef is a media KEY, not a URL — the hero <img>
            below resolves it the same way, via /media/{key}). #4858 — and the platform card when there
            is none, so a profile shares as a card rather than as a bare line. The ORDER is the point: a
            real person shares as themselves, and the default is what a missing photo falls back to, not
            what every profile shows. *@
         @* #7545 (D52-X20) — the instructor's link card, in place of the bare photo: the photo or the initials, the name, the directions and the city, drawn on its first request and named by the hash of
            what it shows. Same builder as the endpoint's source, so the URL printed here is the one the endpoint accepts. *@
-        var cardUrl = SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), SocialCardKey.Path(SocialCardKind.Instructor, Slug, SocialCardBuilders.Instructor(Profile, _avatarRef)));
+        var cardUrl = SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), SocialCardKey.Path(SocialCardKind.Instructor, Slug, SocialCardBuilders.Instructor(Profile, AvatarRef)));
         <meta property="og:image" content="@cardUrl" />
         <meta name="twitter:image" content="@cardUrl" />
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts(
             Profile.DisplayName, url, AvatarUrl, Profile.Bio,
             Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)).ToList(),
-            _studios.Where(s => !string.IsNullOrWhiteSpace(s.TenantSlug)).Select(s => JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), s.TenantSlug!)).ToList(),
-            ContactLinks.Select(l => l.Url).ToList())))</script>
+            _page!.Studios.Where(s => !string.IsNullOrWhiteSpace(s.Slug)).Select(s => JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), s.Slug!)).ToList(),
+            _page.ContactLinks().Select(l => l.Url).ToList())))</script>
         @* #10316 — Головна › Викладачі › {Name}: the directory is the level above a teacher (the visible page draws no breadcrumb, so only the markup says it). *@
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Localizer["PractitionerPublic.BreadcrumbTeachers"].Value, PublicSite.Origin(Nav.BaseUri) + "/practitioners"), (Profile.DisplayName, url)]))</script>
         @* #10316 — the classes this page lists, as Events: the same builder as a space's own list and the catalogue, each class in the context of ITS space, the teacher named because this is their own page.
@@ -108,255 +96,62 @@
 }
 else
 {
-@* #7570 / D36-S1 (board DeskPublic, DeskPublicAbout, DeskPublicGallery, DeskPublicContact) — from 48rem the page is the shared two-column frame
-       (PublicDeskFrame, built for /s in #8718): the photo, the head, the tabs of the BUILT sections, the open tab's panel and «Записатися» /
-       «В обране» at the foot. A tab is a place in the URL (`?tab=sched|about|gallery|contact`). The phone page below is hidden from 48rem, as this
-       frame is below it. *@
-    <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName" PhoneHeroPresent="true"
-                     PhotoSrc="@HeroPhotoSrc"
-                     CoverFocusX="@Profile.CoverFocusX" CoverFocusY="@Profile.CoverFocusY"
-                     PhotoEditHref="@OwnerGalleryHref"
-                     PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
-                     MarkSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
-                     MarkInitials="@NameInitials.Of(Profile.DisplayName, 1)"
-                     Eyebrow="HeroEyebrow"
-                     Subtitle="@DeskSubtitle"
-                     Held="@HeldLine"
-                     ShowShare="@(_ownerStatus is null)"
-                     FootNote="@OwnerNote"
-                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
-                     ShareIcon="@(_justCopied ? "check" : "share")"
-                     OnShare="ShareAsync"
-                     TabsLabel="@Localizer["PractitionerPublic.HeroSectionsAria"]"
-                     Tabs="DeskTabs"
-                     BookTitle="@(NextSession is null ? null : Localizer["PractitionerPublic.HeroBook"].Value)"
-                     BookHref="@NextSession?.BookingHrefOver(Slug)"
-                     BookWhen="@HeroBookWhen"
-                     ShowFavorite="@(_canFollow || _guestCanFollow)"
-                     FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
-                     Favorited="_isFollowing"
-                     FavoriteBusy="_followBusy"
-                     OnFavorite="FavoriteAsync"
-                     Notice="@_followError">
-        @switch (SelectedTab)
-        {
-            case AboutTab:
-                <div class="pub-desk-stack">
-                    @TeachingSection
-                    @if (!string.IsNullOrWhiteSpace(Profile.Bio))
-                    {
-                        <p class="pub-bio">@Profile.Bio</p>
-                    }
-                    @StudiosSection
-                    @PagesSection
-                </div>
-                break;
-            case GalleryTab:
-                <div class="pub-desk-stack">
-                    <Gallery Items="GalleryImageSrcs"
-                             Label="@Localizer["PractitionerPublic.Gallery"]"
-                             Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]" />
-                </div>
-                break;
-            case GiftTab:
-                @* #12603 (board DeskPublicGift, D52-X88) — the same plans and the same sentence as the phone's sheet, standing in the tab. *@
-                <PublicTeacherGiftPlans Plans="_giftPlans" BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")" Inline="true" />
-                break;
-            case ContactTab:
-                <ul class="pub-desk-contacts">
-                    @foreach (var social in ContactLinks)
-                    {
-                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                        var confirmed = IsConfirmedInstagram(social);
-                        <li>
-                            <a class="pub-desk-contact" href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                               aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
-                                <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                                @* Board DeskPublicContactVerified (#10243): an Instagram the teacher confirmed through Instagram Login says so, and shows its @handle with the check. *@
-                                <span class="pub-desk-contact-net">@networkLabel@if (confirmed) {<span class="pub-desk-contact-confirmed-word">@Localizer["PractitionerPublic.InstagramConfirmed"]</span>}</span>
-                                @if (confirmed)
-                                {
-                                    <span class="pub-desk-contact-url pub-desk-contact-confirmed" name="instagram-confirmed">@($"@{_instagram!.Username}")<FlowIcon Name="check" Size="16" Decorative="true" /></span>
-                                }
-                                else
-                                {
-                                    <span class="pub-desk-contact-url">@ContactDisplay(social.Url)</span>
-                                }
-                                <span class="pub-desk-contact-act">@Localizer[social.Network.Equals("Telegram", StringComparison.OrdinalIgnoreCase) ? "PractitionerPublic.SocialWrite" : "PractitionerPublic.SocialOpen"]</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-                break;
-            default:
-                <PractitionerDeskSchedule Sessions="_sessions" ProfileSlug="@Slug" Note="@DeskTrialNote" />
-                break;
-        }
-    </PublicDeskFrame>
+    <TeacherView Page="_page!" Slug="@Slug" Tab="@Tab"
+                 OwnerGalleryHref="@OwnerGalleryHref"
+                 OwnerNote="@OwnerNote"
+                 PanelOpen="@(BookSession is not null)"
+                 ShowFavorite="@(_canFollow || _guestCanFollow)"
+                 Favorited="_isFollowing"
+                 FavoriteBusy="_followBusy"
+                 OnFavorite="FavoriteAsync"
+                 Notice="@_followError">
+        <GiftTabContent>
+            @* #12603 (board DeskPublicGift, D52-X88) — the same plans and the same sentence as the phone's sheet, standing in the tab. *@
+            <PublicTeacherGiftPlans Plans="_giftPlans" BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")" Inline="true" />
+        </GiftTabContent>
+        <ChildContent>
+            @* #12528 (boards PublicProfilePlans, PublicPlanStart, D52-J) — the teacher's published plans and «Почати», as sheets over this page. *@
+            <PublicLearningPlans Owner="@FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(Profile.ActorId))"
+                                 OwnerName="@Profile.DisplayName"
+                                 BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")"
+                                 Plans="_plans"
+                                 ListOpen="@(Sheet == LearningSheet)"
+                                 PlanSlug="@Plan"
+                                 Resume="@(Start == "1")" />
 
-    @* #12528 (boards PublicProfilePlans, PublicPlanStart, D52-J) — the teacher's published plans and «Почати», as sheets over this page. *@
-    <PublicLearningPlans Owner="@FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(Profile.ActorId))"
-                         OwnerName="@Profile.DisplayName"
-                         BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")"
-                         Plans="_plans"
-                         ListOpen="@(Sheet == LearningSheet)"
-                         PlanSlug="@Plan"
-                         Resume="@(Start == "1")" />
+            @* #12603 (board PublicProfileGiftPlans, D52-X88) — the teacher's plans sold as a gift. *@
+            @if (Sheet == GiftSheet)
+            {
+                <PublicTeacherGiftPlans Plans="_giftPlans"
+                                        OwnerName="@Profile.DisplayName"
+                                        BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")" />
+            }
 
-    @* #12603 (board PublicProfileGiftPlans, D52-X88) — the teacher's plans sold as a gift. *@
-    @if (Sheet == GiftSheet)
-    {
-        <PublicTeacherGiftPlans Plans="_giftPlans"
-                                OwnerName="@Profile.DisplayName"
-                                BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")" />
-    }
+            @* #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment): a guest's «В обране» opens the sheet of ways to sign in,
+               titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
+               back to `?follow=1`, which finishes the follow once the visitor is signed in. *@
+            @if (_signInOpen)
+            {
+                <SignInWaysSheet Title="@Localizer["PractitionerPublic.FollowSheetTitle"]"
+                                 PersonName="@Profile.DisplayName"
+                                 PersonPhotoSrc="@(AvatarRef is null ? null : $"/media/{AvatarRef}")"
+                                 ReturnUrl="@FollowReturnPath"
+                                 OnClose="@(() => _signInOpen = false)" />
+            }
 
-    @* #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment): a guest's «В обране» opens the sheet of ways to sign in,
-       titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
-       back to `?follow=1`, which finishes the follow once the visitor is signed in. *@
-    @if (_signInOpen)
-    {
-        <SignInWaysSheet Title="@Localizer["PractitionerPublic.FollowSheetTitle"]"
-                         PersonName="@Profile.DisplayName"
-                         PersonPhotoSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
-                         ReturnUrl="@FollowReturnPath"
-                         OnClose="@(() => _signInOpen = false)" />
-    }
-
-    @* #7319 3b-2 (board SpaceBookSignedIn / SpaceBook, D52-S3): a studio class books in the sheet over this page — the
-       booking page itself, embedded, with the scrim leading back here. The payment, the confirmation and the return from
-       the provider stay on `/s/{studio}/book/{id}`. An address naming a class this person does not teach shows no sheet. *@
-    @* #9178 — BookingPage reads the address itself, so it comes and goes after the navigation that decides it, not inside it (AfterNavigation). *@
-    var bookSession = BookSession;
-    <AfterNavigation When="@(bookSession is { TenantSlug: not null })">
-        @if (bookSession is { TenantSlug: { } bookStudio })
-        {
-            <BookingPage Slug="@bookStudio" SlotId="@bookSession.SlotId" ReturnHref="@($"/p/{Uri.EscapeDataString(Slug)}")" />
-        }
-    </AfterNavigation>
-
-    <div class="pub-shell">
-
-        @* #8387 (D13-P1…P5, board PublicProfile) — the first screen is PublicHero: the practitioner's chosen main
-           photo (the FIRST of the gallery — the order is the cover, D52-P7), «Поділитися» in the transparent header (D19-S5:
-           the page is opened by a link, there is no list to return to), section buttons that jump to the regions
-           below, and a pill that books the SOONEST session (#5495, now in the hero instead of a sticky dock).
-           The photo pager is the dots of the board (#7319 layer 1); the guest booking sheet is layer 3. Not here (no
-           data source): the «Онлайн і на Подолі» line. *@
-        <PublicHero Title="@Profile.DisplayName"
-                    PhotoSrc="@HeroPhotoSrc"
-                     CoverFocusX="@Profile.CoverFocusX" CoverFocusY="@Profile.CoverFocusY"
-                    PhotoEditHref="@OwnerGalleryHref"
-                    PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
-                    Photos="@HeroPhotos"
-                    SwipePhotos="true"
-                    PhotosLabel="@Localizer["PractitionerPublic.HeroPhotosAria"]"
-                    PhotoDotLabel="@Localizer["PractitionerPublic.HeroPhotoDotAria"]"
-                    ShowShare="@(_ownerStatus is null)"
-                    FootNote="@OwnerNote"
-                    ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
-                    ShareIcon="@(_justCopied ? "check" : "share")"
-                    OnShare="ShareAsync"
-                    SectionsLabel="@Localizer["PractitionerPublic.HeroSectionsAria"]"
-                    Sections="HeroSections"
-                    Eyebrow="HeroEyebrow"
-                    Meta="@(FactsSentence ?? HeroMeta)"
-                    Held="@HeldLine"
-                    BookHref="@NextSession?.BookingHrefOver(Slug)"
-                    BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
-                    BookWhen="@HeroBookWhen"
-                    ShowFavorite="@(_canFollow || _guestCanFollow)"
-                    FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
-                    Favorited="_isFollowing"
-                    FavoriteBusy="_followBusy"
-                    OnFavorite="FavoriteAsync"
-                    Notice="@_followError"
-                    BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
-
-        @TeachingSection
-
-        @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@
-        @if (!string.IsNullOrWhiteSpace(Profile.Bio))
-        {
-            <section id="pub-about" class="pub-about-section" aria-label="@Localizer["PractitionerPublic.SectionAbout"]">
-                <h2 class="pub-about-heading">@Localizer["PractitionerPublic.SectionAbout"]</h2>
-                <p class="pub-bio">@Profile.Bio</p>
-            </section>
-        }
-
-        @* Соцмережі (#5514) — the practitioner's own accounts, the region the hero's «Зв'язок» button jumps to.
-           Owner ruling 2026-09-10 («все кнопки должны выглядеть одинаково на плашке и должны быть разделены
-           линиями») still governs the keys: glyph over label, equal width, hairline between; «Поділитися» left
-           the plate for the hero header (#8387). rel="me" carries the identity claim; absent when none. *@
-        @if (ContactLinks.Count > 0)
-        {
-            <section id="pub-contact" class="pub-plate-wrap" aria-label="@Localizer["PractitionerPublic.SectionContact"]">
-                <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.SectionContact"]" id="pub-plate-keys" data-key-row>
-                    @foreach (var social in ContactLinks)
-                    {
-                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                        <a class="pub-ak pub-ak-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                           aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
-                            <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                            <span class="fkr-cap">@networkLabel</span>
-                        </a>
-                    }
-                </FlowPlate>
-            </section>
-        }
-
-        @* D52-X75a: nothing of the gallery under the hero on the phone — its photos are the hero's swipe (cover = the first photo, DEC-177). From 48rem the «Галерея» tab shows it. *@
-
-        @* Sessions (#4087) — upcoming bookable classes across every studio this practitioner teaches
-           at. Absent entirely when there are none, same posture as Сторінки below: an empty heading
-           announces a hole rather than filling one.
-
-           The sticky CTA (#5452/#5495) scrolls the page TO this region. D52-X99: the list is the whole
-           read (GetUpcomingClassesByInstructorAsync, 90 days, up to 20 classes) grouped by day; the
-           former 5-row cap and its «show more» key (#5496) are gone — the strip of days is the way
-           down the list. *@
-        @if (_sessions.Count > 0)
-        {
-            <section id="pub-sessions" class="pub-sessions-section" aria-label="@Localizer["PractitionerPublic.ActionClasses"]">
-                @* #6745 — the trial offer is said ONCE, on the heading line, and only when it is true of every
-                   studio-backed session (spec → Session row). A mixed list gets no heading badge and a small
-                   per-row mark on the rows that have an offer. *@
-                @{ var trialPlan = CurrentTrialPlan; }
-                <div class="pub-sessions-head">
-                    <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
-                    @if (trialPlan.HeadingOffer is { } headingOffer)
-                    {
-                        <span class="pub-sessions-trial">@TrialLabel(headingOffer)</span>
-                    }
-                </div>
-                @* D52-X99 (#9873 layer 5, boards PublicProfileNeu, DeskPublicList): the whole horizon by day under a strip of seven days that jumps — no cap and no «show more» (the rows are grouped, and the strip is the way to a day). *@
-                <PractitionerScheduleByDay Sessions="_sessions" ProfileSlug="@Slug" Scope="m">
-                    <RowMark Context="session">
-                        @if (trialPlan.PerRowMarks && OfferOf(session) is { } rowOffer)
-                        {
-                            <span class="pub-session-trial">@TrialLabel(rowOffer)</span>
-                        }
-                    </RowMark>
-                </PractitionerScheduleByDay>
-                <CatalogueMoreLine TeacherSlug="@Slug" />
-                <PeerTeachers TeacherSlug="@Slug" />
-            </section>
-        }
-
-        @* Where I teach (#4087) — the studios this practitioner actively collaborates with. Label +
-           real navigation target (`/s/{slug}`), not tenant chrome on this page — a studio name carries
-           no reliability signal about the practitioner. *@
-        @StudiosSection
-
-        @* Сторінки (#3720). Deliberately NOT one of the toolbar's reserved-disabled keys: those are
-           «Заняття» and «Студії», and neither means "pages" — lighting one up would ship this link at
-           the cost of the meaning that key is holding. They stay disabled.
-
-           Absent entirely when nothing is published — same reasoning as the studio front door's
-           region: an empty "Сторінки" heading announces a hole rather than filling one. *@
-        @PagesSection
-
-    </div>
+            @* #7319 3b-2 (board SpaceBookSignedIn / SpaceBook, D52-S3): a studio class books in the sheet over this page — the
+               booking page itself, embedded, with the scrim leading back here. The payment, the confirmation and the return from
+               the provider stay on `/s/{studio}/book/{id}`. An address naming a class this person does not teach shows no sheet. *@
+            @* #9178 — BookingPage reads the address itself, so it comes and goes after the navigation that decides it, not inside it (AfterNavigation). *@
+            @{ var bookSession = BookSession; }
+            <AfterNavigation When="@(bookSession is { TenantSlug: not null })">
+                @if (bookSession is { TenantSlug: { } bookStudio })
+                {
+                    <BookingPage Slug="@bookStudio" SlotId="@bookSession.SlotId" ReturnHref="@($"/p/{Uri.EscapeDataString(Slug)}")" />
+                }
+            </AfterNavigation>
+        </ChildContent>
+    </TeacherView>
 }
 
 <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Teacher(Slug))" />
@@ -366,73 +161,23 @@ else
     private string? ProfileEvents() =>
         Profile is null || _ownerStatus is not null
             ? null
-            : JsonLdSchemas.PractitionerEventList(_sessions, Profile.DisplayName, PublicSite.Origin(Nav.BaseUri), Clock.GetUtcNow(), trial => JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, trial));
+            : JsonLdSchemas.PractitionerEventList(_page!.Sessions, Profile.DisplayName, PublicSite.Origin(Nav.BaseUri), Clock.GetUtcNow(), trial => JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, trial));
 
     [Parameter] public string Slug { get; set; } = "";
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    private PublicPractitionerProfileDto? Profile { get; set; }
+    // Everything the page draws, published at once (see OnParametersSetAsync).
+    private FlowOS.Web.Public.TeacherPage? _page;
 
-    // #5554 — Gallery.razor takes resolved "/media/{ref}" srcs, same as Profile.razor's own
-    // GalleryImageSrcs; Profile is non-null whenever this is read (guarded by GalleryRefs.Count > 0
-    // in the markup, which itself null-guards on Profile).
-    private IReadOnlyList<string> GalleryImageSrcs =>
-        Profile!.GalleryRefs.Select(r => $"/media/{r}").ToList();
+    private PublicPractitionerProfileDto? Profile => _page?.Profile;
 
-    // #2681 — the face is the PERSON'S, so it is not on the profile DTO to be rendered from. The public
-    // page still shows one: resolved here, in the Web layer, by the profile's actor id. Practitioner does
-    // not reference Platform, and this page is the seam where the two are allowed to meet.
-    private string? _avatarRef;
+    private string? AvatarRef => _page?.AvatarRef;
 
-    // Сторінки (#3720) — the practitioner's own published pages. Measured on staging: a founder's
-    // bio page was live, published, and reachable only by typing its URL, because this page linked
-    // to nothing of hers at all.
-    private IReadOnlyList<PublicContentPageLink> _pages = [];
+    // The soonest class: the read is ordered by its start. None on the owner's preview.
+    private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? NextSession => _ownerStatus is null ? _page?.Sessions.FirstOrDefault() : null;
 
-    // Sessions / Where I teach (#4087) — the FlowPlate's Заняття/Студії keys were reserved-disabled
-    // placeholders with no data binding since page creation; these replace them with real content.
-    private IReadOnlyList<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> _sessions = [];
-
-    // #5496 — rows beyond this stay off the initial render; "show more" reveals the rest of the
-    // already-fetched list (spec.md → Sessions cap). Chosen against the measured 10-row/804px case:
-    // 5 rows keeps the region well under a phone viewport while still showing more than one option.
-
-    // #5495 — the CTA books the SOONEST session, which is the first row of a list that
-    // GetUpcomingClassesByInstructorAsync already returns OrderBy(StartUtc). Deliberately no re-sort
-    // and no second query here; if that ordering ever moves, this CTA starts booking the wrong class
-    // and its label still reads as if it were right. Reads from _sessions (the full fetched list):
-    // how the list is drawn must never change which session the CTA books.
-    private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? NextSession =>
-        _ownerStatus is null && _sessions.Count > 0 ? _sessions[0] : null;
-
-    // #6745 — what the one heading badge may say. A session's offer is its studio's enabled trial policy;
-    // studio-less rows (#6676) carry none and take no part. Computed over the FULL fetched list,
-    // so how the list is drawn never changes the heading. Unanimous non-None offer → heading
-    // badge, no row marks; mixed → no heading badge, row marks only where an offer exists.
-    private readonly record struct TrialPlan(TrialPricingMode? HeadingOffer, bool PerRowMarks);
-
-    private TrialPlan CurrentTrialPlan => PlanTrial(_sessions);
-
-    private static TrialPlan PlanTrial(IReadOnlyList<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> sessions)
-    {
-        var offers = sessions.Where(s => s.TenantSlug is not null).Select(OfferOf).Distinct().ToList();
-        return offers switch
-        {
-            [{ } only] => new TrialPlan(only, PerRowMarks: false),
-            [] or [null] => new TrialPlan(null, PerRowMarks: false),
-            _ => new TrialPlan(null, PerRowMarks: true),
-        };
-    }
-
-    private static TrialPricingMode? OfferOf(FlowOS.Web.Scheduling.PublicPractitionerSessionDto session) =>
-        session.Trial is { Enabled: true } trial ? trial.Mode : null;
-
-    private string TrialLabel(TrialPricingMode mode) =>
-        mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"];
-
-    private IReadOnlyList<CollaborationDto> _studios = [];
-
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
@@ -492,10 +237,7 @@ else
         own.SocialLinks ?? [], own.Location, own.PracticeSinceYear, Audiences: own.Audiences,
         CoverFocusX: own.CoverFocusX, CoverFocusY: own.CoverFocusY);
 
-    // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
-    private IJSObjectReference? _shareModule;
     private IJSObjectReference? _intentModule;
-    private bool _justCopied;
 
     // True once the interactive circuit's own first render has happened (never during prerender): the followed-state resume waits for it.
     private bool _interactive;
@@ -507,10 +249,10 @@ else
     // which states that it is the one place a stored media path becomes absolute; open-coding the same
     // concatenation here would make that claim false on the line directly under it.
     private string? AvatarUrl =>
-        _avatarRef is null ? null : SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), "/media/" + _avatarRef);
+        AvatarRef is null ? null : SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), "/media/" + AvatarRef);
 
     // #4858 — every field is loaded into a LOCAL and published to the component's state in one block at
-    // the end. `Profile` used to be assigned first and the rest awaited after it, which leaves a window
+    // the end (one record, `_page`). `Profile` used to be assigned first and the rest awaited after it, which leaves a window
     // in which a render sees a profile with no avatar — and that render is the one the `<head>` keeps.
     //
     // Measured, not reasoned: on a live dev server, /p/havrylo-petryshyn (whose user HAS an avatar_ref)
@@ -538,40 +280,12 @@ else
                 ownerStatus = own.Status;
             }
         }
-        var avatarRef = profile is null
-            ? null
-            : await PersonAvatar.GetAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
+        var parts = profile is null ? null : await PageReader.ComposeAsync(profile, preview: ownerStatus is not null, CancellationToken.None);
 
-        var pages = profile is null
-            ? []
-            : await PublicContent.ListPublishedPagesAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
-
-        var sessions = profile is null
-            ? []
-            : await Schedule.GetUpcomingClassesByInstructorAsync(profile.ActorId, CancellationToken.None);
-
-        var studios = profile is null
-            ? []
-            : await Collaborations.GetActiveCollaborationsAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
-
-        Profile = profile;
         _ownerStatus = ownerStatus;
-        _instagram = profile is null ? null : await InstagramClient.GetAsync(profile.ActorId, CancellationToken.None);
-        _avatarRef = avatarRef;
-        _pages = pages;
-        _sessions = sessions;
-        _studios = studios;
-        _conducted = profile is null ? 0 : await Conducted.CountAsync(profile.ActorId, CancellationToken.None);
-        _plans = profile is null
-            ? []
-            : await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(profile.ActorId)), CancellationToken.None);
-
-
-        // #12603 — empty while the gift flag is off, or when no plan is sold as a gift: then there is no key and no tab. The owner's preview of a
-        // profile that is not public offers nothing to buy.
-        _giftPlans = profile is null || ownerStatus is not null
-            ? []
-            : await Gifts.GetGiftablePlansAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
+        _page = parts?.Page;
+        _plans = parts?.Plans ?? [];
+        _giftPlans = parts?.Gifts ?? [];
 
         await ResolveFollowStateAsync();
     }
@@ -685,123 +399,11 @@ else
         }
     }
 
-    private async Task ShareAsync()
-    {
-        if (Profile is null) return;
-
-        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, Profile.DisplayName);
-
-        if (result != "copied") return;
-
-        _justCopied = true;
-        StateHasChanged();
-        await Task.Delay(2000);
-        _justCopied = false;
-    }
-
     public async ValueTask DisposeAsync()
     {
-        if (_shareModule is not null)
-            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
-
         if (_intentModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _intentModule.DisposeAsync());
     }
-
-    private string? HeroPhotoSrc
-    {
-        get
-        {
-            if (Profile is null) return null;
-            var refs = Profile.GalleryRefs;
-            var chosen = refs.FirstOrDefault();
-            return chosen is null ? null : $"/media/{chosen}";
-        }
-    }
-
-    // The pager (D13-P1, D19-S5): the main photo first, then the rest of the gallery in its own order.
-    private IReadOnlyList<string> HeroPhotos
-    {
-        get
-        {
-            if (Profile is null) return [];
-            var refs = Profile.GalleryRefs;
-            return [.. refs.Select(r => $"/media/{r}")];
-        }
-    }
-
-    // D13-P4: disciplines · count of bookable classes. Absent parts are dropped, never padded.
-    private string HeroMeta
-    {
-        get
-        {
-            if (Profile is null) return string.Empty;
-            var parts = new List<string>();
-            var taxonomy = TaxonomyReader.GetAll();
-            parts.AddRange(Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomy)));
-            if (_sessions.Count > 0)
-                parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.Classes", _sessions.Count));
-            return string.Join(" · ", parts);
-        }
-    }
-
-    // #7572 (D36-P2) — city and years are the practitioner's own optional words; the catalog card reads the same two.
-    private IReadOnlyList<string> HeroEyebrow
-    {
-        get
-        {
-            if (Profile is null) return [];
-            var words = new List<string> { Localizer["PractitionerPublic.RolePractitioner"] };
-            if (!string.IsNullOrWhiteSpace(Profile.City))
-                words.Add(Profile.City);
-            if (Profile.YearsOfPractice(DateTimeOffset.UtcNow.Year) is int years and >= 1)
-                words.Add(ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Years", years));
-            return words;
-        }
-    }
-
-    // #10318 — «Проведено 48 занять на FlowOS»: the classes this teacher has held, a person's tally; nothing at all while it is zero (absent is not «0», the teacher may simply not have started).
-    private int _conducted;
-
-    private string? HeldLine => _conducted > 0 ? ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Conducted", _conducted) : null;
-
-    // #5495 — the pill names the SOONEST session's time, in the one d MMM, HH:mm string.
-    private string HeroBookWhen => NextSession is { } next
-        ? Localizer["PractitionerPublic.HeroBookNearest", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]
-        : "";
-
-    private IReadOnlyList<PublicHeroSection> HeroSections
-    {
-        get
-        {
-            var sections = new List<PublicHeroSection>(5);
-            if (_sessions.Count > 0)
-                sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar"));
-            if (!string.IsNullOrWhiteSpace(Profile?.Bio))
-                sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
-            // Board PublicProfilePlans (D52-J): «Плани» only when the teacher has a plan anyone may start, without a counter (owner edit 19.11).
-            if (_plans.Count > 0)
-                sections.Add(new($"/p/{Slug}?sheet={LearningSheet}", Localizer["PublicPlans.Section"], "home"));
-            // Board PublicProfileGift (#12603): «Подарунок» stands before «Зв'язок», only when there is a plan to give.
-            if (_giftPlans.Count > 0)
-                sections.Add(new($"/p/{Slug}?sheet={GiftSheet}", Localizer["PractitionerPublic.SectionGift"], "gift"));
-            if (Profile is not null && ContactLinks.Count > 0)
-                sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
-            return sections;
-        }
-    }
-
-    // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
-    private string SectionHref(string id) => $"/p/{Slug}#{id}";
-
-    // #7570 / D36-S1 — the desktop frame's tabs, only of the built sections, in the board's order: Розклад · Про мене · Галерея · Подарунок · Зв'язок.
-    private const string SchedTab = "sched";
-    private const string AboutTab = "about";
-    private const string GalleryTab = "gallery";
-    private const string GiftTab = "gift";
-    private const string ContactTab = "contact";
-    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
 
     // #7319 3a-2 — the address every sign-in way of the sheet returns to; `follow=1` is what finishes the follow afterwards.
     [SupplyParameterFromQuery(Name = "follow")] public string? Follow { get; set; }
@@ -821,213 +423,5 @@ else
     [SupplyParameterFromQuery(Name = "book")] public Guid? Book { get; set; }
 
     private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? BookSession =>
-        Book is { } slotId ? _sessions.FirstOrDefault(s => s.SlotId == slotId) : null;
-
-    // «Про мене» holds the practitioner's own words and where they teach; the pages they publish stand beside them.
-    private bool HasAboutTab => Profile is not null && (HasTeaching || !string.IsNullOrWhiteSpace(Profile.Bio) || _studios.Count > 0 || _pages.Count > 0);
-
-    // «Веду» (D49-D4, boards TeachDiscPublic / PublicProfile): ★ first with the year, the rest, an own one marked «своя», «Для кого»,
-    // «Освіта й сертифікати» as rows. It appears for a profile where the teacher wrote any of it; one that did not keeps the meta line alone.
-    private bool HasTeaching => Profile is not null
-        && (Profile.Disciplines.Any(d => d.IsMain || d.IsOwn || d.SinceYear is not null || !string.IsNullOrWhiteSpace(d.Credential))
-            || (Profile.Audiences ?? []).Count > 0);
-
-    private string Show(string uk, string en) =>
-        string.Equals(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase) ? uk : en;
-
-    private RenderFragment TeachingSection => @<text>
-        @if (HasTeaching)
-        {
-            var taxonomy = TaxonomyReader.GetAll();
-            var mains = Profile!.Disciplines.Where(d => d.IsMain).ToList();
-            var others = Profile.Disciplines.Where(d => !d.IsMain).ToList();
-            var credentials = Profile.Disciplines.Where(d => !string.IsNullOrWhiteSpace(d.Credential)).ToList();
-            var audiences = (Profile.Audiences ?? [])
-                .Select(k => Catalogue.TryGet(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Audience, k, out var a) ? Show(a.NameUk, a.NameEn) : null)
-                .OfType<string>().ToList();
-            <section class="pub-teach" aria-label="@Localizer["PractitionerPublic.Teaches"]">
-                <div class="pub-teach-head"><h2 class="pub-teach-name">@Localizer["PractitionerPublic.Teaches"]</h2>@if (mains.Count > 0)
-                    {<span class="pub-teach-note">@Localizer["PractitionerPublic.TeachesMain"]</span>}</div>
-                @if (mains.Count > 0)
-                {
-                    <div class="pub-teach-chips">
-                        @foreach (var d in mains)
-                        {
-                            <span class="pub-teach-chip"><span class="pub-teach-dot @DotClass(d)" aria-hidden="true"></span>@DisciplineDisplayName.Resolve(d.Name, taxonomy)<span class="pub-teach-star" aria-label="@Localizer["TeachDisc.Main"]">★</span>@if (d.SinceYear is { } since)
-                                {<span class="pub-teach-since">· @string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["TeachDisc.Since"].Value, since)</span>}</span>
-                        }
-                    </div>
-                }
-                @if (others.Count > 0)
-                {
-                    <div class="pub-teach-chips pub-teach-chips--rest">
-                        @foreach (var d in others)
-                        {
-                            <span class="pub-teach-chip"><span class="pub-teach-dot @DotClass(d)" aria-hidden="true"></span>@DisciplineDisplayName.Resolve(d.Name, taxonomy)@if (d.IsOwn)
-                                {<span class="pub-teach-own">@Localizer["PractitionerPublic.OwnMark"]</span>}@if (d.SinceYear is { } since)
-                                {<span class="pub-teach-since">· @string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["TeachDisc.Since"].Value, since)</span>}</span>
-                        }
-                    </div>
-                }
-                @if (audiences.Count > 0)
-                {
-                    <div class="pub-teach-head"><h3 class="pub-teach-name">@Localizer["TeachDisc.Audience"]</h3></div>
-                    <div class="pub-teach-chips">
-                        @foreach (var name in audiences)
-                        {
-                            <span class="pub-teach-chip pub-teach-chip--plain">@name</span>
-                        }
-                    </div>
-                }
-                @if (credentials.Count > 0)
-                {
-                    <div class="pub-teach-head"><h3 class="pub-teach-name">@Localizer["PractitionerPublic.Credentials"]</h3></div>
-                    @foreach (var d in credentials)
-                    {
-                        <div class="pub-teach-row"><span class="pub-teach-dot @DotClass(d)" aria-hidden="true"></span><span class="pub-teach-row-name">@DisciplineDisplayName.Resolve(d.Name, taxonomy)</span><span class="pub-teach-row-text">@d.Credential</span></div>
-                    }
-                }
-            </section>
-        }
-    </text>;
-
-    private static string DotClass(DisciplineDto d) => d.IsOwn ? "pub-teach-dot--own" : $"flow-el-{d.Element.ToLowerInvariant()}";
-
-    private IReadOnlyList<string> DeskTabIds
-    {
-        get
-        {
-            var ids = new List<string>(5);
-            if (_sessions.Count > 0) ids.Add(SchedTab);
-            if (HasAboutTab) ids.Add(AboutTab);
-            if (Profile is { GalleryRefs.Count: > 0 }) ids.Add(GalleryTab);
-            if (_giftPlans.Count > 0) ids.Add(GiftTab);
-            if (Profile is not null && ContactLinks.Count > 0) ids.Add(ContactTab);
-            return ids;
-        }
-    }
-
-    // The requested tab when the page has it; the first built one otherwise — a link to a section this page does not have lands on the front door.
-    private string SelectedTab => Tab is not null && DeskTabIds.Contains(Tab) ? Tab : DeskTabIds.FirstOrDefault() ?? SchedTab;
-
-    private IReadOnlyList<PublicDeskTab> DeskTabs => DeskTabIds.Select(id => id switch
-    {
-        SchedTab => DeskTab(id, Localizer["PractitionerPublic.SectionSchedule"]),
-        AboutTab => DeskTab(id, Localizer["PractitionerPublic.SectionAbout"]),
-        GalleryTab => DeskTab(id, Localizer["PractitionerPublic.SectionGallery"]),
-        GiftTab => DeskTab(id, Localizer["PractitionerPublic.SectionGift"]),
-        _ => DeskTab(id, Localizer["PractitionerPublic.SectionContact"]),
-    }).ToList();
-
-    private PublicDeskTab DeskTab(string id, string label) => new($"/p/{Slug}?tab={id}", label, id == SelectedTab);
-
-    // «Віньяса · Скрипка · 9 занять» — the disciplines and the class count of the phone's meta line. No follower number on a public page (DEC-449).
-    // D52-V1 (#10025): the head's one sentence replaces this line (the counts are in the tabs); the line stays only for a profile that has nothing to say in a sentence.
-    private string? DeskSubtitle => FactsSentence ?? (HeroMeta is { Length: > 0 } line ? line : null);
-
-    // «Віньяса і скрипка, Київ. Найближче заняття: сьогодні, 19:00, Простір Дихання, 300 ₴.» — the same builder as the meta description, with the day in words.
-    private string? FactsSentence => Profile is null
-        ? null
-        : PublicMetaDescriptions.PractitionerFacts(
-            Localizer, CultureInfo.CurrentUICulture, Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, TaxonomyReader.GetAll())), Profile.City,
-            NextSession is { } next ? NextWhen(next.StartUtc, relative: true) : null, NextSession?.StudioName, NextSession?.PriceKopecks);
-
-    // The page says «сьогодні, 19:00» / «завтра, 19:00»; a description a crawler keeps says the date («12 лист., 19:00») — «today» would be wrong by the time it is read.
-    private string NextWhen(DateTimeOffset startUtc, bool relative)
-    {
-        var local = StudioTime.ToDisplay(startUtc);
-        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
-        if (relative && local.Date == StudioTime.Today)
-            return $"{Localizer["StudioClasses.Today"].Value.ToLower(CultureInfo.CurrentUICulture)}, {time}";
-        if (relative && local.Date == StudioTime.Today.AddDays(1))
-            return $"{Localizer["StudioClasses.Tomorrow"].Value.ToLower(CultureInfo.CurrentUICulture)}, {time}";
-
-        return local.ToString("d MMM, HH:mm");
-    }
-
-    // The same trial note the phone list says on its heading line, when it is true of every studio-backed class (#6745).
-    private string? DeskTrialNote => CurrentTrialPlan.HeadingOffer is { } offer ? TrialLabel(offer) : null;
-
-    // A link shown without its scheme and www — what a visitor would type; the full address is the link's own target.
-    // Meta v2 L1 (#10243, meta-integration-v2.md §4): the Instagram of «Зв'язок» comes from the teacher's confirmed connection, not from the typed
-    // link — it replaces a typed Instagram (or stands first when none was typed); the other networks are as typed.
-    private FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView? _instagram;
-
-    private IReadOnlyList<FlowOS.Modules.Practitioner.Application.Queries.SocialLinkDto> ContactLinks
-    {
-        get
-        {
-            var typed = Profile?.SocialLinks ?? [];
-            if (_instagram is not { } confirmed)
-                return typed;
-
-            var link = new FlowOS.Modules.Practitioner.Application.Queries.SocialLinkDto(InstagramNetwork, $"https://www.instagram.com/{confirmed.Username}/");
-            return [link, .. typed.Where(l => !l.Network.Equals(InstagramNetwork, StringComparison.OrdinalIgnoreCase))];
-        }
-    }
-
-    private const string InstagramNetwork = "Instagram";
-
-    private bool IsConfirmedInstagram(FlowOS.Modules.Practitioner.Application.Queries.SocialLinkDto link) =>
-        _instagram is not null && link.Network.Equals(InstagramNetwork, StringComparison.OrdinalIgnoreCase);
-
-    private static string ContactDisplay(string url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? (uri.Host.StartsWith("www.", StringComparison.Ordinal) ? uri.Host[4..] : uri.Host) + uri.AbsolutePath.TrimEnd('/') : url;
-
-    // The two sections the phone page and the desktop frame's «Про мене» tab draw from one markup each. Absent when there is nothing to show.
-    private RenderFragment StudiosSection => @<text>
-@if (_studios.Count > 0)
-{
-        <section class="pub-studios-section" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
-            <h2 class="pub-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
-            <ul class="pub-studios">
-                @foreach (var studio in _studios)
-                {
-                    <li>
-                        <a class="pub-studio-row" href="@($"/s/{studio.TenantSlug}")">
-                            @* #6756 — the studio's own logo, squircle-clad (component-canon §6: a place, not a
-                               person), generated initial when it has none — the /practitioners studio row's
-                               idiom (#5490). *@
-                            @* #9100 — a logo lies on the plate itself; FlowAvatar's core would show through its transparent pixels. *@
-                            <span class="pub-studio-av @(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : "pub-studio-av--img")" aria-hidden="true">
-                                @if (string.IsNullOrEmpty(studio.TenantLogoRef))
-                                {
-                                    <FlowAvatar FirstLetter="@NameInitials.Of(studio.TenantName)" Size="36" />
-                                }
-                                else
-                                {
-                                    <img data-initials="@NameInitials.Of(studio.TenantName)" class="pub-studio-av-img" src="@($"/media/{studio.TenantLogoRef}")" alt="" loading="lazy" decoding="async" />
-                                }
-                            </span>
-                            <span class="pub-studio-title">@studio.TenantName</span>
-                            <span class="pub-studio-chevron" aria-hidden="true">›</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        </section>
-}
-    </text>;
-
-    private RenderFragment PagesSection => @<text>
-@if (_pages.Count > 0)
-{
-        <section class="pub-pages-section" aria-label="@Localizer["PractitionerPublic.PagesHeading"]">
-            <h2 class="pub-pages-heading">@Localizer["PractitionerPublic.PagesHeading"]</h2>
-            <ul class="pub-pages">
-                @* The loop variable is NOT called `page`: inside an interpolated href the Razor
-                   parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
-                @foreach (var link in _pages)
-                {
-                    <li>
-                        <a class="pub-page-row" href="@($"/p/{Slug}/pages/{link.Slug}")">
-                            <span class="pub-page-title">@link.Title</span>
-                            <span class="pub-page-chevron" aria-hidden="true">›</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        </section>
-}
-    </text>;
+        Book is { } slotId ? _page?.Sessions.FirstOrDefault(s => s.SlotId == slotId) : null;
 }
