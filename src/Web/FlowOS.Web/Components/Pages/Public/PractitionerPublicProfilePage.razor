@@ -154,6 +154,8 @@ else
     </TeacherView>
 }
 
+<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Teacher(Slug))" />
+
 @code {
     // #10316 — the markup of the classes this page shows; none on the owner's own preview of a profile that is not public.
     private string? ProfileEvents() =>

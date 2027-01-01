@@ -65,6 +65,17 @@ public sealed class ProposeSessionClientTests
         Assert.Equal(["kyiv", "kyiv/podil"], places.Select(p => p.Key));
     }
 
+    [Fact]
+    public void Places_ListTheDistrictsByTheUkrainianAlphabet()
+    {
+        _cities.All.Returns([new City("kyiv", "Київ", "у Києві", [])
+        {
+            Districts = [new District("nyvky", "Нивки", "на Нивках"), new District("ipodrom", "Іподром", "на Іподромі"), new District("holosiiv", "Голосіїв", "на Голосієві")],
+        }]);
+
+        Assert.Equal(["kyiv", "kyiv/holosiiv", "kyiv/ipodrom", "kyiv/nyvky"], Sut().GetPlaces().Select(p => p.Key));
+    }
+
     private TenantId Space(string name, bool active = true)
     {
         var id = TenantId.New();

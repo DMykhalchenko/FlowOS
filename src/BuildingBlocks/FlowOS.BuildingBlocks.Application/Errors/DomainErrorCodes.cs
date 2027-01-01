@@ -475,6 +475,7 @@ public static class DomainErrorCodes
         public const string MetaUnreachable = "ads_conversions.meta_unreachable";
         public const string ChangedMeanwhile = "ads_conversions.changed_meanwhile";
         public const string NotAllowed = "ads_conversions.not_allowed";
+        public const string ClickIdInvalid = "ads_conversions.click_id_invalid";
     }
 
     // #8687 — the Notifications module's action-item invariants, thrown as literals by ActionItem.Create.

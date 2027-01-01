@@ -251,6 +251,7 @@ public abstract class FlowOSTestContext : BunitContext
         // Zoom Z1 (#10373): the settings page and the wizard page ask whether Zoom is on; by default the flag is off and nobody is connected. A test about Zoom registers its own.
         Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient());
         Services.AddSingleton<FlowOS.Web.Integrations.IAdsConversionsClient>(new FakeAdsConversionsClient());
+        Services.AddSingleton<FlowOS.Web.Integrations.IAdConsentClient>(new FakeAdConsentClient());
         Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
 
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML

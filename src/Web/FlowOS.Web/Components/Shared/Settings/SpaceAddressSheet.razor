@@ -30,7 +30,7 @@
         <div class="sas">
             <p class="sas-sub">@string.Format(Localizer["StudioSettings.AddressDistrictPick"].Value, pickCity.NameUk)</p>
             <div class="sas-districts" role="listbox" aria-label="@Localizer["StudioSettings.AddressDistrictLabel"]">
-                @foreach (var district in pickCity.Districts)
+                @foreach (var district in FlowOS.Web.Relationships.SeekPlaces.DistrictsByAlphabet(pickCity))
                 {
                     var selected = district.Slug == _pickedDistrict;
                     <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="sas-district @(selected ? "sas-district--on" : null)"

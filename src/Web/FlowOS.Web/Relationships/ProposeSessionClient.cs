@@ -32,7 +32,7 @@ public sealed class ProposeSessionClient : IProposeSessionClient
     }
 
     public IReadOnlyList<ProposePlace> GetPlaces() =>
-        [.. _cities.All.SelectMany(city => city.Districts
+        [.. _cities.All.SelectMany(city => SeekPlaces.DistrictsByAlphabet(city)
             .Select(d => new ProposePlace(new SeekPlace(city.Slug, d.Slug), $"{city.NameUk} · {d.NameUk}"))
             .Prepend(new ProposePlace(new SeekPlace(city.Slug, null), city.NameUk)))];
 
