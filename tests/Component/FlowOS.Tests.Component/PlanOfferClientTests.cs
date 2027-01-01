@@ -38,7 +38,7 @@ public sealed class PlanOfferClientTests
     }
 
     private void Space(bool open = true, bool desk = true, bool overLimit = false, MembershipPlanDto? plan = null) =>
-        _purchases.GetPurchaseContextAsync("lotus", _plan, Arg.Any<CancellationToken>()).Returns(new StorefrontPurchaseContext(
+        _purchases.GetPurchaseContextAsync("lotus", _plan, Arg.Any<PlatformActorId?>(), Arg.Any<CancellationToken>()).Returns(new StorefrontPurchaseContext(
             _space, "Простір", plan ?? new MembershipPlanDto(_plan, "Абонемент 8", 8, false, 30, 240_000, true, GiftValidMonths: 6, TermsText: "Пауза."), open, Now.AddDays(9), desk, overLimit));
 
     private MembershipPurchaseDto Bought(string status, Guid? membership = null, MembershipPurchaseGiftDto? gift = null)
