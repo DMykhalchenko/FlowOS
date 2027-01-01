@@ -2,28 +2,21 @@
 @page "/s/{Slug}/classes"
 @layout LandingLayout
 @attribute [AllowAnonymous]
-@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
-@using FlowOS.Web.Payments
-@using FlowOS.Web.Profile
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Public
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
 @inject IStudioPublicHomeClient StudioHome
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IConfiguration Configuration
 @inject FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe MapsKeyProbe
-@inject IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
-@inject IJSRuntime JS
-@inject ILogger<StudioClassesPage> Logger
 @inject TimeProvider Clock
-@implements IAsyncDisposable
 
 <PageTitle>@(StudioName is not null ? PublicMetaDescriptions.StudioClassesTitle(Localizer, StudioName, _nap?.Business?.District, _nap?.AddressLocality) : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -32,7 +25,7 @@
         var horizon = Clock.GetUtcNow().AddDays(14);
         var description = PublicMetaDescriptions.StudioClasses(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_nap?.AddressLocality, _nap?.Business?.District),
-            _slots.Count(s => s.StartUtc < horizon));
+            Slots.Count(s => s.StartUtc < horizon));
         @* #10315 — the tab, og and twitter titles name the place; the breadcrumb keeps the short «{Name} — Заняття», it is a link label, not a title. *@
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
         var pageTitle = PublicMetaDescriptions.StudioClassesTitle(Localizer, StudioName, _nap?.Business?.District, _nap?.AddressLocality);
@@ -42,13 +35,13 @@
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@url" />
         <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="@(ImageUrl is null ? "summary" : "summary_large_image")" />
+        <meta name="twitter:card" content="@(_shown?.NearestImage is null ? "summary" : "summary_large_image")" />
         <meta name="twitter:title" content="@pageTitle" />
         <meta name="twitter:description" content="@description" />
         @* #3884 — the nearest upcoming class's own cover image, or its hall's photo, or nothing: this page
-           lists many classes, not one, so there is no single "the" event image to promise. ImageUrl is a
+           lists many classes, not one, so there is no single "the" event image to promise. The image is a
            stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
-        @if (ImageUrl is { } imageUrl)
+        @if (_shown?.NearestImage is { } imageUrl)
         {
             var absoluteImageUrl = PublicSite.Origin(Nav.BaseUri) + imageUrl;
             <meta property="og:image" content="@absoluteImageUrl" />
@@ -62,7 +55,7 @@
         @* #3963 — the price the card shows, in the field a crawler reads. Same projection, no second
            count: `PriceKopecks` is the value `Price(slot)` renders below. A CANCELLED slot is excluded
            here exactly as it renders no price on the card — it is inert and there is nothing to buy. *@
-        var offered = _slots
+        var offered = Slots
             .Where(s => s.Status == PublicClassStatus.Open)
             .Select(s => new PublicServiceOffering(s.Title, s.PriceKopecks))
             .ToList();
@@ -72,945 +65,80 @@
         }
         @* #9977 — the classes themselves, where a crawler may read them (the booking page is Disallowed): an ItemList of Event for the next 14 days (cap 30), organised by the business's own @id. *@
         var origin = PublicSite.Origin(Nav.BaseUri);
-        var events = JsonLdSchemas.EventList(_slots, new JsonLdSchemas.EventListContext(
+        var events = JsonLdSchemas.EventList(Slots, new JsonLdSchemas.EventListContext(
             origin, Slug, JsonLdSchemas.BusinessId(origin, Slug), StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
             _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow(),
             _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null,
-            JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, _trial)));
+            JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, Trial)));
         @if (events is not null)
         {
             <script type="application/ld+json">@((MarkupString)events)</script>
         }
         @* #9977 — the first class, as the page names it («Перше заняття — 300 ₴»), is a fact a newcomer searches for and it is already public: one more Offer, only when the trial policy is on, i.e. exactly when the page shows it. *@
-        @if (_trial.Enabled)
+        @if (Trial.Enabled)
         {
-            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.FirstClassOffer(JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), TrialSummary(), _trial.Mode == TrialPricingMode.Discounted ? _trial.DiscountedPriceKopecks!.Value : 0))</script>
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.FirstClassOffer(JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, Trial)!.Name, Trial.Mode == TrialPricingMode.Discounted ? Trial.DiscountedPriceKopecks!.Value : 0))</script>
         }
     }
 </HeadContent>
 
-@if (_notFound)
-{
-    <div class="cls-not-found">
-        <p>@Localizer["StudioClasses.NotFound"]</p>
-        <a href="/">@Localizer["StudioClasses.BackToHome"]</a>
-    </div>
-}
-else if (!_loaded)
-{
-    @* #2846 — a real skeleton matching the agenda layout (was plain "Loading…" text), zero layout shift. *@
-    <div class="cls-shell" aria-busy="true" aria-label="@Localizer["StudioClasses.Loading"]">
-        <div class="cls-skel cls-skel--hdr"></div>
-        <div class="cls-rows">
-            <div class="cls-skel cls-skel--row"></div>
-            <div class="cls-skel cls-skel--row"></div>
-            <div class="cls-skel cls-skel--row"></div>
-        </div>
-    </div>
-}
-else
-{
-    @* D36-S1 + boards SpaceClasses / SpaceClassesFilter / DeskSpaceClasses / DeskSpaceClassesMonth (#8390, 3/3) — the page is the shared
-       frame (PublicDeskFrame) at every width: below 48rem the phone page (no photo, a 56px bar with «Поділитися»), from 48rem the two
-       columns of /s. The studio's name, mark and address are the frame's head; everything the page owns is the panel. data-view drives
-       which view shows on desktop; below the tablet breakpoint CSS ignores it and shows agenda only (the switcher is hidden), so the
-       mobile collapse is pure CSS, not a server-side device check. *@
-    <PublicDeskFrame Title="@StudioName"
-                     TitleHref="@($"/s/{Slug}")"
-                     AlsoPhone="true"
-                     PhotoSrc="@HeroPhotoSrc"
-                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
-                     MarkSrc="@StudioLogoUrl"
-                     MarkIsSpace="true"
-                     MarkInitials="@StudioInitials"
-                     Eyebrow="HeroEyebrow"
-                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
-                     ShareIcon="@(_justCopied ? "check" : "share")"
-                     OnShare="ShareAsync">
-    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()">
-        <div class="cls-lede-block">
-            <p class="cls-lede">@Localizer["StudioClasses.Subtitle"]</p>
-            @if (_nap?.StreetAddress is { Length: > 0 } streetAddress)
-            {
-                <p class="cls-address">@streetAddress</p>
-            }
-            @* #3522 — directions hang off the ADDRESS, deliberately not off the map below: the map also needs a platform Maps key, which
-               is configured nowhere, so nesting this there would ship an affordance no environment can show. The one link of the head
-               (D52-K35): the calendar stands under the schedule, Google Maps under the map. *@
-            @if (DirectionsUrl is { } directionsUrl)
-            {
-                <a class="cls-directions" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
-            }
-            @* #9250 — board SpaceClasses: the note shares the lede's row on a phone, so it lives in the lede block; from 48rem the
-               block is plain flow and the note stands under the address as before (DeskSpaceClasses). *@
-            @if (_trial.Enabled)
-            {
-                <p class="cls-trial-line">@TrialSummary()</p>
-            }
-        </div>
-
-        @* #3745 — the launch gate: classes ARE open (this page's own Status derivation is untouched), but the tenant is not yet
-           accepting bookings. One honest line, not a repeat per card. #3763 — one sentence, one date: Tenant.BookingOpensAtUtc is
-           currently the only date the founder has committed to. *@
-        @if (_nap is { IsBookingOpen: false, BookingOpensAtUtc: { } opensAtUtc })
-        {
-            <p class="cls-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</p>
-        }
-
-        @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once instead of repeated on every card (canon §
-           Trial offer mark). The boards put it under the header in the list and beside the period in the week and the month. *@
-        @* #13725 (D52-K27) — the filter, one row of chips in EVERY view: the list on a phone is exactly what a second teacher's schedule needs
-           narrowed. Built from the values of the loaded window; a dimension with one value draws no chip unless it is the chosen one. *@
-        <div class="cls-toolbar">
-            @if (_facets.Count > 0)
-            {
-                <ClassFilterChips Facets="_facets" OnPick="PickFilter" OnReset="ResetFilter" />
-            }
-            @* View switcher — from 1024px only, «Тиждень · Місяць» (D52-C14a, #10107). Below it the page has no switch and the list is the view. *@
-            <div class="cls-switcher">
-                <FlowSegmented Items="_viewLabels" ActiveIndex="_viewIndex" ActiveIndexChanged="OnViewChanged" />
-            </div>
-        </div>
-
-        @* The phone's switch «Список · Місяць» (board SpaceClassesMonth, #13364): below 1024px; the page there is the list, or the month grid when this says so.
-           From 1024px it is hidden and the switch above takes over. *@
-        <div class="cls-tabs">
-            <FlowSegmented Tabs="true" Items="_phoneViewLabels" ActiveIndex="@(_view == PublicCalendarView.Month ? 1 : 0)" ActiveIndexChanged="OnPhoneViewChanged" AriaLabel="@Localizer["StudioClasses.ViewSwitch"]" />
-        </div>
-
-        @* The list is always in the DOM — it is the phone's tab «Список» (below 1024px), and the HTML a crawler reads
-           whatever the visible view is. From 1024px CSS hides it and the active grid (month by default, or week) shows instead: the
-           server does not know the viewport, so the choice is made by CSS, not by a device check (D52-C14a, #10107). *@
-        <div class="cls-view cls-view--agenda">
-            @if (AgendaGroups.Count == 0)
-            {
-                @* #3720 — an EMPTY schedule sends the visitor to the studio, not to the platform root.
-                   The studio exists and has a front door; «Назад на головну» here walked a visitor who
-                   came for this studio out of it entirely, and on an empty page it was the only visible
-                   way onward (the header's name-link carries no affordance at rest). The not-found
-                   branch above still goes to `/`, correctly — there no studio exists to return to. *@
-                @EmptyPeriod("StudioClasses.Empty", filteredOut: _slots.Count > 0)
-            }
-            else
-            {
-                @foreach (var group in AgendaGroups)
-                {
-                    <section class="cls-day-group">
-                        <h2 class="cls-day-label">@FormatDay(group.Key)</h2>
-                        <div class="cls-rows">
-                            @foreach (var slot in group)
-                            {
-                                @AgendaRow(slot)
-                            }
-                        </div>
-                    </section>
-                }
-            }
-        </div>
-
-        @if (_view == PublicCalendarView.Week)
-        {
-        @* Week (desktop): seven day-columns of compact rows, prev/next paging. *@
-        <div class="cls-view cls-view--week">
-            <div class="cls-period-nav">
-                <button type="button" class="cls-page-btn" @onclick="PrevWeek" disabled="@AtFirstPeriod" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
-                <span class="cls-period-label">@WeekLabel</span>
-                <button type="button" class="cls-page-btn" @onclick="NextWeek" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
-                @if (_trial.Enabled)
-                {
-                    <p class="cls-trial-line">@TrialSummary()</p>
-                }
-            </div>
-            @* #3667 — an empty week says so. It used to render seven columns of aria-hidden middots and
-               nothing else, which reads as broken booking rather than as an empty week; the Required-states
-               table asked for this state without qualifying it by view, and only the agenda answered.
-               The message is period-scoped on purpose — StudioClasses.Empty («no upcoming classes») would
-               be a false statement about a studio whose next class is eight days out. The period nav above
-               stays, because paging is the way onward here. *@
-            @if (WeekDays.All(d => SlotsOn(d).Count == 0))
-            {
-                @EmptyPeriod("StudioClasses.WeekEmpty", filteredOut: PeriodHasClasses)
-            }
-            else
-            {
-            <div class="cls-week-grid">
-                @foreach (var day in WeekDays)
-                {
-                    <div class="cls-week-col">
-                        <div class="cls-week-daynum @(day == Today ? "cls-week-daynum--today" : day < Today ? "cls-week-daynum--past" : "") @(day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "cls-week-daynum--weekend" : "")">
-                            <span class="cls-week-dow">@day.ToString("ddd")</span>
-                            <span class="cls-week-dom">@day.Day</span>
-                        </div>
-                        <div class="cls-week-slots">
-                            @{ var daySlots = SlotsOn(day); }
-                            @if (daySlots.Count == 0)
-                            {
-                                <span class="cls-week-none" aria-hidden="true">·</span>
-                            }
-                            else
-                            {
-                                @foreach (var slot in daySlots)
-                                {
-                                    @WeekRow(slot)
-                                }
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-            }
-        </div>
-
-        }
-        else
-        {
-        @* Month (desktop): §5 day-cell density grid; tap a day → that day's agenda panel. *@
-        <div class="cls-view cls-view--month">
-            <div class="cls-period-nav">
-                <button type="button" class="cls-page-btn" @onclick="PrevMonth" disabled="@AtFirstPeriod" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
-                <span class="cls-period-label">@MonthLabel</span>
-                <button type="button" class="cls-page-btn" @onclick="NextMonth" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
-                @if (_trial.Enabled)
-                {
-                    <p class="cls-trial-line">@TrialSummary()</p>
-                }
-            </div>
-            @* #3667 — same as the week above: a month with nothing in it rendered a full grid of `disabled`
-               cells and said nothing at all. Nothing is lost by replacing the grid — every cell in an empty
-               month is already inert, and the period label names the month the grid would have named. *@
-            @if (!MonthShowsClasses)
-            {
-                @EmptyPeriod("StudioClasses.MonthEmpty", filteredOut: PeriodHasClasses)
-            }
-            else
-            {
-            <div class="cls-month-dow">
-                @foreach (var dow in WeekdayHeadings)
-                {
-                    <span class="cls-month-dow-cell">@dow</span>
-                }
-            </div>
-            <div class="cls-month-grid">
-                @{ var spareHidden = HidesSpareWeek; }
-                @foreach (var day in MonthCells)
-                {
-                    var inMonth = day.Month == _anchor.Month && day.Year == _anchor.Year;
-                    var daySlots = SlotsOn(day);
-                    var count = daySlots.Count;
-                    var isSelected = _selectedDay == day;
-                    var spare = spareHidden && day >= MonthSpareFrom ? "cls-month-cell--spare" : "";
-                    <button type="button"
-                            class="cls-month-cell @(inMonth ? "" : "cls-month-cell--muted") @(isSelected ? "cls-month-cell--selected" : "") @spare"
-                            @onclick="() => SelectDay(day)"
-                            disabled="@(count == 0)"
-                            aria-label="@(day.ToString("d MMMM") + (count > 0 ? ", " + ProfileMetaFormatter.Plural(Localizer, "StudioClasses.MonthDayCount", count) : ""))">
-                        <span class="cls-month-num @(day == Today ? "cls-month-num--today" : inMonth && day < Today ? "cls-month-num--past" : "")">@day.Day</span>
-                        @if (count > 0)
-                        {
-                            @* #5592 — a bare count said a day was busy but never what those slots were: a fully
-                               booked day and a wide-open one both read as e.g. "3". §5's month-grid law (copied
-                               from FlowCalendar, canon spec § Views) is stacked per-event lines, coloured by the
-                               same capacity states the week/agenda rows already show text + colour for — so the
-                               grid's own density mark carries the same signal instead of a number nothing keys off. *@
-                            <div class="cls-month-lines" aria-hidden="true">
-                                @foreach (var slot in daySlots.Take(MonthMaxLines))
-                                {
-                                    <span class="cls-month-line @MonthLineTone(slot)"></span>
-                                }
-                                @if (count > MonthMaxLines)
-                                {
-                                    <span class="cls-month-more">@Localizer["Calendar.MoreEvents", count - MonthMaxLines]</span>
-                                }
-                            </div>
-                        }
-                    </button>
-                }
-            </div>
-            }
-            @if (_selectedDay is null && MonthShowsClasses)
-            {
-                @* D52-K33 (board SpaceClassesMonthUnpicked): a dot marks the day on a phone, a bar on the desktop, so the line names the dot only there. *@
-                <p class="cls-pick">
-                    <span class="cls-pick-phone">@Localizer["StudioClasses.PickDayDot"]</span>
-                    <span class="cls-pick-desk">@Localizer["StudioClasses.PickDay"]</span>
-                </p>
-            }
-            @if (_selectedDay is { } sel && MonthShowsClasses)
-            {
-                <div class="cls-month-panel" @ref="_panel">
-                    <h2 class="cls-day-label">@FormatDay(sel)</h2>
-                    @if (SlotsOn(sel).Any(BooksByPrice))
-                    {
-                        <p class="cls-book-hint">@Localizer["StudioClasses.BookHint"]</p>
-                    }
-                    <div class="cls-rows">
-                        @if (SlotsOn(sel).Count == 0)
-                        {
-                            <p class="cls-day-none">@Localizer[sel == Today && _chosen.Count == 0 ? "StudioClasses.NoneLeftToday" : "StudioSheet.EmptyDay"]</p>
-                            @if (NearestAfter(sel) is { } nearest)
-                            {
-                                @* D52-K33 (board SpaceClassesMonthNoneToday): the nearest day that has a class is one press away. *@
-                                <FlowButton Class="cls-nearest" Style="FlowButtonStyle.Secondary" Text="@NearestText(nearest)" Click="() => ChooseDay(LocalDay(nearest))" />
-                            }
-                        }
-                        @foreach (var slot in SlotsOn(sel))
-                        {
-                            @AgendaRow(slot, wide: true)
-                        }
-                    </div>
-                </div>
-            }
-        </div>
-        }
-
-        <CatalogueMoreLine SpaceSlug="@Slug" Also="@(_subscribeUrl is null && (MapShown || _nap?.GoogleBusinessProfileUrl is null) ? null : QuietLinks)" />
-
-        @* #3518 — embedded studio-location map, under the days on both boards. Omitted cleanly (no broken/empty embed) when the tenant has no
-           usable address or no platform Maps key is configured, the same omission posture as the LocalBusiness hasMap JSON-LD field above.
-           lazy-loaded so it never blocks the rest of the page. *@
-        @if (MapShown && MapEmbedUrl is { } mapUrl)
-        {
-            <div class="cls-map">
-                <iframe
-                    src="@mapUrl"
-                    title="@Localizer["StudioClasses.MapLabel"]"
-                    loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade">
-                </iframe>
-            </div>
-            @if (_nap?.GoogleBusinessProfileUrl is not null)
-            {
-                <span class="cls-map-foot">@GoogleMapsLink</span>
-            }
-        }
-    </div>
-    </PublicDeskFrame>
-}
+@* The page of the site: the head of the document, its markup and the map. What the visitor sees is SpaceClassesView, which the app draws too (#14047). *@
+<SpaceClassesView Slug="@Slug" ViewQuery="@ViewQuery" MonthQuery="@MonthQuery" Read="ReadAsync" OnRead="Show" MapUrl="@_mapUrl">
+    <Under>
+        <CatalogueMoreLine SpaceSlug="@Slug" Also="@context" />
+    </Under>
+</SpaceClassesView>
 
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
-    // #13364 — the two query keys a link may carry: `view=month|week` and `month=yyyy-MM`. They are read ONLY into the page's own
-    // view and anchor below; nothing else of the query (utm_*, anything unknown) is read, so it reaches no filter, no JSON-LD and no book link.
+    // #13364 — the two query keys a link may carry: `view=month|week` and `month=yyyy-MM`. They are read ONLY into the view and its
+    // anchor; nothing else of the query (utm_*, anything unknown) is read, so it reaches no filter, no JSON-LD and no book link.
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
     [SupplyParameterFromQuery(Name = "month")] public string? MonthQuery { get; set; }
 
-    // A month link opens no month before the current one and none further than this many months ahead.
-    private const int MonthLinkMaxMonthsAhead = 12;
+    private string? StudioName => _shown?.Name;
 
-    private string? StudioName { get; set; }
-
-    private bool MapShown => _mapsKeyUsable && MapEmbedUrl is not null;
-
-    // D52-K35 (4)–(5): the calendar in the quiet row under the schedule, and Google Maps there too when there is no map to stand under.
-    // #5456 — the studio's own public feed is omitted entirely, not shown as an "enable" prompt, when the studio has not turned it on.
-    private RenderFragment QuietLinks => @<text>
-        @if (_subscribeUrl is { } subscribeUrl)
-        {
-            <a class="cls-calendar" href="@subscribeUrl">@Localizer["StudioClasses.SubscribeToCalendar"]</a>
-        }
-        @if (!MapShown && _nap?.GoogleBusinessProfileUrl is not null)
-        {
-            @GoogleMapsLink
-        }
-    </text>;
-
-    private RenderFragment GoogleMapsLink => @<a class="cls-gmaps" href="@_nap!.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>;
+    // What the view shows now: the markup speaks of the same classes and the same offer.
+    private SpaceClasses? _shown;
     private StudioNapProfile? _nap;
-    // #5456 — the studio's own "Subscribe to calendar" URL, or null when the studio has not enabled its
-    // feed in Settings. Loaded once per Slug, alongside _nap, in OnParametersSetAsync.
-    private string? _subscribeUrl;
-    private bool _notFound;
-    private bool _loaded;
-    private IReadOnlyList<PublicClassSlot> _slots = [];
-    // #4903 — the tenant's trial-class offer, read once per window load (spec → Trial offer mark).
-    private TrialClassPolicyResult _trial = TrialClassPolicyResult.Disabled;
-    private string? _mapsApiKey;
-    // #4518 — optimistic default: only meaningful once GoogleMapsEmbedKeyProbe has actually run, which
-    // only happens when the other two MapEmbedUrl inputs (key + address) are both present. When either
-    // is missing, MapEmbedUrl is already null and this flag is never consulted.
-    private bool _mapsKeyUsable = true;
+    private string? _mapUrl;
 
-    private PublicCalendarView _view = PublicCalendarView.Month; // the page opens on the month with today chosen, at every width (D52-K29, owner 29.12)
-    private int _viewIndex = 1;
-    // No initialiser: OnParametersSetAsync sets this to Today before the first render, and Today needs
-    // the injected StudioTime, which a field initialiser does not have. The old `DateTime.Today` here
-    // was the studio/server clock mix this page was fixed for (#5253).
-    private DateOnly _anchor;
-    private DateOnly? _selectedDay;
-    private string[] _viewLabels = [];
-    private string[] _phoneViewLabels = [];
+    private IReadOnlyList<PublicClassSlot> Slots => _shown?.Slots ?? [];
 
-    // #2846 — the agenda discovery window: the next 30 days. Week/month load their own visible period.
-    private const int AgendaWindowDays = 30;
+    private TrialClassPolicyResult Trial => _shown?.Trial ?? TrialClassPolicyResult.Disabled;
 
-    // «Filling up» threshold: at or below this many open spots the card warms to urgency. One named constant
-    // (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
-    private const int FillingUpThreshold = 2;
+    private void Show(SpaceClasses? shown) => _shown = shown;
 
-    // #5592 — month-grid density lines (§5 grid law, canon spec § Views). `.cls-month-cell` is a much
-    // smaller square than FlowCalendar's own 56px admin cell (7 columns, no responsive line-count tier),
-    // so a single fixed cap is used rather than FlowCalendar's DesktopMaxLines/MobileMaxLines split.
-    private const int MonthMaxLines = 3;
-
-    // #5253 — STUDIO today, not the server process's today. This page places every slot on its studio
-    // day (SlotDay below, #3058) but used to anchor the week/month grid and the «сьогодні/завтра»
-    // labels on DateTime.Today, which is the container's clock — and the container has no TZ set, so it
-    // is UTC while the studio is Kyiv. From 21:00 Kyiv until UTC midnight the two are different DATES,
-    // and on the Sunday-to-Monday roll they are different WEEKS: the grid opened on a week the slots
-    // were not in, so the week view rendered no columns at all. One page, one clock.
-    private DateOnly Today => DateOnly.FromDateTime(StudioTime.Today);
-
-    // #5470 code review — cached, not a live getter: the week/month grids call SlotsOn twice per cell
-    // (the empty-check guard, then the render loop) plus once more for the selected day, so a getter
-    // that re-ran `_slots.Where(MatchesFilters)` on every read paid the whole filter pass repeatedly on
-    // exactly the interaction (a filter click) this feature exists to make feel instant. Rebuilt once
-    // per state change that can alter the result — RebuildFilteredCache(), called from
-    // RecomputeFilterOptions (after `_slots` changes) and from PickFilter / ResetFilter.
-    private List<IGrouping<DateOnly, PublicClassSlot>> _agendaGroups = [];
-    private Dictionary<DateOnly, List<PublicClassSlot>> _slotsByDay = [];
-
-    // The loaded window grouped by STUDIO-local day (#3058 — a wrong frame moves a row to another day, not
-    // merely an hour), ascending. #5454 — grouped from the FILTERED set: the read stays the full,
-    // unfiltered window (canon § Filters, state), narrowing happens only in what renders.
-    private List<IGrouping<DateOnly, PublicClassSlot>> AgendaGroups => _agendaGroups;
-
-    private List<PublicClassSlot> SlotsOn(DateOnly day) =>
-        _slotsByDay.TryGetValue(day, out var slots) ? slots : [];
-
-    private void RebuildFilteredCache()
+    private async Task<SpaceClasses?> ReadAsync(DateTimeOffset from, DateTimeOffset to, bool withHead, CancellationToken cancellationToken)
     {
-        var filtered = _slots.Where(s => MatchesFilters(s)).ToList();
-        _agendaGroups = filtered.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
-        _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList()); // #11449 — classes of one start keep one order
-        _facets = BuildFacets();
+        var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, cancellationToken);
+        return name is null ? null : new SpaceClasses(name, slots, trial, withHead ? await ReadHeadAsync(cancellationToken) : null);
     }
 
-    // ── #5454: filters (canon § Filters) ──
-    //
-    // Component-local state, never the URL query string: this matches the view switcher's own existing
-    // precedent (the page's only query keys are `view` and `month`, #13364, read into the view and anchor and nowhere else) and structurally removes the leak
-    // the task's DoD forbids — a card's book link and the JSON-LD ServiceList are both built from _slots
-    // (the unfiltered read) and never see the chosen values below.
-    private enum FilterKind { Instructor, Discipline, Hall }
-
-    // The key of an instructor and a hall is the id (two can share a name — #5470 code review), of a discipline its SLUG. The label is kept with
-    // the key: the choice outlives the window it was made in, and a chip must still name it where nobody by that name teaches (#13725).
-    private sealed record FilterValue(string Key, string Label);
-
-    private readonly Dictionary<FilterKind, FilterValue> _chosen = [];
-
-    // Distinct values of the LOADED window, not the platform taxonomy; recomputed once per load.
-    private Dictionary<FilterKind, List<FilterValue>> _filterValues = [];
-    private IReadOnlyList<ClassFilterFacet> _facets = [];
-
-    private bool MatchesFilters(PublicClassSlot slot, FilterKind? except = null) =>
-        _chosen.All(c => c.Key == except || HasValue(slot, c.Key, c.Value.Key));
-
-    private static bool HasValue(PublicClassSlot slot, FilterKind kind, string key) => kind switch
+    private async Task<SpaceClassesHead> ReadHeadAsync(CancellationToken cancellationToken)
     {
-        FilterKind.Instructor => slot.InstructorId?.ToString() == key,
-        FilterKind.Discipline => SameKey(slot.Discipline, key) || SameKey(slot.SecondDiscipline, key), // #7669: a class of two answers to either
-        _ => slot.HallId?.ToString() == key,
-    };
-
-    private static bool SameKey(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-
-    private static List<FilterValue> Ordered(IEnumerable<FilterValue> raw) =>
-        raw.Distinct().OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Key, StringComparer.Ordinal).ToList(); // #11449 (L1) — the alphabet of the reader, the key last
-
-    // Must run AFTER _slots is reassigned and BEFORE any render reads the facets. A chosen value the new window does not have is KEPT
-    // (#13725): the person turned the week, not the filter, and the chip and «Скинути» stay in sight to say why the week is empty.
-    private void RecomputeFilterOptions()
-    {
-        var taxonomy = Taxonomy.GetAll();
-        _filterValues = new()
-        {
-            [FilterKind.Instructor] = Ordered(_slots
-                .Where(s => s.InstructorId is not null && !string.IsNullOrWhiteSpace(s.InstructorName))
-                .Select(s => new FilterValue(s.InstructorId!.Value.ToString(), s.InstructorName!))),
-            [FilterKind.Discipline] = Ordered(_slots
-                .SelectMany(s => new[] { s.Discipline, s.SecondDiscipline })
-                .OfType<string>()
-                .Where(d => !string.IsNullOrWhiteSpace(d))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(slug => new FilterValue(slug, DisciplineDisplayName.Resolve(slug, taxonomy)))),
-            [FilterKind.Hall] = Ordered(_slots
-                .Where(s => s.HallId is not null && !string.IsNullOrWhiteSpace(s.HallName))
-                .Select(s => new FilterValue(s.HallId!.Value.ToString(), s.HallName!))),
-        };
-
-        RebuildFilteredCache();
+        var photo = (await StudioHome.GetAsync(Slug, cancellationToken))?.GalleryImagesOrEmpty.FirstOrDefault();
+        _nap = await Schedule.GetStudioNapProfileAsync(Slug, cancellationToken);
+        _mapUrl = MapEmbedUrl();
+        var feed = await Schedule.GetStudioFeedSubscribeUrlAsync(Slug, PublicSite.BaseUri(Nav.BaseUri), cancellationToken);
+        return new SpaceClassesHead(
+            _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Business?.District, _nap?.LogoRef, photo, _nap?.GoogleBusinessProfileUrl,
+            _nap?.IsBookingOpen ?? true, _nap?.BookingOpensAtUtc, feed);
     }
 
-    private IReadOnlyList<ClassFilterFacet> BuildFacets()
+    // #3518 — a Maps Embed API iframe URL, or null when either side is missing: no tenant address (nothing to show a map OF) or no platform
+    // browser key configured. A key that exists but is refused is caught by the probe (#4518): an iframe cannot fire a script onerror the
+    // way a JS-API load can, so that check happens here, ahead of the render. It never awaits the network itself.
+    private string? MapEmbedUrl()
     {
-        var facets = new List<ClassFilterFacet>();
-        foreach (var kind in Enum.GetValues<FilterKind>())
-        {
-            var chosen = _chosen.GetValueOrDefault(kind);
-            var values = _filterValues.GetValueOrDefault(kind) ?? [];
-            if (chosen is not null && !values.Any(v => SameKey(v.Key, chosen.Key)))
-                values = Ordered(values.Append(chosen));
-            if (values.Count <= 1 && chosen is null)
-                continue;
+        if (Configuration["GoogleMaps:BrowserApiKey"] is not { } key || string.IsNullOrWhiteSpace(key) || _nap?.StreetAddress is not { Length: > 0 } street)
+            return null;
+        if (!MapsKeyProbe.IsUsable(key, PublicSite.BaseUri(Nav.BaseUri)))
+            return null;
 
-            // What each value would leave given the OTHER facets, in the days of the view the person sees.
-            var wide = _slots.Where(s => InVisiblePeriod(s) && MatchesFilters(s, except: kind)).ToList();
-            var narrow = _view == PublicCalendarView.Month ? wide : _slots.Where(s => MatchesFilters(s, except: kind)).ToList();
-            var options = values
-                .Select(v => new ClassFilterOption(v.Key, v.Label, narrow.Count(s => HasValue(s, kind, v.Key)), wide.Count(s => HasValue(s, kind, v.Key))))
-                .Prepend(new ClassFilterOption(null, Localizer["StudioClasses.FilterAll"].Value, narrow.Count, wide.Count))
-                .ToList();
-            var selected = chosen is null ? null : values.First(v => SameKey(v.Key, chosen.Key)).Key;
-            facets.Add(new ClassFilterFacet(kind.ToString(), FacetLabel(kind), options, selected));
-        }
-
-        return facets;
+        var query = _nap.AddressLocality is { Length: > 0 } locality ? $"{street}, {locality}" : street;
+        return $"https://www.google.com/maps/embed/v1/place?key={Uri.EscapeDataString(key)}&q={Uri.EscapeDataString(query)}";
     }
-
-    private string FacetLabel(FilterKind kind) => Localizer[kind switch
-    {
-        FilterKind.Instructor => "StudioClasses.FilterInstructor",
-        FilterKind.Discipline => "StudioClasses.FilterDiscipline",
-        _ => "StudioClasses.FilterHall",
-    }].Value;
-
-    // The seven days of the week grid, or the days the month speaks of: a filter value counts no class the period would call absent.
-    private bool InVisiblePeriod(PublicClassSlot slot)
-    {
-        var (first, days) = _view == PublicCalendarView.Month ? (MonthGridStart, 42) : (WeekStart, 7);
-        var day = LocalDay(slot);
-        return day >= first && day < first.AddDays(days) && SpeaksOf(day);
-    }
-
-    // The current month also counts the first days of the next one: on its last evening «Найближче — завтра» leads there. Any other month speaks
-    // of its own days only, since a phone does not draw the week that holds none of them.
-    private bool MonthShowsClasses => MonthCells.Any(d => SpeaksOf(d) && SlotsOn(d).Count > 0);
-
-    private bool SpeaksOf(DateOnly day) => _view == PublicCalendarView.Week || AtFirstPeriod || day.Month == _anchor.Month;
-
-    // The Monday after the month's last day: from here the six-week grid shows only the next month, and a phone leaves that week out (D52-K33).
-    private DateOnly MonthSpareFrom
-    {
-        get
-        {
-            var last = MonthStart.AddMonths(1).AddDays(-1);
-            return last.AddDays(7 - ((int)last.DayOfWeek + 6) % 7);
-        }
-    }
-
-    // A phone leaves that week out only while an earlier day has a class: otherwise it would draw a month with no dot at all.
-    private bool HidesSpareWeek => MonthCells.Any(d => d < MonthSpareFrom && SlotsOn(d).Count > 0);
-
-    // The row carries a price that books: the hint under the day speaks of nothing else.
-    private bool BooksByPrice(PublicClassSlot slot) =>
-        (_nap?.IsBookingOpen ?? true) && slot.Status == PublicClassStatus.Open && !Started(slot) && Available(slot) > 0;
-
-    // A cancelled class is no way to a booking; a full one is, through its waiting list.
-    private PublicClassSlot? NearestAfter(DateOnly day) =>
-        _slots.FirstOrDefault(s => LocalDay(s) > day && s.Status == PublicClassStatus.Open && MatchesFilters(s));
-
-    private string NearestText(PublicClassSlot slot)
-    {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        var day = LocalDay(slot) == Today.AddDays(1) ? Localizer["StudioClasses.Tomorrow"].Value.ToLower(culture) : LocalDay(slot).ToString("d MMMM", culture);
-        return Localizer["StudioClasses.NearestDay", $"{day}, {StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", culture)}"].Value;
-    }
-
-    private bool PeriodHasClasses => _slots.Any(InVisiblePeriod);
-
-    private void PickFilter((string FacetId, string? Key) pick)
-    {
-        var kind = Enum.Parse<FilterKind>(pick.FacetId);
-        if (pick.Key is null)
-            _chosen.Remove(kind);
-        else
-            _chosen[kind] = new FilterValue(pick.Key, _facets.First(f => f.Id == pick.FacetId).Options.First(o => o.Key == pick.Key).Label);
-        RebuildFilteredCache();
-    }
-
-    private void ResetFilter()
-    {
-        _chosen.Clear();
-        RebuildFilteredCache();
-    }
-
-    // Board SpaceClassesFilterEmpty: where the period has classes and the filter hides them all, the page says it is the filter and offers to
-    // drop it. #3720/#3667 — a period with no classes at all keeps its own words and the way back to the space.
-    private RenderFragment EmptyPeriod(string messageKey, bool filteredOut) => @<text>
-        @if (filteredOut && _chosen.Count > 0)
-        {
-            <div class="cls-empty cls-empty--filter" role="status">
-                <p class="cls-empty-filter-msg">@Localizer["StudioClasses.FilterEmpty"]</p>
-                <FlowButton Class="cls-empty-reset" Style="FlowButtonStyle.Secondary" Text="@Localizer["StudioClasses.FilterReset"]" Click="ResetFilter" />
-            </div>
-        }
-        else
-        {
-            <div class="cls-empty">
-                <p class="cls-empty-msg">@Localizer[messageKey]</p>
-                <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
-            </div>
-        }
-    </text>;
-
-    private DateOnly LocalDay(PublicClassSlot slot) =>
-        DateOnly.FromDateTime(StudioTime.ToDisplay(slot.StartUtc).DateTime);
-
-    // Open spots, derived — never a backend status (#2846). Clamped at 0 (an over-booked open slot is Full).
-    private static int Available(PublicClassSlot slot) => Math.Max(0, slot.Capacity - slot.BookedCount);
-
-    // #3747 — a class that starts while the page is open: LoadWindowAsync leaves the started ones out (D52-K32), and until the next load
-    // this one says «Запис закрито» instead of keeping a live book link, as the host feed does (SlotsFeedSource.StatusKey).
-    private static bool Started(PublicClassSlot slot) => slot.StartUtc <= DateTimeOffset.UtcNow;
-
-    // #5592 — the month grid's per-day density line, coloured by the same capacity-state precedence
-    // `Capacity()` already renders as text on the agenda/week rows (cancelled > started > full >
-    // filling-up > open), so the grid's decorative mark and the rows it summarizes never disagree.
-    private static string MonthLineTone(PublicClassSlot slot) => "cls-month-line--" + CapacityTone(slot);
-
-    private static string CapacityTone(PublicClassSlot slot)
-    {
-        if (slot.Status == PublicClassStatus.Cancelled) return "cancelled";
-        if (Started(slot)) return "closed";
-        var available = Available(slot);
-        if (available == 0) return "full";
-        if (!slot.Confidential && available <= FillingUpThreshold) return "urgent";
-        return "open";
-    }
-
-    // #4086 — LogoRef is an opaque media key, never a URL (Tenant.LogoRef); the `/media/` prefix is
-    // composed here at the render boundary, as this page's sibling surfaces already do for avatars.
-    private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
-
-    private string StudioInitials => NameInitials.Of(StudioName, 2);
-
-    private IReadOnlyList<string> HeroEyebrow => SpaceEyebrow.Of(Localizer, _nap?.AddressLocality, _nap?.Business?.District);
-
-    private IJSObjectReference? _shareModule;
-    private bool _justCopied;
-
-    // «Поділитися» of the frame: the system share sheet where there is one, the address copied where there is not — the same
-    // module and the same two-second check mark as the front door (/s/{Slug}).
-    private async Task ShareAsync()
-    {
-        if (StudioName is null) return;
-
-        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes", StudioName);
-
-        if (result != "copied") return;
-
-        _justCopied = true;
-        StateHasChanged();
-        await Task.Delay(2000);
-        _justCopied = false;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_shareModule is { } share) await JsInteropTeardown.DisposeQuietlyAsync(() => share.DisposeAsync());
-        if (_revealModule is { } reveal) await JsInteropTeardown.DisposeQuietlyAsync(() => reveal.DisposeAsync());
-    }
-
-    // ── Week/month period geometry (Monday-first) ──
-    private DateOnly WeekStart => _anchor.AddDays(-((int)_anchor.DayOfWeek + 6) % 7);
-    private IEnumerable<DateOnly> WeekDays => Enumerable.Range(0, 7).Select(WeekStart.AddDays);
-    private string WeekLabel => $"{WeekStart:d MMM} – {WeekStart.AddDays(6):d MMM}";
-    private IEnumerable<string> WeekdayHeadings => Enumerable.Range(0, 7).Select(i => WeekStart.AddDays(i).ToString("ddd"));
-
-    private DateOnly MonthStart => new(_anchor.Year, _anchor.Month, 1);
-    private DateOnly MonthGridStart => MonthStart.AddDays(-((int)MonthStart.DayOfWeek + 6) % 7);
-    private IEnumerable<DateOnly> MonthCells => Enumerable.Range(0, 42).Select(MonthGridStart.AddDays);
-    private string MonthLabel => MonthStart.ToString("MMMM yyyy");
-
-    // D52-K32 — there is nothing to show before the current week or month, so «‹» stops there.
-    private bool AtFirstPeriod => _view == PublicCalendarView.Month
-        ? MonthStart <= new DateOnly(Today.Year, Today.Month, 1)
-        : WeekStart <= Today;
-
-    protected override void OnInitialized()
-    {
-        _viewLabels =
-        [
-            Localizer["StudioClasses.ViewWeek"],
-            Localizer["StudioClasses.ViewMonth"],
-        ];
-        _phoneViewLabels = [Localizer["StudioClasses.ViewList"], Localizer["StudioClasses.ViewMonth"]];
-        _mapsApiKey = Configuration["GoogleMaps:BrowserApiKey"];
-    }
-
-
-    // #3518 — a Maps Embed API iframe URL, or null when either side is missing: no tenant address (nothing
-    // to show a map OF) or no platform browser key configured. This is the PRESENCE check only — a key
-    // that exists but is refused still passes it, which is why the render guard below also consults
-    // _mapsKeyUsable (#4518, GoogleMapsEmbedKeyProbe): an iframe cannot fire a script onerror the way a
-    // JS-API load can, so that check has to happen server-side, ahead of render, instead.
-    private string? MapEmbedUrl
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(_mapsApiKey) || _nap?.StreetAddress is not { Length: > 0 } street)
-                return null;
-
-            var query = _nap.AddressLocality is { Length: > 0 } locality ? $"{street}, {locality}" : street;
-            return $"https://www.google.com/maps/embed/v1/place?key={Uri.EscapeDataString(_mapsApiKey)}&q={Uri.EscapeDataString(query)}";
-        }
-    }
-
-    // #3522 — the Get-directions destination. Shared with the booking page via StudioDirections so a
-    // studio cannot be reachable at one address from one public surface and another from the other.
-    // Unlike MapEmbedUrl above this needs NO key, which is exactly why it is a separate property rather
-    // than a branch inside it: the two features share an address dependency and nothing else.
-    private string? DirectionsUrl => StudioDirections.BuildUrl(_nap);
-
-    // #3884 — the soonest upcoming class carrying an image, cover or hall photo: _slots is loaded in
-    // StartUtc order by the agenda view's own default window, so First() is the nearest one that has one.
-    private string? ImageUrl => _slots.OrderBy(s => s.StartUtc).FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
-
-    // #13502 — the desktop photo column is the column of /s/{slug}: the same rule as StudioPublicHomePage.HeroPhotoSrc.
-    private string? _galleryPhoto;
-
-    private string? HeroPhotoSrc => _galleryPhoto ?? ImageUrl;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        _loaded = false;
-        _notFound = false;
-        _anchor = Today;
-        _view = PublicCalendarView.Month;
-        _viewIndex = 1;
-        ApplyViewQuery();
-        ChooseToday();
-        // #5454 — reset on a fresh Slug (a new studio's window has different teachers/disciplines/halls);
-        // OnViewChanged/Prev·NextWeek/Month never call this, so paging and the switcher preserve the
-        // active filter, per canon § Filters → Interaction with period nav/the view switcher.
-        _chosen.Clear();
-        _galleryPhoto = null;
-
-        var name = await LoadWindowAsync(coverAgendaToo: true);
-        if (name is null)
-        {
-            _notFound = true;
-        }
-        else
-        {
-            StudioName = name;
-            _galleryPhoto = (await StudioHome.GetAsync(Slug, CancellationToken.None))?.GalleryImagesOrEmpty.FirstOrDefault();
-            _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
-            _subscribeUrl = await Schedule.GetStudioFeedSubscribeUrlAsync(Slug, PublicSite.BaseUri(Nav.BaseUri), CancellationToken.None);
-            // #4518 — synchronous and non-blocking (GoogleMapsEmbedKeyProbe never awaits network I/O
-            // itself): only worth calling when both other MapEmbedUrl inputs are present.
-            if (_mapsApiKey is { Length: > 0 } key && _nap?.StreetAddress is { Length: > 0 })
-                _mapsKeyUsable = MapsKeyProbe.IsUsable(key, PublicSite.BaseUri(Nav.BaseUri));
-        }
-
-        _loaded = true;
-    }
-
-    // #13364, D52-K29 — `?view=week` opens the week (on a phone the list), any other value or none the month; `?month=2026-01` names the month,
-    // clamped to [this month, this month + MonthLinkMaxMonthsAhead], and is ignored under `view=week`.
-    private void ApplyViewQuery()
-    {
-        if (string.Equals(ViewQuery, "week", StringComparison.OrdinalIgnoreCase))
-        {
-            _view = PublicCalendarView.Week;
-            _viewIndex = 0;
-            return;
-        }
-
-        if (!TryParseMonth(MonthQuery, out var month)) return;
-
-        var first = new DateOnly(Today.Year, Today.Month, 1);
-        var last = first.AddMonths(MonthLinkMaxMonthsAhead);
-        _anchor = month < first ? first : month > last ? last : month;
-    }
-
-    private static bool TryParseMonth(string? text, out DateOnly month) =>
-        DateOnly.TryParseExact(text + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out month);
-
-    // Loads the slot window for the active view+anchor and returns the studio name (null ⇒ not found).
-    // coverAgendaToo: the first load of a studio fetches the week AND the list's 30 days in one read, because both are in the DOM (the list
-    // for the phone and the crawler, the week for the desktop) and the server does not know which one the visitor will see.
-    private async Task<string?> LoadWindowAsync(bool coverAgendaToo = false)
-    {
-        var (from, to) = _view switch
-        {
-            PublicCalendarView.Week => (StudioDayStart(WeekStart), StudioDayStart(WeekStart.AddDays(7))),
-            PublicCalendarView.Month => (StudioDayStart(MonthGridStart), StudioDayStart(MonthGridStart.AddDays(42))),
-            _ => (DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(AgendaWindowDays)),
-        };
-        // The window of the list (and of today's week): the Monday of this week to the end of the next 30 days.
-        var thisWeekStart = Today.AddDays(-((int)Today.DayOfWeek + 6) % 7);
-        var agendaFrom = StudioDayStart(thisWeekStart);
-        var agendaTo = Clock.GetUtcNow().AddDays(AgendaWindowDays);
-        var thisWeekEnd = StudioDayStart(thisWeekStart.AddDays(7));
-        if (thisWeekEnd > agendaTo) agendaTo = thisWeekEnd;
-
-        // A month link can open a month that the list's window does not touch (#13364): then the page reads both windows.
-        var separateAgenda = coverAgendaToo && (from > agendaTo || to < agendaFrom);
-        if (coverAgendaToo && !separateAgenda)
-        {
-            from = from < agendaFrom ? from : agendaFrom;
-            to = to > agendaTo ? to : agendaTo;
-        }
-
-        var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
-        if (separateAgenda && name is not null)
-        {
-            var (_, agendaSlots, _) = await Schedule.GetPublicCalendarAsync(Slug, agendaFrom, agendaTo, CancellationToken.None);
-            var seen = slots.Select(x => x.Id).ToHashSet();
-            slots = [.. slots, .. agendaSlots.Where(x => !seen.Contains(x.Id))];
-        }
-
-        // D52-K32 (#13763) — every view, the filter's counts, the JSON-LD and the page's meta speak of what is still to come. The window
-        // begins earlier than now (the week's Monday, the month's first cell), so the classes that already started are cut here.
-        // #11449 — the agenda groups this list as it comes, so it carries the order itself: the start, the id last.
-        var now = Clock.GetUtcNow();
-        _slots = slots.Where(s => s.StartUtc > now).OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList();
-        _trial = trial;
-        // #5454 — every LoadWindowAsync caller (OnParametersSetAsync, OnViewChanged, Prev/NextWeek/Month)
-        // gets its facets refreshed from this one place; the chosen values stay.
-        RecomputeFilterOptions();
-        return name;
-    }
-
-    // #5253 fixed the grid's anchor and grouping to run on the studio day; the fetch boundary must use
-    // the same StudioTime.StartOfDay cutoff, or a class near studio midnight is grouped onto a day the
-    // query never fetched (#5263).
-    private DateTimeOffset StudioDayStart(DateOnly day) => StudioTime.StartOfDay(day.ToDateTime(TimeOnly.MinValue));
-
-    private async Task OnViewChanged(int index)
-    {
-        _viewIndex = index;
-        _view = index switch { 0 => PublicCalendarView.Week, _ => PublicCalendarView.Month };
-        _anchor = Today;
-        ChooseToday();
-        await LoadWindowAsync();
-    }
-
-    // The phone's «Список · Місяць». The list needs the 30 days from today, so going back to it reads that window again; the month reads its own.
-    private async Task OnPhoneViewChanged(int index)
-    {
-        var month = index == 1;
-        if (month == (_view == PublicCalendarView.Month)) return;
-
-        _view = month ? PublicCalendarView.Month : PublicCalendarView.Week;
-        _viewIndex = month ? 1 : 0;
-        _anchor = Today;
-        ChooseToday();
-        await LoadWindowAsync(coverAgendaToo: !month);
-    }
-
-    private async Task PrevWeek() { if (AtFirstPeriod) return; _anchor = WeekStart.AddDays(-7); await LoadWindowAsync(); }
-    private async Task NextWeek() { _anchor = WeekStart.AddDays(7); await LoadWindowAsync(); }
-    private async Task PrevMonth() { if (AtFirstPeriod) return; _anchor = MonthStart.AddMonths(-1); ChooseToday(); await LoadWindowAsync(); }
-    private async Task NextMonth() { _anchor = MonthStart.AddMonths(1); ChooseToday(); await LoadWindowAsync(); }
-    // The month that holds today opens on today's classes; another month waits for a press.
-    private void ChooseToday() =>
-        _selectedDay = _view == PublicCalendarView.Month && MonthStart == new DateOnly(Today.Year, Today.Month, 1) ? Today : null;
-
-    private void SelectDay(DateOnly day)
-    {
-        _selectedDay = _selectedDay == day ? null : day;
-        _revealPanel = _selectedDay is not null;
-    }
-
-    private async Task ChooseDay(DateOnly day)
-    {
-        _selectedDay = day; // before the load: the page is drawn while it runs
-        if (day.Year != _anchor.Year || day.Month != _anchor.Month)
-        {
-            _anchor = day;
-            await LoadWindowAsync();
-        }
-
-        _revealPanel = true;
-    }
-
-    // D52-K33 — the classes of a pressed day come into view when they are below the screen; the day the page opens with moves nothing.
-    private ElementReference _panel;
-    private bool _revealPanel;
-    private IJSObjectReference? _revealModule;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_revealPanel) return;
-
-        _revealPanel = false;
-        var panel = _panel;
-        _revealModule ??= await OptionalJsModule.ImportAsync(JS, "reveal", Logger);
-        await OptionalJsModule.InvokeVoidAsync(_revealModule, Logger, "bringIntoView", panel);
-    }
-
-    private string FormatDay(DateOnly date)
-    {
-        if (date == Today) return Localizer["StudioClasses.Today"];
-        if (date == Today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
-        var text = date.ToString("dddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture);
-        return string.Concat(char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture).ToString(), text.AsSpan(1));
-    }
-
-    private enum PublicCalendarView { Week, Month, Agenda }
-
-    // ── Shared in-component renders (kept here, not a child component, so the page's scoped CSS reaches
-    //    them): the capacity state (text + colour, never colour alone) is derived once and shown identically
-    //    in the agenda card, the week row and the month tap-day panel (canon § Capacity states). ──
-
-    private RenderFragment AgendaRow(PublicClassSlot slot, bool wide = false) => @<text>
-        <PublicClassRow @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" Wide="@wide" Trial="@_trial" />
-    </text>;
-
-    // Board DeskSpaceClasses: a slot is time, title and the seats as text, with a bar at its left in the capacity tone the month uses;
-    // the price and the book button of the old cell are not drawn, the slot itself leads to the book route (which owns the waitlist).
-    private RenderFragment WeekRow(PublicClassSlot slot) => @<text>
-        @{
-            var wCancelled = slot.Status == PublicClassStatus.Cancelled;
-            var wStarted = !wCancelled && Started(slot);
-            var wIndividual = slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
-            var wLeads = !wCancelled && !wStarted && (_nap?.IsBookingOpen ?? true) && !(wIndividual && Available(slot) == 0);
-            var wClass = $"cls-week-row cls-week-row--{CapacityTone(slot)}";
-        }
-        @if (wLeads)
-        {
-            <a class="@wClass" href="/s/@Slug/book/@slot.Id">@WeekRowBody(slot, wCancelled, wStarted, wIndividual)</a>
-        }
-        else
-        {
-            <div class="@wClass">@WeekRowBody(slot, wCancelled, wStarted, wIndividual)</div>
-        }
-    </text>;
-
-    private RenderFragment WeekRowBody(PublicClassSlot slot, bool cancelled, bool started, bool individual) => @<text>
-        <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
-        <span class="cls-week-title">@slot.Title</span>
-        <span class="cls-week-seats">@WeekSeats(slot, cancelled, started, individual)</span>
-        @if (!cancelled && !started && FlowOS.Web.Booking.FirstClassMark.Kopecks(slot.EventType, slot.PriceKopecks, slot.Discipline, slot.TrialOfferKind, slot.TrialOfferPercent, _trial) is { } first)
-        {
-            @* #12660 (board DeskSpaceClasses): the class's own first-class figure on its card, the one the booking page offers. *@
-            <span class="cls-week-seats">@Localizer["Catalogue.Trial", first > 0 ? PublicPriceDisplay.Format(first) : Localizer["Catalogue.Free"].Value]</span>
-        }
-    </text>;
-
-    private string WeekSeats(PublicClassSlot slot, bool cancelled, bool started, bool individual)
-    {
-        if (cancelled) return Localizer["StudioClasses.Cancelled"].Value;
-        if (started) return Localizer["SlotStatus.BookingClosed"].Value;
-        var available = Available(slot);
-        if (individual) return available == 0 ? Localizer["Detail.SeatTaken"].Value : "";
-        // #7673 (D52-X10 Q3): a confidential class says one bit, never a number of seats.
-        if (slot.Confidential) return Localizer[available == 0 ? "Public.SeatsBitFull" : "Public.SeatsBitOpen"].Value;
-        return available == 0
-            ? Localizer["Feed.Full"].Value
-            : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
-    }
-
-    // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
-    // Validate refuses Discounted with no price), so the amount is always available to format; Free
-    // needs none and keeps its existing copy (canon § Trial offer mark).
-    private string TrialSummary() => _trial.Mode == TrialPricingMode.Discounted
-        ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(_trial.DiscountedPriceKopecks!.Value)].Value
-        : Localizer["StudioClasses.TrialOfferFree"].Value;
 }
