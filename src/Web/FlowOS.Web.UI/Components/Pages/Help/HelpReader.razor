@@ -1,8 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The help of a screen with no articles of its own (#14041): reads them once, then draws the site's list or article (boards HelpIndex, HelpArticle, HelpArticleNotHelped). *@
 @using FlowOS.Web.Help
-@inject ReadHelpCatalogue Catalogue
-@inject IHelpLibraryClient Client
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<HelpReader> Logger
@@ -21,6 +19,9 @@ else
 }
 
 @code {
+    /// <summary>The one the host registered as its help: the views inside read the articles and the pictures from it.</summary>
+    [Parameter, EditorRequired] public ReadHelpCatalogue Catalogue { get; set; } = default!;
+
     /// <summary>The article, or null for the list.</summary>
     [Parameter] public string? Slug { get; set; }
 
@@ -70,7 +71,7 @@ else
     {
         try
         {
-            await Client.VoteAsync(slug, helpful, CancellationToken.None);
+            await Catalogue.VoteAsync(slug, helpful);
         }
         catch (Exception e)
         {

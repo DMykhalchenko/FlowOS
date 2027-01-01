@@ -7715,6 +7715,51 @@
         ]
       }
     },
+    "/api/me/help/choice": {
+      "get": {
+        "summary": "What «Чим допомогти?» knows of the token's person: the class to book again, the nearest booked one, and whether the mark has its face. A class that is not there is null.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The person's classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpChoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
+      }
+    },
     "/api/me/help/{slug}/vote": {
       "post": {
         "summary": "The answer to «Чи допомогла стаття?». Counted by article; the caller is not kept.",
@@ -14590,6 +14635,70 @@
             ],
             "format": "date",
             "description": "The day of the visit before this one."
+          }
+        }
+      },
+      "HelpChoice": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts HelpChoice as FirstPartyJson writes it.",
+        "required": [
+          "again",
+          "next",
+          "hasClasses",
+          "playful"
+        ],
+        "properties": {
+          "again": {
+            "description": "The class «Записатися знову» offers.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HelpClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "description": "The nearest class already booked.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HelpClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasClasses": {
+            "type": "boolean",
+            "description": "False for a person who has never booked."
+          },
+          "playful": {
+            "type": "boolean",
+            "description": "Whether the mark has its face; false when a discipline of the person is sensitive or unknown."
+          }
+        }
+      },
+      "HelpClass": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts HelpClass as FirstPartyJson writes it.",
+        "required": [
+          "slotId",
+          "title",
+          "startUtc"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

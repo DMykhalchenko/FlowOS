@@ -56,11 +56,11 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-/* The keys of the head stand 14 apart (board Inbox). */
+/* The keys of the head stand 14 apart (board Inbox); with the help mark there are four, and at 320 px they stand 8 apart, as on the web (board WaiterKey, D52-K25). */
 .sh-keys {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: clamp(8px, calc(100vw - 332px), 14px);
 }
 
 .sh-main {

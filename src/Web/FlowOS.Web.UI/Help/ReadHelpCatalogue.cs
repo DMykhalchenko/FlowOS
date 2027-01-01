@@ -52,6 +52,8 @@ public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site) : 
         Changed?.Invoke();
     }
 
+    public Task VoteAsync(string slug, bool helpful) => client.VoteAsync(slug, helpful, CancellationToken.None);
+
     public HelpArticle? Find(string slug) => All.FirstOrDefault(a => a.Slug == slug);
 
     public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => _shelf.Index.OfRole(role);

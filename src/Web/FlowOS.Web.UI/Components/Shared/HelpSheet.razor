@@ -73,7 +73,12 @@ else if (Article is { } article)
             ?.Label;
     }
 
-    protected override void OnInitialized() => State.Changed += OnChanged;
+    // The app draws the sheet anew once the articles are read, also under an open choice.
+    protected override void OnInitialized()
+    {
+        State.Changed += OnChanged;
+        _fromChoice = State.ChoiceOpen;
+    }
 
     private Task CloseAsync()
     {

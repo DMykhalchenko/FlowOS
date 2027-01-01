@@ -62,6 +62,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp => sp.GetRequiredService<FlowOS.Web.Help.ReadHelpCatalogue>());
         builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks>(sp => sp.GetRequiredService<FlowOS.Web.Help.ReadHelpCatalogue>());
         builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
+        builder.Services.AddSingleton<FlowOS.Web.Help.IHelpChoiceClient>(sp => new HttpHelpChoiceClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddScoped<FlowOS.Web.Help.HelpChoiceState>();
         // What the open screen hands to the «Дії» key of the dock.
         builder.Services.AddScoped<ShellActionsState>();
         builder.Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>(_ =>

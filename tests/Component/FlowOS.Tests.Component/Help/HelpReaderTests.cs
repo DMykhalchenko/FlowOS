@@ -30,8 +30,6 @@ public sealed class HelpReaderTests : FlowOSTestContext
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
         _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(HelpLibrary.Of(_published, new OneShot(), classCatalogue: true));
         _read = new ReadHelpCatalogue(_client, Site);
-        Services.AddSingleton(_client);
-        Services.AddSingleton(_read);
         Services.AddSingleton<IHelpCatalogue>(_read);
         Services.AddSingleton<IHelpShotCatalogue>(_read);
         Services.AddSingleton<IClassCatalogueLinks>(_read);
@@ -105,7 +103,7 @@ public sealed class HelpReaderTests : FlowOSTestContext
     public void TheList_IsTheSites_AndItsBackIsTheHosts()
     {
         var left = 0;
-        var cut = Render<HelpReader>(p => p.Add(x => x.OnLeave, () => left++));
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.OnLeave, () => left++));
 
         Assert.Equal("Довідка", cut.Find("h1.hi-title").TextContent.Trim());
         Assert.Contains(" " + _published.All.Count + " ", cut.Find(".hi-facts").TextContent, StringComparison.Ordinal);
@@ -119,7 +117,7 @@ public sealed class HelpReaderTests : FlowOSTestContext
     public void AnArticle_TakesItsPicturesFromTheSite_AndItsBackIsTheHosts()
     {
         var back = 0;
-        var cut = Render<HelpReader>(p => p.Add(x => x.Slug, "create-series").Add(x => x.OnList, () => back++));
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, "create-series").Add(x => x.OnList, () => back++));
 
         Assert.Equal("Як створити серію занять", cut.Find("h1.hv-title").TextContent.Trim());
         Assert.Equal(Site + "/help/shots/create-series/1-390-dark.jpg", cut.Find(".hp-shot img").GetAttribute("src"));
@@ -129,12 +127,12 @@ public sealed class HelpReaderTests : FlowOSTestContext
 
     [Fact]
     public void TheArticleAboutBooking_LeadsToTheClassCatalogue() =>
-        Assert.Equal("/classes", Render<HelpReader>(p => p.Add(x => x.Slug, "book-a-class")).Find("a.chl").GetAttribute("href"));
+        Assert.Equal("/classes", Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, "book-a-class")).Find("a.chl").GetAttribute("href"));
 
     [Fact]
     public void AnUnknownArticle_IsToldAsOnTheSite()
     {
-        var cut = Render<HelpReader>(p => p.Add(x => x.Slug, "no-such-article"));
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, "no-such-article"));
 
         Assert.Equal("Такої статті немає", cut.Find("h1.hp-missing-title").TextContent.Trim());
         Assert.Equal("/help", cut.Find("a.hp-missing-link").GetAttribute("href"));
@@ -148,7 +146,7 @@ public sealed class HelpReaderTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", Guid.NewGuid().ToString())], "test"));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<HelpReader>(c => c.Add(x => x.Slug, "create-series")));
+            .AddChildContent<HelpReader>(c => c.Add(x => x.Catalogue, _read).Add(x => x.Slug, "create-series")));
 
         cut.FindAll("button.hv-vote-key")[key].Click();
 
@@ -162,7 +160,7 @@ public sealed class HelpReaderTests : FlowOSTestContext
     public void AnAnswerThatDidNotArrive_IsNotTheReadersTrouble()
     {
         _client.VoteAsync(default!, default, default).ReturnsForAnyArgs(_ => throw new HttpRequestException("down"));
-        var cut = Render<HelpReader>(p => p.Add(x => x.Slug, "create-series"));
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, "create-series"));
 
         cut.FindAll("button.hv-vote-key")[0].Click();
 
@@ -176,7 +174,7 @@ public sealed class HelpReaderTests : FlowOSTestContext
     {
         var answer = new TaskCompletionSource<HelpLibrary>();
         _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(_ => answer.Task, _ => Task.FromResult(HelpLibrary.Of(_published, new OneShot(), true)));
-        var cut = Render<HelpReader>(p => p.Add(x => x.Slug, slug));
+        var cut = Render<HelpReader>(p => p.Add(x => x.Catalogue, _read).Add(x => x.Slug, slug));
 
         Assert.NotEmpty(cut.FindAll("[aria-busy='true']"));
         Assert.NotEmpty(cut.FindAll(slug is null ? "a.hi-back" : "a.hf-back"));
@@ -197,7 +195,7 @@ public sealed class HelpReaderTests : FlowOSTestContext
         Exception? told = null;
         ScreenFailure host = e => { told = e; return true; };
 
-        var cut = Render<CascadingValue<ScreenFailure>>(p => p.Add(x => x.Value, host).AddChildContent<HelpReader>());
+        var cut = Render<CascadingValue<ScreenFailure>>(p => p.Add(x => x.Value, host).AddChildContent<HelpReader>(c => c.Add(x => x.Catalogue, _read)));
 
         Assert.IsType<HttpRequestException>(told);
         Assert.Empty(cut.FindAll(".fer"));

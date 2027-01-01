@@ -55,6 +55,7 @@ public sealed class FirstPartyApiEndpointTests
         { "POST", "/api/me/privacy/copy" },
         { "POST", "/api/me/privacy/correction" },
         { "GET", "/api/me/help" },
+        { "GET", "/api/me/help/choice" },
         { "POST", "/api/me/help/create-series/vote" },
         { "GET", "/api/me/whats-new" },
         { "POST", "/api/me/whats-new/viewed" },
@@ -450,6 +451,18 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "GET", "/api/me/next-class", student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/next-class/" + Guid.NewGuid(), student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot.GetProperty("id").GetGuid()}\"}}")).StatusCode);
+
+        // #14041 — «Чим допомогти?» offers the class booked by the token's person, and nothing of it to another.
+        using (var choice = await Json(await SendAsync(client, "GET", "/api/me/help/choice", student.Access)))
+        {
+            Assert.Equal(slot.GetProperty("id").GetGuid(), choice.RootElement.GetProperty("next").GetProperty("slotId").GetGuid());
+            Assert.True(choice.RootElement.GetProperty("hasClasses").GetBoolean());
+        }
+        using (var nobody = await Json(await SendAsync(client, "GET", "/api/me/help/choice", other.Access)))
+        {
+            Assert.Equal(JsonValueKind.Null, nobody.RootElement.GetProperty("next").ValueKind);
+            Assert.False(nobody.RootElement.GetProperty("hasClasses").GetBoolean());
+        }
 
         await AssertTheHallIsNamedInBothLanguagesAsync(path);
         using var mine = await Json(await SendAsync(client, "GET", path, student.Access));

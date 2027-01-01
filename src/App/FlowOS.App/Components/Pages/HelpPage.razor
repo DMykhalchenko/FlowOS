@@ -8,10 +8,11 @@
 @using FlowOS.App.PlatformServices
 @using FlowOS.Web.Components.Pages.Help
 @inject IJSRuntime JS
+@inject FlowOS.Web.Help.ReadHelpCatalogue Library
 
 @if (Actor is not null)
 {
-    <HelpReader Slug="@Slug" OnLeave="@(() => LeavePageAsync("/me/feed"))" OnList="ToListAsync" />
+    <HelpReader Catalogue="Library" Slug="@Slug" OnLeave="@(() => LeavePageAsync("/me/feed"))" OnList="ToListAsync" />
 }
 
 @code {
@@ -32,9 +33,8 @@
             return;
 
         _shown = Slug;
-        // The page of the shell scrolls, not the document, and it keeps its place while the articles change in it.
-        if (!firstRender)
-            await JS.ToTopAsync();
+        // The page of the shell scrolls, not the document, and it keeps the place of whatever was shown before.
+        await JS.ToTopAsync();
         if (Slug is null)
             _list = await JS.StepAsync();
     }

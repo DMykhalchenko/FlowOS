@@ -9,10 +9,10 @@ public sealed class ShellReleaseFlagGateTests
 {
     // #13954 — what is finished for the phone is named in the gate; everything else stays out of the app.
     [Fact]
-    public void OnlyTheDockOfThePhone_IsOn_AndEveryOtherDeclaredFlagReadsOff()
+    public void OnlyTheDockOfThePhoneAndTheHelpMark_AreOn_AndEveryOtherDeclaredFlagReadsOff()
     {
         var gate = new ShellReleaseFlagGate();
 
-        Assert.Equal([ReleaseFlags.ShellDockPrimaryAction], ReleaseFlags.All.Where(gate.IsEnabled));
+        Assert.Equal([ReleaseFlags.HelpChoice, ReleaseFlags.ShellDockPrimaryAction], ReleaseFlags.All.Where(gate.IsEnabled));
     }
 }
