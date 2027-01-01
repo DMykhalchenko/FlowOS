@@ -16,6 +16,8 @@ public static class ClassCatalogueWebExtensions
 
         services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, FlowOS.Web.ClassCatalogue.ClassCatalogueResolver>();
 
+        services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueReader, FlowOS.Web.ClassCatalogue.ClassCatalogueReader>();
+
         return services;
     }
 }

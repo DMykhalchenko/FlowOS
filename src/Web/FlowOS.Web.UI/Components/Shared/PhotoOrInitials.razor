@@ -9,7 +9,7 @@
 }
 else
 {
-    <img class="@(IsSpace ? "poi-img space-logo" : "poi-img")" data-initials="@Initials" src="@MediaImage.Src($"/media/{MediaRef}", MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" />
+    <img class="@(IsSpace ? "poi-img space-logo" : "poi-img")" data-initials="@Initials" src="@MediaImage.Src($"/media/{MediaRef}", MediaVariant.Thumbnail, MediaHost)" alt="" loading="lazy" decoding="async" />
 }
 
 @code {
@@ -17,6 +17,9 @@ else
 
     // The logo of a space lies on a light ground in the dark theme (D52-P12); the photo of a person does not.
     [Parameter] public bool IsSpace { get; set; } = true;
+
+    /// <summary>The site the file is read from; null where the page is the site itself.</summary>
+    [Parameter] public string? MediaHost { get; set; }
 
     [Parameter, EditorRequired] public string Initials { get; set; } = string.Empty;
 }

@@ -107,6 +107,18 @@ public sealed class ClassCatalogueCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cc-cal"));
     }
 
+    // Boards ClassCatalogueWeek «9–15 лист», ClassCatalogueMonth «Листопад» and their Desk pairs «9–15 листопада», «Листопад 2026».
+    [Theory]
+    [InlineData("?view=week", "9–15 лист", "9–15 листопада")]
+    [InlineData("?view=month", "Листопад", "Листопад 2026")]
+    public void ThePhone_WritesAShortHeading_AndTheDesktopTheWholeOne(string query, string phone, string desktop)
+    {
+        var cut = RenderCity(query);
+
+        Assert.Equal(phone, cut.Find(".cc-cal-title .cc-cal-short").TextContent);
+        Assert.Equal(desktop, cut.Find(".cc-cal-title .cc-cal-long").TextContent);
+    }
+
     [Fact]
     public void TheCitysCalendar_ShowsTheCity_AndADirectionChipLeadsToItsCalendar()
     {
