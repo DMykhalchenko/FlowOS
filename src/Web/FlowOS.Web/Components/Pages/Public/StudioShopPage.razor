@@ -1,0 +1,101 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/s/{Slug}/shop"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Shop
+@inject IPublicShopClient Shop
+@inject FlowOS.Web.Scheduling.IStudioPublicHomeClient StudioHome
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+<PageTitle>@(_shop is not null ? _shop.SpaceName + Localizer["StudioShop.PageTitleSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<HeadContent>
+    @if (_shop is not null)
+    {
+        var description = _shop.SpaceName + Localizer["StudioShop.MetaDescriptionSuffix"];
+        var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/shop";
+        <meta name="description" content="@description" />
+        <link rel="canonical" href="@url" />
+    }
+</HeadContent>
+
+@if (_notFound)
+{
+    <div class="shp-not-found">
+        <p>@Localizer["StudioClasses.NotFound"]</p>
+        <a href="/">@Localizer["StudioClasses.BackToHome"]</a>
+    </div>
+}
+else
+{
+    <ShopShelf Slug="@Slug" Shop="_shop" PanelOpen="@(_chosen is not null)" />
+    @* Drawn once the circuit is up: a form pressed before that would leave through the address bar with the phone in it. *@
+    @if (_chosen is not null && RendererInfo.IsInteractive)
+    {
+        <ShopOrderSheet @key="_chosen.Id" Slug="@Slug" Product="_chosen" Person="_person" OnClose="CloseSheet" OnShelfChanged="ReadShelfAsync" />
+    }
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>The product whose order sheet is open.</summary>
+    [SupplyParameterFromQuery(Name = "product")] private string? ProductQuery { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _notFound;
+    private string? _loadedSlug;
+    private SpaceShop? _shop;
+    // As it stood when it was pressed: the sheet keeps its own newer reading, and a product that sells out does not pull the sheet away.
+    private ProductDto? _chosen;
+    private PlatformActorId? _person;
+
+    private string ShopHref => $"/s/{Slug}/shop";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Opening and closing the sheet changes only the query: the shelf stays as it is.
+        if (_loadedSlug != Slug)
+            await LoadAsync();
+
+        _chosen = _chosen is { } open && open.Id.ToString() == ProductQuery
+            ? open
+            : _shop?.Products.FirstOrDefault(p => p.StockCount > 0 && p.Id.ToString() == ProductQuery);
+    }
+
+    private async Task LoadAsync()
+    {
+        _shop = null;
+        _notFound = false;
+        _loadedSlug = Slug;
+        _chosen = null;
+
+        var (name, products) = await Shop.GetPublicProductsAsync(Slug, CancellationToken.None);
+        if (name is null)
+        {
+            _notFound = true;
+        }
+        else
+        {
+            // The same picture as on /s/{slug} and its classes (#13502).
+            var home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+            _shop = new SpaceShop(name, products, home?.GalleryImagesOrEmpty.FirstOrDefault(), home?.CoverFocusX, home?.CoverFocusY);
+            var user = AuthState is null ? null : (await AuthState).User;
+            _person = Guid.TryParse(user?.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var id) ? PlatformActorId.From(id) : null;
+        }
+    }
+
+    private async Task ReadShelfAsync()
+    {
+        var (name, products) = await Shop.GetPublicProductsAsync(Slug, CancellationToken.None);
+        if (name is not null && _shop is { } shown)
+            _shop = shown with { Products = products };
+    }
+
+    private void CloseSheet() => Nav.NavigateTo(ShopHref, replace: true);
+}

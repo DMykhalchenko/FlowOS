@@ -29,14 +29,14 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
 
     private Order() { }
 
-    public static Order Place(TenantId tenantId, ShopClientId clientId, IEnumerable<OrderLineItem> items, DateTimeOffset now)
+    public static Order Place(TenantId tenantId, ShopClientId clientId, IEnumerable<OrderLineItem> items, DateTimeOffset now, OrderId? id = null)
     {
         var lineItems = items.ToList();
         if (lineItems.Count == 0) throw new InvalidOperationException("shop.order_empty");
 
         var order = new Order
         {
-            Id = OrderId.New(),
+            Id = id ?? OrderId.New(),
             TenantId = tenantId,
             ClientId = clientId,
             Status = OrderStatus.Pending,

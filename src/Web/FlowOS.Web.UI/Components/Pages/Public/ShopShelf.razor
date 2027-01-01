@@ -1,0 +1,119 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The shelf of a space's public shop (boards SpaceShop, DeskSpaceShopItem), drawn by the site and by the app (#14019). With no shop it is the shelf being read, or what Instead says of it. *@
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Media
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Shop
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Shop is { } shop)
+{
+    @* From 48rem the photo of the space stands beside the shelf, and the page narrows while the order panel is open. LandingLayout.razor.css
+       reads `shp-frame` and `shp-frame--panel`: no site strip from 48rem, and the footer steps aside with the page. *@
+    <div class="shp-frame @(PanelOpen ? "shp-frame--panel" : null)">
+        <div class="shp-photo">
+            @if (shop.Photo is not null)
+            {
+                <img class="shp-photo-img" src="@MediaImage.Src(shop.Photo, host: MediaHost)" srcset="@MediaImage.SrcSet(shop.Photo, MediaHost)" sizes="(min-width: 48rem) 46vw, 1px"
+                     loading="lazy" decoding="async" alt="" data-cover-focus="@CoverFocusAttribute.Format(shop.PhotoFocusX, shop.PhotoFocusY)" />
+            }
+            else
+            {
+                <div class="shp-photo-none" aria-hidden="true">
+                    <FlowIcon Name="camera" Size="44" Decorative="true" />
+                    <span>@Localizer["StudioHome.HeroPhotoPlaceholder"]</span>
+                </div>
+            }
+            <a class="shp-brand" href="/practitioners" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+        </div>
+        <div class="shp-shell">
+            <div class="shp-header">
+                <a class="shp-back" href="/s/@Slug">‹ @shop.SpaceName</a>
+                <h1 class="shp-title">@Localizer["StudioShop.Subtitle"]</h1>
+                <p class="shp-lede">@Localizer["StudioShop.Lede"]</p>
+            </div>
+
+            @if (shop.Products.Count == 0)
+            {
+                <div class="shp-empty">
+                    <p class="shp-empty-msg">@Localizer["StudioShop.Empty"]</p>
+                    <a class="shp-empty-action" href="/s/@Slug">@Localizer["StudioClasses.BackToStudio"]</a>
+                </div>
+            }
+            else
+            {
+                <div class="shp-cards">
+                    @foreach (var product in shop.Products)
+                    {
+                        @* A link, not a key: the open product has an address, so «Назад» closes the sheet. What is sold out cannot be ordered and is not pressable. *@
+                        if (product.StockCount > 0)
+                        {
+                            <a class="shp-card" href="/s/@Slug/shop?product=@product.Id" @onclick="() => OnOpen.InvokeAsync(product.Id)" @onclick:preventDefault="OnOpen.HasDelegate">@CardBody(product)</a>
+                        }
+                        else
+                        {
+                            <div class="shp-card shp-card--out">@CardBody(product)</div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+else if (Instead is not null)
+{
+    <div class="shp-shell">
+        <a class="shp-back" href="/s/@Slug" @onclick="() => OnBack.InvokeAsync()" @onclick:preventDefault="OnBack.HasDelegate">‹ @Localizer["Detail.Back"]</a>
+        @Instead
+    </div>
+}
+else
+{
+    <div class="shp-shell" aria-busy="true" aria-label="@Localizer["StudioShop.Loading"]">
+        <div class="shp-skel shp-skel--hdr"></div>
+        <div class="shp-cards">
+            <div class="shp-skel shp-skel--card"></div>
+            <div class="shp-skel shp-skel--card"></div>
+            <div class="shp-skel shp-skel--card"></div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    [Parameter, EditorRequired] public SpaceShop? Shop { get; set; }
+
+    /// <summary>The order of a product is open beside the shelf.</summary>
+    [Parameter] public bool PanelOpen { get; set; }
+
+    /// <summary>Where the photos are kept, for a screen that is not the site's own page.</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
+    /// <summary>Why there is no shelf to draw.</summary>
+    [Parameter] public RenderFragment? Instead { get; set; }
+
+    /// <summary>A host that opens the product itself; without it the card is a plain link.</summary>
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    /// <summary>A host for which «‹ Назад», drawn while there is no space to name, is the step back.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    private RenderFragment CardBody(ProductDto product) =>
+        @<text>
+            <div class="shp-img">
+                @if (product.ImageRef is { Length: > 0 } imageRef)
+                {
+                    <img src="@($"{MediaHost}/media/{imageRef}")" alt="" />
+                }
+                else
+                {
+                    <FlowIcon Name="image" Size="44" Decorative="true" />
+                }
+            </div>
+            <p class="shp-name">@product.Name</p>
+            <p class="shp-price">@PublicPriceDisplay.Format(product.PriceKopecks)</p>
+            <p class="shp-stock">@ShopStock.Text(Localizer, product.StockCount)</p>
+        </text>;
+}

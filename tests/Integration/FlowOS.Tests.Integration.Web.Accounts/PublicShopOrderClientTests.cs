@@ -181,6 +181,27 @@ public sealed class PublicShopOrderClientTests : IDisposable
         Assert.DoesNotContain(_root.Sms.Sent, m => m.To == phone);
     }
 
+    // #14019 — the same order sent again after its answer was lost is the order already placed, though the last pieces went with it; another person cannot reach it by its name.
+    [Fact]
+    public async Task AnOrderSentAgainUnderItsOwnName_IsTheSameOrder_AndIsNobodyElses()
+    {
+        var shop = await SeedAsync(stock: 2);
+        var person = await SeedAccountAsync(NewPhone());
+        var other = await SeedAccountAsync(NewPhone());
+        var choice = shop.Choice(2) with { Order = Guid.NewGuid() };
+
+        var first = await Client.PlaceAsPersonAsync(choice, person, CancellationToken.None);
+        var again = await Client.PlaceAsPersonAsync(choice, person, CancellationToken.None);
+        var theirs = await Client.PlaceAsPersonAsync(choice, other, CancellationToken.None);
+
+        Assert.NotNull(first.Placed);
+        Assert.Equal((first.Placed.Quantity, first.Placed.TotalKopecks), (again.Placed!.Quantity, again.Placed.TotalKopecks));
+        Assert.Equal(first.Placed.HeldUntilUtc, again.Placed.HeldUntilUtc, TimeSpan.FromMilliseconds(1));
+        Assert.Null(theirs.Placed);
+        Assert.Equal(choice.Order, Assert.Single(await OrdersAsync(shop)).Id.Value);
+        Assert.Equal(0, await StockAsync(shop));
+    }
+
     // Signed out, but the number keys an account: the order is that account's own, so it shows in «Мої оплати».
     [Fact]
     public async Task AGuestWhosePhoneKeysAnAccount_OrdersAsThatAccount()
