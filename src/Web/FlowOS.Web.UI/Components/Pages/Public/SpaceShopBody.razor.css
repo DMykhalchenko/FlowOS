@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ssb-absent {
+    margin: 32px 0 0;
+    font-size: 15px;
+    text-align: center;
+    color: var(--sumi-2);
+}
