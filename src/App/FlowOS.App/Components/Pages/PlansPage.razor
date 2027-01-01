@@ -5,6 +5,7 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inherits SheetPage
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Modules.LearningPaths.Application.Queries
 @using FlowOS.Web.LearningPaths
 
 @if (Actor is not null)
@@ -17,7 +18,7 @@
             <Detail>
                 @if (Opened is { } plan)
                 {
-                    <EnrollmentDetail Enrollment="new EnrollmentFeedItem(plan)" OnStepCompleted="ReloadAsync" OnResolved="CloseAndReloadAsync" OnClose="CloseAsync" />
+                    <EnrollmentDetail Enrollment="new EnrollmentFeedItem(plan)" OnStepCompleted="ReloadAsync" OnResolved="PlanResolvedAsync" OnClose="CloseAsync" />
                 }
             </Detail>
         </FlowMasterDetail>
@@ -45,9 +46,11 @@
 
     private Task ReloadAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
 
-    private async Task CloseAndReloadAsync()
+    // A late answer reads the list again and leaves the plan opened since on screen.
+    private async Task PlanResolvedAsync(EnrollmentProgressView progress)
     {
-        await CloseAsync();
+        if (Plan == progress.EnrollmentId)
+            await CloseAsync();
         await ReloadAsync();
     }
 }
