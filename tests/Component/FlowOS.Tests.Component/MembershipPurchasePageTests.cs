@@ -984,7 +984,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
             new(default, "sentinel", null, true, null);
 
         public async Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
-            string tenantSlug, Guid planId, CancellationToken cancellationToken)
+            string tenantSlug, Guid planId, PlatformActorId? viewer, CancellationToken cancellationToken)
         {
             if (HangOnContext)
                 await new TaskCompletionSource().Task;

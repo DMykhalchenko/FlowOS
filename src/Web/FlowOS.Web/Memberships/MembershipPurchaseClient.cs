@@ -39,7 +39,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     }
 
     public async Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
-        string tenantSlug, Guid planId, CancellationToken cancellationToken)
+        string tenantSlug, Guid planId, PlatformActorId? viewer, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(tenantSlug))
             return null;
@@ -54,6 +54,15 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         // that is not there right now" would disclose that the tenant exists.
         if (tenant is null || tenant.Status != TenantStatus.Active)
             return null;
+
+        // DEC-401 (#14011) — a withheld space is the same 404 for everybody but the review account it belongs to. The existence middleware
+        // does not answer for this route, and the first-party API has no middleware of its own, so both doors are closed here.
+        var withheld = sp.GetRequiredService<IWithheldTenants>();
+        if (await withheld.IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false)
+            && !(viewer is { } person && await withheld.IsReviewAccountOfAsync(tenant.Id, person.Value, cancellationToken).ConfigureAwait(false)))
+        {
+            return null;
+        }
 
         // The repository read, not GetMembershipPlansQuery: the query's ActiveOnly filter would hide a
         // withdrawn plan, and Withdrawn is a state this page must tell the visitor about by name.
