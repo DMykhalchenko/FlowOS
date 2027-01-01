@@ -3,12 +3,15 @@ using FlowOS.Web.ClassCatalogue;
 
 namespace FlowOS.Web.Help;
 
-/// <summary>The help of a host with no articles of its own (#14041): empty until the library was read, and from then on the same as the site's. Read once for the life of the app; a failed read is tried again by whoever asks next.</summary>
-public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site) : IHelpCatalogue, IHelpShotCatalogue, IClassCatalogueLinks
+/// <summary>The help of a host with no articles of its own (#14041): empty until the library was read, and from then on the same as the site's. Who asks later than <see cref="Fresh"/> after the last read reads it again, over the articles already here; a failed read is tried again by whoever asks next.</summary>
+public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site, TimeProvider clock) : IHelpCatalogue, IHelpShotCatalogue, IClassCatalogueLinks
 {
-    private sealed record Shelf(HelpArticleIndex Index, IReadOnlyDictionary<(string Slug, int Step), IReadOnlyList<HelpShot>> Shots, bool ClassCatalogue);
+    /// <summary>A phone keeps an app alive for days, and an article is corrected on the site meanwhile (#14058).</summary>
+    public static readonly TimeSpan Fresh = TimeSpan.FromHours(6);
 
-    private static readonly Shelf s_empty = new(new([]), new Dictionary<(string, int), IReadOnlyList<HelpShot>>(), false);
+    private sealed record Shelf(HelpArticleIndex Index, IReadOnlyDictionary<(string Slug, int Step), IReadOnlyList<HelpShot>> Shots, bool ClassCatalogue, DateTimeOffset ReadAt);
+
+    private static readonly Shelf s_empty = new(new([]), new Dictionary<(string, int), IReadOnlyList<HelpShot>>(), false, default);
 
     private readonly object _gate = new();
     private Task? _reading;
@@ -31,7 +34,8 @@ public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site) : 
     {
         lock (_gate)
         {
-            if (IsRead)
+            // A clock set back must not keep the old articles for longer.
+            if ((clock.GetUtcNow() - _shelf.ReadAt).Duration() < Fresh)
                 return Task.CompletedTask;
 
             return _reading is { IsCompleted: false } reading ? reading : _reading = ReadOnceAsync();
@@ -48,7 +52,8 @@ public sealed class ReadHelpCatalogue(IHelpLibraryClient client, string site) : 
             library.Articles
                 .SelectMany(a => a.Steps.Select(s => (Key: (a.Slug, s.Number), Shots: (IReadOnlyList<HelpShot>)[.. s.Shots.Select(p => new HelpShot(a.Slug, s.Number, p.Width, p.Theme, p.File, p.ImageWidth, p.ImageHeight, p.Marker))])))
                 .ToDictionary(x => x.Key, x => x.Shots),
-            library.ClassCatalogue);
+            library.ClassCatalogue,
+            clock.GetUtcNow());
         Changed?.Invoke();
     }
 
