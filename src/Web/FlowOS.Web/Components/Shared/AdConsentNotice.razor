@@ -1,0 +1,136 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Integrations.Domain.AdsConversions
+@using FlowOS.Web.Integrations
+@inject IAdConsentClient Consent
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ILogger<AdConsentNotice> Logger
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IAsyncDisposable
+@* #13976 (DEC-456, boards AdConsent and DeskAdConsent): asked only of a visitor who came by a Meta ad (fbclid in the address) to a page
+   of an owner whose connection is on. No answer is «no»: nothing is kept until «Дозволити». *@
+
+@if (_ask is { } ask)
+{
+    <section class="adc" aria-label="@Localizer["AdConsent.Region"]">
+        <h2 class="adc-title">@Localizer["AdConsent.Title"]</h2>
+        <p class="adc-copy">@Localizer["AdConsent.Body", ask.RecipientName]</p>
+        <div class="adc-keys">
+            <FlowButton Style="FlowButtonStyle.Secondary" Class="adc-key" Text="@Localizer["AdConsent.Deny"]" Click="DenyAsync" />
+            <FlowButton Style="FlowButtonStyle.Secondary" Class="adc-key" Text="@Localizer["AdConsent.Allow"]" Click="AllowAsync" />
+        </div>
+        <div class="adc-links">
+            <a class="adc-link" href="/privacy">@Localizer["AdConsent.What"]</a>
+            <a class="adc-link" href="/privacy">@Localizer["AdConsent.Policy"]</a>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public AdPage Page { get; set; } = default!;
+
+    private AdConsentAsk? _ask;
+    private AdPage? _askedFor;
+    private string? _clickId;
+    private IJSObjectReference? _module;
+
+    // Routes are interactive: another page of the same kind keeps this component, and its question named somebody else.
+    protected override void OnParametersSet()
+    {
+        if (_ask is not null && Page != _askedFor)
+            _ask = null;
+    }
+
+    // After the render, so never in the prerender: the answer is the browser's, and a crawler or a link preview is nobody to ask.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query);
+        var clickId = query.TryGetValue("fbclid", out var values) ? values.ToString() : null;
+        if (!MetaClickMark.IsClickId(clickId))
+            return;
+
+        // The notice is an addition to the page: a failure here is logged and the page stays as it is.
+        try
+        {
+            var page = Page;
+            var ask = await Consent.AskForAsync(page, CancellationToken.None);
+            if (ask is null)
+                return;
+
+            _module = await OptionalJsModule.ImportAsync(JS, "ad-consent", Logger);
+            if (_module is null || await _module.InvokeAsync<bool>("answered", ask.RecipientKey))
+                return;
+
+            if (page != Page)
+                return;
+
+            (_ask, _askedFor, _clickId) = (ask, page, clickId);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The ad consent notice could not be offered");
+        }
+    }
+
+    private async Task DenyAsync()
+    {
+        if (_ask is not { } ask || _askedFor is not { } page || _module is null)
+            return;
+
+        _ask = null;
+        try
+        {
+            // An earlier «Дозволити» of this browser is taken back; a browser without a key has allowed nothing and gets none.
+            if (await _module.InvokeAsync<Guid?>("known") is { } key)
+                await Consent.RefuseAsync(page, key, CancellationToken.None);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "remember", ask.RecipientKey);
+        }
+        catch (Exception ex)
+        {
+            // The refusal did not take, so the question stays up to be answered again.
+            if (page == Page)
+                _ask = ask;
+            Logger.LogWarning(ex, "The visitor's refusal could not be kept");
+        }
+    }
+
+    private async Task AllowAsync()
+    {
+        if (_ask is not { } ask || _askedFor is not { } page || _clickId is null || _module is null)
+            return;
+
+        _ask = null;
+        try
+        {
+            var visitor = await _module.InvokeAsync<Visitor>("visitor");
+            await Consent.AllowAsync(page, visitor.Key, _clickId, visitor.UserAgent, CancellationToken.None);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "remember", ask.RecipientKey);
+        }
+        catch (Exception ex)
+        {
+            // Nothing was agreed as far as FlowOS keeps it, so nothing will be sent.
+            Logger.LogWarning(ex, "The visitor's permission could not be kept");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
+        }
+    }
+
+    internal sealed record Visitor(Guid Key, string? UserAgent);
+}

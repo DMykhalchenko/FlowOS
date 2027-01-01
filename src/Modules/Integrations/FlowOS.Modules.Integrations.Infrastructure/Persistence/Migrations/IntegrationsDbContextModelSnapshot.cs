@@ -17,7 +17,7 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231193945_AddAdsConversionConnections";
+    public override string LastMigrationId => "20261231205124_AddAdClickPermissions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -207,6 +207,42 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.SpaceAdClickPermission", b =>
+            {
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("VisitorKey")
+                    .HasColumnType("uuid")
+                    .HasColumnName("visitor_key");
+
+                b.Property<string>("ClickMark")
+                    .IsRequired()
+                    .HasMaxLength(1032)
+                    .HasColumnType("character varying(1032)")
+                    .HasColumnName("click_mark");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("GivenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("given_at");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("user_agent");
+
+                b.HasKey("TenantId", "VisitorKey");
+
+                b.HasIndex("ExpiresAt");
+
+                b.ToTable("space_ad_click_permissions", "integrations");
+            });
+
         modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.SpaceAdsConversionConnection", b =>
             {
                 b.Property<Guid>("TenantId")
@@ -251,6 +287,42 @@ partial class IntegrationsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("TenantId");
 
                 b.ToTable("space_ads_conversion_connections", "integrations");
+            });
+
+        modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherAdClickPermission", b =>
+            {
+                b.Property<Guid>("ActorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("actor_id");
+
+                b.Property<Guid>("VisitorKey")
+                    .HasColumnType("uuid")
+                    .HasColumnName("visitor_key");
+
+                b.Property<string>("ClickMark")
+                    .IsRequired()
+                    .HasMaxLength(1032)
+                    .HasColumnType("character varying(1032)")
+                    .HasColumnName("click_mark");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("GivenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("given_at");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("user_agent");
+
+                b.HasKey("ActorId", "VisitorKey");
+
+                b.HasIndex("ExpiresAt");
+
+                b.ToTable("teacher_ad_click_permissions", "integrations");
             });
 
         modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherAdsConversionConnection", b =>

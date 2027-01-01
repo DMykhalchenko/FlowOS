@@ -623,6 +623,7 @@ public static class HostWebExtensions
         // Zoom Z1 (#10373, DEC-410): the Zoom room of an online class and the person's Zoom connection; one operation, one child scope (ADR-0014).
         services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
         services.AddScoped<FlowOS.Web.Integrations.IAdsConversionsClient, FlowOS.Web.Integrations.AdsConversionsClient>();
+        services.AddScoped<FlowOS.Web.Integrations.IAdConsentClient, FlowOS.Web.Integrations.AdConsentClient>();
 
         services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
         services.AddScoped<FlowOS.Web.WhatsNew.IMyWhatsNewClient, FlowOS.Web.WhatsNew.MyWhatsNewClient>();
