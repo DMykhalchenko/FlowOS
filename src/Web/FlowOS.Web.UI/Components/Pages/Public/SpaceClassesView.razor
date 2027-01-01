@@ -692,10 +692,15 @@ else
         _justCopied = false;
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        await _gone.CancelAsync();
+        _gone.Cancel();
         _gone.Dispose();
+        return DisposeModulesAsync();
+    }
+
+    private async ValueTask DisposeModulesAsync()
+    {
         if (_shareModule is { } share) await JsInteropTeardown.DisposeQuietlyAsync(() => share.DisposeAsync());
         if (_revealModule is { } reveal) await JsInteropTeardown.DisposeQuietlyAsync(() => reveal.DisposeAsync());
     }
