@@ -22,4 +22,7 @@ public static class DockRoles
     // The key of the previous dock that OPENED the step. The page marks it; when the step is left by «Назад» or Esc the
     // focus goes back to it.
     public const string ConfirmOpener = "confirm-opener";
+
+    // #13924 (boards MyPlanLevels, DeskMyPlanLevels) — «Готово» of a sheet that closes it: a key on the phone; from 768 px the panel's ✕ does the same, so the foot does not draw it (FlowPanelActions).
+    public const string Done = "done";
 }

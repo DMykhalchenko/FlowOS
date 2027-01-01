@@ -13,6 +13,8 @@ public sealed class ExternalAuthStateProvider : AuthenticationStateProvider, Flo
 
     private AuthenticationState _state = new(Anonymous);
 
+    public bool IsSignedIn => _state.User.Identity?.IsAuthenticated == true;
+
     public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(_state);
 
     public void SignIn(ClaimsPrincipal user)

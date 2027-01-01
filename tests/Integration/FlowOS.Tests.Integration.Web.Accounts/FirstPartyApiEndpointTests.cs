@@ -139,6 +139,8 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/studios/any-studio/classes" },
         { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
+        { "GET", "/api/me/gift/Ab3_efgh-j0123456789AB" },
+        { "POST", "/api/me/gift/Ab3_efgh-j0123456789AB/activation" },
         { "PUT", "/api/me/push-token" },
         { "DELETE", "/api/me/push-token" },
     };
@@ -592,6 +594,78 @@ public sealed class FirstPartyApiEndpointTests
             request.Headers.Authorization = new("Bearer", access);
             return client.SendAsync(request);
         }
+    }
+
+
+    // #14024 — a gift is activated by the person of the token, once; to anybody else it is then a spent gift, and a code no gift has is told apart from nothing else.
+    [Fact]
+    public async Task AGift_IsActivatedByThePersonOfTheToken_Once()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        var at = "/api/me/gift/" + await SellAGiftAsync(factory);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", at, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "POST", at + "/activation", null)).StatusCode);
+        foreach (var nothing in new[] { "/api/me/gift/not-a-code", "/api/me/gift/" + FlowOS.Modules.Memberships.Domain.ValueObjects.GiftCode.New().Value })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", nothing, student.Access)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", nothing + "/activation", student.Access)).StatusCode);
+        }
+
+        Assert.Equal("Offer", await ViewAsync("GET", at, student));
+        Assert.Equal("Activated", await ViewAsync("POST", at + "/activation", student));
+        Assert.Equal("Mine", await ViewAsync("POST", at + "/activation", student));
+        Assert.Equal("Mine", await ViewAsync("GET", at, student));
+        Assert.Equal("Taken", await ViewAsync("GET", at, other));
+        Assert.Equal("Taken", await ViewAsync("POST", at + "/activation", other));
+
+        async Task<string?> ViewAsync(string method, string path, Shell person)
+        {
+            using var sheet = await Json(await SendAsync(client, method, path, person.Access));
+            Assert.Equal("demo-stand", sheet.RootElement.GetProperty("gift").GetProperty("studioSlug").GetString());
+            return sheet.RootElement.GetProperty("view").GetString();
+        }
+    }
+
+    // #14024 — looks and presses spend one count, and past it nothing is said about the code: a gift that exists and one that does not are refused alike.
+    [Fact]
+    public async Task TooManyGiftLinks_AreRefused_WhetherOrNotTheGiftExists()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("RateLimiting:GiftLink:LookupPerIpPermitLimit", "2"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var at = "/api/me/gift/" + await SellAGiftAsync(factory);
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", at, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", "/api/me/gift/not-a-code/activation", student.Access)).StatusCode);
+
+        foreach (var (method, path) in new[] { ("GET", at), ("POST", at + "/activation"), ("GET", "/api/me/gift/not-a-code") })
+        {
+            var refused = await SendAsync(client, method, path, student.Access);
+            Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+            using var body = await Json(refused);
+            Assert.Equal("gift_lookups_spent", body.RootElement.GetProperty("error").GetString());
+        }
+    }
+
+    private static async Task<string> SellAGiftAsync(FirstPartyHost factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var stand = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None))!;
+        var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        var buyer = new PlatformActorId(Guid.NewGuid());
+        var plan = FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan.Create(stand.Id, "Абонемент 8", 8, false, 30, 240_000, giftValidMonths: 6);
+        var purchase = FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase.RequestGift(
+            plan, FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId.New(), buyer, "Марія", "Більше руху", now);
+        var code = FlowOS.Modules.Memberships.Domain.ValueObjects.GiftCode.New();
+        db.AddRange(plan, purchase);
+        db.Add(purchase.IssueGift(code, now, TimeZoneInfo.Utc, now, buyer));
+        await db.SaveChangesAsync();
+        return code.Value;
     }
 
     private static async Task<JsonDocument> JsonInAsync(HttpClient client, string language, string path, string access)

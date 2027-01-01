@@ -660,6 +660,14 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The order.** `PUT …/shop/orders/{orderId}` with the product, the number and the price shown, for the person of the token. The sheet names the order before it sends it, so the same order sent again after a lost answer is the one already placed and takes no more stock. A product that sold out, has fewer left or costs something else now is a 409 with the product as it is, and the sheet says so in the words of the site.
 - **The app.** `SpaceShopBody` reads and shows the shelf, `ShopPage.razor` holds the open product in the address (`?product=`), so «back» closes it first. The screen has the top row of its own (`ShellTarget.IsShop`, `sh--step`): «‹» with the name of the space leads to its page, as on the site; «‹ Назад», drawn when there is no space to name, is the step back.
 
+## Activating a gift in the app (net11 3.9ab, #14024)
+
+- **One view, two hosts.** `GiftRedeemView` draws every state of `/gift/{code}` from a `GiftSheet`. The page of the site keeps the sign-in, the limit of lookups across the prerender and the head of the document; the app's half is `GiftActivation`.
+- **The read and the press.** `IGiftRedemptionClient` (its contract is in `FlowOS.Web.Contracts` now); over HTTP it is `GET /api/me/gift/{code}` and `POST …/activation`. The person is the token's, never a parameter.
+- **The code is a credential.** The segment before it is called `gift` so that `SecretPathRedactionEnricher` and the trace processor mask it with no rule of their own; the client names neither the code nor the address in an error. Looks and presses spend the same count by address as the page of the site (60 in 15 minutes); past it the API answers 429 `gift_lookups_spent` before it looks the code up, and the screen shows «Забагато спроб». The general limit of requests stays `rate_limited` and reads as a failure to try again.
+- **Signed out, a gift is the site's** (`ShellTarget.DrawsFor`): the app's sign-in does not come back to a link, and a gift is mostly opened by somebody new.
+- **What stays on the web.** Buying a gift (`/s/{slug}/buy/{plan}?gift=1`), the terms and the refund rules.
+
 ## A web view too old for the app (#13981)
 
 - **The limit is Chrome 111** (`ShellWebView.Lowest`). `blazor.webview.js` does not parse below 80; the library's colours are made with `color-mix`, known from 111, so between 80 and 110 the app would start and be drawn wrong. Raise the number when the library starts to need something newer.

@@ -16,7 +16,7 @@
 
 @if (_failed)
 {
-    <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+    <FlowErrorState Title="@Localizer["Detail.LoadError"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
 }
 else if (_loading)
 {

@@ -4348,6 +4348,9 @@
   <data name="StudioHome.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
   </data>
+  <data name="StudioHome.ShopHeading" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
@@ -12315,5 +12318,23 @@
   </data>
   <data name="AdConsent.WhatHref" xml:space="preserve">
     <value>/privacy#section-4</value>
+  </data>
+  <data name="Enrollment.Progress" xml:space="preserve">
+    <value>Прогрес</value>
+  </data>
+  <data name="Enrollment.Levels" xml:space="preserve">
+    <value>Рівні</value>
+  </data>
+  <data name="Enrollment.LevelPassed" xml:space="preserve">
+    <value>пройдено</value>
+  </data>
+  <data name="Enrollment.LevelYours" xml:space="preserve">
+    <value>ваш рівень</value>
+  </data>
+  <data name="Enrollment.LevelMarkedBy" xml:space="preserve">
+    <value>Рівень відзначає {0}.</value>
+  </data>
+  <data name="Enrollment.HoursNote" xml:space="preserve">
+    <value>Рахуються ваші години на заняттях з дисципліни плану від дня, коли ви його почали.</value>
   </data>
 </root>

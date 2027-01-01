@@ -4345,6 +4345,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (opens in a new tab)</value>
   </data>
+  <data name="StudioHome.ShopHeading" xml:space="preserve">
+    <value>Shop</value>
+  </data>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>
@@ -12309,5 +12312,23 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="AdConsent.WhatHref" xml:space="preserve">
     <value>/privacy#who-else-receives-data</value>
+  </data>
+  <data name="Enrollment.Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="Enrollment.Levels" xml:space="preserve">
+    <value>Levels</value>
+  </data>
+  <data name="Enrollment.LevelPassed" xml:space="preserve">
+    <value>passed</value>
+  </data>
+  <data name="Enrollment.LevelYours" xml:space="preserve">
+    <value>your level</value>
+  </data>
+  <data name="Enrollment.LevelMarkedBy" xml:space="preserve">
+    <value>{0} marks your level.</value>
+  </data>
+  <data name="Enrollment.HoursNote" xml:space="preserve">
+    <value>Your hours in classes of the plan’s discipline count from the day you started it.</value>
   </data>
 </root>
