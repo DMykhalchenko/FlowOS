@@ -5511,6 +5511,8 @@
                 Summary = existing.Summary with { Status = progress.Status, CompletedAt = progress.CompletedAt },
             };
         }
-        ClearSelection();
+        // A late answer settles its own row and leaves the plan opened since on screen.
+        if (_selectedEnrollment?.Summary.EnrollmentId == progress.EnrollmentId)
+            ClearSelection();
     }
 }

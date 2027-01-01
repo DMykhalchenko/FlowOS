@@ -332,6 +332,8 @@
         if (_withdrawing || CurrentStatus != "Active")
             return false;
 
+        // The sheet may be given another plan before the answer: what it says then is not about the plan on screen.
+        var asked = _loadedId;
         _withdrawing = true;
         _withdrawError = null;
         StateHasChanged();
@@ -348,12 +350,13 @@
             // enrollment.not_active — the row's own enrollment settled under us (a concurrent Withdraw from
             // another tab, at-least-once redelivery). Report rather than throw; the reload the caller
             // triggers on the next open reflects the terminal state either way.
-            _withdrawError = DomainErrorLocalizer.Localize(ex.Message);
+            if (asked == _loadedId)
+                _withdrawError = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Withdrawing enrollment {EnrollmentId} failed", Enrollment.Summary.EnrollmentId);
-            if (OnFailure?.Invoke(ex) != true)
+            Logger.LogError(ex, "Withdrawing enrollment {EnrollmentId} failed", asked);
+            if (OnFailure?.Invoke(ex) != true && asked == _loadedId)
                 _withdrawError = Shared["Common.UnexpectedError"];
         }
 
