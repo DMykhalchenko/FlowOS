@@ -776,6 +776,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         cut.Find("[data-testid=address-district]").Click();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sas-district").Count));
+        Assert.Equal(["podil", "tsentr"], cut.FindAll(".sas-district").Select(d => d.GetAttribute("data-district")));  // by the alphabet, not the table's order (#13966)
         cut.Find("[data-district=podil]").Click();
         await PressSaveAsync(cut);
         cut.WaitForAssertion(() => Assert.Contains("Поділ", cut.Find("[data-testid=address-district]").TextContent));
