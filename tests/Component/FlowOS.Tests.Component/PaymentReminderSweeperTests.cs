@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -18,10 +19,13 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Notifications;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
@@ -55,6 +59,36 @@ public sealed class PaymentReminderSweeperTests
         Assert.Equal(payment.Id.Value.ToString(), only.CorrelationKey);
         Assert.Equal($"/me/event/{h.SlotId}", only.Parameters[NotificationParameterKeys.TargetRoute]);
         _ = slotStart;
+    }
+
+    // #14064 — the e-mail of this reminder is off until the person switches it on (DEC-336): its refusal must not take the push with it, and it is no fault to log.
+    [Fact]
+    public async Task EmailNotSwitchedOn_TheDeviceIsStillPushed_OnceAndWithoutAWarning()
+    {
+        var h = new Harness(emailSwitchedOn: false, payerHasADevice: true);
+        var (payment, _) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+        await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(85), CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal(NotificationChannel.WebPush, h.Channels.Single());
+        Assert.Equal(PaymentReminderSweeper.AbandonedTemplateKey, only.TemplateKey);
+        Assert.Empty(h.Warnings);
+    }
+
+    [Fact]
+    public async Task EmailNotSwitchedOn_NoDevice_NothingIsSentAndNothingIsLogged()
+    {
+        var h = new Harness(emailSwitchedOn: false);
+        var (payment, _) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
+
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
+        Assert.Empty(h.Warnings);
     }
 
     [Fact]
@@ -278,6 +312,9 @@ public sealed class PaymentReminderSweeperTests
         public List<(string TemplateKey, string RecipientRef, string CorrelationKey, IReadOnlyDictionary<string, string> Parameters)> Attempted { get; } = [];
         public PaymentReminderSweeper Sweeper { get; }
         public Action<string, string> MarkDelivered { get; private set; } = (_, _) => { };
+        public List<NotificationChannel> Channels { get; } = [];
+        public List<string> Warnings { get; } = [];
+        private readonly PlatformActorId _payerActor = PlatformActorId.New();
 
         public Guid PayerClientId { get; } = Guid.NewGuid();
         public Guid SlotId { get; private set; }
@@ -286,7 +323,7 @@ public sealed class PaymentReminderSweeperTests
         private readonly List<ScheduleSlot> _slots = [];
         private readonly IMonobankApiClient _monobankApi = Substitute.For<IMonobankApiClient>();
 
-        public Harness()
+        public Harness(bool emailSwitchedOn = true, bool payerHasADevice = false)
         {
             var payments = Substitute.For<IPaymentRepository>();
             payments.FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -378,6 +415,7 @@ public sealed class PaymentReminderSweeperTests
                         return Task.FromResult(false);
                     store.Add(r);
                     Attempted.Add((r.TemplateKey, r.RecipientRef, r.CorrelationKey, r.Parameters));
+                    Channels.Add(r.Channel);
                     return Task.FromResult(true);
                 });
             MarkDelivered = (templateKey, correlationKey) =>
@@ -386,8 +424,8 @@ public sealed class PaymentReminderSweeperTests
 
             var request = new RequestNotificationHandler(
                 notifications,
-                ExplicitEmailOptIn.Preferences(),
-                ExplicitEmailOptIn.PlatformPreferences(),
+                emailSwitchedOn ? ExplicitEmailOptIn.Preferences() : Substitute.For<INotificationPreferenceRepository>(),
+                emailSwitchedOn ? ExplicitEmailOptIn.PlatformPreferences() : Substitute.For<IPlatformNotificationPreferenceRepository>(),
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
                 Substitute.For<ITenantNotificationDefaultsRepository>(),
@@ -395,8 +433,32 @@ public sealed class PaymentReminderSweeperTests
 
             Sweeper = new PaymentReminderSweeper(
                 payments, orders, bookings, new GetSlotsByIdsQueryHandler(slots), reconcile, request,
-                new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), new PayerPushActorResolver(Substitute.For<IClientRepository>()),
-                NullLogger<PaymentReminderSweeper>.Instance);
+                new HostPushRequester(request, PushDevices.For(payerHasADevice ? _payerActor : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), new PayerPushActorResolver(PayerClients()),
+                new WarningLog(Warnings));
+        }
+
+        private IClientRepository PayerClients()
+        {
+            var clients = Substitute.For<IClientRepository>();
+            clients.FindAsync(Arg.Any<CrmClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    return Task.FromResult<Client?>(Client.CreateLinked(ci.Arg<TenantId>(), _payerActor, null, "Payer"));
+                });
+            return clients;
+        }
+
+        private sealed class WarningLog(List<string> warnings) : ILogger<PaymentReminderSweeper>
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (logLevel >= LogLevel.Warning)
+                    warnings.Add(formatter(state, exception));
+            }
         }
 
         public void MonobankSaysSettled() =>
