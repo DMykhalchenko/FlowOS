@@ -702,3 +702,11 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The app.** `HelpReader` is the loading, the failure and the two views; `HelpPage` is both addresses in one component, so «‹ Довідка» of an article returns to the list it was opened from. The help has no head or dock of the app (`ShellTarget.IsHelp`, `sh--step`). The mark of the help stands first in the head of every page (`ShellReleaseFlagGate` names `Release.Help.Choice`) and opens «Чим допомогти?» in `HelpSheet` over the page, with the article of the page in it; the phone's «back» closes it as any sheet drawn in place. For a signed-out person the links open the site, where the help is public.
 - **The person's classes in «Чим допомогти?»** are `GET /api/me/help/choice` (`HttpHelpChoiceClient`), the answer of the site's own `HelpChoiceClient`. `HelpChoiceState` keeps them for the one person they were read for: the app lives on after a sign-out. A failed read leaves the calm mark and the help itself.
 - **What stays on the web.** «Гіди».
+
+## Joining a shared membership in the app (net11 3.9am, #14072)
+
+- **One view, two hosts.** `MembershipJoinView` draws every state of `/m/{code}` from a `MembershipInviteSheet`. The page of the site keeps the sign-in, the limit of lookups across the prerender and the release flag; the app's half is `MembershipJoining`.
+- **The read and the press.** `IMembershipInviteClient` (its contract is in `FlowOS.Web.Contracts` now); over HTTP it is `GET /api/me/m/{code}` and `POST …/joining`. The person is the token's, never a parameter.
+- **The code is a credential**, and the segment before it is called `m`, as on the site, so the masks of the logs and of the traces cover it with no rule of their own. Looks and presses spend the count of the gift links (429 `gift_lookups_spent`).
+- **The flag.** With `Release.Memberships.Shared` off the API answers 404 before it looks the code up, and the screen shows «Запрошення не знайдено», as the site does.
+- **Signed out, an invitation is the site's** (`ShellTarget.DrawsFor`), as a gift is.

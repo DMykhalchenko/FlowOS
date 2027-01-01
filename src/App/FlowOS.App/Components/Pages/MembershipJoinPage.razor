@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Joining a shared membership in the app (net11 3.9am, #14072), at the site's own address and in the site's view (board MembershipJoin): a step with no head and no dock, and no «‹», as on the board. *@
+@page "/m/{Code}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.Web.Components.Shared
+
+@if (Actor is { } actor)
+{
+    <MembershipJoining ActorId="actor" Code="@Code" />
+}
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    protected override string Address => $"/m/{Code}";
+
+    protected override bool SheetOpen => false;
+}

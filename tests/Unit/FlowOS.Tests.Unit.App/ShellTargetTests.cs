@@ -102,6 +102,8 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus/shop?product=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/gift/Ab3_efgh-j0123456789AB")]
     [InlineData("/gift/Ab3_efgh-j0123456789AB?utm_source=telegram")]
+    [InlineData("/m/Ab3_efgh-j0123456789AB")]
+    [InlineData("/m/Ab3_efgh-j0123456789AB?utm_source=telegram")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
@@ -150,12 +152,16 @@ public sealed class ShellTargetTests
     [InlineData("/gift")]
     [InlineData("/gift/")]
     [InlineData("/gift/Ab3_efgh-j0123456789AB/more")]
+    [InlineData("/m/")]
+    [InlineData("/m/Ab3_efgh-j0123456789AB/more")]
     public void APageTheAppDoesNotHave_IsTheWebs(string path) => Assert.False(ShellTarget.Draws(path));
 
     // #14024 — the app's sign-in does not come back to a link, so a gift opened by a signed-out person is the site's; everything else is decided by the address alone.
     [Theory]
     [InlineData("/gift/Ab3_efgh-j0123456789AB", true, true)]
     [InlineData("/gift/Ab3_efgh-j0123456789AB", false, false)]
+    [InlineData("/m/Ab3_efgh-j0123456789AB", true, true)]
+    [InlineData("/m/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true, true)]
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?order=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", false, false)]
     [InlineData("/p/olena-koval?sheet=gifts", true, true)]

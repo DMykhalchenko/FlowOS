@@ -53,6 +53,8 @@ public sealed class GiftLinkSecrecyTests
     [InlineData("/GIFT/" + Code, "/GIFT/***")]
     [InlineData("/api/me/gift/" + Code, "/api/me/gift/***")]
     [InlineData("/api/me/gift/" + Code + "/activation", "/api/me/gift/***/activation")]
+    [InlineData("/api/me/m/" + Code, "/api/me/m/***")]
+    [InlineData("/api/me/m/" + Code + "/joining", "/api/me/m/***/joining")]
     [InlineData("/account/sign-in?returnUrl=%2Fgift%2F" + Code, "/account/sign-in?returnUrl=%2Fgift%2F***")]
     [InlineData("/error?from=%252fgift%252f" + Code + "&a=1", "/error?from=%252fgift%252f***&a=1")]
     [InlineData("/s/breath/buy/1?gift=1", "/s/breath/buy/1?gift=1")]
