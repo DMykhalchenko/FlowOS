@@ -273,6 +273,24 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         Assert.True(Keys.Single(k => k.Role == DockRoles.Confirm).Enabled);
     }
 
+    // #13924: the answer to «leave» may come after the sheet was given another plan (beside its list on a wide screen).
+    [Fact]
+    public async Task ARefusalThatComesAfterAnotherPlanWasOpened_IsNotSaidOnIt()
+    {
+        var answer = new TaskCompletionSource<EnrollmentProgressView>();
+        var (cut, client) = await OpenTheStepAsync(c => c.Withdrawing = answer.Task);
+
+        var confirm = cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+        var other = Item().Summary with { EnrollmentId = Guid.NewGuid(), LearningPathTitle = "Ashtanga" };
+        cut.Render(p => p.Add(c => c.Enrollment, new EnrollmentFeedItem(other)));
+        answer.SetException(new InvalidOperationException("enrollment.not_active"));
+        await confirm;
+
+        Assert.True(client.WithdrawCalled);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[aria-busy='true']")));
+        Assert.Empty(cut.FindAll("[role='alert']"));
+    }
+
     // #13921 — a sheet that could not be read said nothing: it stood with no steps, as a plan that has none.
     [Fact]
     public async Task AFailedRead_SaysSo_AndIsAskedForAgain()
@@ -382,6 +400,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         public Guid? LastWithdrawnEnrollmentId { get; private set; }
         public EnrollmentProgressView? NextWithdrawResult { get; set; }
         public string? NextWithdrawThrows { get; set; }
+        public Task<EnrollmentProgressView>? Withdrawing { get; set; }
 
         public Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken ct)
             => throw new NotSupportedException();
@@ -397,7 +416,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
             LastWithdrawnEnrollmentId = enrollmentId;
             if (NextWithdrawThrows is { } code)
                 throw new InvalidOperationException(code);
-            return Task.FromResult(NextWithdrawResult ?? progress);
+            return Withdrawing ?? Task.FromResult(NextWithdrawResult ?? progress);
         }
 
         public Task<EnrollmentProgressView> MarkStepCompleteAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, Guid stepId, CancellationToken ct)

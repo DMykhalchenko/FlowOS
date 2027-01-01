@@ -105,6 +105,30 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         Assert.Equal(uriBeforeClick, nav.Uri);
     }
 
+    // #13924: the answer to «leave plan A» may arrive when plan B's sheet is open; A's row is settled and B stays.
+    [Fact]
+    public async Task ALateAnswerOfAnotherPlan_SettlesItsRow_AndLeavesTheOpenSheet()
+    {
+        var open = Item("Yoga for beginners", "Active", enrolledDaysAgo: 1);
+        var left = Item("Ashtanga: year one", "Active", enrolledDaysAgo: 2);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([open, left]), $"/me/feed?group=enrollments&item={open.Summary.EnrollmentId}");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".end-shell")));
+        var sheet = cut.FindComponent<EnrollmentDetail>();
+        Assert.Equal(2, cut.FindAll(".epr-dot--active").Count);
+
+        await cut.InvokeAsync(() => sheet.Instance.OnResolved.InvokeAsync(Withdrawn(left)));
+
+        Assert.NotEmpty(cut.FindAll(".end-shell"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".epr-dot--active")));
+
+        await cut.InvokeAsync(() => sheet.Instance.OnResolved.InvokeAsync(Withdrawn(open)));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".end-shell")));
+    }
+
+    private static FlowOS.Modules.LearningPaths.Application.Queries.EnrollmentProgressView Withdrawn(EnrollmentFeedItem item) =>
+        new(item.Summary.EnrollmentId, item.Summary.LearningPathId, Guid.NewGuid(), "Withdrawn", item.Summary.EnrolledAt, null, []);
+
     // #9343 (D52-N13): the band of a plan in «Меню» links to `?group=enrollments&item=<enrollment id>` — it opens THAT plan's card with no tap.
     [Fact]
     public void EnrollmentsCell_ALinkWithTheItemOfAPlan_OpensThatPlansCard_AndAnUnknownItemOpensNothing()
