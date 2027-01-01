@@ -2,7 +2,7 @@
 
 > **D40 (DEC-331, owner 2026-10-13):** the notice is shown by route — only on the public marketing routes where GTM can run; not in the app, on `/s`, `/p`, in the booking, the widget or `/embed/*`.
 
-> **A second, separate notice (DEC-456, #13976, not built):** on `/s`, `/p` and in the booking a visitor who came by a Meta ad is asked whether that space or teacher may tell Meta about a booking (board `canvas/AdConsent.html`). It does not reuse the choice made here, and this notice still does not appear there.
+> **Meta and this notice (DEC-456 item 7, #13976, not built):** a visitor who came by a Meta ad sees a switch in the booking and the purchase form, on, which they may turn off (boards `canvas/SpaceBookAdConsent.html`, `canvas/EventBookAdConsent.html`, `canvas/BuyPlanAdConsent.html`). It does not reuse the choice made here, and this notice still does not appear on `/s`, `/p` and in the booking.
 
 > **The app carries the manager (#11335, owner 2026-12-01):** a choice made on a marketing page rides into the app — measured on staging, after «Дозволити все» on `/` the container loads in `/me/feed` and `_ga` stays — so on app routes the same markup is mounted as the manager alone (`ManagerOnly`, `data-cc-manager-only`): it never shows the notice by itself and opens only from a `[data-cc-open]` row, so the «Cookie» row of the settings can open it and a person can withdraw a consent given elsewhere. Without a configured container it is not mounted (nothing to ask).
 
