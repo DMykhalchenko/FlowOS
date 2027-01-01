@@ -8,7 +8,7 @@
 
 @if (Slug is null)
 {
-    <HelpIndexView OnBack="OnLeave" Waiting="@(Catalogue.IsRead ? null : Pending)" />
+    <HelpIndexView OnBack="OnLeave" Articles="Catalogue.All" Waiting="@(Catalogue.IsRead ? null : Pending)" />
 }
 else if (Catalogue.IsRead)
 {

@@ -185,6 +185,32 @@ public sealed class HelpReaderTests : FlowOSTestContext
         Assert.Equal("create-series", state.OpenSlug);
     }
 
+    // The person looks at the page's article or at what the search found while the newer articles come.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnOpenChoice_IsDrawnAnew_AndKeepsWhatWasTyped(bool searching)
+    {
+        await _read.ReadAsync();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/calendar");
+        var title = Assert.IsType<HelpArticle>(_read.ForRoute("/calendar")).Title;
+        var state = Services.GetRequiredService<HelpSheetState>();
+        var sheet = Render<HelpSheet>();
+        state.OpenChoice();
+        if (searching)
+            sheet.Find(".hcp-search input").Input(title);
+        sheet.WaitForAssertion(() => Assert.Contains(sheet.FindAll(".hcp-row-title"), t => t.TextContent.Trim() == title));
+        var library = HelpLibrary.Of(_published, new OneShot(), true);
+        _clock.Now += ReadHelpCatalogue.Fresh;
+        _client.ReadAsync(Arg.Any<CancellationToken>()).Returns(library with { Articles = [.. library.Articles.Select(a => a with { Title = "Виправлено: " + a.Title })] });
+
+        await _read.ReadAsync();
+        state.Redraw();
+
+        sheet.WaitForAssertion(() => Assert.Contains(sheet.FindAll(".hcp-row-title"), t => t.TextContent.Trim() == "Виправлено: " + title));
+        Assert.Equal(searching, sheet.FindAll(".hcp-row--page").Count == 0);
+    }
+
     [Fact]
     public void TheList_IsTheSites_AndItsBackIsTheHosts()
     {
