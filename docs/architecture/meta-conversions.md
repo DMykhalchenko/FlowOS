@@ -20,8 +20,8 @@ The privacy policy already separates the two roles (section «Хто розпо�
 ## 3. Rules
 
 1. **Owner of the connection = owner of the class or membership.** A teacher's class in a rented hall goes to the teacher's dataset, never to the hall's. No connection of that owner: nothing is sent.
-2. **Asked only of a visitor who came by a Meta ad** (`fbclid` in the address) to a page of an owner with a connection switched on. Everyone else sees no notice. This narrows DEC-331 item 1 and K1 for this one notice; GA and GTM stay off these pages.
-3. **The permission is per recipient and off until given.** «Не дозволяти» and no answer are the same: nothing is sent and `fbclid` is not stored. The choice can be changed at any time.
+2. **Asked only of a visitor who came by a Meta ad** (`fbclid` in the address) to a page of an owner with a connection switched on. Everyone else sees no question. It is one switch of the booking or the purchase form, «Повідомити Meta про цей запис» / «…про цю покупку», and nothing lies over the owner's pages (owner, 2027-01-01). Until the switch is used the click mark lives only in the memory of the open page; a visitor whose page was loaded anew on the way to the form is not asked and not counted. GA and GTM stay off these pages.
+3. **The permission is per recipient, for the booking or the purchase it stands in, and the switch is off.** It counts with the press of the form's key, not before. Left off: nothing is sent and `fbclid` is not stored. Until the event is sent it can be taken back on `/privacy`.
 4. **What is sent:** the event name (`Schedule` for a booking, `Purchase` for a membership), its time and a random event id, the address of the owner's public page (`/s/{slug}` or `/p/{slug}`; never the booking page, whose address carries the class id, rule 5), the ad click mark (`fbc`), the browser's user agent, and for a purchase the sum actually paid and the currency.
 5. **What is never sent:** name, phone, e-mail, FlowOS ids, the class title, the discipline, the teacher, the IP address. Meta forbids events that reveal health data, and a class title can.
 6. **Kept by FlowOS:** the click mark and the user agent, only after the permission, until the event is sent, at most 7 days (Meta refuses older events), then erased. A refused event is not kept for later.
@@ -35,13 +35,13 @@ Law of Ukraine «Про захист персональних даних» No. 2
 
 | Norm | What it asks | How it is met |
 |---|---|---|
-| Art. 2, 11(1) | consent: voluntary, informed, for a stated purpose | a separate notice with two equal keys, off by default |
+| Art. 2, 11(1) | consent: voluntary, informed, for a stated purpose | a separate switch, off by default; the booking does not depend on it |
 | Art. 4(4), 4(5) | a розпорядник works under a written contract and inside its purpose and scope | §6, accepted at connection |
 | Art. 6(3) | data not excessive for the purpose | rules 4 and 5 |
 | Art. 7 | health data only on unambiguous consent | not sent (rule 5) |
 | Art. 8(2)(11) | consent can be withdrawn | rule 3 |
-| Art. 12(2) | tell the person the controller, the data, the purpose, the recipients, their rights, at collection | the notice and §5 |
-| Art. 29(3), 29(4) | abroad: EEA states count as adequate; elsewhere unambiguous consent to that transfer is one of the grounds | the notice says the data leaves Ukraine |
+| Art. 12(2) | tell the person the controller, the data, the purpose, the recipients, their rights, at collection | the line under the switch, its link «що саме», and §5 |
+| Art. 29(3), 29(4) | abroad: EEA states count as adequate; elsewhere unambiguous consent to that transfer is one of the grounds | the line under the switch says the data leaves Ukraine |
 
 Readings that the law text does not settle, so they are our decision: that a click mark and a user agent are treated as personal data (the stricter reading); that acceptance in the product is a written contract; who answers in an administrative case for a розпорядник (Art. 28 refers to other laws).
 
@@ -63,7 +63,7 @@ Added to «Хто розпоряджається вашими даними»:
 
 Added to «Хто ще отримує дані»:
 
-> - **Meta, для реклами студії чи викладача** — лише якщо студія чи викладач це ввімкнули, ви прийшли з їхньої реклами й натиснули «Дозволити». Передаються: подія (запис або покупка), її час, адреса сторінки, позначка рекламного переходу, дані браузера (user-agent) і сума покупки. Не передаються: ім'я, телефон, пошта, назва заняття, IP-адреса. Meta обробляє дані за межами України, зокрема в Ірландії та США. До відправлення платформа зберігає позначку й дані браузера щонайдовше 7 днів, потім стирає. Дозвіл можна відкликати будь-коли, передане раніше залишається в Meta.
+> - **Meta, для реклами студії чи викладача** — лише якщо студія чи викладач це ввімкнули, ви прийшли з їхньої реклами й увімкнули «Повідомити Meta» в записі чи покупці. Передаються: подія (запис або покупка), її час, адреса сторінки, позначка рекламного переходу, дані браузера (user-agent) і сума покупки. Не передаються: ім'я, телефон, пошта, назва заняття, IP-адреса. Meta обробляє дані за межами України, зокрема в Ірландії та США. До відправлення платформа зберігає позначку й дані браузера щонайдовше 7 днів, потім стирає. Дозвіл можна відкликати будь-коли, передане раніше залишається в Meta.
 
 Replaced: «Платформа не продає персональні дані й не передає їх для стороннього рекламного таргетингу.»
 
@@ -135,6 +135,6 @@ Sending needs the public address of the host (`Account:BaseUrl`). Without it the
 2. The settings sheet for a space, then for a teacher.
 3. The notice, the permission, the short-lived click mark.
 4. The sender on a confirmed booking and a settled membership purchase; tests of rules 1, 3, 5 and 6 and of tenant isolation.
-5. The policy in uk and en, a help article, a test event on staging, a control that changes the answer later, and the notice on the phone booking sheet: an ad that leads straight to `/s/{slug}/book/{slotId}` opens the sheet over the notice below 768 px, so nobody can answer it there and nothing is counted. Both controls are drawn: the question stands in the sheet (`SpaceBookAdConsent`, `EventBookAdConsent`), and the permission is withdrawn on `/privacy` (`LegalDocAdConsent`), one row per recipient this browser has allowed. An ad that leads to the owner's page is asked and counted.
+5. The policy in uk and en, a help article, a test event on staging, the switch in the forms in place of the notice of layer 3 (`SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`), and the withdrawal on `/privacy` (`LegalDocAdConsent`), one row per recipient this browser has allowed.
 
-Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `AdConsent`, `SpaceBookAdConsent`, `EventBookAdConsent`, `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, and the row in `IntegrationsMore`.
+Boards: `IntegrationsAds`, `IntegrationsAdsError`, `IntegrationsAdsHow`, `IntegrationsAdsOn`, `IntegrationsAdsOnNew`, `IntegrationsAdsReplace`, `IntegrationsAdsTerms`, `IntegrationsAdsUnavailable`, `IntegrationsAdsDisconnect`, `TeachAds`, `SpaceBookAdConsent`, `SpaceBookSignedInAdConsent`, `DeskSpaceBookAdConsent`, `EventBookAdConsent`, `BuyPlanAdConsent`, `TeacherBuyPlanGiftAdConsent`, `LegalDocAdConsent`, `LegalDocAdConsentWithdrawn`, and the row in `IntegrationsMore`.

@@ -13038,6 +13038,7 @@ broken one (#4788).
   4. Only a visitor who came by a Meta ad of that owner is asked. No answer means no.
   5. No name, phone, e-mail, class title, discipline or IP address is sent.
   6. The policy text changes only together with the feature, by the announcement rule of DEC-304.
-- Refines: DEC-331 (item 1 and K1: one more notice, on `/s`, `/p` and in the booking, for this case only; GA and GTM stay off there), DEC-332 (item 4: the ad click mark is kept up to 7 days after the permission), DEC-324 (item 4: the statement gets its one exception).
+  7. (owner, 2027-01-01) The question is one switch in the booking or the purchase form, off by default, for that booking or purchase; no notice lies over the pages of a space or a teacher. Fewer visitors will allow it than answered a notice, and that is accepted (item 2).
+- Refines: DEC-331 (item 1 and K1: one question, in the booking and the purchase form, for this case only; GA and GTM stay off there), DEC-332 (item 4: the ad click mark is kept up to 7 days after the permission), DEC-324 (item 4: the statement gets its one exception).
 - Consequences: rules, legal grounds, the drafts of the policy and of the processing terms, and the open App Review question are in `docs/architecture/meta-conversions.md`.
 - Impacted Docs: `docs/architecture/meta-conversions.md`, `docs/architecture/meta-integration-v2.md`, `docs/ui/components/CookieConsent/spec.md`, the privacy policy.
