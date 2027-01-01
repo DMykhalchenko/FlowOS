@@ -979,6 +979,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         await _actorBooking.Received(1).BookAsync(
             SlotId, new PlatformActorId(ActorId), BookingAuthor.Person, Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>(), null, null, "Болить коліно");
+        Assert.Equal(SlotId, Assert.Single(AdConversions.Booked).SlotId);
         await clients.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
         await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
     }
@@ -1168,6 +1169,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         await clients.Received(1).AddAsync(
             Arg.Is<Client>(c => c.IsPhoneUnconfirmed && c.Phone == "+380671237601" && c.LinkedActorId == null), Arg.Any<CancellationToken>());
         await clients.DidNotReceiveWithAnyArgs().FindByPhoneAsync(default, default!, default);
+        Assert.Equal(SlotId, Assert.Single(AdConversions.Booked).SlotId);
     }
 
     [Fact]

@@ -11,6 +11,8 @@ public interface IAdClickPermissionRepository
     void Remove(AdClickPermission permission);
     // Every visitor's row of one recipient: nothing of them will be sent any more. Saved at once.
     Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken);
+    // Only the permission that was read: one the visitor has given anew since then stays. Saved at once.
+    Task DeleteUsedAsync(AdClickPermission permission, CancellationToken cancellationToken);
     Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

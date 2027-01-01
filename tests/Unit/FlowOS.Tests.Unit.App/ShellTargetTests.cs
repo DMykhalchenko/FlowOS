@@ -95,6 +95,8 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus?sheet=sched&day=2027-01-04")]
     [InlineData("/s/lotus?sheet=about&tab=rules")]
     [InlineData("/s/lotus?sheet=sched&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?utm_source=telegram")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
@@ -119,11 +121,16 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus/classes")]
     [InlineData("/s/")]
     [InlineData("/s/lotus/shop")]
-    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/s/lotus?sheet=propose")]
     [InlineData("/s/lotus?sheet=learning")]
     [InlineData("/s/lotus?plan=first-steps&start=1")]
     [InlineData("/s/lotus?sheet=plans&handoff=1")]
+    [InlineData("/s/lotus/buy")]
+    [InlineData("/s/lotus/buy/a-plan")]
+    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/more")]
+    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?gift=1")]
+    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?purchase=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/p")]
     [InlineData("/p/")]
     [InlineData("/p/olena-koval/pages/about")]
@@ -171,7 +178,7 @@ public sealed class ShellTargetTests
             .ToList();
 
         Assert.Contains("/me/feed", pages);
-        Assert.All(pages, page => Assert.True(ShellTarget.Draws(page), page));
+        Assert.All(pages, page => Assert.True(ShellTarget.Draws(page.Replace("{PlanId:guid}", Guid.Empty.ToString(), StringComparison.Ordinal)), page));
     }
 
     private static string RepoRoot()

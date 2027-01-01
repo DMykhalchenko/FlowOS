@@ -21,11 +21,14 @@ public static class ShellTarget
     private const string Teacher = "/p/";
     private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "sheet", "plan", "start", "follow", "book" };
 
-    // The page of a space (#13999) with its own sheets. Its learning plans and the request to a teacher are the web's, as is everything under it (`/s/{slug}/classes`, `/s/{slug}/buy/…`).
+    // The page of a space (#13999) with its own sheets. Its learning plans and the request to a teacher are the web's, as is everything under it (`/s/{slug}/classes`).
     private const string Space = "/s/";
     private const string Booking = "book";
     private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "handoff" };
     private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages" };
+
+    // Buying a plan of a space for oneself (#14003). A gift, and a purchase the payment names on its way back — it may be a gift — are the web's.
+    private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "gift", "purchase" };
 
     private static readonly string[] s_counterparts = ["?with=", "?space="];
 
@@ -50,6 +53,9 @@ public static class ShellTarget
 
         if (IsSpace(address))
             return Query(address).Select(p => p.Split('=', 2)).All(p => p[0].Equals("sheet", StringComparison.OrdinalIgnoreCase) ? p.Length > 1 && s_sheetsOfSpace.Contains(p[1]) : !s_overSpace.Contains(p[0]));
+
+        if (IsPurchase(address))
+            return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
         if (!IsConversation(path))
             return false;
@@ -82,6 +88,11 @@ public static class ShellTarget
 
     private static bool IsPageOf(string root, string address) =>
         PathOf(address) is var path && path.StartsWith(root, StringComparison.OrdinalIgnoreCase) && path.Length > root.Length && path.IndexOf('/', root.Length) < 0;
+
+    /// <summary>The address is of buying a plan of a space: a step of its own with «‹ Назад» and no head or dock of the app (board BuyPlan).</summary>
+    public static bool IsPurchase(string address) =>
+        PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
+        && path[Space.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 

@@ -9,6 +9,7 @@ using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Memberships;
@@ -85,7 +86,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         var (cut, _) = RenderPage(client, SignedInClient());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
-        Assert.Equal("8 classes", cut.Find(".mp-title").TextContent);
+        Assert.Equal("8 classes", cut.Find(".mp-offer-title").TextContent);
         Assert.Contains("per visit", cut.Find(".mp-priceline").TextContent);
         Assert.StartsWith("Covers: ", cut.Find("[data-testid=plan-scope]").TextContent);
         Assert.Contains("Anna K", cut.Find(".mp-whom-value").TextContent);
@@ -157,7 +158,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
             var (cut, _) = RenderPage(client, SignedInClient());
 
             cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
-            Assert.Equal(expected, cut.Find(".mp-title").TextContent);
+            Assert.Equal(expected, cut.Find(".mp-offer-title").TextContent);
             Assert.DoesNotContain("Занять:", cut.Markup);
         }
         finally
@@ -425,8 +426,8 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 
         var (cut, _) = RenderPage(client, SignedInClient());
 
-        cut.WaitForAssertion(() => Assert.Contains("already have a membership active until", cut.Find(".mp-note").TextContent));
-        Assert.Contains("14 September", cut.Find(".mp-note").TextContent);
+        cut.WaitForAssertion(() => Assert.Contains("already have a membership active until", cut.Find(".mp-remark").TextContent));
+        Assert.Contains("14 September", cut.Find(".mp-remark").TextContent);
 
         // The control that carries the whole point: stacking is allowed by owner ruling (#3732), so this line
         // must not become a refusal, a confirm dialog or a disabled key. Asserting only that the line renders
@@ -443,7 +444,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         var (cut, _) = RenderPage(client, SignedInClient());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
-        Assert.Empty(cut.FindAll(".mp-note"));
+        Assert.Empty(cut.FindAll(".mp-remark"));
     }
 
     // ── Resume-on-reload ─────────────────────────────────────────────────────
@@ -463,6 +464,22 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action*='liqpay']")));
         Assert.Equal("resumed-data", cut.Find("input[name='data']").GetAttribute("value"));
         Assert.Empty(cut.FindAll(".mp-error-box"));
+    }
+
+    // #14003 — a begun monobank payment is the bank's own page, handed back; the buy key would have opened a second purchase beside it.
+    [Fact]
+    public void ABegunMonobankPayment_IsContinuedOnItsOwnPage_AndNoSecondPurchaseIsOffered()
+    {
+        var client = new FakePurchaseClient
+        {
+            LatestPurchase = Purchase(MembershipPurchaseStatus.Requested),
+            ResumedMonobankPage = "https://pay.mbnk.biz/begun",
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.Equal("https://pay.mbnk.biz/begun", Assert.Single(cut.FindAll(".mp-buy")).GetAttribute("href")));
+        Assert.Null(client.StartedOrderId);
     }
 
     [Fact]
@@ -540,7 +557,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             Assert.Contains("Online payment is unavailable right now", cut.Find(".mp-error-box").TextContent));
-        Assert.NotEmpty(cut.FindAll(".mp-head"));
+        Assert.NotEmpty(cut.FindAll(".mp-offer-head"));
 
         // #6252 — this refusal used to leave zero server-side trace: shown to the visitor, invisible in Loki.
         var record = Assert.Single(log.Records, r => r.Message.Contains("Membership purchase refused", StringComparison.Ordinal));
@@ -606,7 +623,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 
         var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
 
-        cut.WaitForAssertion(() => Assert.Contains("The payment is still being processed", cut.Find(".mp-note").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("The payment is still being processed", cut.Find(".mp-remark").TextContent));
         Assert.Empty(cut.FindAll(".mp-error-box"));
         Assert.Empty(cut.FindAll(".mp-plan-card.is-acquired"));
         // Not a success claim, and no acquired mark.
@@ -622,7 +639,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 
         var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
 
-        cut.WaitForAssertion(() => Assert.Contains("Nothing was charged", cut.Find(".mp-note").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Nothing was charged", cut.Find(".mp-remark").TextContent));
         // A fresh attempt is a new purchase, which the domain permits and which is the whole recovery.
         Assert.NotEmpty(cut.FindAll(".mp-buy"));
     }
@@ -748,10 +765,10 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 
         cut.Find(".mp-buy").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-note")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-remark")));
         Assert.Equal(PlanId, client.RequestedPlanId);
         Assert.Null(client.StartedOrderId);
-        Assert.Contains("host records", cut.Find(".mp-note").TextContent);
+        Assert.Contains("host records", cut.Find(".mp-remark").TextContent);
     }
 
     [Fact]
@@ -765,13 +782,13 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll("[role=radio]")[1].GetAttribute("aria-checked"));
         cut.Find(".mp-buy").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-note")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-remark")));
         Assert.Equal(PlanId, client.RequestedPlanId);
         // Non-vacuity: the card path DOES start a checkout (TappingBuy_OpensThePurchaseAndEntersPayRedirect);
         // this one must not, and must not read as a bought membership either.
         Assert.Null(client.StartedOrderId);
         Assert.Empty(cut.FindAll("form[action*='liqpay']"));
-        Assert.Contains("host records", cut.Find(".mp-note").TextContent);
+        Assert.Contains("host records", cut.Find(".mp-remark").TextContent);
         Assert.Empty(cut.FindAll(".mp-acquired-mark"));
     }
 
@@ -810,7 +827,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
             Assert.Contains("no longer on sale", cut.Find(".mp-error-box").TextContent));
         // Stays on Ready so a retry costs no navigation.
         Assert.NotEmpty(cut.FindAll(".mp-buy"));
-        Assert.NotEmpty(cut.FindAll(".mp-head"));
+        Assert.NotEmpty(cut.FindAll(".mp-offer-head"));
     }
 
     [Fact]
@@ -949,6 +966,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         public MembershipPurchaseDto? PurchaseToReturn { get; set; }
 
         public LiqPayCheckoutResult? ResumeResult { get; set; }
+        public string? ResumedMonobankPage { get; set; }
         public Exception? ResumeThrows { get; set; }
         public Exception? RequestThrows { get; set; }
         public Exception? StartThrows { get; set; }
@@ -1053,14 +1071,16 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
             return Task.FromResult(GiftView?.Purchase.Id == purchaseId ? GiftView : null);
         }
 
-        public Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
+        public Task<OnlineCheckoutResult?> ResumeCheckoutAsync(
             TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
         {
             if (ResumeThrows is not null)
                 throw ResumeThrows;
 
             ResumedOrderId = orderId;
-            return Task.FromResult(ResumeResult);
+            return Task.FromResult(ResumedMonobankPage is { } page
+                ? new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), LiqPayData: null, LiqPaySignature: null, page)
+                : ResumeResult is null ? null : OnlineCheckoutResult.FromLiqPay(ResumeResult));
         }
 
         public Task<OnlineCheckoutResult> StartCheckoutAsync(

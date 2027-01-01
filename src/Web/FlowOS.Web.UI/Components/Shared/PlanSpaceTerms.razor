@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Board BuyPlanTerms (#10850, owner 2026-11-18: the text is PER PLAN): «Від простору» — the space's own text for this plan, one line a bullet, above «Як оплатити» and so before the consent.
+   Written as text, never markup. Nothing is drawn for a plan with no text. *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } lines)
+{
+    <div class="mp-section mp-terms-head" data-testid="plan-terms">@Localizer["Purchase.Terms.FromSpace"]</div>
+    <ul class="mp-terms-list">
+        @foreach (var line in lines)
+        {
+            <li>@line</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public string? Text { get; set; }
+}

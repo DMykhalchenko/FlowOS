@@ -19,6 +19,7 @@
 @using FlowOS.Web.Drafts
 @using Microsoft.AspNetCore.Components.Forms
 @implements IDisposable
+@inject FlowOS.Web.Integrations.IAdConversions AdConversions
 @inject IReleaseFlagGate ReleaseGate
 @inject IDraftStore Drafts
 @inject TimeProvider Clock
@@ -36,25 +37,16 @@
    already carried by the front door's Абонементи region) and RobotsTxtEndpoints disallows /s/*/buy/.
    Emitting structured data for a plan here would be publishing the very thing that table declines. *@
 
-<div class="mp-shell @(IsGiftView ? "mp-shell--gift" : "")">
+<PurchaseShell Gift="IsGiftView" BackHref="@($"/s/{Slug}")">
     @* The board's own top row (BuyPlan, D52-S8a — owner 11.11, #10084): «‹ Назад» on the left, the wordmark on the right,
        no public header, no breadcrumb, no footer — ReadingLayout draws none of them. «‹» is always here (the step is
        reached from the space page or from a plan link), so D52-S8's show-only-when-there-is-somewhere-to-go does not
        apply. The back-link is the discovery-graph edge this route owes its visitor (page-canon §6), in EVERY state
        including the refusals — a link that appeared on some states would read as a bug. It goes to the space's page,
        never history.back(): a link shared in a DM has no history. *@
-    <header class="mp-top">
-        <a class="mp-back" href="/s/@Slug">@Localizer["Purchase.BackGeneric"]</a>
-        <a class="mp-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
-    </header>
     @if (_state == PurchaseState.Loading)
     {
-        <div class="mp-skeleton" aria-busy="true">
-            <span class="mp-sk-line mp-sk-name"></span>
-            <span class="mp-sk-line mp-sk-terms"></span>
-            <span class="mp-sk-line mp-sk-validity"></span>
-            <span class="mp-sk-line mp-sk-price"></span>
-        </div>
+        <PurchaseSkeleton />
     }
     else
     {
@@ -68,7 +60,7 @@
         }
         else if (_state == PurchaseState.GateClosed && _plan is not null)
         {
-            @OfferCard(_plan)
+            <PlanPurchaseCard Plan="_plan" />
             @if (Giftable)
             {
                 @GiftTabs()
@@ -77,7 +69,7 @@
         }
         else if (_state == PurchaseState.PayRedirect && !_asGift && _checkout is not null && _plan is not null)
         {
-            @PlanHeader(_plan)
+            <PlanOfferHead SpaceName="@(_context?.StudioName ?? string.Empty)" Plan="_plan" />
             @CheckoutKey(_checkout, Localizer["Purchase.PayNow", PlanPriceDisplay])
         }
         else if (_state == PurchaseState.GiftPaying && _giftView is { Purchase: { Gift: { } paying } pending })
@@ -131,18 +123,15 @@
             @GiftTabs()
             <GiftFields @key="_giftForm" Context="_giftForm" ReadOnly="@(_state == PurchaseState.PayRedirect || _resume is not null)"
                         ValidUntil="@ProspectiveValidUntil(Clock.GetUtcNow(), GiftMonths)" />
-            @PlanTermsFromSpace(_plan)
-            <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
-            <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
-                @CardOnlyWay()
-            </div>
+            <PlanSpaceTerms Text="@Shown(_plan).TermsText" />
+            <PurchaseWays />
             @ErrorBox()
             <div class="mp-foot">
                 @if (_restored)
                 {
                     <div class="mp-toast" role="status" data-testid="gift-restored"><span><b>@Localizer["Purchase.Gift.RestoredTitle"]</b> @Localizer["Purchase.Gift.RestoredBody"]</span></div>
                 }
-                @Consent()
+                <PurchaseConsent />
                 @if (_state == PurchaseState.PayRedirect && _checkout is not null)
                 {
                     @CheckoutKey(_checkout, Localizer["Purchase.PayNow", Money(_purchase?.PriceKopecks ?? _plan.PriceKopecks)])
@@ -176,17 +165,17 @@
                 {
                     <div class="mp-acquired-mark" aria-hidden="true">✓</div>
                 }
-                @AcquiredCard(_purchase, _acquired)
+                <PlanPurchaseCard Purchase="_purchase" Bought="true" ValidUntilUtc="_acquired?.ValidUntil" />
                 @if (_acquired is not null)
                 {
-                    <p class="mp-note">@Localizer["Purchase.Completed"]</p>
+                    <p class="mp-remark">@Localizer["Purchase.Completed"]</p>
                 }
                 <a class="mp-onward" href="/s/@Slug/classes">@Localizer["Purchase.ToSchedule"]</a>
             }
             else if (_purchase.Status == nameof(MembershipPurchaseStatus.Cancelled))
             {
-                @SnapshotCard(_purchase)
-                <p class="mp-note">@Localizer["Purchase.Cancelled"]</p>
+                <PlanPurchaseCard Purchase="_purchase" />
+                <p class="mp-remark">@Localizer["Purchase.Cancelled"]</p>
                 @* A fresh attempt is a NEW purchase, which the domain permits and which is the whole
                    recovery — so the key comes back rather than stranding the client on a dead end. *@
                 <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
@@ -195,75 +184,23 @@
             }
             else
             {
-                @SnapshotCard(_purchase)
+                <PlanPurchaseCard Purchase="_purchase" />
                 @* In-flight, and deliberately NOT a spinner: settlement is an outbox event, the client may
                    close the tab, and a spinner promises this screen will resolve. It says where they will
                    see it instead — a promise #3961 used to break (that list was queried by a different id
                    than memberships are written under and came back empty); that bug shipped first. *@
-                <p class="mp-note">@Localizer[_atDesk ? "Purchase.AtDesk" : "Purchase.Settling"]</p>
+                <p class="mp-remark">@Localizer[_atDesk ? "Purchase.AtDesk" : "Purchase.Settling"]</p>
             }
         }
         else if (_plan is not null)
         {
-            @PlanHeader(_plan)
-            @if (Giftable)
-            {
-                @GiftTabs()
-            }
-            @WhomRow()
-            @PlanTermsFromSpace(_plan)
-
-            @* The board (BuyPlan) offers two ways to pay. «На місці» is drawn only for a space that accepts it
-               (its prepay policy is not «card only») and whose host records the payment at the desk (#7542);
-               a space that takes only a card keeps the one row. *@
-            <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
-            <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
-                @if (OnSiteOnly)
-                {
-                    @OnSiteOnlyWay()
-                }
-                else if (_context?.AcceptsOnSite == true)
-                {
-                    <button type="button" role="radio" aria-checked="@(!_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = false">
-                        <span class="flow-radio-mark" aria-hidden="true"></span>
-                        <span class="mp-way-text">
-                            <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
-                            <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
-                        </span>
-                    </button>
-                    <button type="button" role="radio" aria-checked="@(_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = true">
-                        <span class="flow-radio-mark" aria-hidden="true"></span>
-                        <span class="mp-way-text">
-                            <span class="mp-way-title">@Localizer["Purchase.Way.OnSite"]</span>
-                            <span class="mp-way-hint">@Localizer["Purchase.Way.OnSiteHint"]</span>
-                        </span>
-                    </button>
-                }
-                else
-                {
-                    @CardOnlyWay()
-                }
-            </div>
-
-            @* Information, never a block. Stacking is allowed by owner ruling (#3732), so this must not
-               become a refusal, a confirm dialog or a disabled key — it exists only because the one failure
-               worth a line is a client buying a second pass they did not mean to. *@
-            @if (_activeUntil is { } activeUntil)
-            {
-                <p class="mp-note">@Localizer["Purchase.AlreadyActive", StudioTime.ToDisplay(activeUntil).ToString("d MMMM")]</p>
-            }
-
-            @ErrorBox()
-
-            <div class="mp-foot">
-                @Consent()
-                <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
-                    @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PlanPriceDisplay])
-                </button>
-            </div>
+            @* «На місці» is drawn only for a space that accepts it (its prepay policy is not «card only») and whose host records the payment at the desk (#7542). *@
+            <PlanOfferView SpaceName="@(_context?.StudioName ?? string.Empty)" Plan="Shown(_plan)" BuyerName="@_whom?.DisplayName" BuyerPhoneMasked="@_whom?.PhoneMasked"
+                           Card="!OnSiteOnly" AtTheSpace="@(_context?.AcceptsOnSite == true)" @bind-AtTheSpaceChosen="_payOnSite"
+                           ActiveUntilUtc="_activeUntil" Busy="_isSubmitting" Tabs="@(Giftable ? GiftTabs() : null)" Refusal="ErrorBox()" OnBuy="BuyAsync" />
         }
     }
-</div>
+</PurchaseShell>
 
 <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
 
@@ -385,42 +322,11 @@
     }
 
     // D52-X66b (#12216) — the space's online-payment limit is used up this month and the buyer can pay at the desk: the card way is left out,
-    // the one row the board draws for a single way (CardOnlyWay) carries «На місці» instead.
+    // the one row the board draws for a single way (PurchaseWays) carries «На місці» instead.
     private bool OnSiteOnly => _context is { AcceptsOnSite: true, OnlineLimitReached: true };
 
-    private RenderFragment OnSiteOnlyWay() => @<div role="radio" aria-checked="true" class="mp-way">
-        <span class="flow-radio-mark" aria-hidden="true"></span>
-        <span class="mp-way-text">
-            <span class="mp-way-title">@Localizer["Purchase.Way.OnSite"]</span>
-            <span class="mp-way-hint">@Localizer["Purchase.Way.OnSiteHint"]</span>
-        </span>
-    </div>;
-
-    private RenderFragment CardOnlyWay() => @<div role="radio" aria-checked="true" class="mp-way">
-        <span class="flow-radio-mark" aria-hidden="true"></span>
-        <span class="mp-way-text">
-            <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
-            <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
-        </span>
-    </div>;
-
-    // Board BuyPlanTerms (#10850, owner 2026-11-18: the text is PER PLAN): «Від простору» — the space's own text for this plan, one line a bullet, above «Як оплатити» and so before the consent.
-    // Plain text written as text (never markup). Nothing is drawn for a plan with no text, or while Release.Memberships.PlanTerms is off.
-    private RenderFragment PlanTermsFromSpace(MembershipPlanDto plan) => @<text>
-        @if (ReleaseGate.IsEnabled(ReleaseFlags.MembershipsPlanTerms)
-            && plan.TermsText?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } lines)
-        {
-            <div class="mp-section mp-terms-head" data-testid="plan-terms">@Localizer["Purchase.Terms.FromSpace"]</div>
-            <ul class="mp-terms-list">
-                @foreach (var line in lines)
-                {
-                    <li>@line</li>
-                }
-            </ul>
-        }
-    </text>;
-
-    private RenderFragment Consent() => @<p class="mp-consent">@Localizer["Purchase.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["Purchase.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>;
+    // Board BuyPlanTerms (#10850): the space's own text for the plan waits for its release.
+    private MembershipPlanDto Shown(MembershipPlanDto plan) => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsPlanTerms) ? plan : plan with { TermsText = null };
 
     private RenderFragment ErrorBox() => @<text>
         @if (_errorKey is not null)
@@ -449,18 +355,18 @@
         }
     </text>;
 
-    private RenderFragment GiftStateHead(string eyebrow, string title) => @<div class="mp-head">
-        <div class="mp-eyebrow">@eyebrow</div>
-        <h1 class="mp-title">@title</h1>
+    private RenderFragment GiftStateHead(string eyebrow, string title) => @<div class="mp-offer-head">
+        <div class="mp-offer-eyebrow">@eyebrow</div>
+        <h1 class="mp-offer-title">@title</h1>
     </div>;
 
     // The header of «У подарунок»: the live plan before the money moves, the SNAPSHOT of an unfinished payment.
-    private RenderFragment GiftHeader(MembershipPurchaseDto? snapshot, MembershipPlanDto plan) => @<div class="mp-head">
-        <div class="mp-eyebrow">@(_context?.StudioName) · @Localizer["Purchase.Eyebrow"]</div>
-        <h1 class="mp-title">@Localizer["Purchase.Gift.Title", snapshot is null ? PlanTitle(plan) : GiftTitle(snapshot)]</h1>
+    private RenderFragment GiftHeader(MembershipPurchaseDto? snapshot, MembershipPlanDto plan) => @<div class="mp-offer-head">
+        <div class="mp-offer-eyebrow">@(_context?.StudioName) · @Localizer["Purchase.Eyebrow"]</div>
+        <h1 class="mp-offer-title">@Localizer["Purchase.Gift.Title", snapshot is null ? PlanPurchaseText.Title(plan, Localizer) : GiftTitle(snapshot)]</h1>
         <div class="mp-priceline">@(snapshot is null
-            ? PriceLine(plan.PriceKopecks, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, asGift: true)
-            : PriceLine(snapshot.PriceKopecks, snapshot.VisitCount, snapshot.IsUnlimited, snapshot.ValidityDays, snapshot.FirstVisitStartWithinDays, asGift: true))</div>
+            ? PlanPurchaseText.PriceLine(plan.PriceKopecks, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, asGift: true, Localizer)
+            : PlanPurchaseText.PriceLine(snapshot.PriceKopecks, snapshot.VisitCount, snapshot.IsUnlimited, snapshot.ValidityDays, snapshot.FirstVisitStartWithinDays, asGift: true, Localizer))</div>
         @if (StudioPlanTerms.ScopeLine(plan, Localizer) is { Length: > 0 } scope)
         {
             <div class="mp-priceline mp-scope" data-testid="plan-scope">@Localizer["Purchase.Scope", scope]</div>
@@ -508,139 +414,6 @@
     private bool _payOnSite;
     private bool _atDesk;
     private string? _errorKey;
-
-    // The card, in its three readings. Defined once and rendered by every state that needs one, because a
-    // card that differed between states would read as a bug rather than as a decision — the same reason
-    // BookingPage factors its slot card's directions link out.
-    //
-    // The OFFER: what is for sale. Terms are DERIVED from the plan and nothing else — no description, no
-    // per-visit unit price, no «вигідніше на 15%»: MembershipPlan carries no copy field, and a computed
-    // saving is a claim the studio never wrote. There is no free branch either — MembershipPlan.Create
-    // refuses a non-positive price, so «Безкоштовно» is a state the domain forbids and must not be ported
-    // from the class card.
-    private RenderFragment OfferCard(MembershipPlanDto plan) => @<div class="mp-plan-card">
-        <strong class="mp-plan-name">@plan.Name</strong>
-        <p class="mp-plan-terms">@TermsLine(plan.VisitCount, plan.IsUnlimited)</p>
-        @* «від дня оплати» is not decoration: the validity window is anchored to the day the money lands,
-           so saying so is the difference between a term and a surprise. *@
-        <p class="mp-plan-terms">@ValidityTerms(plan.ValidityDays, plan.FirstVisitStartWithinDays)</p>
-        <p class="mp-plan-price">@PublicPriceDisplay.Format(plan.PriceKopecks)</p>
-    </div>;
-
-    // BuyPlan board: the eyebrow names the space, the heading is the plan, and one line carries price, price
-    // per visit and validity. The per-visit figure is printed only when the price divides into whole kopecks
-    // per visit — a rounded number would be a claim the space never wrote.
-    private RenderFragment PlanHeader(MembershipPlanDto plan) => @<div class="mp-head">
-        <div class="mp-eyebrow">@(_context?.StudioName) · @Localizer["Purchase.Eyebrow"]</div>
-        <h1 class="mp-title">@PlanTitle(plan)</h1>
-        <div class="mp-priceline">@PriceLine(plan)</div>
-        @if (StudioPlanTerms.ScopeLine(plan, Localizer) is { Length: > 0 } scope)
-        {
-            <div class="mp-priceline mp-scope" data-testid="plan-scope">@Localizer["Purchase.Scope", scope]</div>
-        }
-    </div>;
-
-    private string PlanTitle(MembershipPlanDto plan) => plan.IsUnlimited || plan.VisitCount <= 0
-        ? plan.Name
-        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount);
-
-    // DEC-419 (#10848): a plan that starts the term at the first visit says so — and the latest start — before the money moves.
-    private string ValidityTerms(int validityDays, int? firstVisitWithinDays) => firstVisitWithinDays is { } within
-        ? Localizer["Purchase.Terms.ValidityFirstVisit", validityDays, within]
-        : Localizer["Purchase.Terms.Validity", validityDays];
-
-    private string PriceLine(MembershipPlanDto plan)
-        => PriceLine(plan.PriceKopecks, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, asGift: false);
-
-    private string PriceLine(long priceKopecks, int visitCount, bool isUnlimited, int validityDays, int? firstVisitWithinDays, bool asGift)
-    {
-        var parts = new List<string> { PublicPriceDisplay.Format(priceKopecks) };
-        if (!isUnlimited && visitCount > 0 && priceKopecks % visitCount == 0)
-            parts.Add(Localizer["Purchase.PerVisit", PublicPriceDisplay.Format(priceKopecks / visitCount)]);
-        if (isUnlimited && asGift)
-            parts.Add(Localizer["Purchase.Gift.AllClasses"]);
-        // A gift's term never runs from the payment: it starts at activation (D52-X39c), so «від дня оплати» would be false there.
-        parts.Add(firstVisitWithinDays is null
-            ? Localizer[asGift ? "Purchase.Gift.Validity" : "Purchase.Validity", validityDays]
-            : Localizer["Purchase.ValidityFirstVisit", validityDays]);
-        return string.Join(" · ", parts);
-    }
-
-    // «Для кого» — the signed-in account the membership will be bought for, shown by name and masked phone so a
-    // person on a shared phone can see it is not theirs. «Змінити» leaves for the account page, where the
-    // account is switched; this page offers no second place to retype a person.
-    private RenderFragment WhomRow() => @<div class="mp-whom">
-        <span class="mp-whom-text">
-            <span class="mp-whom-label">@Localizer["Purchase.ForWhom"]</span>
-            @if (_whom is not null)
-            {
-                <span class="mp-whom-value">@WhomValue(_whom)</span>
-            }
-        </span>
-        <a class="mp-whom-change" href="/me/account">@Localizer["Purchase.Change"]</a>
-    </div>;
-
-    // BuyPlan draws the contact as «Олена Коваль · ••• 12 45»: the last four digits in pairs behind three dots, whatever
-    // the number's country (PhoneMask keeps a +380 prefix and a four-dot form for a foreign one — the board has neither).
-    // An account with no name arrives with the mask as its DisplayName and no PhoneMasked (ErrorPageIdentityClient), so the
-    // mask is looked for in either field.
-    private static string WhomValue(SignedInIdentity whom)
-    {
-        var name = IsMask(whom.DisplayName) ? string.Empty : whom.DisplayName;
-        var mask = BoardMask(whom.PhoneMasked) ?? BoardMask(whom.DisplayName);
-        return (name, mask) switch
-        {
-            ({ Length: > 0 }, not null) => $"{name} · {mask}",
-            ({ Length: > 0 }, null) => name,
-            _ => mask ?? whom.DisplayName,
-        };
-    }
-
-    private static bool IsMask(string value) => value.Contains('•');
-
-    private static string? BoardMask(string? value)
-    {
-        if (value is null || !IsMask(value))
-            return null;
-
-        var digits = new string([.. value.Where(char.IsDigit)]);
-        return digits.Length < 4 ? value : $"••• {digits[^4..^2]} {digits[^2..]}";
-    }
-
-    // The SNAPSHOT: what this client actually agreed to, for a purchase that is in flight or cancelled. Read
-    // from the purchase and never from the live plan — the studio may re-price between the tap and the
-    // callback, and only one of those numbers is a fact about this client.
-    private RenderFragment SnapshotCard(MembershipPurchaseDto purchase) => @<div class="mp-plan-card">
-        <strong class="mp-plan-name">@purchase.PlanName</strong>
-        <p class="mp-plan-terms">@TermsLine(purchase.VisitCount, purchase.IsUnlimited)</p>
-        <p class="mp-plan-terms">@ValidityTerms(purchase.ValidityDays, purchase.FirstVisitStartWithinDays)</p>
-        <p class="mp-plan-price">@PublicPriceDisplay.Format(purchase.PriceKopecks)</p>
-    </div>;
-
-    // The ACQUIRED reading: the terms it was BOUGHT on, plus the concrete end date once there is a membership
-    // to read it from. The amount says «Сплачено» because by this point it is a receipt line, not a price.
-    private RenderFragment AcquiredCard(MembershipPurchaseDto purchase, MembershipDto? membership) => @<div class="mp-plan-card is-acquired">
-        <strong class="mp-plan-name">@purchase.PlanName</strong>
-        <p class="mp-plan-terms">
-            @if (membership is not null)
-            {
-                @(TermsLine(purchase.VisitCount, purchase.IsUnlimited)
-                    + " · "
-                    + Localizer["Purchase.Terms.Until", StudioTime.ToDisplay(membership.ValidUntil).ToString("d MMMM")])
-            }
-            else
-            {
-                @TermsLine(purchase.VisitCount, purchase.IsUnlimited)
-            }
-        </p>
-        <p class="mp-plan-price">@Localizer["Purchase.Paid", PublicPriceDisplay.Format(purchase.PriceKopecks)]</p>
-    </div>;
-
-    // IsUnlimited and VisitCount are one line, not two: an unlimited plan holds VisitCount = 0 by
-    // construction (#3096's shape), so rendering both would print «0 занять» beside «Безліміт».
-    private string TermsLine(int visitCount, bool isUnlimited) => isUnlimited
-        ? Localizer["Purchase.Terms.Unlimited"]
-        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", visitCount);
 
     // #3794's lesson, inherited: this component carries its own [SupplyParameterFromQuery], so
     // NavigationManager.NavigateTo re-notifies THIS still-mounted instance's query-parameter subscription
@@ -936,18 +709,14 @@
         try
         {
             // The SAME attempt, re-derived from the order already correlated by MembershipPurchaseOrderId —
-            // ResumeLiqPayCheckoutQuery resolves it by subject ref and prices it off the existing row, so a
+            // the resumption resolves it by subject ref and prices it off the existing row, so a
             // plan re-priced after the request cannot silently restate what the client owes.
-            var resumed = await Purchases.ResumeCheckoutAsync(
+            _checkout = await Purchases.ResumeCheckoutAsync(
                 _context.TenantId,
                 MembershipPurchaseOrderId.For(latest.Id),
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
                 returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={latest.Id}",
                 CancellationToken.None);
-            // #5047 — ResumeCheckoutAsync stays LiqPay-only (see ResumeLiqPayCheckoutHandler's own note on
-            // why a monobank attempt cannot be resumed the same way); wrapped here so the page has one
-            // checkout type regardless of which path produced it.
-            _checkout = resumed is null ? null : OnlineCheckoutResult.FromLiqPay(resumed);
         }
         catch (InvalidOperationException ex)
         {
@@ -1016,6 +785,7 @@
             // order this checkout charges — priced from the event, not from the live plan.
             var purchase = await Purchases.RequestPurchaseAsync(
                 _context.TenantId, clientId, PlanId, CancellationToken.None);
+            await AdConversions.MembershipRequestedAsync(_context.TenantId, purchase.Id);
 
             if ((_payOnSite || OnSiteOnly) && _context.AcceptsOnSite)
             {
@@ -1118,6 +888,7 @@
         {
             var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, CancellationToken.None);
             var purchase = await Purchases.RequestGiftPurchaseAsync(_context.TenantId, clientId, PlanId, gift, CancellationToken.None);
+            await AdConversions.MembershipRequestedAsync(_context.TenantId, purchase.Id);
 
             var baseUrl = PublicSite.Origin(Nav.BaseUri);
             _checkout = await Purchases.StartCheckoutAsync(

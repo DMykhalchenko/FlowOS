@@ -78,7 +78,7 @@ public sealed partial class MembershipPurchasePageTests
 
         cut.FindAll(".mp-tabs [role=radio]")[1].Click();
 
-        Assert.Equal("8 classes as a gift", cut.Find(".mp-title").TextContent);
+        Assert.Equal("8 classes as a gift", cut.Find(".mp-offer-title").TextContent);
         Assert.EndsWith("60 days", cut.Find(".mp-priceline").TextContent);
         Assert.Single(cut.FindAll(".mp-ways [role=radio]"));
         Assert.Empty(cut.FindAll(".mp-whom"));
@@ -102,6 +102,7 @@ public sealed partial class MembershipPurchasePageTests
         Assert.Equal(("Марія", "Більше руху", ActorId), (client.RequestedGift!.RecipientName, client.RequestedGift.Wish, client.RequestedGift.Buyer.Value));
         Assert.Equal("Передплата за послуги: абонемент Абонемент 8 (подарунок)", client.StartedDescription);
         Assert.True(cut.Find("input[name=gift-recipient]").HasAttribute("readonly"));
+        Assert.Equal(client.LastRequestedPurchaseId, Assert.Single(AdConversions.Requested).PurchaseId);
     }
 
     // D52-X66b (#12216) — a gift is paid only by card, so its payer has no on-site way: at the space's online-payment limit the card stays,

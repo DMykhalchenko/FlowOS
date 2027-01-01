@@ -19,6 +19,7 @@
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.Components.Forms
 @implements IDisposable
+@inject FlowOS.Web.Integrations.IAdConversions AdConversions
 @inject IPractitionerClient Practitioners
 @inject ITeacherGiftClient Gifts
 @inject IDraftStore Drafts
@@ -279,7 +280,8 @@
                 return;
             }
 
-            Nav.NavigateTo($"{ProfilePath}/buy/{PlanId}?order={placed!.Id}", replace: true);
+            await AdConversions.TeacherGiftOrderedAsync(_teacherId, placed!.Id);
+            Nav.NavigateTo($"{ProfilePath}/buy/{PlanId}?order={placed.Id}", replace: true);
         }
         finally
         {

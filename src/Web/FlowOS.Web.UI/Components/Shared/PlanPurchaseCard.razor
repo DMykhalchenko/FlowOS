@@ -1,0 +1,47 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The plan in one card: on sale (the live plan), being paid or cancelled (the terms the person agreed to, never the plan's of today), and bought («Сплачено», with the day it ends). *@
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mp-plan-card @(Bought ? "is-acquired" : "")">
+    @if (Purchase is { } p)
+    {
+        <strong class="mp-plan-name">@p.PlanName</strong>
+        @if (Bought)
+        {
+            <p class="mp-plan-terms">@PlanPurchaseText.Visits(p.VisitCount, p.IsUnlimited, Localizer)@(ValidUntilUtc is { } until ? " · " + Localizer["Purchase.Terms.Until", StudioTime.ToDisplay(until).ToString("d MMMM")] : "")</p>
+            <p class="mp-plan-price">@Localizer["Purchase.Paid", PublicPriceDisplay.Format(p.PriceKopecks)]</p>
+        }
+        else
+        {
+            @Terms(p.VisitCount, p.IsUnlimited, p.ValidityDays, p.FirstVisitStartWithinDays, p.PriceKopecks)
+        }
+    }
+    else if (Plan is { } plan)
+    {
+        <strong class="mp-plan-name">@plan.Name</strong>
+        @Terms(plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, plan.PriceKopecks)
+    }
+</div>
+
+@code {
+    [Parameter] public MembershipPlanDto? Plan { get; set; }
+
+    [Parameter] public MembershipPurchaseDto? Purchase { get; set; }
+
+    [Parameter] public bool Bought { get; set; }
+
+    /// <summary>Of the membership the purchase gave, while it is active.</summary>
+    [Parameter] public DateTimeOffset? ValidUntilUtc { get; set; }
+
+    // «від дня оплати» is not decoration: the term is counted from the day the money lands, and saying so is the difference between a term and a surprise.
+    private RenderFragment Terms(int visits, bool unlimited, int days, int? firstVisitWithin, long price) => @<text>
+        <p class="mp-plan-terms">@PlanPurchaseText.Visits(visits, unlimited, Localizer)</p>
+        <p class="mp-plan-terms">@PlanPurchaseText.Validity(days, firstVisitWithin, Localizer)</p>
+        <p class="mp-plan-price">@PublicPriceDisplay.Format(price)</p>
+    </text>;
+}

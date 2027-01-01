@@ -1,20 +1,18 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The page of a space in the app (net11 3.9y, #13999), at the site's own address and over the site's view (boards SpacePublicBack, DeskSpacePublicBack): the whole screen, with its own «‹».
-   A class opens over the page (`?event=`), as over the catalogue; its sheets are places of the address (`?sheet=`). Buying a plan, renting a hall, the month, and the pages the space writes are the web's until the app has them. *@
+   A class opens over the page (`?event=`), as over the catalogue; its sheets are places of the address (`?sheet=`). Buying a plan is the next screen (#14003); renting a hall, the month and the pages the space writes are the web's until the app has them. *@
 @page "/s/{Slug}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inherits BookingSheetPage
 @using FlowOS.Web.Components.Pages.Public
 @using FlowOS.Web.Components.Shared
-@using Microsoft.JSInterop
-@inject IJSRuntime Page
 
 @if (Actor is { } actor)
 {
     <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
         <Master>
             <SpacePageBody @ref="_body" ActorId="actor" Slug="@Slug" Sheet="@Place" Day="@Day" Tab="@Tab" MediaHost="@MediaHost" PanelOpen="@SheetOpen"
-                           OnBook="@(slot => OpenSheet("event", slot))" OnBack="LeavePageAsync" OnFailure="EndWhenSignedOut" />
+                           OnBook="@(slot => OpenSheet("event", slot))" OnBack="@(() => LeavePageAsync("/practitioners"))" OnFailure="EndWhenSignedOut" />
         </Master>
         <Detail>
             @if (Event is { } slot)
@@ -42,23 +40,4 @@
     private SpacePageBody? _body;
 
     protected override Task ReloadListAsync() => _body?.ReloadAsync() ?? Task.CompletedTask;
-
-    // «‹» is the phone's «back»; a page opened by a link from outside gives its place to the catalogue.
-    private async Task LeavePageAsync()
-    {
-        try
-        {
-            if (await HasPageBehindAsync())
-            {
-                await Page.InvokeVoidAsync("history.back");
-                return;
-            }
-        }
-        catch (JSException)
-        {
-            // The catalogue is still reached by its own address, below.
-        }
-
-        Navigation.NavigateTo("/practitioners", replace: true);
-    }
 }

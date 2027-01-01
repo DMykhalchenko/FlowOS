@@ -315,6 +315,7 @@ public static class HostWebExtensions
         // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
         // CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
         services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
+        services.AddScoped<IPlanOfferClient, PlanOfferClient>();
 
         // #11551 — /gift/{Code}: the activation of a gift and the brake on its anonymous lookup.
         services.AddScoped<IGiftRedemptionClient, GiftRedemptionClient>();
@@ -625,6 +626,9 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
         services.AddScoped<FlowOS.Web.Integrations.IAdsConversionsClient, FlowOS.Web.Integrations.AdsConversionsClient>();
         services.AddScoped<FlowOS.Web.Integrations.IAdConsentClient, FlowOS.Web.Integrations.AdConsentClient>();
+        services.AddScoped<FlowOS.Web.Integrations.AdConversionRecorder>();
+        services.AddScoped<FlowOS.Web.Integrations.IAdConversions, FlowOS.Web.Integrations.AdConversions>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.AdsConversions.IAdsConversionFacts, FlowOS.Web.Integrations.AdsConversionFacts>();
 
         services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
         services.AddScoped<FlowOS.Web.WhatsNew.IMyWhatsNewClient, FlowOS.Web.WhatsNew.MyWhatsNewClient>();

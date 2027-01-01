@@ -28,47 +28,85 @@ duplicated shell logic — the pattern flowos-first-guard already established.
 
 import json
 import os
-import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shell_segments  # noqa: E402
+
 PROTECTED = {"main", "master"}
 
-# A segment counts as a push only when it STARTS with `git push`, so a branch name
-# quoted inside a commit message is data, not a target.
-_PUSH_START = re.compile(r"^git\s+push(\s|$)")
-_SEPARATORS = re.compile(r"&&|\|\||[;|&]")
+# `git` options that take their value as the next word, before the subcommand.
+_GIT_VALUE_OPTIONS = {"-c", "--git-dir", "--work-tree", "--namespace"}
 
 
-def split_segments(command):
-    return [s.strip() for s in _SEPARATORS.split(command or "")]
+def _follow(here, target):
+    """`target` seen from `here`; None when it is not a directory this can find."""
+    target = os.path.expanduser(os.path.expandvars(target))
+    if not os.path.isabs(target):
+        target = os.path.join(here or "", target)
+    return target if os.path.isdir(target) else None
 
 
-def push_targets(segment):
+def pushes(command, cwd):
+    """(the words after `git push`, the directory it runs in) for every push in `command`.
+
+    Read by `shell_segments`, so a redirect is not an argument, a quoted string is text and each line is a
+    command. The directory is the payload's `cwd` moved by each `cd <dir>` before the push, in the same
+    subshell or an enclosing one, and by `git -C` (flowos-ops#3505). A move this cannot follow (`cd -`, a
+    directory that is not there) leaves the directory as it was.
+    """
+    moved = {}  # subshell -> directory
+    for c in shell_segments.commands(command or ""):
+        here = next(
+            (
+                moved[c.scope[:n]]
+                for n in range(len(c.scope), -1, -1)
+                if c.scope[:n] in moved
+            ),
+            cwd,
+        )
+        if c.verb == "cd":
+            target = next((a for a in c.args if a == "-" or not a.startswith("-")), "~")
+            moved[c.scope] = (target != "-" and _follow(here, target)) or here
+        if c.verb != "git":
+            continue
+        args = iter(c.args)
+        for arg in args:
+            if arg == "-C":
+                here = _follow(here, next(args, ".")) or here
+            elif arg in _GIT_VALUE_OPTIONS:
+                next(args, None)
+            elif not arg.startswith("-"):
+                if arg == "push":
+                    yield list(args), here
+                break
+
+
+def push_targets(words):
     """The non-flag words after `git push` — remote and refspecs."""
-    words = segment.split()[2:]
     return [w for w in words if not w.startswith("-")]
 
 
-def names_protected_ref(segment):
-    """An explicit refspec naming a protected branch: `origin main`, `+HEAD:main`, `HEAD:master`."""
-    for target in push_targets(segment):
+def names_protected_ref(words):
+    """An explicit refspec naming a protected branch: `origin main`, `+HEAD:main`, `HEAD:refs/heads/master`."""
+    for target in push_targets(words):
         ref = target.lstrip("+").split(":")[-1]
-        if ref in PROTECTED:
+        if ref.removeprefix("refs/heads/") in PROTECTED:
             return True
     return False
 
 
-def targets_current_branch(segment):
+def targets_current_branch(words):
     """Whether this push sends the branch we are standing on.
 
     Covers the bare forms (`git push`, `git push origin`, `git push --force`) AND the
     HEAD forms (`git push -u origin HEAD`, `git push origin HEAD`). The old shell
-    version required the segment to END after the remote, which is why `-u origin HEAD`
+    version required the command to END after the remote, which is why `-u origin HEAD`
     slipped between its two checks. A `HEAD:main` refspec is caught by
     names_protected_ref before this is consulted.
     """
-    targets = push_targets(segment)
+    targets = push_targets(words)
     if not targets:
         return True  # `git push`, or only flags
     if len(targets) == 1:
@@ -91,9 +129,9 @@ def current_branch(cwd):
         return ""
 
 
-def pushed_branch(segment, cwd, branch_lookup):
+def pushed_branch(words, cwd, branch_lookup):
     """The remote branch this push writes: `origin feat`, `origin HEAD:feat`, or the current branch."""
-    targets = push_targets(segment)
+    targets = push_targets(words)
     if len(targets) >= 2:
         refspec = targets[-1].lstrip("+")
         source, _, destination = refspec.partition(":")
@@ -141,13 +179,11 @@ def decide_pr_state(
     pushed after the merge never reached main). A prompt on every push did not look at the PR;
     this does, and asks only where the PR says there is something to lose.
     """
-    for segment in split_segments(command):
-        if not _PUSH_START.match(segment):
-            continue
-        branch = pushed_branch(segment, cwd, branch_lookup)
+    for words, here in pushes(command, cwd):
+        branch = pushed_branch(words, here, branch_lookup)
         if not branch or branch in PROTECTED:
             continue
-        prs = pr_lookup(branch, cwd)
+        prs = pr_lookup(branch, here)
         if not prs:
             continue  # unreadable or no PR yet: a guard that cannot see must not answer "stop"
 
@@ -179,19 +215,16 @@ def decide_pr_state(
 
 def decide(command, cwd, branch_lookup=current_branch):
     """(blocked, message). `branch_lookup` is injectable so tests need no real repo."""
-    for segment in split_segments(command):
-        if not _PUSH_START.match(segment):
-            continue
-
-        if names_protected_ref(segment):
+    for words, here in pushes(command, cwd):
+        if names_protected_ref(words):
             return True, "BLOCKED: push to protected 'main' is forbidden by FlowOS."
 
-        if targets_current_branch(segment):
-            branch = branch_lookup(cwd)
+        if targets_current_branch(words):
+            branch = branch_lookup(here)
             if branch in PROTECTED:
                 return True, (
                     f"BLOCKED: current branch '{branch}' is protected and this push targets it"
-                    f" (`{segment.strip()}`). Make a PR instead of a direct push.\n"
+                    f" (`git push {' '.join(words)}`). Make a PR instead of a direct push.\n"
                     "Do not read the remote's reply as a refusal: with enforce_admins=false it"
                     " prints 'Required status check is expected' as a WARNING and accepts the"
                     " push anyway (FlowOS#3040)."

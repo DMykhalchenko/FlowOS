@@ -151,6 +151,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(sp => new HttpFeedbackClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         // «Мої абонементи» (#13905): the library's page; a link it hands on is the site's, not the web view's.
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IStudentMembershipsClient>(sp => new HttpStudentMembershipsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Memberships.IPlanOfferClient>(sp => new HttpPlanOfferClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));
         // «Викладачі» (#13923): one client for the page and for the card and the sharing sheet of a teacher.
         builder.Services.AddSingleton<FlowOS.Web.Public.IDirectoryReader>(sp => new HttpDirectoryReader(sp.GetRequiredService<AuthenticatedHttp>().Client));

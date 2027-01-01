@@ -24,7 +24,8 @@ internal sealed class AttributionInterop(IJSRuntime js) : IAttributionReader
                     captured.UtmSource, captured.UtmMedium, captured.UtmCampaign,
                     captured.UtmTerm, captured.UtmContent, captured.ReferrerHost);
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        // InvalidOperationException: a request of the first-party API has no browser page behind it, so the runtime refuses the call (#14003).
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
         {
             return null;
         }
