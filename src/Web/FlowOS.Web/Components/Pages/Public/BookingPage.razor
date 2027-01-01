@@ -813,6 +813,8 @@ else
     </div>
 }
 
+<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" />
+
 @code {
     [Parameter] public string Slug { get; set; } = "";
     [Parameter] public Guid SlotId { get; set; }

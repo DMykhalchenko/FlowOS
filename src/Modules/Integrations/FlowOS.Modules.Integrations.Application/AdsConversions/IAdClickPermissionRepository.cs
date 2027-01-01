@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Integrations.Domain.AdsConversions;
+
+namespace FlowOS.Modules.Integrations.Application.AdsConversions;
+
+public interface IAdClickPermissionRepository
+{
+    // An expired row is returned too: the caller asks IsCurrent.
+    Task<AdClickPermission?> FindAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken);
+    void Add(AdClickPermission permission);
+    void Remove(AdClickPermission permission);
+    // Every visitor's row of one recipient: nothing of them will be sent any more. Saved at once.
+    Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken);
+    Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

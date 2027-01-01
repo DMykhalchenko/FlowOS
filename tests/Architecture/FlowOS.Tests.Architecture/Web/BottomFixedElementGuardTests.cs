@@ -53,6 +53,7 @@ public sealed class BottomFixedElementGuardTests
         ["Components/Pages/CalendarPage.razor.css|.cal-shell ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail"] = Kind.Sheet,
         ["Components/Pages/Account/ActivateFacetPage.razor.css|.activate-sheet.is-open"] = Kind.Sheet,
 
+        ["Components/Shared/AdConsentNotice.razor.css|.adc"] = Kind.Banner,
         ["Components/Shared/CookieConsent.razor.css|.cc"] = Kind.Banner,
         ["Components/Shared/InstallPrompt.razor.css|.ip"] = Kind.Banner,
         ["Components/Shared/FlowNotices.razor.css|.fn-toast"] = Kind.Banner,

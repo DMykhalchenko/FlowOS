@@ -12268,4 +12268,25 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="AfterBooking.NotSaved" xml:space="preserve">
     <value>Not saved: {0}</value>
   </data>
+  <data name="AdConsent.Region" xml:space="preserve">
+    <value>Permission to share data with Meta</value>
+  </data>
+  <data name="AdConsent.Title" xml:space="preserve">
+    <value>You came from an ad on Facebook or Instagram</value>
+  </data>
+  <data name="AdConsent.Body" xml:space="preserve">
+    <value>{0} asks your permission to tell Meta if you book a class or buy a membership. Meta processes data outside Ukraine. Your name, phone and the class title are not among it.</value>
+  </data>
+  <data name="AdConsent.Deny" xml:space="preserve">
+    <value>Do not allow</value>
+  </data>
+  <data name="AdConsent.Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="AdConsent.What" xml:space="preserve">
+    <value>What is sent</value>
+  </data>
+  <data name="AdConsent.Policy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
 </root>

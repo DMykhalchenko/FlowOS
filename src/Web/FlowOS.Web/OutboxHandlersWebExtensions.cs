@@ -664,6 +664,8 @@ public static class OutboxHandlersWebExtensions
         // Zoom Z1 (#10373) — a person Zoom connection and meeting requests go with their account.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ZoomGdprErasureHandler>();
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.AdsConversionsGdprErasureHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.SpaceAdsConversionsDisconnectedHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.TeacherAdsConversionsDisconnectedHandler>();
 
         // DEC-377 / #8294 — the person · occurrence read model, Scheduling's side (slice 1).
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ScheduleCreatedOccurrenceRelationHandler>();
