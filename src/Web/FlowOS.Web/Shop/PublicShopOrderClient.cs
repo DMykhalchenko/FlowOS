@@ -16,6 +16,7 @@ using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 using ShopOrder = FlowOS.Modules.Shop.Domain.Aggregates.Order;
+using ShopOrderStatus = FlowOS.Modules.Shop.Domain.Aggregates.OrderStatus;
 
 namespace FlowOS.Web.Shop;
 
@@ -182,6 +183,10 @@ public sealed class PublicShopOrderClient(
             new PlaceOrderCommand(space.Id, new ShopClientId(client), [new OrderItemRequest(choice.ProductId, choice.Quantity)],
                 choice.Order is { } named ? new OrderId(named) : null),
             cancellationToken).ConfigureAwait(false);
+
+        // #14039 — sent again after a lost answer, the order may have been cancelled since: it is not told as accepted.
+        if (order.Status == nameof(ShopOrderStatus.Cancelled))
+            return new ShopOrderResult(null, DomainErrorCodes.Shop.OrderNotFound);
 
         var line = order.LineItems[0];
         return new ShopOrderResult(new ShopOrderPlaced(line.ProductName, line.Quantity, order.TotalKopecks, order.PlacedAt + ShopOrder.PaymentWindow));
