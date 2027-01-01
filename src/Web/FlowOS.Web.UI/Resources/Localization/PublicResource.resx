@@ -4322,7 +4322,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Your bookings and payments are kept — nothing is gone</value>
   </data>
   <data name="StudioHome.Off.Teachers" xml:space="preserve">
-    <value>My teachers</value>
+    <value>Teachers</value>
   </data>
   <data name="StudioHome.Off.Contact" xml:space="preserve">
     <value>Contact the space: {0}</value>

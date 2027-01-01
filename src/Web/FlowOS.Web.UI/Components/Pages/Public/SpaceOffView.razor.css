@@ -79,3 +79,16 @@
     color: var(--take-ink);
     text-decoration: none;
 }
+
+/* #14004, board DeskSpaceOff: on a wide screen the phone's texts and order stand in a column of readable width, and the keys follow the rows. */
+@media (min-width: 1024px) {
+    .sh-off {
+        width: 480px;
+        margin: 0 auto;
+        padding: 40px 0 30px;
+    }
+
+    .sh-off-keys {
+        margin-top: 16px;
+    }
+}
