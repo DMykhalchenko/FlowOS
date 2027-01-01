@@ -70,6 +70,8 @@ public sealed class HttpMySeekRequestsClientTests
     [InlineData("relationships.seek_district_not_in_city")]
     [InlineData("relationships.interest_discipline_unknown")]
     [InlineData("relationships.seek_request_limit")]
+    [InlineData("relationships.too_many_open_requests")]
+    [InlineData("relationships.interest_request_unavailable")]
     [InlineData("relationships.interest_request_not_open")]
     [InlineData("relationships.interest_request_not_renewable")]
     public async Task ARefusalOfTheDomain_KeepsItsCode(string code)

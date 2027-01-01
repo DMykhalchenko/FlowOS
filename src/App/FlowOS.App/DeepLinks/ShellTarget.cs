@@ -59,7 +59,7 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
-        if (IsShop(address) || IsGift(address))
+        if (IsShop(address) || IsGift(address) || IsSeek(address))
             return true;
 
         if (!IsConversation(path))
@@ -104,8 +104,21 @@ public static class ShellTarget
         PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var shop] && shop.Equals("shop", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A gift is mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps the gift through its own sign-in (board GiftRedeemSignIn).</summary>
-    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !IsGift(address));
+    /// <summary>A gift and the link of a request are mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps either through its own sign-in (boards GiftRedeemSignIn, SeekFormGuestSheet).</summary>
+    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsSeek(address)));
+
+    /// <summary>The address is of the form «Шукаю» (#14038): of a space, of a teacher or of nobody. A public page, so it has the head of the public site (boards SeekForm, SeekFormTeacher, SeekFormGeneral).</summary>
+    public static bool IsSeek(string address) => PathOf(address).Split('/') switch
+    {
+        ["", var last] => IsSeekSegment(last),
+        ["", "s" or "p", { Length: > 0 }, var last] => IsSeekSegment(last),
+        _ => false,
+    };
+
+    /// <summary>Where «‹» of the form leads when nothing of the app is behind it: to the page of the space or the teacher, or to «Актуальне».</summary>
+    public static string AboveSeek(string address) => PathOf(address).Split('/') is ["", var of, var slug, _] ? $"/{of}/{slug}" : "/me/feed";
+
+    private static bool IsSeekSegment(string segment) => Uri.UnescapeDataString(segment).Equals("шукаю", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The address is of activating a gift by its link (#14024): a step of its own, like buying a plan (boards GiftRedeem*).</summary>
     public static bool IsGift(string address) => IsPageOf("/gift/", address);

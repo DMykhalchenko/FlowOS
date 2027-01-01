@@ -107,6 +107,13 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/plan-paths/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/steps" },
         { "GET", "/api/me/requests" },
         { "POST", "/api/me/requests" },
+        { "GET", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/catalogue/spaces/lotus/request" },
+        { "POST", "/api/me/catalogue/spaces/lotus/request" },
+        { "GET", "/api/me/catalogue/spaces/lotus/request/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "GET", "/api/me/catalogue/teachers/olena/request" },
+        { "POST", "/api/me/catalogue/teachers/olena/request" },
+        { "GET", "/api/me/catalogue/teachers/olena/request/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/feedback" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/renew" },
         { "POST", "/api/me/requests/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/withdraw" },
@@ -1450,6 +1457,48 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal((HttpStatusCode.Conflict, "relationships.interest_request_not_open"), (again.StatusCode, (await Json(again)).RootElement.GetProperty("error").GetString()));
     }
 
+    // #14038 — the form of a link: whose it is, one request through it however often it is sent, and what was sent for its author alone.
+    [Fact]
+    public async Task ARequestThroughALink_GoesToWhoseItIs_Once_AndIsReadBackByItsAuthorOnly()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Relationships:Seek", "true"));
+        var client = factory.CreateClient();
+        var author = (await SignInAsync(factory, client)).Access;
+        var other = (await SignInAsync(factory, client)).Access;
+        var space = $"/api/me/catalogue/spaces/{DemoBookableStandScenario.TenantSlug}/request";
+
+        using var form = await Json(await SendAsync(client, "GET", space, author));
+        Assert.Equal(("Space", DemoBookableStandScenario.TenantSlug), (form.RootElement.GetProperty("kind").GetString(), form.RootElement.GetProperty("slug").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(form.RootElement.GetProperty("name").GetString()));
+        Assert.Equal(["areaLine", "disciplines", "kind", "logoRef", "name", "slug"], form.RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+
+        const string Choice = """{"format":"Group","days":"Tuesday, Thursday","parts":"Evening"}""";
+        using var sent = await Json(await PostJsonAsync(client, space, author, Choice));
+        using var repeated = await Json(await PostJsonAsync(client, space, author, Choice));
+        var id = sent.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal(id, repeated.RootElement.GetProperty("id").GetGuid());
+        using var mine = await Json(await SendAsync(client, "GET", "/api/me/requests", author));
+        Assert.Equal(id, mine.RootElement.EnumerateArray().Single().GetProperty("id").GetGuid());
+
+        using var told = await Json(await SendAsync(client, "GET", $"{space}/{id}", author));
+        var request = told.RootElement.GetProperty("request");
+        Assert.Equal(("Group", "Tuesday, Thursday", "Evening"), (request.GetProperty("format").GetString(), request.GetProperty("days").GetString(), request.GetProperty("parts").GetString()));
+        Assert.True(told.RootElement.GetProperty("expiresAtUtc").GetDateTimeOffset() > default(DateTimeOffset));
+
+        foreach (var (path, person) in new[] { ($"{space}/{id}", other), ($"/api/me/requests/{id}", author), ($"{space}/{Guid.NewGuid()}", author) })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, person)).StatusCode);
+
+        foreach (var of in new[] { "spaces", "teachers" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", $"/api/me/catalogue/{of}/nobody-here/request", author)).StatusCode);
+            var refused = await PostJsonAsync(client, $"/api/me/catalogue/{of}/nobody-here/request", author, Choice);
+            Assert.Equal((HttpStatusCode.NotFound, "not_found"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
+        }
+
+        var bad = await PostJsonAsync(client, space, author, """{"format":99,"days":"Monday","parts":"Day"}""");
+        Assert.Equal((HttpStatusCode.BadRequest, "invalid_request"), (bad.StatusCode, (await Json(bad)).RootElement.GetProperty("error").GetString()));
+    }
+
     // #13942 — a report from the app is the token's person's: their name and confirmed address come from the account, and its text opens their conversation with support in the language of the app.
     [Theory]
     [InlineData("uk", "Ідея · Додайте темну тему")]
@@ -1529,9 +1578,11 @@ public sealed class FirstPartyApiEndpointTests
         var client = factory.CreateClient();
         var person = (await SignInAsync(factory, client)).Access;
 
-        foreach (var (method, path) in new[] { ("GET", ""), ("POST", ""), ("POST", $"/{Guid.NewGuid()}/renew"), ("POST", $"/{Guid.NewGuid()}/withdraw") })
+        foreach (var (method, path) in new[] { ("GET", ""), ("POST", ""), ("POST", $"/{Guid.NewGuid()}/renew"), ("POST", $"/{Guid.NewGuid()}/withdraw"), ("GET", $"/{Guid.NewGuid()}") }
+            .Select(r => (r.Item1, Path: "/api/me/requests" + r.Item2))
+            .Concat(new[] { "spaces", "teachers" }.SelectMany(of => new[] { ("GET", $"/api/me/catalogue/{of}/any/request"), ("POST", $"/api/me/catalogue/{of}/any/request"), ("GET", $"/api/me/catalogue/{of}/any/request/{Guid.NewGuid()}") })))
         {
-            var refused = await SendAsync(client, method, "/api/me/requests" + path, person);
+            var refused = await SendAsync(client, method, path, person);
             Assert.Equal((HttpStatusCode.NotFound, "seek_off"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
         }
     }

@@ -114,7 +114,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerDirectoryPage.razor` | 14 | 2 | 0 | search 2 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerScheduleByDay.razor` | 1 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Pages/Public/SeekFormPage.razor` | 14 | 1 | 0 | text 1 | FlowButton, FlowInput |
+| `src/Web/FlowOS.Web.UI/Components/Pages/Public/SeekForm.razor` | 14 | 1 | 0 | text 1 | FlowButton, FlowInput |
 | `src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor` | 8 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/StudioRequestSheet.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Public/TeacherGiftBuyPage.razor` | 2 | 0 | 0 | — | FlowButton |

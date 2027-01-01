@@ -1,0 +1,66 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The form «Шукаю» in the app (net11 3.9ab, #14038), at the site's three addresses and in the site's view (boards SeekForm, SeekFormTeacher, SeekFormGeneral, SeekFormSent). Its catalogues are sheets drawn in place, so «back» closes them first (ColumnBack). *@
+@page "/s/{Slug}/шукаю"
+@page "/p/{Slug}/шукаю"
+@page "/шукаю"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.ClientHttp
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Relationships
+@inject FirstPartyHttpOptions Host
+
+@if (Actor is { } actor)
+{
+    <SeekFormBody ActorId="actor" Kind="Kind" Slug="@(Slug ?? "")" Start="_start" Sent="Sent" MediaHost="@Host.BaseAddress.GetLeftPart(UriPartial.Authority)" OnSent="ShowSent" />
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    [SupplyParameterFromQuery(Name = "what")] private string? What { get; set; }
+
+    [SupplyParameterFromQuery(Name = "format")] private string? Format { get; set; }
+
+    [SupplyParameterFromQuery(Name = "days")] private string? Days { get; set; }
+
+    [SupplyParameterFromQuery(Name = "parts")] private string? Parts { get; set; }
+
+    [SupplyParameterFromQuery(Name = "level")] private string? Level { get; set; }
+
+    [SupplyParameterFromQuery(Name = "city")] private string? City { get; set; }
+
+    [SupplyParameterFromQuery(Name = "district")] private string? District { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sent")] private Guid? Sent { get; set; }
+
+    private SeekRequestDraft? _start;
+
+    private SeekTargetKind Kind => Slug is null ? SeekTargetKind.General
+        : Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("p/", StringComparison.OrdinalIgnoreCase) ? SeekTargetKind.Teacher : SeekTargetKind.Space;
+
+    protected override string Address => SeekRequestQuery.PathOf(Kind, Slug ?? "");
+
+    protected override bool SheetOpen => false;
+
+    protected override void OnParametersSet()
+    {
+        _start = SeekRequestQuery.Read(What, Format, Days, Parts, Level, City, District);
+        base.OnParametersSet();
+    }
+
+    private string? _shownFromTop;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (Actor is null || _shownFromTop == Address)
+            return;
+
+        _shownFromTop = Address;
+        await ShowFromTopAsync();
+    }
+
+    // In place of the form, so «back» leads to where the form was opened from and not to a request that has been sent.
+    private void ShowSent(Guid id) => Navigation.NavigateTo($"{Address}?sent={id}", replace: true);
+}

@@ -176,13 +176,6 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-.skf-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 16px;
-    margin-top: 24px;
-}
-
 .skf-signin {
     display: inline-block;
     margin-top: 6px;
@@ -269,10 +262,6 @@
     color: var(--sumi-2);
     text-decoration: none;
     cursor: pointer;
-}
-
-.skf-code {
-    margin-top: 16px;
 }
 
 .skf-done {

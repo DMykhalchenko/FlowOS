@@ -4,13 +4,10 @@
 @page "/шукаю"
 @layout LandingLayout
 @attribute [AllowAnonymous]
-@using System.Globalization
-@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
-@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Relationships
 @inject IReleaseFlagGate ReleaseGate
@@ -19,7 +16,6 @@
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
 @inject ILogger<SeekFormPage> Logger
 @inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider DataProtection
@@ -30,243 +26,18 @@
    запит» opens the sheet of ways to sign in (board SeekFormGuestSheet), every way comes back here with the chips and `send=1`, and the
    request is sent once the person is signed in — only after the tap that opened the sheet (seek-intent.js). Dark behind Release.Relationships.Seek.
    Layer 13: `/шукаю` is the general form (boards SeekFormGeneral, SeekFormGeneralPicked, D52-X63p) — no head, a city (required unless online)
-   and its district, and «Інший напрям ›» / «Інше місто» over the two catalogues. *@
+   and its district, and «Інший напрям ›» / «Інше місто» over the two catalogues.
+   What is drawn is SeekForm of the library, which the app draws too (#14038); this page is the address, the flag and a guest's sign-in. *@
 
 <PageTitle>@(_target is { Kind: not SeekTargetKind.General } t ? Localizer["Seek.PageTitle", t.Name].Value : Localizer["Seek.PageTitleDefault"].Value)</PageTitle>
 
 @if (_missing)
 {
-    <section class="skf"><div class="skf-card"><p class="skf-lede">@Localizer["Seek.NotFound"]</p></div></section>
+    <SeekForm />
 }
-else if (_target is { } target)
+else if (_view is not null)
 {
-    <section class="skf">
-        <div class="skf-card">
-            @if (target.Kind != SeekTargetKind.General)
-            {
-                <div class="skf-head">
-                    <span class="skf-mark" aria-hidden="true">
-                        @if (target.LogoRef is { } logo)
-                        {
-                            <img data-initials="@target.Initials" class="space-logo" src="/media/@logo" alt="" />
-                        }
-                        else
-                        {
-                            @target.Initials
-                        }
-                    </span>
-                    <span class="skf-who">
-                        <span class="skf-who-name">@target.Name</span>
-                        @if (HeadLine(target) is { } line)
-                        {
-                            <span class="skf-who-area">@line</span>
-                        }
-                    </span>
-                    @if (target.Kind == SeekTargetKind.Teacher)
-                    {
-                        <a class="skf-head-link" href="@ScheduleHref(target)">@Localizer["Seek.TeacherProfile"] ›</a>
-                    }
-                </div>
-            }
-
-            @if (_sent is { } sent)
-            {
-                <div class="skf-done" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>
-                </div>
-                <h1 class="skf-title">@Localizer["Seek.Sent.Title"]</h1>
-                <p class="skf-lede">@SentLede(target, sent)</p>
-                <dl class="skf-facts">
-                    @if (target.Kind == SeekTargetKind.Teacher)
-                    {
-                        <div class="skf-fact"><dt>@Localizer["Seek.To"]</dt><dd>@target.Name</dd></div>
-                    }
-                    @if (DisciplineLabel(sent.State.Discipline) is { } what)
-                    {
-                        <div class="skf-fact"><dt>@Localizer["Seek.What"]</dt><dd>@what</dd></div>
-                    }
-                    @if (sent.State.Format is { } format)
-                    {
-                        <div class="skf-fact"><dt>@Localizer["Seek.Format"]</dt><dd>@FormatLabel(format)</dd></div>
-                    }
-                    <div class="skf-fact"><dt>@Localizer["Seek.When"]</dt><dd>@WhenLabel(sent.State)</dd></div>
-                    @if (sent.State.Level is { } level)
-                    {
-                        <div class="skf-fact"><dt>@Localizer["Seek.Level"]</dt><dd>@LevelLabel(level)</dd></div>
-                    }
-                    @if (WhereLabel(target, sent.State) is { } where)
-                    {
-                        <div class="skf-fact"><dt>@Localizer["Seek.Where"]</dt><dd>@where</dd></div>
-                    }
-                </dl>
-                @if (target.Kind == SeekTargetKind.Teacher)
-                {
-                    @* Board SeekFormTeacherSent: the request goes to one person, so nothing is shared and no «more people» note; one key. *@
-                    <a class="skf-key" href="@ScheduleHref(target)">@ScheduleLabel(target)</a>
-                    <p class="skf-foot">@Localizer["Seek.Sent.ManageTeacher"]</p>
-                }
-                else
-                {
-                    <p class="skf-note">@Localizer["Seek.Sent.More"]</p>
-                    <button type="button" class="skf-key" @onclick="ShareAsync">@Localizer["Seek.Sent.Share"]</button>
-                    @if (_shareResult is { } shared)
-                    {
-                        <p class="skf-status" role="status">@shared</p>
-                    }
-                    @if (target.Kind != SeekTargetKind.General)
-                    {
-                        <a class="skf-key skf-key--quiet" href="@ScheduleHref(target)">@ScheduleLabel(target)</a>
-                    }
-                    <p class="skf-foot">@Localizer["Seek.Sent.Manage"]</p>
-                }
-            }
-            else
-            {
-                <h1 class="skf-title">@Localizer[TitleKey(target.Kind)]</h1>
-                <p class="skf-lede">@FormLede(target)</p>
-
-                @if (target.Disciplines.Count > 0)
-                {
-                    <div class="skf-label">@Localizer["Seek.What"] <span class="skf-optional">· @Localizer["Seek.Optional"]</span></div>
-                    <div class="skf-chips" role="group" aria-label="@Localizer["Seek.What"]">
-                        @foreach (var chip in DisciplineChips(target))
-                        {
-                            var on = string.Equals(_state.Discipline, chip.Key, StringComparison.Ordinal);
-                            <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
-                                    @onclick="@(() => _state = _state.PickDiscipline(chip.Key))">@Tick(on)@chip.Label</button>
-                        }
-                        @if (target.Kind == SeekTargetKind.General)
-                        {
-                            <button type="button" class="skf-chip skf-chip--more" aria-haspopup="dialog" @onclick="@(() => _catalogue = Catalogue.Disciplines)">@Localizer["Seek.OtherDiscipline"] ›</button>
-                        }
-                        else
-                        {
-                            <button type="button" class="skf-chip" aria-pressed="false" @onclick="@(() => _state = _state with { Discipline = null })">@Localizer["Seek.Other"]</button>
-                        }
-                    </div>
-                }
-
-                <FlowFieldSummary Items="Summary(target)" />
-                <div class="skf-label">@Localizer["Seek.Format"]</div>
-                <div class="skf-chips" @ref="_formatRef" tabindex="-1" role="radiogroup" aria-label="@Localizer["Seek.Format"]" aria-describedby="@(FormatMissing ? "skf-format-err" : null)">
-                    @foreach (var format in SeekFormState.Formats)
-                    {
-                        var on = _state.Format == format;
-                        <button type="button" role="radio" class="skf-chip @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
-                                @onclick="@(() => _state = _state with { Format = format })">@Tick(on)@FormatLabel(format)</button>
-                    }
-                </div>
-                <FlowFieldError Id="skf-format-err" Text="@(FormatMissing ? Localizer["Seek.FormatMissing"].Value : null)" />
-
-                @if (target.Kind == SeekTargetKind.General && _state.Format != SessionFormat.Online)
-                {
-                    <div class="skf-label">@Localizer["Seek.Where"]</div>
-                    <div class="skf-chips" @ref="_cityRef" tabindex="-1" role="group" aria-label="@Localizer["Seek.Where"]" aria-describedby="@(CityMissing(target) ? "skf-city-err" : null)">
-                        @foreach (var city in CityChips)
-                        {
-                            var on = _state.City == city.Slug;
-                            <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
-                                    @onclick="@(() => _state = _state.PickCity(city.Slug))">@Tick(on)@city.NameUk</button>
-                        }
-                        <button type="button" class="skf-chip skf-chip--more" aria-haspopup="dialog" @onclick="OpenCities">@Localizer["Seek.OtherCity"]</button>
-                    </div>
-                    <FlowFieldError Id="skf-city-err" Text="@(CityMissing(target) ? Localizer["Seek.CityMissing"].Value : null)" />
-                    @if (PickedCity is { Districts.Count: > 0 } picked)
-                    {
-                        <FlowPlaceChips Label="@Localizer["Seek.District"].Value" Places="SeekPlaces.DistrictsInViewOf(picked, _state.District)" Selected="@_state.District" Large="true"
-                                        OnPick="@(slug => _state = _state with { District = slug })" AnyLabel="@Localizer["Seek.District.Any"].Value"
-                                        MoreLabel="@(SeekPlaces.HasDistrictsOutOfView(picked) ? Localizer["Seek.OtherDistrict"].Value + " ›" : null)" OnMore="@(() => _catalogue = Catalogue.Districts)" />
-                    }
-                }
-
-                <div class="skf-label">@Localizer["Seek.When"]</div>
-                <div class="skf-chips" @ref="_whenRef" tabindex="-1" role="group" aria-label="@Localizer["Seek.Days"]" aria-describedby="@(WhenMissing ? "skf-when-err" : null)">
-                    @foreach (var day in SeekFormState.Week)
-                    {
-                        var on = _state.Days.HasFlag(day);
-                        <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
-                                @onclick="@(() => _state = _state.ToggleDay(day))">@Tick(on)@DayLabel(day)</button>
-                    }
-                </div>
-                <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Parts"]">
-                    @foreach (var part in SeekFormState.DayParts)
-                    {
-                        var on = _state.Parts.HasFlag(part);
-                        <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
-                                @onclick="@(() => _state = _state.TogglePart(part))">@Tick(on)@PartLabel(part)</button>
-                    }
-                </div>
-                <FlowFieldError Id="skf-when-err" Text="@(WhenMissing ? Localizer["Seek.WhenMissing"].Value : null)" />
-
-                <div class="skf-label">@Localizer["Seek.Level"] <span class="skf-optional">· @Localizer["Seek.Optional"]</span></div>
-                <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Level"]">
-                    @foreach (var level in SeekFormState.Levels)
-                    {
-                        var on = _state.Level == level;
-                        <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
-                                @onclick="@(() => _state = _state.PickLevel(level))">@Tick(on)@LevelLabel(level)</button>
-                    }
-                </div>
-
-                @if (_viewer is null)
-                {
-                    <a class="skf-signin" href="@SignInHref">@Localizer["Booking.Guest.HaveAccount"] <span class="skf-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span></a>
-                }
-
-                <p class="skf-consent">
-                    @if (_viewer is null)
-                    {
-                        @((MarkupString)Localizer["Seek.Consent", "/terms", "/privacy"].Value)
-                        @(" ")
-                    }
-                    @PrivacyLine(target)
-                </p>
-
-                @if (ErrorMessage is { } error)
-                {
-                    <p class="skf-error" role="alert">@error</p>
-                }
-                <button type="button" class="skf-key" disabled="@_busy" @onclick="SubmitAsync">@Localizer["Seek.Send"]</button>
-                @if (target.Kind != SeekTargetKind.General)
-                {
-                    <a class="skf-link" href="@ScheduleHref(target)">@ScheduleLabel(target) ›</a>
-                }
-                else
-                {
-                    <a class="skf-link" href="@SeekRoutes.DemandPath">@Localizer["Seek.SeeOthers"] ›</a>
-                }
-            }
-        </div>
-    </section>
-
-    @* D52-X63p: the two catalogues. A pick closes the sheet and becomes a chip of its own. *@
-    @if (_catalogue == Catalogue.Disciplines)
-    {
-        <FlowSheet Label="@Localizer["Seek.OtherDiscipline"]" LabelledBy="skf-disc-title" OnClose="CloseCatalogue" HidesDock="true">
-            <h2 class="skf-sheet-title" id="skf-disc-title">@Localizer["Seek.OtherDiscipline"]</h2>
-            <DisciplineMultiSelect Entries="CatalogueEntries" Selected="_none" OnToggle="PickFromCatalogue" Mode="DisciplineMultiSelectMode.Cloud"
-                                   MaxSelected="1" Label="@Localizer["Seek.What"]" />
-        </FlowSheet>
-    }
-    else if (_catalogue == Catalogue.Cities)
-    {
-        <FlowSheet Label="@Localizer["Seek.OtherCity"]" LabelledBy="skf-city-title" OnClose="CloseCatalogue" HidesDock="true">
-            <h2 class="skf-sheet-title" id="skf-city-title">@Localizer["Seek.OtherCity"]</h2>
-            <input class="skf-input" type="text" autocomplete="off" maxlength="100" aria-label="@Localizer["Seek.OtherCity"]"
-                   value="@_cityQuery" @oninput="@(e => _cityQuery = e.Value as string ?? string.Empty)" />
-            <div class="skf-cities">
-                @foreach (var city in FoundCities)
-                {
-                    <button type="button" class="skf-city" @onclick="@(() => TakeCity(city.Slug))">@city.NameUk</button>
-                }
-            </div>
-        </FlowSheet>
-    }
-    else if (_catalogue == Catalogue.Districts && PickedCity is { } city)
-    {
-        <FlowPlaceSheet Title="@Localizer["Seek.OtherDistrict"].Value" Subtitle="@city.NameUk" SearchLabel="@Localizer["Seek.FindDistrict"].Value"
-                        Places="SeekPlaces.AllDistricts(city)" Selected="@_state.District" OnPick="TakeDistrict" OnClose="CloseCatalogue" />
-    }
+    <SeekForm @ref="_form" Form="_view" Start="_start" Sent="_sent" SignedIn="@(_viewer is not null)" OnSend="SendAsync" />
 
     @* D52-X63g (board SeekFormGuestSheet): a guest's «Надіслати запит» asks how to be reached, and the answer is the sign-in. Every way
        comes back to this form with its chips and `send=1`. *@
@@ -309,10 +80,10 @@ else if (_target is { } target)
     private SeekFormTarget? _target;
     private bool _missing;
     private PlatformActorId? _viewer;
-    private SeekFormState _state = SeekFormState.Empty;
-    private SeekFormSent? _sent;
-    private string? _errorKey;
-    private bool _busy;
+    private SeekFormView? _view;
+    private SeekRequestDraft? _start;
+    private SeekRequestSent? _sent;
+    private SeekForm? _form;
     private bool _waysOpen;
 
     // #13407: the door's answer stays in the address, so a closed sheet has to remember that it was read.
@@ -322,28 +93,16 @@ else if (_target is { } target)
     private bool _interactive;
     private bool _sendResumed;
     private IJSObjectReference? _intentModule;
-    private string? _shareResult;
-    private IJSObjectReference? _shareModule;
 
     private bool IsTeacherRoute => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("p/", StringComparison.Ordinal);
 
     private bool IsGeneralRoute => string.IsNullOrEmpty(Slug);
 
-    private enum Catalogue { None, Disciplines, Cities, Districts }
-
-    // The three cities board SeekFormGeneral draws; a fourth appears once picked from the catalogue.
-    private static readonly string[] BoardCities = ["kyiv", "lviv", "dnipro"];
-
-    private Catalogue _catalogue;
-    private string _cityQuery = string.Empty;
-    private readonly HashSet<string> _none = [];
-
-    private string CurrentPath => _target is null ? "/" : SeekFormState.AppendTo(_target.Path, _state.ToQuery());
-
-    private string SignInHref => $"/account/sign-in?returnUrl={Uri.EscapeDataString(CurrentPath)}";
-
     // Where every way of the guest sheet comes back to: this form, its chips, and the marker that finishes the send.
-    private string SendReturnPath => _target is null ? "/" : SeekFormState.AppendTo(_target.Path, [.. _state.ToQuery(), new("send", "1")]);
+    private string SendReturnPath => _target is null ? "/" : SeekFormState.AppendTo(_target.Path, [.. Chosen.ToQuery(), new("send", "1")]);
+
+    // What the guest had chosen when the sheet opened; a door that answered back here brought it in the address.
+    private SeekFormState Chosen => _start is { } start ? SeekFormState.Of(start) : SeekFormState.Empty;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -363,15 +122,8 @@ else if (_target is { } target)
 
         _viewer = AuthState is null ? null : FlowOS.Web.Leasing.FindHallSearcher.ActorOf((await AuthState).User);
 
-        _state = SeekFormState.FromQuery(QueryWhat, QueryFormat, QueryDays, QueryParts, QueryLevel, QueryCity, QueryDistrict);
-        var offered = IsGeneralRoute ? CatalogueEntries.Select(e => e.Name) : _target.Disciplines.Select(d => d.Key);
-        if (_state.Discipline is { } what && !offered.Contains(what, StringComparer.Ordinal))
-            _state = _state with { Discipline = null };
-        // Only the general form carries a place of its own, and only one the catalogue knows.
-        if (!IsGeneralRoute || !Cities.TryGetBySlug(_state.City ?? string.Empty, out var known))
-            _state = _state with { City = null, District = null };
-        else if (!known.TryGetDistrict(_state.District, out _))
-            _state = _state with { District = null };
+        _view = _target.View;
+        _start = SeekFormState.FromQuery(QueryWhat, QueryFormat, QueryDays, QueryParts, QueryLevel, QueryCity, QueryDistrict).On(_view, Taxonomy, Cities).ToDraft();
 
         // D52-X95 (#12891): the phone door answered back here, so its step is the sheet that is open. The cookie is read where the request is (prerender) and kept for the circuit.
         if (QueryPhone is FlowOS.Web.Account.SeekFormDoor.StepPhone or FlowOS.Web.Account.SeekFormDoor.StepCode && _viewer is null && !_doorAnswerDismissed)
@@ -389,66 +141,22 @@ else if (_target is { } target)
             : null;
     }
 
-    private bool _tried;
-    private ElementReference _formatRef;
-    private ElementReference _whenRef;
-    private ElementReference _cityRef;
-
-    private bool FormatMissing => _tried && _state.Format is null;
-
-    private bool WhenMissing => _tried && (_state.Days == SeekDays.None || _state.Parts == PartsOfDay.None);
-
-    private bool CityMissing(SeekFormTarget target) =>
-        _tried && target.Kind == SeekTargetKind.General && _state.Format != SessionFormat.Online && _state.City is null;
-
-    private IReadOnlyList<FlowFieldSummary.Item> Summary(SeekFormTarget target)
+    private async Task SendAsync(SeekRequestDraft choice)
     {
-        var items = new List<FlowFieldSummary.Item>();
-        if (FormatMissing)
-            items.Add(new(FlowFieldSummary.Lead(Localizer["Seek.Format"].Value), () => _formatRef.FocusAsync().AsTask()));
-        if (WhenMissing)
-            items.Add(new(FlowFieldSummary.Lead(Localizer["Seek.When"].Value), () => _whenRef.FocusAsync().AsTask()));
-        if (CityMissing(target))
-            items.Add(new(FlowFieldSummary.Lead(Localizer["Seek.Where"].Value), () => _cityRef.FocusAsync().AsTask()));
-        return items;
-    }
-
-    private async Task SubmitAsync()
-    {
-        if (_busy || _target is null)
+        if (_target is null)
             return;
 
-        if (!_state.IsCompleteFor(_target.Kind))
+        if (_viewer is { } viewer)
         {
-            _tried = true;
-            var first = FormatMissing ? _formatRef : WhenMissing ? _whenRef : _cityRef;
-            await first.FocusAsync();
+            var id = await Seek.SendAsync(viewer, _target, SeekFormState.Of(choice), CancellationToken.None);
+            Nav.NavigateTo($"{_target.Path}?sent={id}");
             return;
         }
 
-        _errorKey = null;
-        _busy = true;
-        try
-        {
-            if (_viewer is { } viewer)
-            {
-                var id = await Seek.SendAsync(viewer, _target, _state, CancellationToken.None);
-                Nav.NavigateTo($"{_target.Path}?sent={id}");
-                return;
-            }
-
-            // D52-X63g: no phone on the form. The tap leaves its mark in this browser, and the sheet's ways lead to the sign-in.
-            await OptionalJsModule.InvokeVoidAsync(await IntentAsync(), Logger, "mark", _target.Path);
-            _waysOpen = true;
-        }
-        catch (InvalidOperationException ex)
-        {
-            _errorKey = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
+        // D52-X63g: no phone on the form. The tap leaves its mark in this browser, and the sheet's ways lead to the sign-in.
+        _start = choice;
+        await OptionalJsModule.InvokeVoidAsync(await IntentAsync(), Logger, "mark", _target.Path);
+        _waysOpen = true;
     }
 
     // D52-X63g (the pattern of D52-S10: an action that needs an account leads into sign-in and finishes after it) — a guest comes back
@@ -469,181 +177,19 @@ else if (_target is { } target)
 
         _sendResumed = true;
         var tapped = await OptionalJsModule.InvokeAsync<bool>(await IntentAsync(), Logger, "take", _target.Path);
-        if (tapped && _state.IsCompleteFor(_target.Kind))
-        {
-            await SubmitAsync();
-            if (_errorKey is null)
-                return;
-        }
+        if (tapped && Chosen.IsCompleteFor(_target.Kind) && _form is not null && await _form.SubmitAsync())
+            return;
 
-        Nav.NavigateTo(CurrentPath, replace: true);
+        // The form keeps its refusal: the address it is redrawn with carries the same choice.
+        Nav.NavigateTo(SeekFormState.AppendTo(_target.Path, Chosen.ToQuery()), replace: true);
     }
 
     private async Task<IJSObjectReference?> IntentAsync() =>
         _intentModule ??= await OptionalJsModule.ImportAsync(JS, "seek-intent", Logger);
 
-    // The same module and fallback as the space's own «Поділитися» (StudioClassesPage): the system sheet where there is one, the address copied where there is not.
-    private async Task ShareAsync()
-    {
-        if (_target is null)
-            return;
-
-        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        var result = await OptionalJsModule.InvokeAsync<string>(
-            _shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + _target.Path,
-            IsGeneralRoute ? Localizer["Seek.PageTitleDefault"].Value : Localizer["Seek.PageTitle", _target.Name].Value);
-        _shareResult = result == "copied" ? Localizer["Seek.Sent.Copied"].Value : null;
-    }
-
     public async ValueTask DisposeAsync()
     {
-        if (_shareModule is not null)
-            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
         if (_intentModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _intentModule.DisposeAsync());
     }
-
-    private string? ErrorMessage => _errorKey switch
-    {
-        null => null,
-        var code when code.StartsWith("relationships.", StringComparison.Ordinal) => DomainErrorLocalizer.Localize(code, CultureInfo.CurrentUICulture.Name),
-        _ => Localizer["Booking.Error.Generic"],
-    };
-
-    private static MarkupString Tick(bool on) => on
-        ? new MarkupString("<svg class=\"skf-tick\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
-        : default;
-
-    // Board SeekFormTeacher: «Викладач · інь-йога, хатха» — what the teacher teaches, not where (the teacher decides the place).
-    private string HeadLine(SeekFormTarget target) => target.Kind == SeekTargetKind.Teacher
-        ? target.Disciplines.Count == 0
-            ? Localizer["Directory.Card.Teacher"]
-            : $"{Localizer["Directory.Card.Teacher"]} · {string.Join(", ", target.Disciplines.Select(d => d.Label.ToLower(CultureInfo.CurrentCulture)))}"
-        : target.AreaLine is { } area ? $"{Localizer["Directory.Card.Studio"]} · {area}" : Localizer["Directory.Card.Studio"];
-
-    private string SentLede(SeekFormTarget target, SeekFormSent sent)
-    {
-        var until = sent.ExpiresAtUtc.ToString("d MMMM", CultureInfo.CurrentCulture);
-        return target.Kind == SeekTargetKind.Teacher ? Localizer["Seek.Sent.LedeTeacher", target.Name, until] : Localizer["Seek.Sent.Lede", until];
-    }
-
-    // D52-X63f: an online request names no place, so «Де» is «онлайн»; from a space's link it is the space; a teacher's
-    // request in person has no place yet (the teacher decides it), so the row is not drawn.
-    private string? WhereLabel(SeekFormTarget target, SeekFormState state) => state.Format switch
-    {
-        SessionFormat.Online => Localizer["Seek.Where.Online"],
-        _ when target.Kind == SeekTargetKind.Space => target.Name,
-        _ when target.Kind == SeekTargetKind.General => PlaceLabel(state),
-        _ => null,
-    };
-
-    private string? DisciplineLabel(string? key) =>
-        key is null ? null : _target?.Disciplines.FirstOrDefault(d => d.Key == key)?.Label ?? CatalogueLabel(key);
-
-    private static string TitleKey(SeekTargetKind kind) => kind switch
-    {
-        SeekTargetKind.Teacher => "Seek.TitleTeacher",
-        SeekTargetKind.General => "Seek.TitleGeneral",
-        _ => "Seek.Title",
-    };
-
-    private LocalizedString FormLede(SeekFormTarget target) => target.Kind switch
-    {
-        SeekTargetKind.Teacher => Localizer["Seek.LedeTeacher", target.Name],
-        SeekTargetKind.General => Localizer["Seek.LedeGeneral"],
-        _ => Localizer["Seek.Lede"],
-    };
-
-    private LocalizedString PrivacyLine(SeekFormTarget target) => target.Kind switch
-    {
-        SeekTargetKind.Teacher => Localizer["Seek.PrivacyTeacher", target.Name],
-        SeekTargetKind.General => Localizer["Seek.PrivacyGeneral"],
-        _ => Localizer["Seek.Privacy", target.Name],
-    };
-
-    private IEnumerable<DisciplineTaxonomyEntry> Offered => Taxonomy.GetAll().Where(e => !e.Confidential);
-
-    private IReadOnlyList<DisciplineTaxonomyEntry> CatalogueEntries => [.. Offered];
-
-    private string CatalogueLabel(string key) =>
-        Offered.FirstOrDefault(e => e.Name == key) is { } entry ? DisciplineDisplayName.Resolve(entry) : key;
-
-    // The board's chips, and the one picked from the catalogue after them.
-    private IEnumerable<SeekDisciplineChip> DisciplineChips(SeekFormTarget target) =>
-        target.Kind == SeekTargetKind.General && _state.Discipline is { } picked && target.Disciplines.All(d => d.Key != picked)
-            ? target.Disciplines.Append(new SeekDisciplineChip(picked, CatalogueLabel(picked)))
-            : target.Disciplines;
-
-    private IEnumerable<City> CityChips
-    {
-        get
-        {
-            var chips = BoardCities.Select(slug => Cities.All.FirstOrDefault(c => c.Slug == slug)).OfType<City>().ToList();
-            if (PickedCity is { } picked && chips.All(c => c.Slug != picked.Slug))
-                chips.Add(picked);
-            return chips;
-        }
-    }
-
-    private City? PickedCity => Cities.All.FirstOrDefault(c => c.Slug == _state.City);
-
-    private IEnumerable<City> FoundCities => Cities.All.Where(c =>
-        _cityQuery.Trim() is var typed
-        && (c.NameUk.Contains(typed, StringComparison.CurrentCultureIgnoreCase)
-            || c.Aliases.Any(a => a.Contains(typed, StringComparison.OrdinalIgnoreCase))));
-
-    private void OpenCities()
-    {
-        _cityQuery = string.Empty;
-        _catalogue = Catalogue.Cities;
-    }
-
-    private void CloseCatalogue() => _catalogue = Catalogue.None;
-
-    private void PickFromCatalogue(string name)
-    {
-        _state = _state with { Discipline = name };
-        CloseCatalogue();
-    }
-
-    private void TakeDistrict(string slug)
-    {
-        _state = _state with { District = slug };
-        CloseCatalogue();
-    }
-
-    private void TakeCity(string slug)
-    {
-        _state = _state.PickCity(slug);
-        CloseCatalogue();
-    }
-
-    private string? PlaceLabel(SeekFormState state)
-    {
-        if (Cities.All.FirstOrDefault(c => c.Slug == state.City) is not { } city)
-            return null;
-
-        return city.TryGetDistrict(state.District, out var district) ? $"{district.NameUk}, {city.NameUk}" : city.NameUk;
-    }
-
-    private string FormatLabel(SessionFormat format) => Localizer[$"Seek.Format.{format}"];
-
-    private string LevelLabel(SeekLevel level) => Localizer[$"Seek.Level.{level}"];
-
-    private string DayLabel(SeekDays day) => Localizer[$"Seek.Day.{day}"];
-
-    private string PartLabel(PartsOfDay part) => Localizer[$"Seek.Part.{part}"];
-
-    // «вт, чт · вечір» (board SeekFormSent): the days in week order, then the parts.
-    private string WhenLabel(SeekFormState state) =>
-        string.Join(", ", SeekFormState.Week.Where(d => state.Days.HasFlag(d)).Select(DayLabel))
-        + " · "
-        + string.Join(", ", SeekFormState.DayParts.Where(p => state.Parts.HasFlag(p)).Select(PartLabel));
-
-    private static string ScheduleHref(SeekFormTarget target) => target.Kind == SeekTargetKind.Teacher
-        ? $"/p/{Uri.EscapeDataString(target.Slug)}"
-        : $"/s/{Uri.EscapeDataString(target.Slug)}/classes";
-
-    private string ScheduleLabel(SeekFormTarget target) =>
-        Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.TeacherSchedule" : "Seek.SpaceSchedule"];
 }

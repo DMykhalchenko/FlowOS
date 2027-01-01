@@ -80,7 +80,7 @@ The audit of every `disabled="@…"` and `Disabled="@…"` in `src/Web/**/*.razo
 | `Pages/Practitioner/PremisesNearbySheet.razor:28` | `(!Valid)` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Practitioner/PremisesOwnConditionSheet.razor:33` | `(!CanAdd)` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Public/BookingPage.razor:766` | `(_isSubmitting \|\| !CanConfirm)` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
-| `Pages/Public/SeekFormPage.razor:231` | `(_busy \|\| !_state.IsCompleteFor(target.Kind))` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
+| `Pages/Public/SeekForm.razor:212` (library) | `(_busy \|\| !_state.IsCompleteFor(target.Kind))` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
 | `Pages/Public/StudioRequestSheet.razor:81` | `(_busy \|\| !CanSend)` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
 | `Shared/BecomeTeacherSheet.razor:138` | `(!CanSubmit)` | 4/4 done | always active; the missing or invalid field gets its error and the focus |
 | `Shared/QuickAddInstructorSheet.razor:39` | `(_busy \|\| string.IsNullOrWhiteSpace(_name))` | 4/4 done | always active; the missing or invalid field gets its error and the focus |

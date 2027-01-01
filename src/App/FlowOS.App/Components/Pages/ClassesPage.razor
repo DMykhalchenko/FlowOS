@@ -15,7 +15,7 @@
 {
     <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@SheetOpen" OnDismiss="CloseAsync">
         <Master>
-            <ClassesView @ref="_list" City="@City" Group="@Group" District="@District" SeekHref="@DockPageActionTargets.NewRequest" MediaHost="@MediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
+            <ClassesView @ref="_list" City="@City" Group="@Group" District="@District" MediaHost="@MediaHost" OnBook="@(slot => OpenSheet("event", slot))" />
         </Master>
         <Detail>
             @if (Event is { } slot)
