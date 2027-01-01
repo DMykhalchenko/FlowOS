@@ -209,6 +209,8 @@ public sealed class WaitlistPromotionEligibilityTests
         public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
             => Task.FromResult(_memberships.Count);
 
+        public Task<Membership?> FindByConsumedAttendanceAsync(Guid attendanceId, TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
             => Task.FromResult(_memberships.FirstOrDefault(m => m.Id == id));
 

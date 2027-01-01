@@ -21,6 +21,8 @@ file sealed class OrderedFakeMembershipRepository : IMembershipRepository
 
     public void Seed(Membership m) => _store.Add(m);
 
+    public Task<Membership?> FindByConsumedAttendanceAsync(Guid attendanceId, TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
     public Task<IReadOnlyList<Membership>> GetSharedAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Membership>>([]);

@@ -131,4 +131,18 @@ public sealed class TeacherMembership : IPlatformOwned, IHasDomainEvents
         _events.Add(new TeacherMembershipVisitRedeemed(ActorId, Id, attendanceId, RemainingVisits, now));
         return true;
     }
+
+    // #14053 — the counterpart of TryRedeemVisit: «came» was taken off after the close. Idempotent.
+    public bool ReturnVisit(Guid attendanceId, DateTimeOffset now)
+    {
+        if (_consumedVisits.FirstOrDefault(c => c.AttendanceId == attendanceId) is not { } visit)
+            return false;
+
+        _consumedVisits.Remove(visit);
+        if (!IsUnlimited)
+            RemainingVisits += 1;
+
+        _events.Add(new TeacherMembershipVisitReturned(ActorId, Id, attendanceId, RemainingVisits, now));
+        return true;
+    }
 }

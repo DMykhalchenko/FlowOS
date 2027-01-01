@@ -15,6 +15,9 @@ public interface ITeacherMembershipRepository
 
     Task<TeacherMembership?> FindAsync(MembershipId id, PlatformActorId teacherId, CancellationToken cancellationToken);
 
+    /// <summary>The teacher package that gave a visit to the attendance, or null (#14053).</summary>
+    Task<TeacherMembership?> FindByRedeemedAttendanceAsync(Guid attendanceId, CancellationToken cancellationToken);
+
     // The packages the teacher sold to the given students — one round trip for a whole page of «Мої учні» (D27-T6).
     Task<IReadOnlyList<TeacherMembership>> GetSoldToAsync(
         PlatformActorId teacherId, IReadOnlyCollection<PlatformActorId> studentIds, CancellationToken cancellationToken);

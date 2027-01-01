@@ -506,8 +506,8 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         _domainEvents.Add(new WalkInPartRemoved(Id, subject, removedBy, DateTimeOffset.UtcNow));
     }
 
-    // DEC-390 (#9161) — the roster of a SEALED class is correctable, inside the reflection window and only while no trust has moved
-    // for the person. Three corrections, each an explicit post-seal twin of its pre-seal method rather than a relaxed EnsureOpen: the
+    // DEC-390 (#9161, amended by #14053) — the roster of a SEALED class is correctable, inside the reflection window and only while the person
+    // has not answered. Three corrections, each an explicit post-seal twin of its pre-seal method rather than a relaxed EnsureOpen: the
     // pre-seal paths stay refusing a sealed record, and a caller that means to correct says so by name.
     //
     // Who: the conductor, or the owner of the studio — `actingAsStudioOwner` is the composing layer's answer to a question about
@@ -524,7 +524,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         EnsureCorrectable(part);
 
         _parts.Remove(part);
-        _domainEvents.Add(new ParticipantRemovedAfterSeal(Id, TenantIdOrNull, subject, removedBy, now));
+        _domainEvents.Add(new ParticipantRemovedAfterSeal(Id, TenantIdOrNull, subject, removedBy, now, part.Id.Value));
     }
 
     // A person missed at the class, added afterwards: a host-marked walk-in, asleep for reflections and for the ledger until the person
@@ -570,7 +570,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         var was = part.Fulfilment;
         var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
         part.HostResolve(resolution, by);
-        _domainEvents.Add(new OccurrencePresenceCorrected(Id, TenantIdOrNull, part.Role, subject, by, was, resolution, now));
+        _domainEvents.Add(new OccurrencePresenceCorrected(Id, TenantIdOrNull, part.Role, subject, by, was, resolution, now, part.Id.Value));
 
         // Present again is a presence the seal never saw: the person is told like any marked-present walk-in, and a part that is not
         // the dormant host-marked kind gets the trust edges the seal would have raised for it.
@@ -593,9 +593,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             EnsureConductor(actor);
     }
 
-    // The three refusals of DEC-390 items 3 and 4, in the order a host can act on them. «Trust has moved» is read from the record, not
-    // from the person: their own attestation, a signal issued by or about them, a composed ledger edge, or — because the seal raised its
-    // edges at the close — a Present part that is not the dormant host-marked walk-in the seal withheld them from.
+    // The refusals of a correction, in the order a host can act on them. Since #14053 (DEC-390 as amended) what the close itself wrote — trust
+    // edges, links, a drawn visit — no longer locks a mark: the edges stay as history and the visit goes back to the abonement. What locks it is
+    // the person's own answer (their attestation or a signal they issued) and money asked of them for this class.
     private void EnsureCorrectable(ParticipantPart part)
     {
         if (CorrectionLockOf(part) is { } refusal)
@@ -608,16 +608,8 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     /// </summary>
     public string? CorrectionLockOf(ParticipantPart part)
     {
-        var subject = part.Subject;
-        if (part.SelfAttestedAt.HasValue
-            || (subject is { } s
-                && (_issuedSignals.Any(x => x.Signaller == s || x.Subject == s)
-                    || _composedLedgerEdges.Any(e => e.From == s || e.To == s)))
-            || (part.Fulfilment == PartFulfilment.Present && !IsUncorroboratedHostMarkedWalkIn(part)))
-            return "act.correction_trust_moved";
-
-        if (part.Fulfilment == PartFulfilment.Present && part.MembershipId.HasValue)
-            return "act.correction_visit_drawn";
+        if (part.SelfAttestedAt.HasValue || (part.Subject is { } subject && _issuedSignals.Any(x => x.Signaller == subject)))
+            return "act.correction_trust_moved"; // the key keeps its name from DEC-390; what it means now is «the person has answered»
 
         if (part.OwnPaymentRequestedAt.HasValue || part.OwnPaymentSettledAt.HasValue)
             return "act.walk_in_with_own_payment_not_removable";

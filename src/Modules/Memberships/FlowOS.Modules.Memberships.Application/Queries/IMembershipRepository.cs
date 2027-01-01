@@ -8,6 +8,9 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 public interface IMembershipRepository
 {
     Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken cancellationToken);
+
+    /// <summary>The membership of this studio that drew a visit for the attendance, or null. At most one does (#3093).</summary>
+    Task<Membership?> FindByConsumedAttendanceAsync(Guid attendanceId, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken cancellationToken);
     // DEC-451 — the shared memberships this client is a member of. GetByClientAsync stays the owner's list; a caller that asks what
     // the client can draw from reads both.

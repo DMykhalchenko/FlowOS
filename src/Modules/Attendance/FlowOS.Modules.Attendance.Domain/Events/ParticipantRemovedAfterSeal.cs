@@ -12,4 +12,5 @@ public sealed record ParticipantRemovedAfterSeal(
     TenantId? TenantId,
     TrustSubjectRef Subject,
     TrustSubjectRef RemovedBy,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    Guid PartId = default);

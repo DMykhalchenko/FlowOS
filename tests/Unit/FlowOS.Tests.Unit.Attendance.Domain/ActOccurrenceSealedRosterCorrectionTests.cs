@@ -150,7 +150,7 @@ public sealed class ActOccurrenceSealedRosterCorrectionTests
         // Their own payment wakes the edge; a sleeping one takes no signal (#13864).
         occ.RecordOwnPaymentSettled(occ.Parts.Single(p => p.Subject == walkIn).Id, ClassEnd);
         occ.Seal(teacher, Assembled);
-        occ.IssueTrustSignal(teacher, walkIn, ActRole.Student, TrustSentiment.Strengthened, InsideWindow);
+        occ.IssueTrustSignal(walkIn, teacher, ActRole.Teacher, TrustSentiment.Strengthened, InsideWindow);
 
         ErrorIs("act.correction_trust_moved", () => occ.RemoveWalkInPartAfterSeal(walkIn, teacher, false, InsideWindow));
     }
@@ -167,18 +167,20 @@ public sealed class ActOccurrenceSealedRosterCorrectionTests
         ErrorIs("act.walk_in_with_own_payment_not_removable", () => occ.RemoveWalkInPartAfterSeal(walkIn, teacher, false, InsideWindow));
     }
 
-    // The membership-bearing shape that is still dormant: a walk-in added after the seal with a membership stamped on it. Control:
-    // the same walk-in without a membership is removable (RemoveWalkInPartAfterSeal_RemovesAMistakenWalkIn_AndRaisesTheEvent).
+    // #14053 — a drawn visit does not lock a mark: it goes back to the abonement, so the event names the attendance it was drawn for.
     [Fact]
-    public void RemoveWalkInPartAfterSeal_OnAPartWithADrawnMembership_IsRefusedWithItsReason()
+    public void RemoveWalkInPartAfterSeal_OnAPartWithADrawnMembership_RemovesIt_AndNamesTheAttendance()
     {
         var (occ, _, teacher) = AClassWithTeacher(TenantId.New());
         occ.Seal(teacher, Assembled);
         var person = ASubject();
         occ.AddWalkInAfterSeal(person, teacher, false, Assembled, InsideWindow, membershipId: Guid.NewGuid());
+        var partId = occ.Parts.Single(p => p.Subject == person).Id.Value;
 
-        ErrorIs("act.correction_visit_drawn", () => occ.RemoveWalkInPartAfterSeal(person, teacher, false, InsideWindow));
-        Assert.Contains(occ.Parts, p => p.Subject == person);
+        occ.RemoveWalkInPartAfterSeal(person, teacher, false, InsideWindow);
+
+        Assert.DoesNotContain(occ.Parts, p => p.Subject == person);
+        Assert.Equal(partId, Assert.Single(occ.DomainEvents.OfType<ParticipantRemovedAfterSeal>()).PartId);
     }
 
     [Fact]
@@ -246,19 +248,44 @@ public sealed class ActOccurrenceSealedRosterCorrectionTests
         string? LockOf(TrustSubjectRef who) => occ.CorrectionLockOf(occ.Parts.Single(p => p.Subject == who));
 
         Assert.Null(LockOf(walkIn));
-        Assert.Equal("act.correction_trust_moved", LockOf(booker));
-        Assert.Equal("act.correction_visit_drawn", LockOf(drawn));
+        Assert.Null(LockOf(booker));
+        Assert.Null(LockOf(drawn));
         Assert.Equal(occ.ExpectedEndAt + ActOccurrence.ReflectionWindow, occ.CorrectionWindowEndsAt);
     }
 
+    // #14053 — «came» comes off after the close while the person has not answered: the edges the close raised, and the teacher's own signal
+    // about them, stay as history.
     [Fact]
-    public void HostResolvePresenceAfterSeal_OnAPresentBooker_IsRefused_BecauseTheSealRaisedTheirEdges()
+    public void HostResolvePresenceAfterSeal_TakesCameOffAPresentBooker_AndKeepsWhatTheCloseWrote()
     {
         var (occ, _, teacher) = AClassWithTeacher(TenantId.New());
         var booker = ASubject();
         occ.ExpectPart(ActRole.Student, booker);
         occ.HostResolvePresence(booker, PartFulfilment.Present, teacher, ClassEnd);
         occ.Seal(teacher, Assembled);
+        occ.MarkLedgerEdgesComposed(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList());
+        occ.IssueTrustSignal(teacher, booker, ActRole.Student, TrustSentiment.Strengthened, InsideWindow);
+        var signals = occ.IssuedSignals.Count;
+        occ.ClearDomainEvents();
+
+        occ.HostResolvePresenceAfterSeal(booker, PartFulfilment.NotFulfilled, teacher, false, Assembled, InsideWindow);
+
+        var part = occ.Parts.Single(p => p.Subject == booker);
+        Assert.Equal(PartFulfilment.NotFulfilled, part.Fulfilment);
+        Assert.Equal(signals, occ.IssuedSignals.Count);
+        var ev = Assert.Single(occ.DomainEvents.OfType<OccurrencePresenceCorrected>());
+        Assert.Equal(part.Id.Value, ev.PartId);
+    }
+
+    [Fact]
+    public void HostResolvePresenceAfterSeal_OnABookerWhoAnswered_IsRefused()
+    {
+        var (occ, _, teacher) = AClassWithTeacher(TenantId.New());
+        var booker = ASubject();
+        occ.ExpectPart(ActRole.Student, booker);
+        occ.HostResolvePresence(booker, PartFulfilment.Present, teacher, ClassEnd);
+        occ.Seal(teacher, Assembled);
+        occ.IssueTrustSignal(booker, teacher, ActRole.Teacher, TrustSentiment.Strengthened, InsideWindow);
 
         ErrorIs("act.correction_trust_moved",
             () => occ.HostResolvePresenceAfterSeal(booker, PartFulfilment.NotFulfilled, teacher, false, Assembled, InsideWindow));

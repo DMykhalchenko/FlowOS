@@ -28,6 +28,9 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
     public Task<TeacherMembership?> FindAsync(MembershipId id, PlatformActorId teacherId, CancellationToken cancellationToken)
         => _db.TeacherMemberships.FirstOrDefaultAsync(m => m.Id == id && m.ActorId == teacherId, cancellationToken);
 
+    public Task<TeacherMembership?> FindByRedeemedAttendanceAsync(Guid attendanceId, CancellationToken cancellationToken)
+        => _db.TeacherMemberships.FirstOrDefaultAsync(m => m.ConsumedVisits.Any(v => v.AttendanceId == attendanceId), cancellationToken);
+
     public async Task<IReadOnlyList<TeacherMembership>> GetSoldToAsync(
         PlatformActorId teacherId, IReadOnlyCollection<PlatformActorId> studentIds, CancellationToken cancellationToken)
         => await _db.TeacherMemberships

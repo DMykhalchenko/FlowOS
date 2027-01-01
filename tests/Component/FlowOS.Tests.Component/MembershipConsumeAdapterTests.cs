@@ -30,6 +30,8 @@ public sealed class MembershipConsumeAdapterTests
 
     private sealed class SingleMembershipRepository(Membership membership) : IMembershipRepository
     {
+        public Task<Membership?> FindByConsumedAttendanceAsync(Guid attendanceId, TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
             => Task.FromResult<Membership?>(membership.Id == id ? membership : null);
 
