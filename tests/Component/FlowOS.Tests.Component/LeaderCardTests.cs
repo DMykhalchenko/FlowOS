@@ -59,14 +59,12 @@ public sealed class LeaderCardTests : FlowOSTestContext
     public void ATeachersRows_SayTheWeek_TheNextClass_TheMonth_AndTheCollaboration()
     {
         // Monday's class is over and closed; Thursday's is the next; the 14th is another week.
-        var cut = Open(new LeaderCardDto(Teacher(3, "віньяса", "хатха"), "Простір Дихання",
+        var cut = Open(new LeaderCardDto(Teacher(3, "віньяса", "хатха"),
             [Class(7, 8, came: 10), Class(10, 16), Class(12, 8), Class(14, 16)],
             [Class(7, 8, came: 10), Class(2, 8, came: 7), Class(28, 8, came: 5, month: 11)],
             "maria", new DateTimeOffset(2026, 3, 3, 9, 0, 0, TimeSpan.Zero)));
 
         Assert.Equal("teacher · leads 3 classes", cut.Find(".lc-sub").TextContent);
-        Assert.Contains("Простір Дихання", cut.Find("[data-testid=leader-card-back]").TextContent);
-        Assert.Equal("/practitioner/instructors", cut.Find("[data-testid=leader-card-back]").GetAttribute("href"));
         Assert.Contains("3 classes this week", Text(cut, "schedule"));
         Assert.Contains("18:00 · Віньяса Камерний зал · 9 of 12 booked", Text(cut, "next"));
         Assert.StartsWith("Led 2 classes in December last one ", Text(cut, "led"));
@@ -81,7 +79,7 @@ public sealed class LeaderCardTests : FlowOSTestContext
     public void TheNextClass_LeadsToTheClass()
     {
         var next = Class(10, 16);
-        var cut = Open(new LeaderCardDto(Teacher(1), "S", [Class(9, 5), next], [], null, null));
+        var cut = Open(new LeaderCardDto(Teacher(1), [Class(9, 5), next], [], null, null));
 
         Assert.Equal($"/me/event/{next.SlotId}", cut.Find("[data-testid=leader-card-next]").GetAttribute("href"));
     }
@@ -89,7 +87,7 @@ public sealed class LeaderCardTests : FlowOSTestContext
     [Fact]
     public void ALeaderWithNothingYet_SaysSo_AndTheseLinesOpenNothing()
     {
-        var cut = Open(new LeaderCardDto(Teacher(), "S", [], [], null, null));
+        var cut = Open(new LeaderCardDto(Teacher(), [], [], null, null));
 
         Assert.Equal("Schedule no classes ahead", Text(cut, "schedule"));
         Assert.Equal("Led no classes led yet", Text(cut, "led"));
@@ -100,7 +98,7 @@ public sealed class LeaderCardTests : FlowOSTestContext
     [Fact]
     public void AnEmptyWeek_SaysHowManyAreAhead_AndAMonthWithoutClassesKeepsTheLastOne()
     {
-        var cut = Open(new LeaderCardDto(Teacher(2), "S", [Class(14, 16), Class(16, 16)], [Class(28, 8, came: 5, month: 11)], null, null));
+        var cut = Open(new LeaderCardDto(Teacher(2), [Class(14, 16), Class(16, 16)], [Class(28, 8, came: 5, month: 11)], null, null));
 
         Assert.Equal("Schedule no classes this week 2 classes ahead", Text(cut, "schedule"));
         Assert.StartsWith("Led none in December yet last one", Text(cut, "led"));
@@ -113,7 +111,7 @@ public sealed class LeaderCardTests : FlowOSTestContext
     {
         var led = Class(7, 8, came: 10);
         var ahead = Class(10, 16);
-        var cut = Open(new LeaderCardDto(Teacher(1), "S", [led, ahead], [led], null, null));
+        var cut = Open(new LeaderCardDto(Teacher(1), [led, ahead], [led], null, null));
 
         cut.Find($"[data-testid=leader-card-{row}]").Click();
 
@@ -127,7 +125,7 @@ public sealed class LeaderCardTests : FlowOSTestContext
     public void AnInstructor_HasContactsAndTheSwitch_AndTheContactsOpenTheForm()
     {
         StudioLeaderDto? asked = null;
-        var cut = Open(new LeaderCardDto(Instructor("+380671231245"), "S", [], [], null, null), l => asked = l);
+        var cut = Open(new LeaderCardDto(Instructor("+380671231245"), [], [], null, null), l => asked = l);
 
         Assert.Equal("Contacts Остап Гнатюк +380671231245 · edit", Text(cut, "contacts"));
         Assert.Single(cut.FindAll("button[name=leader-show]"));

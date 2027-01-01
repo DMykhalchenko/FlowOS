@@ -106,7 +106,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     {
         var olena = Leader("Olena Koval");
         Returns(olena);
-        _cards.GetAsync(new TenantId(_tenantId), olena.Id, Arg.Any<CancellationToken>()).Returns(new LeaderCardDto(olena, "Space", [], [], null, null));
+        _cards.GetAsync(new TenantId(_tenantId), olena.Id, Arg.Any<CancellationToken>()).Returns(new LeaderCardDto(olena, [], [], null, null));
 
         var cut = RenderPage(olena.Id);
 

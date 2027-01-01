@@ -10,7 +10,7 @@
 
 > **#9444 layer 6b:** this is no longer a settings category — the body now renders the page `/practitioner/instructors` (see `docs/ui/pages/practitioner/instructors/spec.md`) and draws its own `FlowMasterDetail`; its cards are the detail. `?active=facilitators` redirects to the page.
 
-> **#13737 (D52-K31):** a row no longer opens a sheet: it leads to `/practitioner/instructors/{id}`, and the body draws that page (`LeaderCard`) as the detail. `LeaderSheet` keeps only the form of an instructor. See the page spec → *The page of a leader*.
+> **#13737 (D52-K31):** a row no longer opens a sheet: it leads to `/practitioner/instructors/{id}`, and the body draws that card (`LeaderCard`) as the detail: a sheet over the list on a phone (D52-K37), the panel beside it from 768 px. `LeaderSheet` keeps only the form of an instructor. See the page spec → *The page of a leader*.
 
 The former settings category «Викладачі» (`?active=facilitators`, Space section, Host). It shows **who teaches
 for the space** as cards and carries the one **«Додати»** action. Management stays on its own route
