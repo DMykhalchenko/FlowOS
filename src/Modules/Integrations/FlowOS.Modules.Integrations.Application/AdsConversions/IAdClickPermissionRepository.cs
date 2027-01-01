@@ -7,6 +7,8 @@ public interface IAdClickPermissionRepository
 {
     // An expired row is returned too: the caller asks IsCurrent.
     Task<AdClickPermission?> FindAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken);
+    // What this browser has allowed and what is still in force, for the visitor to see and take back.
+    Task<IReadOnlyList<AdClickPermission>> ListCurrentAsync(Guid visitorKey, DateTimeOffset now, CancellationToken cancellationToken);
     void Add(AdClickPermission permission);
     void Remove(AdClickPermission permission);
     // Every visitor's row of one recipient: nothing of them will be sent any more. Saved at once.

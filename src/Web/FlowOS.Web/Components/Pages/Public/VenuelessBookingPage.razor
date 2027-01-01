@@ -91,6 +91,8 @@
                 <p class="vlb-sheet-price">@Localizer["VenuelessBooking.PriceAtPlace", PublicPriceDisplay.Format(kopecks)]</p>
             }
 
+            <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.InSheet" />
+
             @if (!string.IsNullOrWhiteSpace(_message))
             {
                 <p class="@MessageClass" role="status">@_message</p>
@@ -211,7 +213,7 @@ else
 </div>
 }
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" />
+<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Class(SlotId))" Place="AdConsentPlace.BesideSheet" />
 
 @code {
     private readonly AfterBookingState _afterBooking = new();

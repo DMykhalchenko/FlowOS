@@ -4325,7 +4325,7 @@
     <value>Ваші записи й оплати збережені — нічого не зникло</value>
   </data>
   <data name="StudioHome.Off.Teachers" xml:space="preserve">
-    <value>Мої викладачі</value>
+    <value>Викладачі</value>
   </data>
   <data name="StudioHome.Off.Contact" xml:space="preserve">
     <value>Звʼязатися з простором: {0}</value>
@@ -12294,5 +12294,26 @@
   </data>
   <data name="AdConsent.Policy" xml:space="preserve">
     <value>Політика приватності</value>
+  </data>
+  <data name="AdPermission.Title" xml:space="preserve">
+    <value>Ваш дозвіл для реклами в Meta</value>
+  </data>
+  <data name="AdPermission.Body" xml:space="preserve">
+    <value>Ви дозволили повідомити Meta про ваш запис або покупку абонемента.</value>
+  </data>
+  <data name="AdPermission.Until" xml:space="preserve">
+    <value>діє до {0}</value>
+  </data>
+  <data name="AdPermission.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="AdPermission.Withdrawn" xml:space="preserve">
+    <value>Дозвіл відкликано. {0} більше не повідомляє Meta про ваші записи й покупки. Передане раніше залишається в Meta.</value>
+  </data>
+  <data name="AdPermission.Failed" xml:space="preserve">
+    <value>Не вдалося відкликати дозвіл. Спробуйте ще раз.</value>
+  </data>
+  <data name="AdConsent.WhatHref" xml:space="preserve">
+    <value>/privacy#section-4</value>
   </data>
 </root>

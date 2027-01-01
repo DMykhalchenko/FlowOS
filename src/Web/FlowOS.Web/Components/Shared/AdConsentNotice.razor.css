@@ -17,6 +17,21 @@
     box-shadow: var(--shadow-xl);
 }
 
+/* Boards SpaceBookAdConsent and EventBookAdConsent: a part of the sheet, it scrolls with it. */
+.adc.adc--sheet {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 14px 0 0;
+    padding-bottom: 8px;
+    box-shadow: none;
+}
+
+/* The booking page lies over everything (.bk-sheet-page, .vlb-sheet-page: 60); its sheet is a column at the right edge here, so the notice covers none of it. */
+.adc.adc--beside {
+    z-index: 61;
+}
+
 /* Board DeskAdConsent: beside the photo of the two-column page, clear of the keys of the column. */
 @media (min-width: 768px) {
     .adc {

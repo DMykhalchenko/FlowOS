@@ -255,6 +255,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient());
         Services.AddSingleton<FlowOS.Web.Integrations.IAdsConversionsClient>(new FakeAdsConversionsClient());
         Services.AddSingleton<FlowOS.Web.Integrations.IAdConsentClient>(new FakeAdConsentClient());
+        Services.AddSingleton<FlowOS.Web.Integrations.IAdPermissionsClient>(new FakeAdPermissionsClient());
         Services.AddSingleton<FlowOS.Web.Integrations.IAdConversions>(AdConversions);
         Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
 
