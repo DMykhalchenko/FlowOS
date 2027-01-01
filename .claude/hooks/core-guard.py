@@ -10,8 +10,11 @@ two files change what a session may run and connect to). `.claude/rules/**` stay
   (default)   PreToolUse(Edit|Write|NotebookEdit). A core file is refused unless the OWNER's message
               granted the edit; the refusal names the living file to write to instead.
   --bash-gate PreToolUse(Bash). The same verdict for a write through Bash by a literal path
-              (`sed -i`, `tee`, a redirect, `cp`/`mv` INTO a core file, a python/PowerShell write).
-              Heuristic, stated as one: a path assembled at run time is not seen.
+              (`sed -i`, `tee`, a redirect, `cp`/`mv` INTO a core file, a python/PowerShell write),
+              and a multi-line script given to an interpreter that names a core file and writes a
+              target the text does not settle (flowos-ops#3500).
+              Heuristic, stated as one: a path assembled at run time is not seen, nor is a script
+              run from a file.
   --prompt    UserPromptSubmit. The grant: a user prompt with a line starting `core-edit:ok` (a
               quoted or mid-sentence mention does not count; a harness notification turn, which also
               reaches this event, never counts) opens the core
@@ -106,8 +109,9 @@ def refusal(path):
         f"on its own (flowos-ops#2875). Write what you learned to {LIVING_FILE} instead "
         "(symptom, cause, the check that proves it, date, who found it); a process or tooling gap "
         "goes to a flowos-ops issue. The owner promotes the best entries into the core. If the "
-        "OWNER asked for this edit, they say `core-edit:ok` in their message and it opens for this "
-        f"session. Genuine exception: {OVERRIDE_ENV}=1 (logged)."
+        "OWNER asked for this edit, they TYPE a line `core-edit:ok` in their message and it opens for "
+        "this session; an answer on a question card opens nothing (flowos-ops#3500). "
+        f"Genuine exception: {OVERRIDE_ENV}=1 (logged)."
     )
 
 
@@ -148,10 +152,96 @@ def effective_cwd(command, cwd):
     return cwd
 
 
+# A script handed to an interpreter (flowos-ops#3500): it names the file on one line and writes it on another,
+# so the per-segment scan below does not see it. A script run from a file is still not read.
+_RUNNER = r"\b(?:python[\d.]*|node|perl|ruby|pwsh|powershell)\b"
+_HEREDOC = re.compile(
+    r"^(?P<opener>[^\n]*?<<-?[ \t]*(?P<q>['\"]?)(?P<tag>\w+)(?P=q)[^\n]*)\n"
+    r"(?P<body>.*?)^[ \t]*(?P=tag)[ \t]*$",
+    re.M | re.S,
+)
+_INLINE = re.compile(
+    _RUNNER + r"[^\n|;&]*?\s-(?:c|e|Command)\s+(?P<q>['\"])"
+    r"(?P<body>(?:\\.|(?!(?P=q)).)*)(?P=q)",
+    re.S,
+)
+_ARG = r"[^,()\n]+(?:\([^()\n]*\))?"
+_OPEN_MODE = r"(?:mode\s*=\s*)?['\"](?:w|a|x|r\+)"
+_SCRIPT_WRITE = re.compile(
+    rf"(?P<pathopen>[\w.]+|Path\([^()\n]*\))\.open\(\s*{_OPEN_MODE}"
+    rf"|\bopen\(\s*(?P<open>{_ARG})\s*,\s*{_OPEN_MODE}"
+    r"|(?P<path>[\w.]+|Path\([^()\n]*\))\s*\.\s*write_(?:text|bytes)\("
+    rf"|\bwriteFile(?:Sync)?\(\s*(?P<js>{_ARG})\s*,"
+    rf"|\b(?:shutil\.(?:copy\w*|move)|os\.(?:replace|rename))\(\s*{_ARG}\s*,\s*(?P<dst>{_ARG})\s*\)"
+)
+_LITERAL = re.compile(
+    r"""(?:(?:pathlib\.)?Path\(\s*)?r?(?:'([^'\n]*)'|"([^"\n]*)")\s*\)?"""
+)
+_LAST_PART = re.compile(
+    r"""(?:\+|os\.path\.join\([^()]*,)\s*['"]([^'"\n]+)['"]\s*\)?$"""
+)
+_QUOTED = re.compile(r"""(['"])([^'"\n]+)\1""")
+
+
+def script_bodies(command):
+    """The text of each script an interpreter is given: a heredoc, or the argument of `-c` / `-e`."""
+    for m in _HEREDOC.finditer(command):
+        if re.search(_RUNNER, m.group("opener")):
+            yield m.group("body")
+    for m in _INLINE.finditer(command):
+        yield m.group("body")
+
+
+def literal_values(expr, body):
+    """The strings a write target can be, or None when the text does not say."""
+    expr = expr.strip()
+    literal = _LITERAL.fullmatch(expr)
+    if literal:
+        return [literal.group(1) or literal.group(2) or ""]
+    wrapped = re.fullmatch(r"(?:pathlib\.)?Path\(\s*(\w+)\s*\)", expr)
+    name = wrapped.group(1) if wrapped else expr
+    if not re.fullmatch(r"[A-Za-z_]\w*", name):
+        return None
+    assigned = re.findall(
+        rf"(?:^|;)[ \t]*(?:(?:const|let|var)[ \t]+)?{name}[ \t]*=(?!=)[ \t]*([^;\n]+)",
+        body,
+        re.M,
+    )
+    literals = [_LITERAL.fullmatch(value.strip()) for value in assigned]
+    if not literals or not all(literals):
+        return None
+    return [m.group(1) or m.group(2) or "" for m in literals]
+
+
+def script_write_targets(body, root, cwd):
+    """Core files a script writes: a literal target, or an unknown one when the script names a core file."""
+    named = [
+        m.group(2)
+        for m in _QUOTED.finditer(body)
+        if _PATHLIKE.fullmatch(m.group(2)) and is_core(m.group(2), root, cwd)
+    ]
+    targets = []
+    for write in _SCRIPT_WRITE.finditer(body):
+        expr = next(g for g in write.groupdict().values() if g is not None)
+        values = literal_values(expr, body)
+        if values is None:
+            # `x + '/end'` or `join(x, 'end')`: only a named file with that ending can be the target.
+            end = _LAST_PART.search(expr)
+            last = end.group(1).rsplit("/", 1)[-1] if end else ""
+            targets += [t for t in named if t.endswith(last)]
+        else:
+            targets += [v for v in values if is_core(v, root, cwd)]
+    return targets
+
+
 def bash_write_targets(command, root, cwd=None):
     """Core files a Bash command writes by a literal path (heuristic, see the module docstring)."""
     cwd = effective_cwd(command, cwd or root)
     targets = []
+    for body in script_bodies(command):
+        targets += [
+            t for t in script_write_targets(body, root, cwd) if t not in targets
+        ]
     redirected = {m.group(1) for m in _REDIRECT_TO.finditer(command)}
     writes = bool(_WRITE_ANYWHERE.search(command))
     for segment in re.split(r"&&|\|\||;|\n", command):
