@@ -102,7 +102,8 @@ else
     <SpaceView Home="_home" Slug="@Slug" Pages="_pages" HasLearning="@(_learningPlans.Count > 0)"
                Sheet="@Sheet" Day="@Day" Tab="@Tab" PlansHandoff="PlansHandoff" PanelOpen="PanelOpen"
                ShowFavorite="_canFollow" Favorited="_isFollowing" FavoriteBusy="_followBusy" OnFavorite="ToggleFollowAsync"
-               Notice="@_followError" ProposeHref="@ProposeHref" />
+               Notice="@_followError" ProposeHref="@ProposeHref"
+               HeroQuietLink="AdLink(AdPrivacyPlace.Hero)" DeskQuietLink="AdLink(AdPrivacyPlace.Quiet)" />
 
     @* #7415 — outside `.sh-shell` on purpose: the phone shell is hidden from 48rem, and the request sheet is also the desktop's centred card
        (board DeskSpacePropose), so it must stay in the page at every width. *@
@@ -125,14 +126,17 @@ else
     }
 }
 
-
-@* Under a booking the page on top asks, and for its own recipient: a teacher's class in this hall is not the hall's. *@
 @if (!Embedded)
 {
-    <AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
+    <AdPrivacyWindow Page="AdPage" />
 }
 
 @code {
+    private FlowOS.Web.Integrations.AdPage AdPage => new FlowOS.Web.Integrations.AdPage.Space(Slug);
+
+    // Under a booking the form on top has the link, and for its own owner: a teacher's class in this hall is not the hall's.
+    private RenderFragment? AdLink(AdPrivacyPlace place) => Embedded || PanelOpen ? null : @<AdPrivacyLink Page="AdPage" Place="place" />;
+
     // #10315 — the title names what is taught and where; the disciplines are the space's own (StudioBusinessFacts), shown by their display names.
     private string Title(StudioPublicHome home) => SpaceFacts.Title(Localizer, home, Taxonomy.GetAll());
 

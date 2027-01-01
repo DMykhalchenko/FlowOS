@@ -101,9 +101,32 @@ public sealed class ShopOrderSheetTests : FlowOSTestContext
         Assert.DoesNotContain("confirm the phone with a code", cut.Markup);
         Submit(cut);
 
-        _orders.Received(1).PlaceAsPersonAsync(new ShopOrderChoice("demo", _mat.Id, 1, 120_000), person, Arg.Any<CancellationToken>());
+        _orders.Received(1).PlaceAsPersonAsync(Arg.Is<ShopOrderChoice>(c => c.Order != null && c.Slug == "demo" && c.ProductId == _mat.Id && c.Quantity == 1 && c.ShownPriceKopecks == 120_000), person, Arg.Any<CancellationToken>());
         _orders.DidNotReceiveWithAnyArgs().SendCodeAsync(default!, default, default, default);
         Assert.Single(cut.FindAll("a[href='/me/payments']"));
+    }
+
+    // #14019 — in the app the answer can be lost on the way, with the order placed: the next press asks for that same order.
+    [Fact]
+    public void APressWithNoAnswer_IsTold_AndTheNextOneNamesTheSameOrder()
+    {
+        var asked = new List<ShopOrderChoice>();
+        _orders.PlaceAsPersonAsync(default!, default, default).ReturnsForAnyArgs(call =>
+        {
+            asked.Add(call.Arg<ShopOrderChoice>());
+            return asked.Count == 1 ? throw new HttpRequestException("no answer") : Task.FromResult(Placed());
+        });
+        var cut = Open(PlatformActorId.New());
+
+        Submit(cut);
+        Assert.NotEmpty(cut.Find(".sos-error").TextContent);
+        Assert.False(cut.Find(".sos-key").HasAttribute("disabled"));
+        Submit(cut);
+
+        Assert.Equal("Order placed", cut.Find("#sos-title").TextContent);
+        Assert.Equal(2, asked.Count);
+        Assert.NotNull(asked[0].Order);
+        Assert.Equal(asked[0], asked[1]);
     }
 
     [Fact]
@@ -172,7 +195,7 @@ public sealed class ShopOrderSheetTests : FlowOSTestContext
         Assert.StartsWith("The price has changed", cut.Find(".sos-error").TextContent);
         Submit(cut);
 
-        _orders.Received(1).PlaceAsPersonAsync(new ShopOrderChoice("demo", _mat.Id, 1, 130_000), person, Arg.Any<CancellationToken>());
+        _orders.Received(1).PlaceAsPersonAsync(Arg.Is<ShopOrderChoice>(c => c.ProductId == _mat.Id && c.Quantity == 1 && c.ShownPriceKopecks == 130_000), person, Arg.Any<CancellationToken>());
     }
 
     [Theory]

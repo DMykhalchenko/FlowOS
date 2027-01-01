@@ -126,9 +126,12 @@
     //  - Esc closes the sheet to where the scrim leads: the scrim's own click, so history behaves as for a tap on it.
     //  - Tab stays inside the sheet; opening puts the focus on the sheet; closing returns it to the key that opened it (/s and /p, where the page
     //    beneath stays in the document — /events is a page of its own, and closing it is a navigation).
+    //  - A dialog the page draws OVER the sheet from outside it (`data-over-booking-sheet`, #13976) is not beneath: it stays live, and while it is open the
+    //    focus, Tab and Esc are its own.
     var DESKTOP_REM = 64;
     var PAGES = '.bk-sheet-page, .vlb-sheet-page';
     var SCRIMS = 'a.bk-sheet-scrim[href], a.vlb-sheet-scrim[href]';
+    var OVER = 'data-over-booking-sheet';
     var OPENER_KEY = 'flowos.bookingSheetOpener';
     var inerted = [];
     var wasOpen = false;
@@ -142,6 +145,8 @@
         return size > 0 ? size : 16;
     }
 
+    function dialogOver() { return document.querySelector('[' + OVER + '] [role="dialog"]') !== null; }
+
     function pageNow() { return document.querySelector(PAGES); }
 
     function applyInert(page) {
@@ -150,7 +155,7 @@
         if (!page || !beneathIsInert(true, window.innerWidth, rootPx())) return;
         for (var node = page; node && node !== document.body && node.parentElement; node = node.parentElement) {
             Array.prototype.forEach.call(node.parentElement.children, function (sibling) {
-                if (sibling === node || /^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName) || sibling.hasAttribute('inert')) return;
+                if (sibling === node || /^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName) || sibling.hasAttribute('inert') || sibling.hasAttribute(OVER)) return;
                 sibling.setAttribute('inert', '');
                 inerted.push(sibling);
             });
@@ -185,7 +190,7 @@
         applyInert(page);
         if (page) {
             var sheet = sheetIn(page);
-            if (sheet) focusSheet(sheet);
+            if (sheet && !dialogOver()) focusSheet(sheet);
         } else if (wasOpen) {
             returnFocus();
         }
@@ -200,7 +205,7 @@
 
     document.addEventListener('keydown', function (e) {
         var page = pageNow();
-        if (!page || e.defaultPrevented) return;
+        if (!page || e.defaultPrevented || dialogOver()) return;
         if (e.key === 'Escape') {
             // A dialog opened over the booking sheet (the sheet of ways to sign in) hears its own Escape; closing the sheet beneath it too
             // took the page away from the focus that had to come back to the control that opened the dialog (#3444).

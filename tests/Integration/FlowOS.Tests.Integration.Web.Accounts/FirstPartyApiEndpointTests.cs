@@ -536,6 +536,74 @@ public sealed class FirstPartyApiEndpointTests
             FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan.Create(tenant, "Абонемент 8", 8, false, 30, 240_000);
     }
 
+    // #14019 — the shelf is what anybody sees, an order is the token's person's own and is one however often it is sent, and a space that is closed or another's product gives nothing.
+    [Fact]
+    public async Task TheShopOfASpace_IsRead_AndOrderedFrom_ByTheTokensPersonOnly_Once()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Platform:ProLimits", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        Guid mat, foreign;
+        TenantId stand;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            stand = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None))!.Id;
+            var shop = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Shop.Infrastructure.Persistence.ShopDbContext>();
+            var ours = FlowOS.Modules.Shop.Domain.Aggregates.Product.Create(stand, "Килимок", "Equipment", 85_000, 3);
+            var theirs = FlowOS.Modules.Shop.Domain.Aggregates.Product.Create(new TenantId(Guid.NewGuid()), "Чужий", "Equipment", 85_000, 3);
+            shop.AddRange(ours, theirs);
+            await shop.SaveChangesAsync();
+            (mat, foreign) = (ours.Id.Value, theirs.Id.Value);
+        }
+
+        const string Shop = "/api/me/studios/demo-stand/shop";
+        foreach (var (method, path) in new[] { ("GET", Shop), ("GET", Shop + "/terms"), ("PUT", $"{Shop}/orders/{Guid.NewGuid()}") })
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path))).StatusCode);
+
+        using (var shelf = await Json(await SendAsync(client, "GET", Shop, student.Access)))
+        {
+            var product = shelf.RootElement.GetProperty("products").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == mat);
+            Assert.Equal(3, product.GetProperty("stockCount").GetInt32());
+            Assert.Equal(JsonValueKind.Null, product.GetProperty("lowStockThreshold").ValueKind);
+            Assert.DoesNotContain(shelf.RootElement.GetProperty("products").EnumerateArray(), p => p.GetProperty("id").GetGuid() == foreign);
+        }
+
+        var order = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.BadRequest, (await OrderAsync(student.Access, order, mat, 0, 85_000)).StatusCode);
+        foreach (var (product, quantity, price) in new[] { (foreign, 1, 85_000), (mat, 4, 85_000), (mat, 1, 1) })
+            Assert.Equal(HttpStatusCode.Conflict, (await OrderAsync(student.Access, order, product, quantity, price)).StatusCode);
+        for (var press = 0; press < 2; press++)
+        {
+            using var placed = await Json(await OrderAsync(student.Access, order, mat, 3, 85_000));
+            Assert.Equal(255_000, placed.RootElement.GetProperty("placed").GetProperty("totalKopecks").GetInt64());
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, (await OrderAsync(other.Access, order, mat, 3, 85_000)).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var shop = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Shop.Infrastructure.Persistence.ShopDbContext>();
+            var orders = await shop.Orders.AsNoTracking().ToListAsync();
+            Assert.Equal(order, Assert.Single(orders, o => o.LineItems.Any(l => l.ProductName == "Килимок")).Id.Value);
+            var platform = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
+            (await platform.Tenants.SingleAsync(t => t.Id == stand)).Suspend("test", "Closed by the test of the shop.", DateTimeOffset.UnixEpoch);
+            await platform.SaveChangesAsync();
+        }
+
+        foreach (var nothing in new[] { Shop, Shop + "/terms", "/api/me/studios/no-such-space/shop" })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", nothing, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await OrderAsync(student.Access, Guid.NewGuid(), mat, 1, 85_000)).StatusCode);
+
+        Task<HttpResponseMessage> OrderAsync(string access, Guid name, Guid product, int quantity, long price)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Put, $"{Shop}/orders/{name}") { Content = System.Net.Http.Json.JsonContent.Create(new { productId = product, quantity, shownPriceKopecks = price }) };
+            request.Headers.Authorization = new("Bearer", access);
+            return client.SendAsync(request);
+        }
+    }
+
+
     // #14024 — a gift is activated by the person of the token, once; to anybody else it is then a spent gift, and a code no gift has is told apart from nothing else.
     [Fact]
     public async Task AGift_IsActivatedByThePersonOfTheToken_Once()

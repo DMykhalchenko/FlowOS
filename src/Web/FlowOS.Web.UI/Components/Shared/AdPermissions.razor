@@ -1,12 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* #13976 (DEC-456, boards LegalDocAdConsent, …Withdrawn, …OneLeft and LegalDesk…): what this browser allowed for Meta, one row per recipient. Drawn only where a permission
-   is in force; «Відкликати» puts its sentence in the place of the row until the page is left. *@
+@* #13976 (DEC-456, boards LegalDocAdConsent, …Withdrawn, …OneLeft and LegalDesk…): what of this browser still waits to be sent to Meta, one row per recipient. Drawn only where
+   something waits; «Вимкнути» switches the recipient off as the window of its page does, and puts its sentence in the place of the row until the page is left. *@
 @using System.Globalization
 @using FlowOS.Web.Integrations
 @inject IAdPermissionsClient Client
 @inject IJSRuntime JS
 @inject ILogger<AdPermissions> Logger
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IAsyncDisposable
 
 @if (_rows.Count > 0)
@@ -42,8 +43,6 @@
 }
 
 @code {
-    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
-
     private readonly HashSet<string> _withdrawn = [];
     private IReadOnlyList<AdPermissionRow> _rows = [];
     private IJSObjectReference? _module;
@@ -60,7 +59,7 @@
         // An addition to the policy: a failure here is logged and the document stays as it is.
         try
         {
-            _module = await OptionalJsModule.ImportAsync(JS, "ad-consent", Logger);
+            _module = await OptionalJsModule.ImportAsync(JS, "ad-privacy", Logger);
             if (_module is null || await _module.InvokeAsync<Guid?>("known") is not { } visitor)
                 return;
 
@@ -84,6 +83,7 @@
         {
             await Client.WithdrawAsync(_visitor, row.RecipientKey, CancellationToken.None);
             _withdrawn.Add(row.RecipientKey);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "turnOff", row.RecipientKey);
             if (_rows.All(r => _withdrawn.Contains(r.RecipientKey)))
                 await OptionalJsModule.InvokeVoidAsync(_module, Logger, "forget");
         }
@@ -98,7 +98,7 @@
         }
     }
 
-    private static string Day(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Kyiv).ToString("m", CultureInfo.CurrentCulture);
+    private string Day(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("m", CultureInfo.CurrentCulture);
 
     public async ValueTask DisposeAsync()
     {

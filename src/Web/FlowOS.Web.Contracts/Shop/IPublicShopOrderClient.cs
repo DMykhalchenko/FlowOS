@@ -5,7 +5,8 @@ using FlowOS.Modules.Shop.Application.Queries;
 namespace FlowOS.Web.Shop;
 
 /// <summary>What the sheet shows as chosen. The price is carried so that a price changed meanwhile is told, never silently charged.</summary>
-public sealed record ShopOrderChoice(string Slug, Guid ProductId, int Quantity, long ShownPriceKopecks);
+/// <param name="Order">The name the sheet gave the order: pressed again after an answer that was lost on the way, a signed-in person gets the order already placed, not a second one (#14019).</param>
+public sealed record ShopOrderChoice(string Slug, Guid ProductId, int Quantity, long ShownPriceKopecks, Guid? Order = null);
 
 /// <summary>Where the order is picked up, and — for a signed-in person — whose name and number the space will see.</summary>
 public sealed record ShopOrderTerms(string? PickupAddress, string? RecipientName, string? RecipientPhone);

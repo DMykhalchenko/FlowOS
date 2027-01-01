@@ -16,7 +16,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #13976 — the head of the privacy policy: only a browser that holds a permission sees it, and «Відкликати» takes back one recipient at a time.
+// #13976 — the head of the privacy policy: only a browser whose events still wait sees it, and «Вимкнути» switches off one recipient at a time.
 public sealed class AdPermissionsTests : FlowOSTestContext
 {
     private static readonly Guid Visitor = Guid.NewGuid();
@@ -29,7 +29,7 @@ public sealed class AdPermissionsTests : FlowOSTestContext
     public AdPermissionsTests()
     {
         Services.AddSingleton<IAdPermissionsClient>(_client);
-        _module = JSInterop.SetupModule($"./js/ad-consent.js?v={FlowOS.Web.AssetVersion.OfScript("ad-consent")}");
+        _module = JSInterop.SetupModule($"./js/ad-privacy.js?v={FlowOS.Web.AssetVersion.OfScript("ad-privacy")}");
         _module.Mode = JSRuntimeMode.Loose;
     }
 
@@ -82,6 +82,8 @@ public sealed class AdPermissionsTests : FlowOSTestContext
         Assert.Equal("Марія Бондар", Assert.Single(cut.FindAll(".adp-row .adp-name")).TextContent);
         Assert.Equal("adp-row", cut.Find(".adp-said").NextElementSibling!.ClassName);
         _module.VerifyNotInvoke("forget");
+        // The window of that space's page shows its switch off too.
+        Assert.Equal("space:1", Assert.Single(_module.VerifyInvoke("turnOff").Arguments));
     }
 
     [Fact]
@@ -132,11 +134,11 @@ public sealed class AdPermissionsTests : FlowOSTestContext
             Assert.Equal("legal-permissions", cut.Find("[data-testid='legal-changed']").PreviousElementSibling!.ClassName);
     }
 
-    // «Що передається» opens the section that says it: the id is made from the heading, so a renamed heading moves it.
+    // «Що саме передається» opens the section that says it: the id is made from the heading, so a renamed heading moves it.
     [Theory]
     [InlineData("uk", "Хто ще отримує дані")]
     [InlineData("en", "Who else receives data")]
-    public void TheLinkOfTheNotice_LeadsToTheSectionOfThatLanguage(string language, string heading)
+    public void TheLinkOfTheWindow_LeadsToTheSectionOfThatLanguage(string language, string heading)
     {
         var policy = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Legal", $"privacy-policy.{language}.md"));
         var id = ContentMarkdown.ToSafeHtmlWithOutline(policy).Outline.Single(o => o.Text == heading).Id;
@@ -145,7 +147,7 @@ public sealed class AdPermissionsTests : FlowOSTestContext
         try
         {
             CultureInfo.CurrentUICulture = new CultureInfo(language);
-            Assert.Equal($"/privacy#{id}", Services.GetRequiredService<IStringLocalizer<PublicResource>>()["AdConsent.WhatHref"].Value);
+            Assert.Equal($"/privacy#{id}", Services.GetRequiredService<IStringLocalizer<PublicResource>>()["AdPrivacy.WhatHref"].Value);
         }
         finally
         {

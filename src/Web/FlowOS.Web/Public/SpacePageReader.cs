@@ -4,8 +4,6 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
-using FlowOS.Modules.Platform.Application.Tenants;
-using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.ClassCatalogue;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.LearningPaths;
@@ -17,7 +15,7 @@ namespace FlowOS.Web.Public;
 
 // The page of a space for a request of the app. The site reads the same clients itself: it keeps what it read from the prerender for the circuit (StudioHomeSnapshot).
 public sealed class SpacePageReader(
-    IStudioPublicHomeClient spaces, IPublicContentClient content, IPlanStartClient plans, IClassCatalogueLinks links, IFollowClient follows, IReleaseFlagGate released, IServiceScopeFactory scopes) : ISpacePageReader
+    IStudioPublicHomeClient spaces, IPublicContentClient content, IPlanStartClient plans, IClassCatalogueLinks links, IFollowClient follows, IReleaseFlagGate released, PublicSpaceGate gate, IServiceScopeFactory scopes) : ISpacePageReader
 {
     public async Task<SpacePage?> ReadAsync(string slug, PlatformActorId viewer, CancellationToken cancellationToken)
     {
@@ -27,7 +25,7 @@ public sealed class SpacePageReader(
                 : null;
 
         var space = new TenantId(id);
-        if (!await ExistsForAsync(space, viewer, cancellationToken))
+        if (!await gate.ExistsForAsync(space, viewer, cancellationToken))
             return null;
 
         return new SpacePage(
@@ -42,7 +40,7 @@ public sealed class SpacePageReader(
 
     public async Task<bool> SetFavoriteAsync(string slug, PlatformActorId viewer, bool favorite, CancellationToken cancellationToken)
     {
-        if (await FindAsync(slug, cancellationToken) is not { } space || !await ExistsForAsync(space, viewer, cancellationToken))
+        if (await gate.FindAsync(slug, viewer, cancellationToken) is not { } space)
             return false;
 
         await follows.SetFollowingStudioAsync(viewer, space, favorite, cancellationToken);
@@ -57,20 +55,6 @@ public sealed class SpacePageReader(
         RentingTeachers = [.. home.RentingTeachersOrEmpty.Select(t => t with { Id = Guid.NewGuid(), LinkedActorId = null })],
         UpcomingSlots = [.. home.UpcomingSlots.Select(s => s with { PractitionerOwnerId = null })],
     };
-
-    private async Task<TenantId?> FindAsync(string slug, CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync(slug, cancellationToken) is { Status: TenantStatus.Active } tenant ? tenant.Id : null;
-    }
-
-    // The studio of a review account exists for that account alone (DEC-401), as at the public address (PublicSurfaceExistenceMiddleware).
-    private async Task<bool> ExistsForAsync(TenantId space, PlatformActorId viewer, CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        var withheld = scope.ServiceProvider.GetRequiredService<IWithheldTenants>();
-        return !await withheld.IsWithheldAsync(space, cancellationToken) || await withheld.IsReviewAccountOfAsync(space, viewer.Value, cancellationToken);
-    }
 
     private async Task<bool> HostsAsync(TenantId space, PlatformActorId viewer, CancellationToken cancellationToken)
     {

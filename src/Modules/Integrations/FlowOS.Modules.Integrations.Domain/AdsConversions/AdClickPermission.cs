@@ -2,9 +2,9 @@
 namespace FlowOS.Modules.Integrations.Domain.AdsConversions;
 
 /// <summary>
-/// A visitor's «Дозволити» to one recipient, with the two things FlowOS keeps for it: the ad click mark and the browser's user agent
-/// (DEC-456, #13976, rules 3 and 6). A row exists only after the permission and only until <see cref="ExpiresAt"/>: «Не дозволяти» and no
-/// answer leave nothing. The recipient is the owner of the row, so the two shapes are two aggregates, as the connections are.
+/// A visitor's form sent to one recipient while the switch was on, with the two things FlowOS keeps for it: the ad click mark and the browser's user agent
+/// (DEC-456, #13976, rules 3 and 6). A row exists only after the form and only until <see cref="ExpiresAt"/>: an open page
+/// and a switch that is off leave nothing. The recipient is the owner of the row, so the two shapes are two aggregates, as the connections are.
 /// Neither value is put on an event or in a log.
 /// </summary>
 public abstract class AdClickPermission
@@ -24,7 +24,7 @@ public abstract class AdClickPermission
 
     public bool IsCurrent(DateTimeOffset now) => now < ExpiresAt;
 
-    /// <summary>Records the permission; a later click of the same visitor replaces the mark and starts the seven days again.</summary>
+    /// <summary>Records the click; a later click of the same visitor replaces the mark and starts the seven days again.</summary>
     public void Give(MetaClickMark clickMark, string? userAgent, DateTimeOffset now)
     {
         // default(MetaClickMark) never went through FromClick.

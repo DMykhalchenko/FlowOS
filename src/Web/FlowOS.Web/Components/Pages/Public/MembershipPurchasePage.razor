@@ -131,7 +131,7 @@
                 {
                     <div class="mp-toast" role="status" data-testid="gift-restored"><span><b>@Localizer["Purchase.Gift.RestoredTitle"]</b> @Localizer["Purchase.Gift.RestoredBody"]</span></div>
                 }
-                <PurchaseConsent />
+                <PurchaseConsent Also="AdLink" />
                 @if (_state == PurchaseState.PayRedirect && _checkout is not null)
                 {
                     @CheckoutKey(_checkout, Localizer["Purchase.PayNow", Money(_purchase?.PriceKopecks ?? _plan.PriceKopecks)])
@@ -195,16 +195,20 @@
         else if (_plan is not null)
         {
             @* «На місці» is drawn only for a space that accepts it (its prepay policy is not «card only») and whose host records the payment at the desk (#7542). *@
-            <PlanOfferView SpaceName="@(_context?.StudioName ?? string.Empty)" Plan="Shown(_plan)" BuyerName="@_whom?.DisplayName" BuyerPhoneMasked="@_whom?.PhoneMasked"
+            <PlanOfferView SpaceName="@(_context?.StudioName ?? string.Empty)" Plan="Shown(_plan)" BuyerName="@_whom?.DisplayName" BuyerPhoneMasked="@_whom?.PhoneMasked" ConsentAlso="AdLink"
                            Card="!OnSiteOnly" AtTheSpace="@(_context?.AcceptsOnSite == true)" @bind-AtTheSpaceChosen="_payOnSite"
                            ActiveUntilUtc="_activeUntil" Busy="_isSubmitting" Tabs="@(Giftable ? GiftTabs() : null)" Refusal="ErrorBox()" OnBuy="BuyAsync" />
         }
     }
 </PurchaseShell>
 
-<AdConsentNotice Page="@(new FlowOS.Web.Integrations.AdPage.Space(Slug))" />
+<AdPrivacyWindow Page="AdPage" />
 
 @code {
+    private FlowOS.Web.Integrations.AdPage AdPage => new FlowOS.Web.Integrations.AdPage.Space(Slug);
+
+    private RenderFragment AdLink => @<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" />;
+
     [Parameter] public string Slug { get; set; } = "";
     [Parameter] public Guid PlanId { get; set; }
 

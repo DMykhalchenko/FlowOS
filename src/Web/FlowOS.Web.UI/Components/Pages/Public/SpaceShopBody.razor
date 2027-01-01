@@ -1,0 +1,104 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The shop of a space for a screen with no server behind it (#14019): reads the shelf the site draws and shows it, or says why it cannot. The person here is signed in, so an order needs no code. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Shop
+@inject ISpaceShopReader Shops
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SpaceShopBody> Logger
+@implements IDisposable
+
+<ShopShelf Slug="@Slug" Shop="_shop" PanelOpen="@(_chosen is not null)" MediaHost="@MediaHost" OnOpen="OnOpen" OnBack="OnBack" Instead="@(_failed ? Failed : _absent ? Absent : null)" />
+@if (_chosen is { } product)
+{
+    <ShopOrderSheet @key="product.Id" Slug="@Slug" Product="product" Person="new PlatformActorId(ActorId)" OnClose="OnClose" OnShelfChanged="ReloadAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    /// <summary>The product whose order is open.</summary>
+    [Parameter] public Guid? Product { get; set; }
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private SpaceShop? _shop;
+    // As it stood when it was pressed: the sheet keeps its own newer reading, and a product that sells out does not pull the sheet away.
+    private ProductDto? _chosen;
+    private string? _asked;
+    private bool _absent;
+    private bool _failed;
+
+    private RenderFragment Failed => @<FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="RetryAsync" RetryText="@Shared["Common.Retry"]" />;
+
+    private RenderFragment Absent => @<p class="ssb-absent" role="status">@Localizer["StudioClasses.NotFound"]</p>;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.Equals(_asked, Slug, StringComparison.OrdinalIgnoreCase))
+        {
+            _asked = Slug;
+            _shop = null;
+            _chosen = null;
+            await ReloadAsync();
+        }
+
+        Choose();
+    }
+
+    private void Choose() =>
+        _chosen = _chosen is { } open && open.Id == Product ? open : _shop?.Products.FirstOrDefault(p => p.StockCount > 0 && p.Id == Product);
+
+    private async Task RetryAsync()
+    {
+        await ReloadAsync();
+        Choose();
+    }
+
+    // The shelf on the screen stays until the answer comes, and when none does.
+    private async Task ReloadAsync()
+    {
+        var slug = Slug;
+        _failed = false;
+        _absent = false;
+        try
+        {
+            var read = await Shops.ReadAsync(slug, new PlatformActorId(ActorId), _gone.Token);
+            if (slug != Slug)
+                return;
+
+            _shop = read;
+            _absent = read is null;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (slug != Slug || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The shop of a space could not be read.");
+            _failed = _shop is null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

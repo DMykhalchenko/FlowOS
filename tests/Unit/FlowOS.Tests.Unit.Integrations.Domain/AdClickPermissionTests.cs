@@ -16,6 +16,7 @@ public sealed class AdClickPermissionTests
 
     private readonly FakeConnections _connections = new();
     private readonly FakePermissions _permissions = new();
+    private readonly FakePending _pending = new();
 
     private Task AllowAsync(AdsRecipient recipient, string clickId = "IwAR0abc_-.1", string? userAgent = "Mozilla/5.0") =>
         new AllowAdClickHandler(_connections, _permissions, new FixedClock(Now))
@@ -105,21 +106,40 @@ public sealed class AdClickPermissionTests
     }
 
     [Fact]
-    public async Task ARefusal_DeletesWhatThisBrowserAllowedEarlier_AndNothingWhenItAllowedNothing()
+    public async Task SwitchedOff_WhatThisBrowserLeftIsDeleted_TheWaitingEventsEvenWithoutAMark()
     {
         var recipient = new AdsRecipient.Space(TenantId.New());
         var visitor = Guid.NewGuid();
-        var refuse = new RefuseAdClickHandler(_permissions);
+        var refuse = new RefuseAdClickHandler(_permissions, _pending);
 
         await refuse.HandleAsync(new RefuseAdClickCommand(recipient, visitor), CancellationToken.None);
         Assert.Empty(_permissions.Removed);
         Assert.Equal(0, _permissions.Saves);
+        Assert.Equal((recipient, visitor), Assert.Single(_pending.Deleted));
 
         _permissions.Stored = SpaceAdClickPermission.Of(recipient.TenantId, visitor);
         await refuse.HandleAsync(new RefuseAdClickCommand(recipient, visitor), CancellationToken.None);
 
         Assert.Same(_permissions.Stored, Assert.Single(_permissions.Removed));
         Assert.Equal(1, _permissions.Saves);
+    }
+
+    private sealed class FakePending : IPendingAdsConversionRepository
+    {
+        public List<(AdsRecipient Recipient, Guid Visitor)> Deleted { get; } = [];
+
+        public Task DeleteForVisitorAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken)
+        {
+            Deleted.Add((recipient, visitorKey));
+            return Task.CompletedTask;
+        }
+
+        public Task RecordAsync(PendingAdsConversion conversion, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PendingAdsConversion>> ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> AnyForVisitorAsync(AdsRecipient recipient, Guid visitorKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task DeleteAsync(PendingAdsConversion conversion, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task DeleteAllForAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<int> DeleteRecordedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     // Only what the handler reads: the connection of one space.

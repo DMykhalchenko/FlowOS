@@ -332,6 +332,7 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
             ["FullName"] = fullName ?? string.Empty,
             ["Code"] = code,
             ["FollowTeacher"] = follow,
+            ["AdClick"] = string.Empty,
         };
 
         return client.PostAsync("/public/events/book/register", new FormUrlEncodedContent(fields));

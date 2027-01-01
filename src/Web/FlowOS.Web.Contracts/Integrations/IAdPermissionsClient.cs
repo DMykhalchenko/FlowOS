@@ -10,4 +10,7 @@ public interface IAdPermissionsClient
     Task<IReadOnlyList<AdPermissionRow>> ListAsync(Guid visitorKey, CancellationToken cancellationToken);
 
     Task WithdrawAsync(Guid visitorKey, string recipientKey, CancellationToken cancellationToken);
+
+    /// <summary>The visitor refused marketing in the cookie notice: what this browser left for every recipient is deleted.</summary>
+    Task WithdrawAllAsync(Guid visitorKey, CancellationToken cancellationToken);
 }

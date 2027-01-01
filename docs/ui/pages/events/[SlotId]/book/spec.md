@@ -8,7 +8,7 @@
 
 Trace ID: TRC-004, TRC-005
 
-> **The question about Meta (DEC-456, #13976):** a visitor who came by a Meta ad is asked once whether the owner may tell Meta about the booking. Below 1024 px, where the sheet covers the page, the question stands in the sheet under the price line and scrolls with it (board `EventBookAdConsent`); after an answer it goes at once and what is under it moves up. From 1024 px it is the notice over the page (`DeskAdConsent`). It blocks nothing.
+> **«Приватність і реклама» (DEC-456 item 7, #13976; `docs/architecture/meta-conversions.md` §3):** only a visitor who came by a Meta ad of the owner of this class sees the link, at the end of the consent line (board `EventBookAdConsent`). It opens a window over the form with one switch, on by default; what is typed in the form stays (`AdPrivacyBook`, from 1024 px the panel of `DeskAdPrivacy`). The form itself has no question and no switch. A posted guest form carries the click in the hidden field `AdClick`; country, cookie refusal and the switch are read from the request.
 
 | field | value |
 |---|---|
