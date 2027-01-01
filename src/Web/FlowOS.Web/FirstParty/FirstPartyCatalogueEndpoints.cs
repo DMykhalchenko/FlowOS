@@ -25,6 +25,8 @@ internal static class FirstPartyCatalogueEndpoints
         app.MapGet("/api/me/catalogue/teachers/{slug}", ReadTeacherAsync).AllowAnonymous();
         app.MapPost("/api/me/catalogue/spaces", ReadSpacesAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/catalogue/spaces/{slug}", ReadSpaceAsync).AllowAnonymous();
+        app.MapGet("/api/me/catalogue/teachers/{slug}/pages/{page}", ReadTeachersPageAsync).AllowAnonymous();
+        app.MapGet("/api/me/catalogue/spaces/{slug}/pages/{page}", ReadSpacesPageAsync).AllowAnonymous();
         app.MapPut("/api/me/catalogue/spaces/{slug}/favorite", FavoriteSpaceAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/catalogue/schedule", ReadScheduleAsync).AllowAnonymous().DisableAntiforgery();
     }
@@ -67,6 +69,28 @@ internal static class FirstPartyCatalogueEndpoints
 
         FirstPartyApiEndpoints.SpeakAsAsked(http);
         return await teachers.ReadAsync(slug, caller.ActorId, http.RequestAborted) is { } page
+            ? Results.Json(page, FirstPartyJson.Options)
+            : Absent();
+    }
+
+    private static Task<IResult> ReadTeachersPageAsync(
+        string slug, string page, HttpContext http, ResolveFirstPartyCallerHandler callers, IContentPageReader pages, PublicApiLimits ipLimits, FirstPartyLimits limits) =>
+        ReadWrittenPageAsync(new ContentPageAddress(OfTeacher: true, slug, page), http, callers, pages, ipLimits, limits);
+
+    private static Task<IResult> ReadSpacesPageAsync(
+        string slug, string page, HttpContext http, ResolveFirstPartyCallerHandler callers, IContentPageReader pages, PublicApiLimits ipLimits, FirstPartyLimits limits) =>
+        ReadWrittenPageAsync(new ContentPageAddress(OfTeacher: false, slug, page), http, callers, pages, ipLimits, limits);
+
+    // A page the teacher or the space wrote (#14059): what anybody reads at its address on the site.
+    private static async Task<IResult> ReadWrittenPageAsync(
+        ContentPageAddress address, HttpContext http, ResolveFirstPartyCallerHandler callers, IContentPageReader pages, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return await pages.ReadAsync(address, caller.ActorId, http.RequestAborted) is { } page
             ? Results.Json(page, FirstPartyJson.Options)
             : Absent();
     }

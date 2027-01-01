@@ -18,7 +18,7 @@
         <div class="pub-content-toprow">
             @if (BackHref is not null)
             {
-                <a class="pub-content-back" href="@BackHref">‹ @BackLabel</a>
+                <a class="pub-content-back" href="@BackHref" @onclick="OnBack" @onclick:preventDefault="OnBack.HasDelegate">‹ @BackLabel</a>
             }
             <button type="button" class="pub-content-share" @onclick="ShareAsync">
                 <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="17" />
@@ -76,7 +76,7 @@
             else if (block.BlockType == "Image" && block.ImageMediaRef is not null)
             {
                 <figure class="pub-content-img-wrap">
-                    <img src="/media/@block.ImageMediaRef"
+                    <img src="@(MediaHost)/media/@block.ImageMediaRef"
                          alt="@(block.ImageAltText ?? string.Empty)"
                          class="pub-content-img"
                          loading="lazy" />
@@ -92,7 +92,7 @@
                     @foreach (var item in block.GalleryItems)
                     {
                         <figure class="pub-content-gallery-item" role="listitem">
-                            <img src="/media/@item.MediaRef"
+                            <img src="@(MediaHost)/media/@item.MediaRef"
                                  alt="@item.AltText"
                                  class="pub-content-gallery-img"
                                  loading="lazy" />
@@ -121,6 +121,12 @@
     [Parameter, EditorRequired] public string CanonicalUrl { get; set; } = "";
     [Parameter] public string? BackHref { get; set; }
     [Parameter] public string? BackLabel { get; set; }
+
+    /// <summary>What «‹» does where the host knows the way back itself (the app); without it the link is followed.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>The site, where the pictures are; null when the page is the site's own.</summary>
+    [Parameter] public string? MediaHost { get; set; }
 
     // Share (#4849): same copy-link pattern as the practitioner profile (#2450) — native share
     // where the platform offers it, clipboard copy as the fallback.

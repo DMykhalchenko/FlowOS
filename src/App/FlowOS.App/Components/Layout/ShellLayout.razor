@@ -33,7 +33,7 @@
    The mark of the help stands first in the head of every page and opens «Чим допомогти?» over it (boards WaiterKey, WaiterMenu, #14041).
    The public catalogue has the head of the public site and no dock (D52-S7, boards PractitionersPhoneSignedIn and …Back): «‹», the wordmark and «home»; the sections behind the site's ☰ are not in the app (#14008). The form «Шукаю» is a public page too and has the same head (#14038).
    The dock is the web's own (#13874) with its «Меню» (#13900): «Актуальне», «Календар», the menu and the «Дії» of the open screen. An open sheet that carries its keys itself puts the dock aside; one whose keys stand in the dock leaves it (#13932). *@
-<div class="sh @(InConversation ? "sh--convo" : null) @(ShellTarget.IsFeedbackSent(Here) ? "sh--sent" : null) @(_actor is not null && (ShellTarget.IsTeacher(Here) || ShellTarget.IsSpace(Here)) ? "sh--public" : null) @(_actor is not null && (ShellTarget.IsPurchase(Here) || ShellTarget.IsShop(Here) || ShellTarget.IsGift(Here) || ShellTarget.IsHelp(Here)) ? "sh--step" : null) @(OnCatalogue ? "sh--catalogue" : null)">
+<div class="sh @(InConversation ? "sh--convo" : null) @(ShellTarget.IsFeedbackSent(Here) ? "sh--sent" : null) @(_actor is not null && (ShellTarget.IsTeacher(Here) || ShellTarget.IsSpace(Here)) ? "sh--public" : null) @(_actor is not null && (ShellTarget.IsPurchase(Here) || ShellTarget.IsShop(Here) || ShellTarget.IsGift(Here) || ShellTarget.IsHelp(Here) || ShellTarget.IsWritten(Here)) ? "sh--step" : null) @(OnCatalogue ? "sh--catalogue" : null)">
     @if (HeadShown)
     {
         <header class="sh-head">

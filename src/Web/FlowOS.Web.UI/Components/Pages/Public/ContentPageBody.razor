@@ -1,0 +1,104 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A page a teacher or a space wrote, for a screen with no server behind it (#14059, board ContentPage): reads it and shows the site's article, or says why it cannot. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Public
+@inject IContentPageReader Pages
+@inject IPublicOrigin Site
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<ContentPageBody> Logger
+@implements IDisposable
+
+@if (_read is { } read)
+{
+    <ContentPageView Page="read.Page" Eyebrow="@Localizer[Address.OfTeacher ? "ContentPage.EyebrowPractitioner" : "ContentPage.EyebrowSpace"]"
+                     CanonicalUrl="@(Site.Origin(Navigation.BaseUri) + Address.Path)" BackHref="@Address.AuthorPath" BackLabel="@read.Author" OnBack="OnAuthor" MediaHost="@MediaHost" />
+}
+else
+{
+    <div class="cpb">
+        <PublicBackButton Class="cpb-back flow-round-key" OnBack="OnLeave" />
+        @if (_failed)
+        {
+            <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+        }
+        else if (_absent)
+        {
+            <p class="cpb-absent" role="status">@Localizer["ContentPage.NotFound"]</p>
+        }
+        else
+        {
+            <FlowSkeleton Lines="4" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public ContentPageAddress Address { get; set; } = null!;
+
+    [Parameter] public string? MediaHost { get; set; }
+
+    /// <summary>«‹ Name» of the article: to the page of the one who wrote it.</summary>
+    [Parameter] public EventCallback OnAuthor { get; set; }
+
+    /// <summary>«‹» while there is no article, and no name to lead to.</summary>
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and the page says nothing about it.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private WrittenPage? _read;
+    private ContentPageAddress? _asked;
+    private bool _absent;
+    private bool _failed;
+
+    // A link in the text leads from one page to another, and it is the same component.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_asked == Address)
+            return;
+
+        _asked = Address;
+        _read = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var address = Address;
+        _failed = false;
+        _absent = false;
+        try
+        {
+            var read = await Pages.ReadAsync(address, new PlatformActorId(ActorId), _gone.Token);
+            if (address != Address)
+                return;
+
+            _read = read;
+            _absent = read is null;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (address != Address || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "A written page could not be read.");
+            _failed = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

@@ -367,6 +367,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Public.IDirectoryReader, FlowOS.Web.Public.DirectoryReader>();
         services.AddScoped<FlowOS.Web.Public.PublicSpaceGate>();
         services.AddScoped<FlowOS.Web.Public.ISpacePageReader, FlowOS.Web.Public.SpacePageReader>();
+        services.AddScoped<FlowOS.Web.Public.IContentPageReader, FlowOS.Web.Public.ContentPageReader>();
         services.AddScoped<FlowOS.Web.Public.TeacherPageReader>();
         services.AddScoped<FlowOS.Web.Public.ITeacherPageReader>(sp => sp.GetRequiredService<FlowOS.Web.Public.TeacherPageReader>());
 

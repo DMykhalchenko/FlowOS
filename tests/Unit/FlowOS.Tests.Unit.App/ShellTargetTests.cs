@@ -139,7 +139,10 @@ public sealed class ShellTargetTests
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/p")]
     [InlineData("/p/")]
-    [InlineData("/p/olena-koval/pages/about")]
+    [InlineData("/p/olena-koval/pages")]
+    [InlineData("/p/olena-koval/pages/about/more")]
+    [InlineData("/pages/lotus")]
+    [InlineData("/pages/lotus/about/more")]
     [InlineData("/p/olena-koval?sheet=learning")]
     [InlineData("/p/olena-koval?sheet=gifts")]
     [InlineData("/p/olena-koval?plan=first-steps&start=1")]
@@ -160,6 +163,20 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus/шукаю?format=group", false, false)]
     [InlineData("/шукаю", false, false)]
     public void AGift_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn) => Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
+
+    // #14059 — what a teacher or a space wrote is public on the site; the app reads it as the person.
+    [Theory]
+    [InlineData("/p/olena-koval/pages/about", true, true)]
+    [InlineData("/P/olena-koval/Pages/about/?from=feed#what", true, true)]
+    [InlineData("/pages/lotus/first-class", true, true)]
+    [InlineData("/p/olena-koval/pages/about", false, false)]
+    [InlineData("/pages/lotus/first-class", false, false)]
+    public void AWrittenPage_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn)
+    {
+        Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
+        Assert.True(ShellTarget.IsWritten(path));
+        Assert.False(ShellTarget.IsTeacher(path));
+    }
 
     // #14041 — the help is public on the site; the app reads it as the person, and only its own two addresses.
     [Theory]
