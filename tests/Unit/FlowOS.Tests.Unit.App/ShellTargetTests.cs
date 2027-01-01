@@ -253,6 +253,21 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus", null)]
     public void AClassBookedOverAPage_OpensThere(string href, string? inApp) => Assert.Equal(inApp, ShellTarget.InApp(href));
 
+    // #14071 — a guest has the site's page, where a phone and a code are enough.
+    [Theory]
+    [InlineData("/events/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/book", true, "/me/feed?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/events/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/book?utm_source=x", true, "/me/feed?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/events/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/book", false, null)]
+    [InlineData("/events/soon/book", true, null)]
+    [InlineData("/events/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true, null)]
+    [InlineData("/me/event/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", false, "/me/feed?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    public void AClassWithNoSpace_OpensInTheAppForASignedInPerson(string href, bool signedIn, string? inApp)
+    {
+        Assert.Equal(inApp, ShellTarget.InApp(signedIn, href));
+        if (!signedIn && inApp is null)
+            Assert.False(ShellTarget.Draws(href));
+    }
+
     // #13832: a page added to the app and not to the rule would open in the browser.
     [Fact]
     public void EveryPageOfTheApp_IsKnownToTheRule()

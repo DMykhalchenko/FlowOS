@@ -6,11 +6,14 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -122,6 +125,69 @@ public sealed class StudentBookingClientTests
         Assert.Empty(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
     }
 
+    // #14076 — a class of an independent teacher is booked as the person, with no space and no client: it was on no list of theirs.
+    [Fact]
+    public async Task AClassWithNoSpace_IsListed_WithItsTeacherAndItsPlace()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var teacher = PractitionerProfile.Create(new PlatformActorId(Guid.NewGuid()), "Олена");
+        var slot = OfTheTeacher(null, teacher.ActorId);
+        var booking = Confirmed(Booking.CreateForVenuelessEvent(actor, new BookingSlotId(slot.Id.Value), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: BookedOn));
+
+        var sut = Build(new FakeBookingRepository(null, Guid.Empty) { OfTheActor = [booking] }, new FakeClientRepository(actor, linked: null), new FakeSlotRepository(slot),
+            new NullTenantRepository(), new FakeInstructorRepository(), teacher);
+
+        var row = Assert.Single(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
+        Assert.Equal((booking.Id.Value, Guid.Empty, string.Empty), (row.BookingId, row.TenantId, row.TenantName));
+        Assert.Equal(("Олена", (Guid?)teacher.ActorId.Value, "Стрийський парк"), (row.InstructorDisplayName, row.InstructorActorId, row.StudioAddress));
+        Assert.True(await sut.HasBookedAsync(actor, CancellationToken.None));
+        Assert.Null(FlowOS.Web.Feed.StudentBookingRow.From(row, null).SpaceId);
+        Assert.Empty(await sut.GetUpcomingBookingsAsync(new PlatformActorId(Guid.NewGuid()), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ATeachersClassInARentedHall_IsListed_AsOfThatSpace()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var hall = TenantId.New();
+        var teacher = PractitionerProfile.Create(new PlatformActorId(Guid.NewGuid()), "Олена");
+        var slot = OfTheTeacher(hall, teacher.ActorId);
+        var booking = Confirmed(Booking.CreateForActorOnTenantSlot(
+            actor, hall, new BookingSlotId(slot.Id.Value), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: BookedOn));
+
+        var sut = Build(new FakeBookingRepository(null, Guid.Empty) { OfTheActor = [booking] }, new FakeClientRepository(actor, linked: null), new FakeSlotRepository(slot),
+            new NullTenantRepository(), new FakeInstructorRepository(), teacher);
+
+        var row = Assert.Single(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
+        Assert.Equal((hall.Value, "Олена"), (row.TenantId, row.InstructorDisplayName));
+    }
+
+    [Fact]
+    public async Task ABookingOfThePersonNeverConfirmed_IsOnNoList()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var slot = OfTheTeacher(null, new PlatformActorId(Guid.NewGuid()));
+        var asked = Booking.CreateForVenuelessEvent(actor, new BookingSlotId(slot.Id.Value), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: BookedOn);
+
+        var sut = Build(new FakeBookingRepository(null, Guid.Empty) { OfTheActor = [asked] }, new FakeClientRepository(actor, linked: null), new FakeSlotRepository(slot),
+            new NullTenantRepository(), new FakeInstructorRepository());
+
+        Assert.Empty(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
+        Assert.Empty(await sut.GetBookingHistoryAsync(actor, CancellationToken.None));
+    }
+
+    private static readonly DateTimeOffset BookedOn = new(2099, 1, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private static Booking Confirmed(Booking booking)
+    {
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, BookedOn);
+        return booking;
+    }
+
+    private static ScheduleSlot OfTheTeacher(TenantId? hall, PlatformActorId teacher) => ScheduleSlot.Create(
+        hall, "Йога в парку", new TimeRange(BookedOn.AddDays(3), BookedOn.AddDays(3).AddHours(1)), 10, "Yoga", hall is null ? null : HallId.New(),
+        location: hall is null ? "Стрийський парк" : null, ownedBy: SlotOwner.Practitioner(teacher));
+
     private static ScheduleSlot SeedFutureSlot(TenantId tenantId, ScheduleSlotId slotId, StudioInstructorId? instructorId = null)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
@@ -138,9 +204,12 @@ public sealed class StudentBookingClientTests
     // ServiceProvider and hand it the scope factory (the StudentPaymentMethodsClient test pattern).
     private static StudentBookingClient Build(
         IBookingRepository bookings, IClientRepository clients, IScheduleSlotRepository slots, ITenantRepository tenants,
-        IStudioInstructorRepository instructors)
+        IStudioInstructorRepository instructors, params PractitionerProfile[] teachers)
     {
+        var profiles = Substitute.For<IPractitionerProfileRepository>();
+        profiles.GetByActorIdsAsync(default!, default).ReturnsForAnyArgs(call => [.. teachers.Where(t => call.Arg<IReadOnlyList<PlatformActorId>>().Contains(t.ActorId))]);
         var services = new ServiceCollection();
+        services.AddScoped(_ => profiles);
         services.AddScoped(_ => bookings);
         services.AddScoped(_ => clients);
         services.AddScoped(_ => slots);
@@ -173,7 +242,9 @@ public sealed class StudentBookingClientTests
         public Task<IReadOnlyList<Booking>> FindAllByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasActiveBookingForSlotByClientAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         // #6092, DEC-137 §4 — the account-merge re-point step, unexercised in this suite.
-        public Task<IReadOnlyList<Booking>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public IReadOnlyList<Booking> OfTheActor { get; init; } = [];
+        public Task<IReadOnlyList<Booking>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Booking>>([.. OfTheActor.Where(b => b.SubjectId == actorId.Value)]);
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(new Dictionary<BookingSlotId, int>());
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
@@ -214,7 +285,7 @@ public sealed class StudentBookingClientTests
         public Task<IReadOnlyList<ScheduleSlot>> GetFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<InstructorLedSummary>> GetFutureLedSummaryAsync(TenantId tenantId, DateTimeOffset fromUtc, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken ct) => throw new NotSupportedException();
-        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => Task.FromResult(seeded is not null && seeded.Id == id ? seeded : null);
         public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();

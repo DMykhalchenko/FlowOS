@@ -709,3 +709,7 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The read.** `ISpaceClassesReader` is for the app alone. Over HTTP it is `GET /api/me/catalogue/spaces/{slug}/classes?from=&to=&head=`, at most 100 days; `head` brings what the page says about the space and is asked once. Descriptions, the photos of the teachers and the mark «not to be named in markup» are not drawn, so they are not sent. A space that is off or withheld answers `not_found`, like one that does not exist.
 - **The app.** `SpaceClassesBody` reads and shows; `SpaceClassesPage.razor` opens a class over the schedule (`?event=`) and counts the places anew after a booking, in the period, the day and the filter the person left. `?view=` and `?month=` of a link are read as on the site. A failed read says so and offers to repeat it, also while paging: the head and the keys of the period stay.
 - **The screen** is the whole phone (`ShellTarget.IsSpaceClasses`, `sh--public sh--inset`): «‹» and «Поділитися» of the frame, under the status bar. With no map the row under the schedule has the link to Google Maps.
+
+### A refused booking in the app's class sheet (#14071)
+
+`FlowRevealedMessage` moved into the library: `EventStudentView` draws its `Notice` with it, and a host that counts its answers in `NoticeSequence` (`OpenClass`) has each one brought into view over the dock. The site's sheet passes no count and is as it was.
