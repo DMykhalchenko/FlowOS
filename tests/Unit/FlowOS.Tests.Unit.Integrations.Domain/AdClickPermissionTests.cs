@@ -133,6 +133,7 @@ public sealed class AdClickPermissionTests
         public Task<TeacherAdsConversionConnection?> FindForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
             Task.FromResult<TeacherAdsConversionConnection?>(null);
 
+        public Task<AdsConversionConnection?> ReadAsync(AdsRecipient recipient, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task RemoveForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public void Add(AdsConversionConnection connection) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -141,6 +142,7 @@ public sealed class AdClickPermissionTests
 
     private sealed class FakePermissions : IAdClickPermissionRepository
     {
+        public Task DeleteUsedAsync(AdClickPermission permission, CancellationToken cancellationToken) => throw new NotSupportedException();
         public AdClickPermission? Stored { get; set; }
         public List<AdClickPermission> Added { get; } = [];
         public int Saves { get; private set; }

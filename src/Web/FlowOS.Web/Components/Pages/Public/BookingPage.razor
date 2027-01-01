@@ -28,6 +28,7 @@
 @using FlowOS.Web.Telegram
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.Extensions.DependencyInjection
+@inject FlowOS.Web.Integrations.IAdConversions AdConversions
 @inject IPublicScheduleClient Schedule
 @inject IStudioPublicHomeClient StudioHome
 @inject StudioHomeBeneathCache BeneathCache
@@ -2193,6 +2194,7 @@ else
             var trial = held.Trial;
             bookingId = held.BookingId;
             _madeBookingId = held.BookingId;
+            await AdConversions.BookedAsync(SlotId, held.BookingId);
 
             // #3643 — a Free trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981):
             // it takes the same success branch a free/StudioOnly booking does and never reaches the LiqPay
@@ -2747,6 +2749,7 @@ else
                     FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)) { Author = BookingAuthor.Person }, CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
+            await AdConversions.BookedAsync(SlotId, guestBooking.Id);
 
             // #9365 (DEC-396) — a space that takes only a card is paid now, by the same checkout a signed-in student gets, and the
             // provider returns the guest to the personal link: it is the only key to the booking they hold.

@@ -84,6 +84,33 @@ public sealed class AdClickPermissionRepositoryTests(SharedPostgresContainer pos
     }
 
     [Fact]
+    public async Task AfterASending_OnlyThePermissionThatWasUsedGoes()
+    {
+        var visitor = Guid.NewGuid();
+        var space = TenantId.New();
+        var teacher = PlatformActorId.New();
+        await GiveAsync(SpaceAdClickPermission.Of(space, visitor), Now);
+        await GiveAsync(TeacherAdClickPermission.Of(teacher, visitor), Now);
+        var used = await FindAsync(new AdsRecipient.Space(space), visitor);
+
+        // The visitor came by another ad meanwhile and allowed it anew.
+        await using (var db = Db())
+        {
+            var repository = new AdClickPermissionRepository(db);
+            (await repository.FindAsync(new AdsRecipient.Space(space), visitor, default))!.Give(MetaClickMark.FromClick("second", Now.AddHours(1)), "Mozilla/5.0", Now.AddHours(1));
+            await repository.SaveChangesAsync(default);
+            await repository.DeleteUsedAsync(used!, default);
+        }
+
+        var renewed = await FindAsync(new AdsRecipient.Space(space), visitor);
+        Assert.NotNull(renewed);
+        await using (var db = Db())
+            await new AdClickPermissionRepository(db).DeleteUsedAsync(renewed, default);
+        Assert.Null(await FindAsync(new AdsRecipient.Space(space), visitor));
+        Assert.NotNull(await FindAsync(new AdsRecipient.Teacher(teacher), visitor));
+    }
+
+    [Fact]
     public async Task DeletingAnOwnersRows_LeavesEveryoneElses()
     {
         var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
