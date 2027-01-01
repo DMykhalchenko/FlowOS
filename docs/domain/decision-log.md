@@ -13077,7 +13077,7 @@ broken one (#4788).
   2. The Host is told about an unclosed class 12 hours after its end, not 24. The class still closes by itself after the grace day (DEC-059).
   3. A Host who opens or closes a class somebody else leads is not marked present by that act: their own part waits for their word, and a part still unanswered at the close is closed as not fulfilled by timeout, so it can be self-attested later.
   4. A class with no studio has no Host; nothing changes there.
-  5. A class a practitioner holds in the studio's hall (a rented hall) is not covered: the hall's Host does not conduct it or correct it while a teacher is named on it (D50-E6 — the students are that practitioner's). With no teacher named, the fallback of DEC-147 stands (#14063).
+  5. A class a practitioner holds in the studio's hall (a rented hall) is not covered: the hall's Host does not conduct it or correct it while a teacher is named on it (D50-E6 — the students are that practitioner's). With no teacher named it is that practitioner who conducts it, and the hall's Host is not asked to close it (#14063, D50-E6).
 - Amends: DEC-147 (who conducts; the Host is no longer only the fallback).
 - Consequences: a presence marked by a Host carries the same weight as one marked by the teacher.
 - Impacted Docs: `invariants.md` (INV-ACT-004, INV-ACT-005).

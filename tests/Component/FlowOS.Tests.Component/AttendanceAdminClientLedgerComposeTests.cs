@@ -10,6 +10,7 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Attendance;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -153,6 +154,8 @@ public sealed class AttendanceAdminClientLedgerComposeTests
             var services = new ServiceCollection()
                 .AddSingleton(occurrences)
                 .AddSingleton(hostResolver)
+                // With no teacher named the client reads the slot, to tell a practitioner's class in the hall from the hall's own (#14063).
+                .AddSingleton(Substitute.For<IScheduleSlotRepository>())
                 .AddSingleton(ledgers)
                 .AddSingleton(weights)
                 .AddSingleton(Assembled)
