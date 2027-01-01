@@ -80,8 +80,7 @@ internal sealed class TeacherVisitRedemption
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.Log(
-                    VisitDrawRefusal.LevelOf(ex),
+                _logger.LogError(
                     ex,
                     "Sealed teacher class {SlotId}: FAILED to draw a visit from teacher abonement {MembershipId} for attendance {AttendanceId}. "
                     + "Nothing will retry this. Manual repair required.",
