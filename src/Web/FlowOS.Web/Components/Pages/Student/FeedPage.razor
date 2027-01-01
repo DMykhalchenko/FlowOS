@@ -5211,7 +5211,8 @@
         if (current.Any(g => g.Id == groupId))
             return true;
 
-        foreach (var facet in new[] { AppFacet.Host, AppFacet.Teacher })
+        // The learner's view last: only «Навчання» is in its ring alone (#6136), and a link to a plan opens it for a teacher or an owner too (#13925).
+        foreach (var facet in new[] { AppFacet.Host, AppFacet.Teacher, AppFacet.Student })
         {
             if (!await FacetRoles.HoldsAsync(user, facet))
                 continue;
