@@ -21,6 +21,12 @@ public static class ShellTarget
     private const string Teacher = "/p/";
     private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "sheet", "plan", "start", "follow", "book" };
 
+    // The page of a space (#13999) with its own sheets. Its learning plans and the request to a teacher are the web's, as is everything under it (`/s/{slug}/classes`, `/s/{slug}/buy/…`).
+    private const string Space = "/s/";
+    private const string Booking = "book";
+    private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "handoff" };
+    private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages" };
+
     private static readonly string[] s_counterparts = ["?with=", "?space="];
 
     // The page of the web → what holds the same sheet open over the list.
@@ -41,6 +47,9 @@ public static class ShellTarget
 
         if (IsTeacher(address))
             return !Query(address).Any(p => s_overTeacher.Contains(p.Split('=')[0]));
+
+        if (IsSpace(address))
+            return Query(address).Select(p => p.Split('=', 2)).All(p => p[0].Equals("sheet", StringComparison.OrdinalIgnoreCase) ? p.Length > 1 && s_sheetsOfSpace.Contains(p[1]) : !s_overSpace.Contains(p[0]));
 
         if (!IsConversation(path))
             return false;
@@ -66,8 +75,13 @@ public static class ShellTarget
             || (p.StartsWith("group=", StringComparison.OrdinalIgnoreCase) && !p.Equals("group=actual", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>The address is of the page of a teacher, which is the whole screen: a photo with its own «‹» (board PublicProfileBack). What lies under it (`/p/{slug}/pages/…`) is not.</summary>
-    public static bool IsTeacher(string address) =>
-        PathOf(address) is var path && path.StartsWith(Teacher, StringComparison.OrdinalIgnoreCase) && path.Length > Teacher.Length && path.IndexOf('/', Teacher.Length) < 0;
+    public static bool IsTeacher(string address) => IsPageOf(Teacher, address);
+
+    /// <summary>The address is of the front door of a space, the whole screen like the page of a teacher (board SpacePublicBack).</summary>
+    public static bool IsSpace(string address) => IsPageOf(Space, address);
+
+    private static bool IsPageOf(string root, string address) =>
+        PathOf(address) is var path && path.StartsWith(root, StringComparison.OrdinalIgnoreCase) && path.Length > root.Length && path.IndexOf('/', root.Length) < 0;
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 
@@ -99,9 +113,10 @@ public static class ShellTarget
         return BookingOf(href) ?? PlanOf(href);
     }
 
-    // On the page of a teacher the web books a class over it; the app opens the class there.
+    // The web books a class over the page of a teacher (`?book=`) and of a space (`/s/{slug}/book/{class}`); the app opens the class there.
     private static string? BookingOf(string href) =>
-        IsTeacher(href) && Query(href).FirstOrDefault(p => p.StartsWith("book=", StringComparison.OrdinalIgnoreCase)) is { } booked && Guid.TryParse(booked[5..], out var slot)
+        PathOf(href).Split('/') is ["", "s", { Length: > 0 } space, Booking, var of] && Guid.TryParse(of, out var held) ? $"{Space}{space}?event={held}"
+        : IsTeacher(href) && Query(href).FirstOrDefault(p => p.StartsWith("book=", StringComparison.OrdinalIgnoreCase)) is { } booked && Guid.TryParse(booked[5..], out var slot)
             ? $"{PathOf(href)}?event={slot}"
             : null;
 

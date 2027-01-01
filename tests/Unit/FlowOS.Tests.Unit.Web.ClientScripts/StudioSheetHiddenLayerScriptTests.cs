@@ -20,7 +20,13 @@ public sealed class StudioSheetHiddenLayerScriptTests
     public void ADragOfThePage_IsCancelledOnlyUnderASheetThatIsDrawn(bool drawn, bool prevented)
         => Assert.Equal(prevented, Fire(drawn, "touchmove", "{ cancelable: true, target: {}, touches: [{ clientX: 0, clientY: 40 }] }"));
 
-    private static bool Fire(bool drawn, string type, string init)
+    // #13999 — a class opened over the page lies above its sheets: the sheet under it takes no gesture.
+    [Theory]
+    [InlineData("keydown", "{ key: 'Tab', shiftKey: false }")]
+    [InlineData("touchmove", "{ cancelable: true, target: {}, touches: [{ clientX: 0, clientY: 40 }] }")]
+    public void ASheetUnderAClass_TakesNothing(string type, string init) => Assert.False(Fire(drawn: true, type, init, under: true));
+
+    private static bool Fire(bool drawn, string type, string init, bool under = false)
     {
         var js = new Engine();
         js.Execute($$"""
@@ -31,7 +37,7 @@ public sealed class StudioSheetHiddenLayerScriptTests
                 contains: function () { return false; },
                 focus: function () {}
             };
-            var layer = { querySelector: function () { return sheet; } };
+            var layer = { querySelector: function () { return sheet; }, closest: function () { return {{(under ? "{}" : "null")}}; } };
             var handlers = {};
             var window = { addEventListener: function () {} };
             var document = {

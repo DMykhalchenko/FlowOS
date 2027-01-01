@@ -35,6 +35,9 @@ public static class MediaImage
             ? string.Join(", ", Ladder.Select(r => $"{host}{Rendition(url!, r.Variant)} {r.Width}w"))
             : null;
 
+    /// <summary>The photo as it is stored; an address of another site stays as it is.</summary>
+    public static string? At(string? url, string? host) => url is ['/', ..] ? host + url : url;
+
     private static string Rendition(string url, MediaVariant variant) =>
         $"{url}?variant={variant.ToString().ToLowerInvariant()}&r={RenditionRevision}";
 

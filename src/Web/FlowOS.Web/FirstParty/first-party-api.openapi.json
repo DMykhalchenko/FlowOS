@@ -1516,6 +1516,169 @@
         ]
       }
     },
+    "/api/me/catalogue/spaces/{slug}": {
+      "get": {
+        "summary": "The public page of one space: what anybody sees at /s/{slug}, and whether the caller has it among the favourites.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSpacePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public page at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The space's own address, as in /s/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/spaces/{slug}/favorite": {
+      "put": {
+        "summary": "Puts the space into the caller's favourites or takes it out.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "Not JSON of this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public page at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The space's own address, as in /s/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "favorite"
+                ],
+                "properties": {
+                  "favorite": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/catalogue/schedule": {
       "post": {
         "summary": "The nearest public classes and the free hours of the halls for the teachers and the spaces of one page of the catalogue.",
@@ -12092,6 +12255,973 @@
               "null"
             ],
             "description": "Null on the caller's own page."
+          }
+        }
+      },
+      "CatalogueSpacePage": {
+        "type": "object",
+        "required": [
+          "home",
+          "off",
+          "pages",
+          "hasLearning",
+          "seekOn",
+          "canPropose",
+          "moreClasses",
+          "guide",
+          "favorite"
+        ],
+        "properties": {
+          "home": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "name",
+              "slug",
+              "streetAddress",
+              "addressLocality",
+              "telephone",
+              "googleBusinessProfileUrl",
+              "upcomingSlots",
+              "teachers",
+              "plans"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "streetAddress": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "addressLocality": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "telephone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "googleBusinessProfileUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "upcomingSlots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title",
+                    "startUtc",
+                    "endUtc",
+                    "capacity",
+                    "available"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "startUtc": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "endUtc": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "capacity": {
+                      "type": "integer"
+                    },
+                    "available": {
+                      "type": "integer"
+                    },
+                    "instructorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "imageUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "priceKopecks": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "eventType": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "confidential": {
+                      "type": "boolean"
+                    },
+                    "instructorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid",
+                      "description": "The id of the teacher in `teachers`."
+                    }
+                  }
+                }
+              },
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "displayName",
+                    "avatarUrl",
+                    "profileSlug"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "profileSlug": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "plans": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "visitCount",
+                    "isUnlimited",
+                    "validityDays",
+                    "priceKopecks",
+                    "isActive"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "visitCount": {
+                      "type": "integer"
+                    },
+                    "isUnlimited": {
+                      "type": "boolean"
+                    },
+                    "validityDays": {
+                      "type": "integer"
+                    },
+                    "priceKopecks": {
+                      "type": "integer"
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    },
+                    "scope": {
+                      "type": "string"
+                    },
+                    "pauseDaysAllowed": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "firstVisitStartWithinDays": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "giftValidMonths": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "termsText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "seats": {
+                      "type": "integer"
+                    },
+                    "allowsChildren": {
+                      "type": "boolean"
+                    },
+                    "coversIndividualSessions": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "isBookingOpen": {
+                "type": "boolean"
+              },
+              "bookingOpensAtUtc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "logoRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trial": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "enabled",
+                  "mode",
+                  "discountedPriceKopecks"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "Free",
+                      "Discounted"
+                    ]
+                  },
+                  "discountedPriceKopecks": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "about": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "galleryImages": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "socialLinks": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "network",
+                    "url"
+                  ],
+                  "properties": {
+                    "network": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "tenantId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "rentingTeachers": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "displayName",
+                    "avatarUrl",
+                    "profileSlug"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "profileSlug": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "conditions": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "groups"
+                ],
+                "properties": {
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "key",
+                        "name",
+                        "items",
+                        "missing"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "name",
+                              "isOwn"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "isOwn": {
+                                "type": "boolean"
+                              },
+                              "hours": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "floor": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "choice": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "shelterWhere": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "shelterMinutes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "shelterOutcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "shelterTransferAfterMinutes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "shelterNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "nearby": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "metres"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "metres": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "halls": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "hallId",
+                    "name",
+                    "seats",
+                    "hourPriceKopecks",
+                    "eveningPriceKopecks",
+                    "confirmation",
+                    "freeCancelHours"
+                  ],
+                  "properties": {
+                    "hallId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "seats": {
+                      "type": "integer"
+                    },
+                    "hourPriceKopecks": {
+                      "type": "integer"
+                    },
+                    "eveningPriceKopecks": {
+                      "type": "integer"
+                    },
+                    "confirmation": {
+                      "type": "string",
+                      "enum": [
+                        "Manual",
+                        "Auto"
+                      ]
+                    },
+                    "freeCancelHours": {
+                      "type": "integer"
+                    },
+                    "photoUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "accentHex": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "accentInkHex": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "addressNote": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "business": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "imageRef",
+                  "latitude",
+                  "longitude",
+                  "sameAs",
+                  "isSportsActivityLocation"
+                ],
+                "properties": {
+                  "imageRef": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "latitude": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "longitude": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "sameAs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "isSportsActivityLocation": {
+                    "type": "boolean"
+                  },
+                  "timeZoneId": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "required": [
+                      "slug",
+                      "nameUk",
+                      "locativeUk"
+                    ],
+                    "properties": {
+                      "slug": {
+                        "type": "string"
+                      },
+                      "nameUk": {
+                        "type": "string"
+                      },
+                      "locativeUk": {
+                        "type": "string"
+                      },
+                      "alternateNames": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "nameEn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "disciplines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "city": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "required": [
+                      "slug",
+                      "nameUk",
+                      "locativeUk",
+                      "aliases"
+                    ],
+                    "properties": {
+                      "slug": {
+                        "type": "string"
+                      },
+                      "nameUk": {
+                        "type": "string"
+                      },
+                      "locativeUk": {
+                        "type": "string"
+                      },
+                      "aliases": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "alternateNames": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "nameEn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "districts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "slug",
+                            "nameUk",
+                            "locativeUk"
+                          ],
+                          "properties": {
+                            "slug": {
+                              "type": "string"
+                            },
+                            "nameUk": {
+                              "type": "string"
+                            },
+                            "locativeUk": {
+                              "type": "string"
+                            },
+                            "alternateNames": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "nameEn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "amenities": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "operatingMode": {
+                "type": "string",
+                "enum": [
+                  "Rental",
+                  "OwnSchedule",
+                  "Both"
+                ]
+              },
+              "rental": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "hallCount",
+                  "maxPeople",
+                  "fromHourPriceKopecks",
+                  "freeHoursToday",
+                  "windows"
+                ],
+                "properties": {
+                  "hallCount": {
+                    "type": "integer"
+                  },
+                  "maxPeople": {
+                    "type": "integer"
+                  },
+                  "fromHourPriceKopecks": {
+                    "type": "integer"
+                  },
+                  "freeHoursToday": {
+                    "type": "integer"
+                  },
+                  "windows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "hallId",
+                        "hallName",
+                        "startUtc",
+                        "endUtc",
+                        "hourPriceKopecks",
+                        "isEvening"
+                      ],
+                      "properties": {
+                        "hallId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "hallName": {
+                          "type": "string"
+                        },
+                        "startUtc": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "endUtc": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "hourPriceKopecks": {
+                          "type": "integer"
+                        },
+                        "isEvening": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "underNameKeys": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "coverFocusX": {
+                "type": "number"
+              },
+              "coverFocusY": {
+                "type": "number"
+              }
+            },
+            "description": "The space as /s/{slug} shows it; null for one that is switched off."
+          },
+          "off": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "name",
+              "telephone",
+              "streetAddress",
+              "addressLocality",
+              "addressNote"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "telephone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "streetAddress": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "addressLocality": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "addressNote": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "description": "What the visitor of a switched-off space is told; null for a working one."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "href"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "excerpt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "hasLearning": {
+            "type": "boolean"
+          },
+          "seekOn": {
+            "type": "boolean"
+          },
+          "canPropose": {
+            "type": "boolean",
+            "description": "Whether anybody who teaches here can be offered a class."
+          },
+          "moreClasses": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "path",
+              "label"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "guide": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "path",
+              "label"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "favorite": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the caller has the space among the favourites; null where the key is not offered."
           }
         }
       },

@@ -79,6 +79,8 @@ public sealed class FirstPartyApiEndpointTests
         { "GET", "/api/me/catalogue/totals" },
         { "POST", "/api/me/catalogue/teachers" },
         { "GET", "/api/me/catalogue/teachers/olena" },
+        { "GET", "/api/me/catalogue/spaces/lotus" },
+        { "PUT", "/api/me/catalogue/spaces/lotus/favorite" },
         { "POST", "/api/me/catalogue/spaces" },
         { "POST", "/api/me/catalogue/schedule" },
         { "GET", "/api/me/classes" },
@@ -758,6 +760,82 @@ public sealed class FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(client, path + "/teachers", student.Access, "{\"disciplines\":[],\"take\":1000000}")).StatusCode);
 
         static List<string?> Slugs(JsonDocument page, string name) => [.. page.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty(name).GetString())];
+    }
+
+    // #13999 — the page of a space is the public one: the same home the site draws, without the accounts behind the names, and the favourite is the caller's own.
+    [Fact]
+    public async Task ThePageOfASpace_IsThePublicOne_AndTheFavouriteIsTheCallersOwn()
+    {
+        const string path = "/api/me/catalogue/spaces/" + DemoBookableStandScenario.TenantSlug;
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var home = (await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Scheduling.IStudioPublicHomeClient>().GetAsync(DemoBookableStandScenario.TenantSlug, CancellationToken.None))!;
+        Assert.Contains(home.Teachers, t => t.LinkedActorId is not null);
+
+        using (var page = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            var shown = page.RootElement.GetProperty("home");
+            Assert.Equal(home.Name, shown.GetProperty("name").GetString());
+            Assert.Equal(home.UpcomingSlots.Select(s => s.Id), shown.GetProperty("upcomingSlots").EnumerateArray().Select(s => s.GetProperty("id").GetGuid()));
+            Assert.Equal(home.Teachers.Select(t => t.DisplayName), shown.GetProperty("teachers").EnumerateArray().Select(t => t.GetProperty("displayName").GetString()));
+            Assert.All(home.Teachers.Where(t => t.LinkedActorId is not null), t => Assert.DoesNotContain(t.LinkedActorId!.Value.ToString(), page.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase));
+            Assert.True(page.RootElement.GetProperty("canPropose").GetBoolean());
+        }
+
+        Assert.Equal(JsonValueKind.False, await FavoriteAsync(student.Access));
+        Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, path + "/favorite", student.Access, "{\"favorite\":true}")).StatusCode);
+        Assert.Equal(JsonValueKind.True, await FavoriteAsync(student.Access));
+        Assert.Equal(JsonValueKind.False, await FavoriteAsync(stranger.Access));
+        Assert.Equal(JsonValueKind.Null, await FavoriteAsync(host.Access));
+        Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, path + "/favorite", student.Access, "{\"favorite\":false}")).StatusCode);
+        Assert.Equal(JsonValueKind.False, await FavoriteAsync(student.Access));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/favorite", student.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/catalogue/spaces/no-such-space", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PutJsonAsync(client, "/api/me/catalogue/spaces/no-such-space/favorite", student.Access, "{\"favorite\":true}")).StatusCode);
+
+        async Task<JsonValueKind> FavoriteAsync(string access)
+        {
+            using var page = await Json(await SendAsync(client, "GET", path, access));
+            return page.RootElement.GetProperty("favorite").ValueKind;
+        }
+    }
+
+    // A switched-off space is told as its public page tells it, and has nothing to put among the favourites; a deactivated one is not there.
+    [Fact]
+    public async Task ASpaceThatIsNotPublic_ShowsNothingOfItsPage()
+    {
+        const string path = "/api/me/catalogue/spaces/" + DemoBookableStandScenario.TenantSlug;
+        var at = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+
+        await ChangeAsync(t => t.Suspend("test", "the space is paused for this test", at));
+        using (var off = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            Assert.Equal(JsonValueKind.Null, off.RootElement.GetProperty("home").ValueKind);
+            Assert.NotEmpty(off.RootElement.GetProperty("off").GetProperty("name").GetString()!);
+            Assert.Equal(JsonValueKind.Null, off.RootElement.GetProperty("favorite").ValueKind);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await PutJsonAsync(client, path + "/favorite", student.Access, "{\"favorite\":true}")).StatusCode);
+
+        await ChangeAsync(t => t.Deactivate("test", "the space is closed for this test", at));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+
+        async Task ChangeAsync(Action<FlowOS.Modules.Platform.Domain.Tenants.Tenant> change)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var tenants = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+            change((await tenants.FindBySlugAsync(DemoBookableStandScenario.TenantSlug, CancellationToken.None))!);
+            await tenants.SaveChangesAsync(CancellationToken.None);
+        }
     }
 
     // #13990 — «Заняття» is the site's catalogue: a page is what the public page is drawn from, and an address the site has no page at is a 404.

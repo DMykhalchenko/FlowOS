@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D32-K-E3 (DEC-292, #7532, board SpaceOff): a SUSPENDED space is told to its visitor on its own home — «зараз не приймає записи», the bookings and payments are kept, the space's contacts, the others work. The reason is not here, nor in the read. *@
+@using FlowOS.Web.Geo
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+<section class="sh-off" aria-labelledby="sh-off-title">
+    <h1 class="sh-off-title" id="sh-off-title">@Localizer["StudioHome.Off.Title", Space.Name]</h1>
+    <p class="sh-off-lead">@Localizer["StudioHome.Off.Body"]</p>
+    <ul class="sh-off-rows">
+        <li class="sh-off-row"><FlowIcon Name="check" Size="20" Decorative="true" /><span>@Localizer["StudioHome.Off.Kept"]</span></li>
+        @if (Contacts is { } contacts)
+        {
+            <li class="sh-off-row">
+                <FlowIcon Name="location-pin" Size="20" Decorative="true" />
+                <span>@Localizer["StudioHome.Off.Contact", contacts]</span>
+            </li>
+        }
+        <li class="sh-off-row"><FlowIcon Name="clients" Size="20" Decorative="true" /><span>@Localizer["StudioHome.Off.Others"]</span></li>
+    </ul>
+    <div class="sh-off-keys">
+        <a class="sh-off-main" href="/me/feed">@Localizer["StudioHome.Off.Back"]</a>
+        <a class="sh-off-link" href="@TeachersHref">@Localizer["StudioHome.Off.Teachers"]</a>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PublicSpaceStatus Space { get; set; } = default!;
+
+    /// <summary>The person's own teachers, at the place the host has them.</summary>
+    [Parameter] public string TeachersHref { get; set; } = "/settings?active=student-people";
+
+    // The phone and the address the space already shows on its home, as one line («+380 44 … · вул. …»); null when it has neither.
+    private string? Contacts =>
+        string.Join(" · ", new[] { Space.Telephone, SpaceAddress.Line(Space.StreetAddress, Space.AddressLocality, Space.AddressNote) }.Where(v => !string.IsNullOrWhiteSpace(v))) is { Length: > 0 } line ? line : null;
+}

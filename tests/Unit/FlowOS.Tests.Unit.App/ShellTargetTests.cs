@@ -90,6 +90,11 @@ public sealed class ShellTargetTests
     [InlineData("/p/olena-koval?tab=about")]
     [InlineData("/p/olena-koval#pub-sessions")]
     [InlineData("/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/s/lotus")]
+    [InlineData("/s/lotus/")]
+    [InlineData("/s/lotus?sheet=sched&day=2027-01-04")]
+    [InlineData("/s/lotus?sheet=about&tab=rules")]
+    [InlineData("/s/lotus?sheet=sched&event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
@@ -112,7 +117,13 @@ public sealed class ShellTargetTests
     [InlineData("/classes/kyiv/yoga/podil/more")]
     [InlineData("/classes//yoga")]
     [InlineData("/s/lotus/classes")]
-    [InlineData("/s/lotus")]
+    [InlineData("/s/")]
+    [InlineData("/s/lotus/shop")]
+    [InlineData("/s/lotus/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/s/lotus?sheet=propose")]
+    [InlineData("/s/lotus?sheet=learning")]
+    [InlineData("/s/lotus?plan=first-steps&start=1")]
+    [InlineData("/s/lotus?sheet=plans&handoff=1")]
     [InlineData("/p")]
     [InlineData("/p/")]
     [InlineData("/p/olena-koval/pages/about")]
@@ -133,10 +144,21 @@ public sealed class ShellTargetTests
     public void ThePageOfATeacher_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsTeacher(path));
 
     [Theory]
+    [InlineData("/s/lotus?sheet=sched", true)]
+    [InlineData("/s/lotus/classes", false)]
+    [InlineData("/s/", false)]
+    [InlineData("/spaces", false)]
+    public void ThePageOfASpace_IsTheWholeScreen(string path, bool whole) => Assert.Equal(whole, ShellTarget.IsSpace(path));
+
+    [Theory]
     [InlineData("/p/olena-koval?book=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", "/p/olena-koval?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/p/olena-koval?book=soon", null)]
     [InlineData("/p/olena-koval", null)]
-    public void AClassBookedOverAPageOfATeacher_OpensThere(string href, string? inApp) => Assert.Equal(inApp, ShellTarget.InApp(href));
+    [InlineData("/s/lotus/book/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", "/s/lotus?event=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
+    [InlineData("/s/lotus/book/soon", null)]
+    [InlineData("/s/lotus/book/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/pay", null)]
+    [InlineData("/s/lotus", null)]
+    public void AClassBookedOverAPage_OpensThere(string href, string? inApp) => Assert.Equal(inApp, ShellTarget.InApp(href));
 
     // #13832: a page added to the app and not to the rule would open in the browser.
     [Fact]

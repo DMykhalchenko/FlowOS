@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Media
 @using FlowOS.Web.Presentation
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
@@ -40,12 +41,15 @@
     // The 1440 tab (DeskSpacePublicTeachers): a 62px row; the phone sheet's row is 76px (SpaceTeachers). The avatar is 48px in both (D52-X74).
     [Parameter] public bool Desk { get; set; }
 
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
     private IEnumerable<StudioPublicTeacher> Teachers => Home.Teachers.Concat(Home.RentingTeachersOrEmpty);
 
     private RenderFragment RowBody(StudioPublicTeacher teacher) =>
         @<text>
             <span class="stt-av" aria-hidden="true">
-                <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="48" />
+                <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@MediaImage.At(teacher.AvatarUrl, MediaHost)" Size="48" />
             </span>
             <span class="stt-what">
                 <span class="stt-name">@teacher.DisplayName</span>

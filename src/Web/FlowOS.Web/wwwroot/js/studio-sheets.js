@@ -16,6 +16,10 @@
     var STATE = 'flowosStudioSheet';
     var CLOSE_SWIPE = 60; // px of downward travel — the same threshold as sheet-swipe.js (component-canon §4d)
 
+    // #13999 — in the app the router owns the history: an entry pushed past it makes its «back» count the steps wrong. There the address is changed through the router, the page draws the open sheet from it, and this script
+    // keeps the gestures and the focus. The page of the app says so on the script: <script … data-routed>.
+    var routed = !!document.currentScript && document.currentScript.hasAttribute('data-routed');
+
     var opener = null;
 
     function layers() { return document.querySelectorAll('.shs-layer'); }
@@ -26,6 +30,8 @@
     // link still renders one open; counted as open it took every Tab, and every drag of a tablet.
     function openLayer() {
         var layer = document.querySelector('.shs-layer[data-open="true"]');
+        // A class opened over the page lies above its sheets and takes the gestures (#13999).
+        if (layer && layer.closest('[data-sheets-under]')) return null;
         var sheet = layer && layer.querySelector('.shs');
         return sheet && sheet.getClientRects().length > 0 ? layer : null;
     }
@@ -86,6 +92,7 @@
 
     // A day chosen by a tap on its tab and by a swipe is the same act: the panel, the tab and the address move together.
     function goDay(layer, iso) {
+        if (routed) { go(location.pathname + '?sheet=' + layer.getAttribute('data-sheet') + '&day=' + iso, true, openedHere()); return; }
         selectDay(layer, iso);
         history.replaceState(history.state, '', location.pathname + '?sheet=' + layer.getAttribute('data-sheet') + '&day=' + iso);
     }
@@ -105,7 +112,17 @@
 
     window.flowosStudioSheetDays = { neighbour: neighbourDay };
 
+    function go(address, replace, ours) {
+        window.Blazor.navigateTo(address, { replaceHistoryEntry: replace, historyEntryState: ours ? STATE : undefined });
+    }
+
+    // The entry of an open sheet is ours when the page lies one step back.
+    function openedHere() {
+        return !!history.state && (routed ? history.state.userState === STATE : !!history.state[STATE]);
+    }
+
     function open(target, from) {
+        if (routed) { opener = from; go(target.url.pathname + target.url.search, false, true); return; }
         selectDay(layerFor(target.id), target.day);
         history.pushState((function () { var s = {}; s[STATE] = 1; return s; }()), '', target.url.pathname + target.url.search);
         setOpen(target.id, from);
@@ -115,8 +132,10 @@
         if (!openLayer()) return;
         // An entry this script pushed is undone with the browser's own back, so the history does not pile up
         // «page → sheet → page»; a sheet the server rendered open (a shared link) has no entry of ours to go back to.
-        if (history.state && history.state[STATE]) {
+        if (openedHere()) {
             history.back();
+        } else if (routed) {
+            go(basePath(), true, false);
         } else {
             history.replaceState(history.state, '', basePath());
             setOpen(null);
@@ -155,7 +174,9 @@
         var target = sheetOf(anchor);
         if (!target) return;
         e.preventDefault(); e.stopPropagation();
-        if (openLayer()) {
+        if (openLayer() && routed) {
+            go(target.url.pathname + target.url.search, true, openedHere());
+        } else if (openLayer()) {
             selectDay(layerFor(target.id), target.day);
             history.replaceState(history.state, '', target.url.pathname + target.url.search);
             setOpen(target.id);
@@ -164,7 +185,19 @@
         }
     }, true);
 
-    window.addEventListener('popstate', sync);
+    if (routed) {
+        // The page opened or closed a sheet: the focus goes into it, and back to what opened it.
+        new MutationObserver(function () {
+            var now = openLayer();
+            if (now && !now.contains(document.activeElement)) focusSheet(now.querySelector('.shs'), 12);
+            else if (!now && opener) {
+                if (document.contains(opener)) opener.focus({ preventScroll: true });
+                opener = null;
+            }
+        }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-open'] });
+    } else {
+        window.addEventListener('popstate', sync);
+    }
 
     // The elements Tab can land on inside the open sheet, in document order — links and controls that are not disabled,
     // not taken out of the tab order and actually drawn (a closed day panel is `hidden`).

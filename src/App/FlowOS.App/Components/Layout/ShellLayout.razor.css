@@ -98,7 +98,7 @@
     }
 }
 
-/* The page of a teacher is the whole screen at every width (boards PublicProfileBack, DeskPublicBack): no head and no dock of the app. The keys of a class opened over it stand in the dock, so it comes with them.
+/* The page of a teacher and the page of a space are the whole screen at every width (boards PublicProfileBack, DeskPublicBack, SpacePublicBack, DeskSpacePublicBack): no head and no dock of the app. The keys of a class opened over it stand in the dock, so it comes with them.
    Where the web view reaches under the system bars, what is written and pressed on the photo stays clear of them. */
 .sh--public .sh-head,
 .sh--public:not(:has(.dock-wrap.has-context)) ::deep .dock-wrap,

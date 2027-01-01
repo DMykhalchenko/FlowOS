@@ -6,7 +6,7 @@
 @* #8390 — the «Абонементи» sheet over the phone front door (board SpacePlans, D19-R1), inside the shared StudioSheetFrame; the rows are
    StudioPlanRows', the same as the 1440 tab (DeskSpacePublicPlans, owner 25.11). *@
 
-<StudioSheetFrame Id="plans" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.PlansHeading"]" Short="true">
+<StudioSheetFrame Id="plans" Open="Open" Home="Home" Slug="@Slug" MediaHost="@MediaHost" Title="@Localizer["StudioHome.PlansHeading"]" Short="true">
     <StudioPlanRows Home="Home" Slug="@Slug" Handoff="Handoff" />
 </StudioSheetFrame>
 
@@ -14,5 +14,8 @@
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
     [Parameter] public bool Handoff { get; set; }
 }
