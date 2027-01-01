@@ -154,6 +154,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
     {
         // #13976 — a visitor's click mark kept for a teacher's ads, at most seven days, and erased with the account. It cannot exist without the teacher's connection row, which is probed.
         ["FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherAdClickPermission"] = "a visitor's short-lived mark; the teacher's connection row is probed",
+        ["FlowOS.Modules.Integrations.Domain.AdsConversions.TeacherPendingAdsConversion"] = "a visitor's booking waiting to be told to Meta, seven days at most; the teacher's connection row is probed",
         ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipInvite"] =
             "#13667 — a seven-day link into a membership: it holds no history of its own; an account merge moves its ids (MoveMembershipsOnMergeCommand).",
         // #12885 — a misconduct report, its answer and its review are records about an APP: a studio administrator or an operator is named as who wrote it (DEC-142), and the developer who answers is covered
