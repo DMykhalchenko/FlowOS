@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The page of a space before there is one to draw: «‹» where the page has it, and what is known so far under it. */
+.spb {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: calc(env(safe-area-inset-top) + 6px) 16px 24px;
+}
+
+.spb ::deep .spb-back {
+    align-self: flex-start;
+    margin-left: -8px;
+}
+
+.spb-absent {
+    margin: 32px 0 0;
+    font-size: 15px;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
+/* The switched-off space has side margins of its own on the site (board SpaceOff); here the page gives them. */
+.spb ::deep .sh-off {
+    padding-inline: 8px;
+}
