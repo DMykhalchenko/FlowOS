@@ -365,6 +365,29 @@ public sealed class ShopTests
         Assert.Equal(7, product.StockCount);
     }
 
+    // #14019 — an order sent again under its own name is the order already placed; the name of another client's order is refused, and another space does not know it.
+    [Fact]
+    public async Task PlaceOrderHandler_SameOrderSentAgain_IsOneOrder_OfItsClientAndSpaceOnly()
+    {
+        var productRepo = new FakeProductRepository();
+        var orderRepo = new FakeOrderRepository();
+        var product = Product.Create(Tenant, "Mat", "E", 50000, 3);
+        await productRepo.AddAsync(product, CancellationToken.None);
+        var handler = new PlaceOrderHandler(productRepo, orderRepo);
+        var command = new PlaceOrderCommand(Tenant, Client, [new OrderItemRequest(product.Id.Value, 3)], OrderId.New());
+
+        var first = await handler.HandleAsync(command, CancellationToken.None);
+        var again = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.Equal(command.OrderId!.Value.Value, first.Id);
+        Assert.Equal((first.Id, first.TotalKopecks), (again.Id, again.TotalKopecks));
+        Assert.Equal(0, product.StockCount);
+        Assert.Equal(1, await orderRepo.CountByTenantAsync(Tenant, CancellationToken.None));
+        Assert.Equal("shop.concurrent_change", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(command with { ClientId = new ShopClientId(Guid.NewGuid()) }, CancellationToken.None))).Message);
+        Assert.Null(await orderRepo.FindAsync(command.OrderId.Value, TenantId.New(), CancellationToken.None));
+    }
+
     [Fact]
     public async Task PlaceOrderHandler_ProductNotFound_Throws()
     {

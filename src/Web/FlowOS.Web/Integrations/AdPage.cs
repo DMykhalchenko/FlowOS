@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Integrations;
 
-/// <summary>A public page on which a visitor of an ad may be asked. It names what its address names; who the owner is, the server decides.</summary>
+/// <summary>A public page to which an ad may lead. It names what its address names; who the owner is, the server decides.</summary>
 public abstract record AdPage
 {
     private AdPage() { }

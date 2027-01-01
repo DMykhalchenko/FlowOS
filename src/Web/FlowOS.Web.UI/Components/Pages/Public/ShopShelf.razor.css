@@ -1,16 +1,4 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-.shp-not-found {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 48px 24px;
-    font-family: var(--sans);
-    font-size: 14px;
-    color: var(--sumi-3);
-    text-align: center;
-}
-
 .shp-shell {
     max-width: 960px;
     margin: 0 auto;

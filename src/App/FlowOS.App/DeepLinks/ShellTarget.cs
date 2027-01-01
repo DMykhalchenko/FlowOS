@@ -60,7 +60,7 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
-        if (IsGift(address) || IsHelp(address))
+        if (IsShop(address) || IsGift(address) || IsHelp(address))
             return true;
 
         if (!IsConversation(path))
@@ -99,6 +99,11 @@ public static class ShellTarget
     public static bool IsPurchase(string address) =>
         PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var step, var plan] && step.Equals("buy", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(plan, out _);
+
+    /// <summary>The address is of the shop of a space (#14019): the whole screen with its own «‹» (board SpaceShop).</summary>
+    public static bool IsShop(string address) =>
+        PathOf(address) is var path && path.StartsWith(Space, StringComparison.OrdinalIgnoreCase)
+        && path[Space.Length..].Split('/') is [{ Length: > 0 }, var shop] && shop.Equals("shop", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A gift is mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps the gift through its own sign-in (board GiftRedeemSignIn).
     /// The help is public on the site, and the app reads it as the person, so a signed-out one is shown the site's (#14041).</summary>

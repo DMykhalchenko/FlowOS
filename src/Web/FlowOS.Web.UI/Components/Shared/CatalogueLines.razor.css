@@ -55,6 +55,11 @@
     border-top: 1px solid var(--line-soft);
 }
 
+/* The host's link decides only in the browser whether it stands (#13976): a row with nothing in it has no line either. */
+.cml-quiet:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
 .cml-top--seek + .cml-quiet {
     margin-top: 9px;
 }

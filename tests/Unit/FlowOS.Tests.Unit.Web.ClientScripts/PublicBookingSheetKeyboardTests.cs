@@ -141,6 +141,26 @@ public sealed class PublicBookingSheetKeyboardTests
         Assert.True(e.Evaluate("sheet.contains(document.activeElement)").AsBoolean());
     }
 
+    // #13976 — the window «Приватність і реклама» is drawn beside the sheet and lies over it: inert, its switch could not be pressed on a phone.
+    [Fact]
+    public void ADialogDrawnOverTheSheetFromOutside_StaysLive_AndKeepsItsKeys()
+    {
+        var e = new Engine();
+        e.Execute(Stub + """
+            var over = add(body, new Node2('over')); over.attrs['data-over-booking-sheet'] = '';
+            var inside = add(over, new Node2('inside'));
+            document.activeElement = inside;
+            document.querySelector = function (sel) { return sel.indexOf('sheet-page') >= 0 ? page : sel === '[data-over-booking-sheet] [role="dialog"]' ? inside : null; };
+            """ + ReadShipped());
+
+        Assert.False(e.Evaluate("'inert' in over.attrs").AsBoolean());
+        Assert.True(e.Evaluate("'inert' in beneath.attrs").AsBoolean());
+        Assert.True(e.Evaluate("document.activeElement === inside").AsBoolean());
+        Assert.Equal(0, e.Evaluate("key('Tab', false).prevented").AsNumber());
+        e.Evaluate("key('Escape')");
+        Assert.Equal(0, e.Evaluate("scrim.clicks").AsNumber());
+    }
+
     private static string ReadShipped()
     {
         const string relative = "src/Web/FlowOS.Web/wwwroot/js/public-booking-sheet.js";

@@ -4,7 +4,7 @@
 #        outside — named by no razor or C# file (offline.js is loaded by wwwroot/offline.html and the service worker).
 # shell: for a module, `yes` when a native webview runs it unchanged, `web-only` when it is a browser-tab feature the shell replaces; `-` otherwise.
 # ClassicScriptsShareNoTopLevelName and the loading mode are checked against the code by UiJsClassificationGuardTests.
-ad-consent | module | web-only | #13976 — the visitor of a Meta ad: the answer of this visit and, after «Дозволити», the visitor key cookie
+ad-privacy | module | web-only | #13976 — the visitor of a Meta ad: the switch per owner, the refusal in the cookie notice, the visitor key cookie after a sent form
 address-map-picker | module | yes | #6506 — AddressMapPicker's Leaflet interop. Leaflet is vendored under wwwroot/lib/leaflet (see NOTICE)
 app | host | - | Password reveal toggle. Delegated on document so it survives Blazor
 attribution | host | - | First-touch UTM/referrer attribution capture (docs/architecture/seo-analytics-attribution.md).

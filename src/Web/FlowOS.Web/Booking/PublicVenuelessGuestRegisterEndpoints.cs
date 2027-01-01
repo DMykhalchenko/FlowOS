@@ -163,7 +163,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
             }
 
             await PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
-            await adConversions.BookedAsync(AdVisitorCookie.Read(ctx.Request), request.SlotId, booking.Id);
+            await adConversions.BookedAsync(AdDoor.VisitorOf(ctx, request.AdClick), request.SlotId, booking.Id);
 
             return Results.Redirect(AfterSignup(ctx, $"{BookingPageUrl(request.SlotId)}?booked={booking.Id}", accountCreated));
         }
@@ -190,4 +190,4 @@ public static class PublicVenuelessGuestRegisterEndpoints
 
 // Every member is posted, empty when unused: the [FromForm] complex-type binder 400s a form that omits one (the same reason BookingGuestRegisterRequest
 // binds PaymentWay as a string). FollowTeacher is "true" when «Новини {teacher}» was on, empty otherwise.
-internal sealed record VenuelessGuestRegisterRequest(Guid SlotId, string? PhoneNumber, string? FullName, string? Code, string? FollowTeacher);
+internal sealed record VenuelessGuestRegisterRequest(Guid SlotId, string? PhoneNumber, string? FullName, string? Code, string? FollowTeacher, string? AdClick = null);
