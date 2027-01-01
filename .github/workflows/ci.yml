@@ -69,9 +69,9 @@ jobs:
     # 24.04 deliberately (not ubuntu-latest); see the file header for why that is coupled to the
     # apt-source cleanup step.
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
-    # A ceiling on money, not on patience. A node run of the same stage measured 43m07s wall; this
-    # stops a hung step from spending the monthly quota unattended rather than predicting a duration.
-    timeout-minutes: 60
+    # A ceiling for a hung step, not a prediction of the duration. At 60 it cancelled runs of `main` whose
+    # tests had passed: a normal push run takes 49 to 59 minutes (#14044, 2027-01-01).
+    timeout-minutes: 90
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
