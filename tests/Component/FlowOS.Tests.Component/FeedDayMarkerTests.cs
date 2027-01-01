@@ -126,11 +126,12 @@ public sealed class FeedDayMarkerTests
     [Fact]
     public void DayLabel_NamesTheYear_OnlyOutsideTheCurrentYear()
     {
-        var thisYear = new IFeedItem[] { new Row(DateTimeOffset.UtcNow.Date.AddHours(12)) };
-        var lastYear = new IFeedItem[] { new Row(DateTimeOffset.UtcNow.Date.AddYears(-1).AddHours(12)) };
+        // The first minutes of a year in Kyiv, still the last evening of the old one in UTC: the year is the studio's.
+        var newYear = new DateTimeOffset(2026, 12, 31, 22, 30, 0, TimeSpan.Zero);
+        var studio = new StudioTime(new ConfigurationBuilder().Build(), new FixedClock(newYear));
 
-        Assert.DoesNotContain((DateTimeOffset.UtcNow.Year).ToString(), FeedDayMarkerRule.DayLabel(thisYear, 0, Studio));
-        Assert.EndsWith((DateTimeOffset.UtcNow.Year - 1).ToString(), FeedDayMarkerRule.DayLabel(lastYear, 0, Studio));
+        Assert.DoesNotContain("2027", FeedDayMarkerRule.DayLabel([new Row(newYear)], 0, studio));
+        Assert.EndsWith("2026", FeedDayMarkerRule.DayLabel([new Row(newYear.AddHours(-1))], 0, studio));
     }
 
     // #8766 — the divider's halves: today and tomorrow are named, any other day gets its weekday as the word and
