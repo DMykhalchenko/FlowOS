@@ -36,7 +36,7 @@ public sealed class SpacePublicBoardCssGuardTests
 
         Assert.Contains("var(--state-hover)", Rule(css, ".cml-month:hover"));
         Assert.Contains("var(--state-press)", Rule(css, ".cml-month:active"));
-        Assert.Contains("underline", Rule(Read("FlowOS.Web", "Components", "Pages", "Public", "StudioClassesPage.razor.css"), ".cls-map-foot a:hover"));
+        Assert.Contains("underline", Rule(Read("FlowOS.Web.UI", "Components", "Pages", "Public", "SpaceClassesView.razor.css"), ".cls-map-foot a:hover"));
     }
 
     [Fact]

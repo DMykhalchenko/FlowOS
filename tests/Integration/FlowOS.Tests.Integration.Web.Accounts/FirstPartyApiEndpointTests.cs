@@ -115,6 +115,7 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "POST", "/api/me/catalogue/teachers" },
         { "GET", "/api/me/catalogue/teachers/olena" },
         { "GET", "/api/me/catalogue/spaces/lotus" },
+        { "GET", "/api/me/catalogue/spaces/lotus/classes" },
         { "PUT", "/api/me/catalogue/spaces/lotus/favorite" },
         { "POST", "/api/me/catalogue/spaces" },
         { "POST", "/api/me/catalogue/schedule" },
@@ -1256,6 +1257,81 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             await tenants.SaveChangesAsync(CancellationToken.None);
         }
     }
+
+    // #14047 — the schedule of a space is the public one: the classes the site lists in the same window, and what the rows do not draw is not said.
+    [Fact]
+    public async Task TheScheduleOfASpace_IsThePublicOne_AndSaysWhatTheSpaceIsOnlyWhenAsked()
+    {
+        const string path = "/api/me/catalogue/spaces/" + DemoBookableStandScenario.TenantSlug + "/classes";
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var from = TimeProvider.System.GetUtcNow().AddDays(-7);
+        var to = from.AddDays(50);
+        var site = (await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Scheduling.IPublicScheduleClient>().GetPublicCalendarAsync(DemoBookableStandScenario.TenantSlug, from, to, CancellationToken.None)).Slots;
+        var ahead = site.Where(s => s.StartUtc > TimeProvider.System.GetUtcNow().AddMinutes(5)).Select(s => s.Id).ToHashSet();
+        Assert.NotEmpty(ahead);
+
+        using (var read = await Json(await SendAsync(client, "GET", path + Window(from, to) + "&head=true", student.Access)))
+        {
+            var slots = read.RootElement.GetProperty("slots").EnumerateArray().ToList();
+            Assert.Subset(slots.Select(s => s.GetProperty("id").GetGuid()).ToHashSet(), ahead);
+            Assert.Subset(site.Select(s => s.Id).ToHashSet(), slots.Select(s => s.GetProperty("id").GetGuid()).ToHashSet());
+            Assert.All(slots, s =>
+            {
+                Assert.True(s.GetProperty("startUtc").GetDateTimeOffset() > TimeProvider.System.GetUtcNow().AddMinutes(-5));
+                Assert.Equal(JsonValueKind.Null, s.GetProperty("description").ValueKind);
+                Assert.Equal(JsonValueKind.Null, s.GetProperty("teacherAvatarRef").ValueKind);
+                Assert.True(s.GetProperty("instructorNameableInMarkup").GetBoolean());
+            });
+            Assert.Equal(JsonValueKind.Object, read.RootElement.GetProperty("head").ValueKind);
+            Assert.DoesNotContain("telephone", read.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        using (var later = await Json(await SendAsync(client, "GET", path + Window(from, to), student.Access)))
+            Assert.Equal(JsonValueKind.Null, later.RootElement.GetProperty("head").ValueKind);
+
+        foreach (var wrong in new[] { "", Window(to, from), Window(from, from.AddDays(101)), "?from=soon&to=later" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", path + wrong, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/catalogue/spaces/no-such-space/classes" + Window(from, to), student.Access)).StatusCode);
+    }
+
+    // A space that works for nobody, and the studio of a review account for everybody else (DEC-401), have no schedule.
+    [Fact]
+    public async Task ASpaceThatIsWithheldOrOff_HasNoSchedule()
+    {
+        const string slug = DemoBookableStandScenario.TenantSlug;
+        var path = $"/api/me/catalogue/spaces/{slug}/classes" + Window(TimeProvider.System.GetUtcNow(), TimeProvider.System.GetUtcNow().AddDays(7));
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var stranger = await SignInAsync(factory, client);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", path, stranger.Access)).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
+            (await db.Users.FindAsync(host.UserId))!.MarkAsReviewAccount(TimeProvider.System.GetUtcNow(), TimeProvider.System.GetUtcNow().AddDays(5));
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", path, host.Access)).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var tenants = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+            (await tenants.FindBySlugAsync(slug, CancellationToken.None))!.Suspend("test", "the space is paused for this test", TimeProvider.System.GetUtcNow());
+            await tenants.SaveChangesAsync(CancellationToken.None);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, host.Access)).StatusCode);
+    }
+
+    private static string Window(DateTimeOffset from, DateTimeOffset to) =>
+        $"?from={Uri.EscapeDataString(from.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}&to={Uri.EscapeDataString(to.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}";
 
     // #13990 — «Заняття» is the site's catalogue: a page is what the public page is drawn from, and an address the site has no page at is a 404.
     [Fact]

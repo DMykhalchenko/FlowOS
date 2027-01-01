@@ -26,6 +26,6 @@ public sealed class StudioClassesMonthDotsCssGuardTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
             dir = dir.Parent;
-        return File.ReadAllText(Path.Combine(dir!.FullName, "src", "Web", "FlowOS.Web", "Components", "Pages", "Public", "StudioClassesPage.razor.css"));
+        return File.ReadAllText(Path.Combine(dir!.FullName, "src", "Web", "FlowOS.Web.UI", "Components", "Pages", "Public", "SpaceClassesView.razor.css"));
     }
 }

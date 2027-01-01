@@ -142,7 +142,7 @@ The audit of every `disabled="@…"` and `Disabled="@…"` in `src/Web/**/*.razo
 | `Pages/Public/MembershipPurchasePage.razor:103` | `(_isSubmitting \|\| _context is { IsBookingOpen: false })` | outside the time (booking closed or a past day) |
 | `Pages/Public/MembershipPurchasePage.razor:155` | `(_isSubmitting \|\| _context is { IsBookingOpen: false })` | outside the time (booking closed or a past day) |
 | `Pages/Public/PractitionerPublicProfilePage.razor:493` | `_publishing` | a state of the control, not the validity of a form |
-| `Pages/Public/StudioClassesPage.razor:333` | `(count == 0)` | a state of the control, not the validity of a form |
+| `Pages/Public/SpaceClassesView.razor` | `(count == 0)` | a state of the control, not the validity of a form |
 | `Pages/Public/VenuelessBookingPage.razor:161` | `GuestCodeLocked` | locked by a rule or a state of the record |
 | `Pages/Public/VenuelessBookingPage.razor:169` | `_isBooking` | «виконується» — an action in progress (D41-S5) |
 | `Pages/Scheduling/EventWizardDaysPicker.razor:75` | `past` | outside the time (booking closed or a past day) |

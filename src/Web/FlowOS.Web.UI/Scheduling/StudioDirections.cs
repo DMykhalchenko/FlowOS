@@ -30,15 +30,12 @@ public static class StudioDirections
     // The studio's address as one line («street, locality»), or null with no usable street. Locality is appended when present
     // but never required on its own: a street with no city still routes, a city with no street would send everyone to the city
     // centre. #12032: the calendar entry of a booked class carries the same line, so it and the route name one place.
-    public static string? Destination(StudioNapProfile? nap)
-    {
-        if (nap?.StreetAddress is not { Length: > 0 } street || string.IsNullOrWhiteSpace(street))
-            return null;
+    public static string? Destination(StudioNapProfile? nap) => Destination(nap?.StreetAddress, nap?.AddressLocality);
 
-        return nap.AddressLocality is { Length: > 0 } locality && !string.IsNullOrWhiteSpace(locality)
-            ? $"{street.Trim()}, {locality.Trim()}"
-            : street.Trim();
-    }
+    public static string? Destination(string? street, string? locality) =>
+        string.IsNullOrWhiteSpace(street) ? null
+        : string.IsNullOrWhiteSpace(locality) ? street.Trim()
+        : $"{street.Trim()}, {locality.Trim()}";
 
     // #12032 — where a booked class is, for a calendar entry (the booking page's Google link and its one-event .ics): «Online» for
     // an online class, else the studio's name and its address, else the name alone when the studio keeps no street address.

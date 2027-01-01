@@ -10,6 +10,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Booking;
@@ -25,4 +26,7 @@ namespace FlowOS.Web.Booking;
 public readonly record struct TrialEligibility(bool TrialApplies, bool HasPriorInDiscipline, bool IsDiscounted, long? DiscountedPriceKopecks = null)
 {
     public static TrialEligibility None { get; } = new(false, false, false, null);
+
+    /// <summary>The one reading of «an ordinary group class» for every caller: the booking, the facts it reports to the domain and the mark of a listing.</summary>
+    public static bool IsRegularClass(string? eventType) => eventType is nameof(ScheduleEventType.Class) or nameof(ScheduleEventType.Series);
 }
