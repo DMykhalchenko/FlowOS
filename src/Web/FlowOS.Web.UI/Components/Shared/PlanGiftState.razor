@@ -1,0 +1,88 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Where a gift stands once its payment was opened (boards GiftPaying, GiftPayCancelled, GiftBought), on the page of the site and the screen of the app (#14033). *@
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject NavigationManager Nav
+@inject IPublicOrigin PublicSite
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Code is { } code && ValidUntilUtc is { } until)
+{
+    @Head(Localizer["Purchase.Gift.BoughtEyebrow", PublicPriceDisplay.Format(Purchase.PriceKopecks)], Localizer["Purchase.Gift.BoughtTitle"])
+    <p class="mp-lead" data-testid="gift-bought">@Localizer["Purchase.Gift.BoughtBody", Words.RecipientName]</p>
+    @Card(PlanPurchaseText.Day(until, StudioTime), quiet: false)
+    <GiftLinkPanel @ref="_link" Link="@($"{PublicSite.Origin(Nav.BaseUri)}/gift/{code}")" ShareTitle="@Localizer["Purchase.Gift.CardEyebrow", SpaceName].Value" />
+    <p class="mp-lead">@Localizer["Purchase.Gift.BoughtNote", PlanPurchaseText.Day(until, StudioTime)]</p>
+    <div class="mp-foot">
+        <button type="button" class="mp-buy" @onclick="ShareAsync">@Localizer["Purchase.Gift.Share"]</button>
+    </div>
+}
+else if (NotPaid)
+{
+    @Head(Localizer["Purchase.Gift.CancelledEyebrow"], Localizer["Purchase.Gift.CancelledTitle"])
+    <p class="mp-lead" data-testid="gift-cancelled">@Localizer["Purchase.Gift.CancelledBody"]</p>
+    @Card(WouldWorkUntil, quiet: true)
+    @Refusal
+    @if (OnRetry.HasDelegate)
+    {
+        <div class="mp-foot">
+            <button type="button" class="mp-buy" disabled="@(Busy || !IsOpen)" @onclick="OnRetry">
+                @(Busy ? Localizer["Purchase.Submitting"] : Localizer["Purchase.Gift.Retry"])
+            </button>
+        </div>
+    }
+}
+else
+{
+    @Head(Localizer["Purchase.Gift.PayingEyebrow", PublicPriceDisplay.Format(Purchase.PriceKopecks)], Localizer["Purchase.Gift.PayingTitle"])
+    <p class="mp-lead" data-testid="gift-paying">@Localizer["Purchase.Gift.PayingBody"]</p>
+    @Card(WouldWorkUntil, quiet: true)
+    <div class="mp-foot">
+        <a class="mp-buy mp-buy-quiet" href="/me/payments">@Localizer["Purchase.Gift.ToPayments"]</a>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string SpaceName { get; set; } = string.Empty;
+
+    /// <summary>A purchase that is a gift.</summary>
+    [Parameter, EditorRequired] public MembershipPurchaseDto Purchase { get; set; } = default!;
+
+    /// <summary>Of the gift that is ready to be sent; null while there is none.</summary>
+    [Parameter] public string? Code { get; set; }
+
+    [Parameter] public DateTimeOffset? ValidUntilUtc { get; set; }
+
+    /// <summary>The payment did not go through, and nothing of it goes on.</summary>
+    [Parameter] public bool NotPaid { get; set; }
+
+    [Parameter] public bool IsOpen { get; set; } = true;
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Why the last press did not buy.</summary>
+    [Parameter] public RenderFragment? Refusal { get; set; }
+
+    /// <summary>Buys anew with the same words; without it the plan is no longer sold as a gift.</summary>
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    private GiftLinkPanel? _link;
+
+    private MembershipPurchaseGiftDto Words => Purchase.Gift!;
+
+    private string WouldWorkUntil => PlanPurchaseText.GiftWorksUntil(Purchase.RequestedAt, Words.ValidMonths, StudioTime);
+
+    private static RenderFragment Head(string eyebrow, string title) => @<div class="mp-offer-head">
+        <div class="mp-offer-eyebrow">@eyebrow</div>
+        <h1 class="mp-offer-title">@title</h1>
+    </div>;
+
+    private RenderFragment Card(string validUntil, bool quiet) =>
+        @<GiftCard Studio="@SpaceName" Title="@PlanPurchaseText.Title(Purchase, Localizer)" Recipient="@Words.RecipientName" Wish="@Words.Wish" ValidUntil="@validUntil" Quiet="quiet" />;
+
+    private Task ShareAsync() => _link?.ShareAsync() ?? Task.CompletedTask;
+}

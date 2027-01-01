@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Memberships;
@@ -12,6 +16,47 @@ internal static class PlanPurchaseText
     public static string Title(MembershipPlanDto plan, IStringLocalizer<PublicResource> words) => plan.IsUnlimited || plan.VisitCount <= 0
         ? plan.Name
         : UkrainianPlurals.Plural(words, "StudioHome.PlanVisits", plan.VisitCount);
+
+    public static string Title(MembershipPurchaseDto purchase, IStringLocalizer<PublicResource> words) => purchase.IsUnlimited || purchase.VisitCount <= 0
+        ? purchase.PlanName
+        : UkrainianPlurals.Plural(words, "StudioHome.PlanVisits", purchase.VisitCount);
+
+    /// <summary>Why a plan could not be bought, by the domain's code.</summary>
+    public static string Refusal(string? code, IStringLocalizer<PublicResource> words) => words[code switch
+    {
+        // BOTH plan refusals, and the commoner one is the easy one to miss: plan_not_found is what a stale bookmark, a deleted plan or another studio's id produces.
+        DomainErrorCodes.Membership.PlanNotFound => "Purchase.Error.PlanNotFound",
+        DomainErrorCodes.Membership.PlanNotAvailable => "Purchase.Error.PlanWithdrawn",
+        // Inherited from the booking route deliberately, so the two cannot drift (#3881): to a client a missing credential and an incomplete one are the same event.
+        ProviderNotConnected or DomainErrorCodes.Payment.LiqPayPublicKeyMissing => "Purchase.Error.PaymentUnavailable",
+        // Its own copy: a seeded demo tenant is publicly listable like any real studio, and «try later» would invite a wait for something that will never happen.
+        DomainErrorCodes.Payment.LiqPayDemoCredential => "Purchase.Error.PaymentDemoTenant",
+        DomainErrorCodes.Membership.PlanNotGiftable => "Purchase.Gift.Error.NotGiftable",
+        _ => "Purchase.Error.Generic",
+    }];
+
+    private const string ProviderNotConnected = "payment.provider_not_connected";
+
+    public static string Day(DateTimeOffset instant, StudioTime time) => time.ToDisplay(instant).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    /// <summary>What the offer promises before the gift exists: the day of payment in the space's calendar plus the plan's months (D52-X39d).</summary>
+    public static string GiftWorksUntil(DateTimeOffset paidAt, int months, StudioTime time) =>
+        MembershipGift.LastDay(DateOnly.FromDateTime(time.ToDisplay(paidAt).Date), months).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    /// <summary>D52-X39d — the one fiscal receipt of a gift says what was prepaid. Its wording is the Ukrainian receipt's, whatever language the buyer reads.</summary>
+    public static string GiftReceipt(string planName, IStringLocalizer<PublicResource> words)
+    {
+        var reader = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
+        try
+        {
+            return words["Purchase.Gift.ReceiptDescription", planName].Value;
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = reader;
+        }
+    }
 
     public static string PriceLine(MembershipPlanDto plan, IStringLocalizer<PublicResource> words)
         => PriceLine(plan.PriceKopecks, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, asGift: false, words);

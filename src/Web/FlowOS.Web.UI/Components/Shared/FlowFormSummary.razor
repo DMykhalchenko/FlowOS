@@ -2,7 +2,7 @@
 @* FlowFormSummary (D45-V3, #7649 part 2) — the form-level half of validation: after a submit with errors the focus goes to the first invalid field,
    and from two errors a summary on top names the fields, each a link that focuses it. Put it inside the EditForm; it needs nothing else. See
    docs/ui/components/FlowFormSummary/spec.md. *@
-@using FlowOS.Web.Profile
+@using FlowOS.Web.Localization
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 @inject IStringLocalizer<SharedResource> Shared
@@ -11,7 +11,7 @@
 @if (_submitted && Invalid.Count >= 2)
 {
     <div class="ffs" role="alert" data-testid="form-summary">
-        <b class="ffs-lead">@ProfileMetaFormatter.Plural(Shared, "Form.Summary", Invalid.Count)</b>
+        <b class="ffs-lead">@UkrainianPlurals.Plural(Shared, "Form.Summary", Invalid.Count)</b>
         @for (var i = 0; i < Invalid.Count; i++)
         {
             var entry = Invalid[i];
