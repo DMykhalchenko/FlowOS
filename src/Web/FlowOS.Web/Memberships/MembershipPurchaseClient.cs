@@ -15,6 +15,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Account;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
@@ -196,14 +197,20 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
                 cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
+    public async Task<OnlineCheckoutResult?> ResumeCheckoutAsync(
         TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ResumeLiqPayCheckoutHandler>()
-            .HandleAsync(
-                new ResumeLiqPayCheckoutQuery(tenantId, orderId, callbackUrl, returnUrl),
-                cancellationToken).ConfigureAwait(false);
+        var sp = scope.ServiceProvider;
+        var existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
+
+        return await CheckoutResumption.TryResumeAsync(sp, tenantId, orderId, existing, callbackUrl, returnUrl, cancellationToken).ConfigureAwait(false) switch
+        {
+            CheckoutResumption.Outcome.Resumed resumed => resumed.Checkout,
+            CheckoutResumption.Outcome.StillLive => throw new InvalidOperationException(DomainErrorCodes.Payment.CheckoutStillOpen),
+            _ => null,
+        };
     }
 
     public async Task<OnlineCheckoutResult> StartCheckoutAsync(

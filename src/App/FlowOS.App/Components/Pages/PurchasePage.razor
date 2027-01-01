@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Buying a plan of a space in the app (net11 3.9z, #14003), at the site's own address and in the site's view (boards BuyPlan, BuyPlanTerms). A card and a gift are the web's. *@
+@page "/s/{Space}/buy/{PlanId:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.Web.Components.Shared
+@inject ShellBrowser Browser
+
+@if (Actor is { } actor)
+{
+    <PlanPurchase @ref="_purchase" ActorId="actor" Space="@Space" PlanId="PlanId" OnBack="@(() => LeavePageAsync("/me/memberships"))" OnWeb="Browser.OpenPageAsync" />
+}
+
+@code {
+    [Parameter] public string Space { get; set; } = "";
+
+    [Parameter] public Guid PlanId { get; set; }
+
+    private PlanPurchase? _purchase;
+
+    protected override void OnInitialized() => Browser.InFront += LookAgain;
+
+    // A return from the site is told to the screen by the layout.
+    private void LookAgain()
+    {
+        if (!Browser.Away)
+            _purchase?.LookAgain();
+    }
+
+    protected override void Leave() => Browser.InFront -= LookAgain;
+
+    protected override string Address => $"/s/{Space}/buy/{PlanId}";
+
+    protected override bool SheetOpen => false;
+}

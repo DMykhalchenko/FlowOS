@@ -118,6 +118,21 @@
     top: env(safe-area-inset-top);
 }
 
+/* Buying a plan is a step of its own (board BuyPlan): «‹ Назад» and the wordmark above, the key at the foot, no head and no dock of the app. */
+.sh--step .sh-head,
+.sh--step ::deep .dock-wrap,
+.sh--step ::deep .dock-fade {
+    display: none;
+}
+
+.sh--step .sh-main {
+    padding: env(safe-area-inset-top) 0 0;
+}
+
+.sh--step .sh-main ::deep .mp-shell {
+    min-height: calc(100dvh - env(safe-area-inset-top));
+}
+
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).
    A sheet that brought keys of its own keeps the dock, which holds them (#13932); a picker over such a sheet says it hides the dock, and nobody else here listens to that. */
 @media (max-width: 599px) {

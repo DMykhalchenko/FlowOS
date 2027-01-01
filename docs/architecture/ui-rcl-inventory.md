@@ -637,6 +637,15 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The read.** `ITeacherPageReader`: `TeacherPageReader` in the host composes the page and publishes it on the site; over HTTP it is `GET /api/me/catalogue/teachers/{slug}`. It answers what anybody sees at the address; a profile that is not public is a 404 for its owner too. Only `Favorite` depends on who asks, and it is null for the teacher themselves.
 - **The app.** `TeacherPageBody` reads and shows the page; `TeacherPage.razor` opens a class over it (`?event=`), as the catalogue does. The page is the whole screen: `ShellTarget.IsTeacher` takes the app's head and dock away, and «‹» of the photo goes back, or to «Знайти» when the page was opened by a link. `?book=` of the site becomes `?event=`; `?sheet=`, `?plan=`, `?start=`, `?follow=` and the pages under `/p/{slug}/` open in the browser.
 
+## Buying a plan of a space in the app (net11 3.9z, #14003)
+
+- **The same parts, two screens.** The page of the site keeps the sign-in, the checkout and the gifts. What a person buys for themselves is drawn from the library on both: `PurchaseShell` (the top row «‹ Назад» and the styles of everything inside), `PlanOfferView` with `PlanOfferHead`, `PlanSpaceTerms`, `PurchaseWays` and `PurchaseConsent`, and `PlanPurchaseCard`. The words are in `PlanPurchaseText`.
+- **The app's half.** `PlanPurchase` reads `IPlanOfferClient`; over HTTP it is `GET /api/me/studios/{slug}/plans/{planId}` and `POST …/purchase`. The host's `PlanOfferClient` asks the same `IMembershipPurchaseClient` as the page, so the refusals and the terms are the site's. Reading makes no card of a client in the space.
+- **«На місці» ends in the app.** An unfinished purchase is answered as it stands, so a repeated press buys once. A purchase waiting for the desk is shown as such whenever the screen is opened.
+- **A card is paid on the site's page**, opened over the app. `CardBegun` is a pending payment under the order of the purchase: such a purchase is continued there at the price agreed. On the return the app reads the server and says bought, being settled or cancelled. The same is asked when the app comes to the front with a purchase that waits. A begun payment is handed back by `CheckoutResumption` whichever provider holds it, so a second purchase is not offered beside it.
+- **What stays on the web.** A gift (`?gift=1`), the address a payment returns to (`?purchase=`, which may be a gift) and the plans of a teacher (`/p/{slug}/buy/…`): `ShellTarget` sends them to the browser.
+- **The screen** is a step of its own: no head and no dock of the app (`ShellTarget.IsPurchase`, `sh--step`). «‹ Назад» is the step back; opened by a link, it leads to «Мої абонементи».
+
 ## A web view too old for the app (#13981)
 
 - **The limit is Chrome 111** (`ShellWebView.Lowest`). `blazor.webview.js` does not parse below 80; the library's colours are made with `color-mix`, known from 111, so between 80 and 110 the app would start and be drawn wrong. Raise the number when the library starts to need something newer.
