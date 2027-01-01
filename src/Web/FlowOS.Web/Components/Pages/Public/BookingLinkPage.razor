@@ -168,37 +168,50 @@ else
     private const int OrderWaitAttempts = 8;
     internal static TimeSpan OrderWaitInterval { get; set; } = TimeSpan.FromMilliseconds(400);
 
+    private string? _askedToken;
+
     protected override async Task OnParametersSetAsync()
     {
-        _loading = true;
-        _slot = null;
-        _expired = false;
-        _pay = null;
-        _checkout = null;
-        var booking = await PersonalLink.FindAsync(Token, CancellationToken.None);
-        _cancelled = booking is { IsCancelled: true };
-        _returned = booking is { ReturnedFromProvider: true };
+        // #13979 — the parameters are set again after the circuit reconnects: the booking on screen stays while it is read
+        // again, and only another token shows «Завантаження…». An answer for a token no longer asked is dropped.
+        var token = Token;
+        if (token != _askedToken)
+        {
+            (_askedToken, _loading, _slot, _pay, _checkout) = (token, true, null, null, null);
+            (_expired, _cancelled, _returned) = (false, false, false);
+        }
+
+        var booking = await PersonalLink.FindAsync(token, CancellationToken.None);
+        EventDetailViewModel? slot = null;
+        BookingPaymentState? pay = null;
+        var expired = false;
         if (booking is not null)
         {
-            _slot = await EventDetail.GetAsync(booking.SlotId, CancellationToken.None);
-            if (_slot is not null && Time.GetUtcNow() > _slot.EndUtc + LinkTermAfterClass)
+            slot = await EventDetail.GetAsync(booking.SlotId, CancellationToken.None);
+            if (slot is not null && Time.GetUtcNow() > slot.EndUtc + LinkTermAfterClass)
             {
-                _expired = true;
-                _slot = null;
+                expired = true;
+                slot = null;
             }
-            else if (!_cancelled)
+            else if (!booking.IsCancelled)
             {
-                _pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
+                pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
                 for (var attempt = 0;
-                     attempt < OrderWaitAttempts && _pay is { OrderAmountDueKopecks: null } && _slot?.PriceKopecks is > 0 && RendererInfo.IsInteractive;
+                     attempt < OrderWaitAttempts && pay is { OrderAmountDueKopecks: null } && slot?.PriceKopecks is > 0 && RendererInfo.IsInteractive;
                      attempt++)
                 {
                     await Task.Delay(OrderWaitInterval, Time);
-                    _pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
+                    pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
                 }
             }
         }
-        _loading = false;
+
+        if (token != Token) return;
+
+        // A cancel pressed while this read was on its way is not undone by it.
+        _cancelled = _cancelled || booking is { IsCancelled: true };
+        _returned = booking is { ReturnedFromProvider: true };
+        (_slot, _expired, _pay, _loading) = (slot, expired, pay, false);
     }
 
     // Opening a checkout writes a Pending payment, so only a tap opens one — never the load, which prerenders twice (#6903).

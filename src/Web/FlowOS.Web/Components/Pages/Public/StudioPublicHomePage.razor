@@ -647,46 +647,54 @@ else
         }
 
         // #12499 — the page's parameters are set again after the circuit reconnects (and on a change of the query); «Завантаження…» over a page on screen is a whole-screen layout shift.
-        _loading = _shownSlug != Slug;
+        var slug = Slug;
+        _loading = _shownSlug != slug;
         // #8969 — under a booking sheet the page is dimmed backdrop: a read of a minute ago will do, and a booking opens without re-reading the space.
-        if (Embedded && BeneathCache.TryGetHome(Slug, out var beneathHome))
+        StudioPublicHome? home;
+        if (Embedded && BeneathCache.TryGetHome(slug, out var beneathHome))
         {
-            _home = beneathHome;
-            _off = null;
+            home = beneathHome;
         }
         else
         {
-            _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
-            if (Embedded && _home is not null)
-                BeneathCache.PutHome(Slug, _home);
+            home = await StudioHome.GetAsync(slug, CancellationToken.None);
+            if (Embedded && home is not null)
+                BeneathCache.PutHome(slug, home);
         }
 
-        _off = _home is null ? await StudioHome.GetSpaceStatusAsync(Slug, CancellationToken.None) : null;
+        var off = home is null ? await StudioHome.GetSpaceStatusAsync(slug, CancellationToken.None) : null;
 
         // Sequential, and only once the studio resolved. Both clients open their own DI child scope
         // (ADR-0014), so running them together would be safe — but a suspended or unknown tenant
         // renders the public 404, and listing its pages would be a read the page never shows.
-        if (Embedded && _home is not null && BeneathCache.TryGetExtras(Slug, out var beneathPages, out var beneathPlans))
+        IReadOnlyList<StudioContentPageLink> pages;
+        IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView> plans;
+        if (Embedded && home is not null && BeneathCache.TryGetExtras(slug, out var beneathPages, out var beneathPlans))
         {
-            (_pages, _learningPlans) = (beneathPages, beneathPlans);
+            (pages, plans) = (beneathPages, beneathPlans);
         }
         else
         {
-            _pages = _home is null
+            pages = home is null
                 ? []
-                : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
+                : await PublicContent.ListPublishedPagesAsync(slug, CancellationToken.None);
 
-            await LoadLearningPlansAsync();
-            if (Embedded && _home is not null)
-                BeneathCache.PutExtras(Slug, _pages, _learningPlans);
+            plans = await ReadLearningPlansAsync(home);
+            if (Embedded && home is not null)
+                BeneathCache.PutExtras(slug, pages, plans);
         }
 
+        // #13979 — another studio was asked while this one was read: what was read is not drawn under its address.
+        if (slug != Slug) return;
+
+        (_home, _off, _pages, _learningPlans, _shownSlug) = (home, off, pages, plans, slug);
         if (RequestContext.HasRequest)
             _handoffKey = Handoff.Put(new StudioHomeSnapshot(_home, _off, _pages, _learningPlans));
 
         await ResolveFollowStateAsync();
 
-        (_loading, _shownSlug) = (false, Slug);
+        if (slug == Slug)
+            _loading = false;
     }
 
     protected override void OnInitialized()
@@ -702,8 +710,8 @@ else
         return Task.CompletedTask;
     }
 
-    private async Task LoadLearningPlansAsync() =>
-        _learningPlans = _home?.TenantId is { } tenant
+    private async Task<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>> ReadLearningPlansAsync(StudioPublicHome? home) =>
+        home?.TenantId is { } tenant
             ? await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new TenantId(tenant)), CancellationToken.None)
             : [];
 
@@ -724,6 +732,8 @@ else
         _viewerId = new PlatformActorId(actor);
         // Both at once: the page is on screen while this is read, and a key drawn first would claim «not following».
         var following = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+        // The answer of a studio no longer on screen says nothing about the one that is.
+        if (_home?.TenantId != tenantId) return;
         (_canFollow, _isFollowing) = (true, following);
     }
 

@@ -84,7 +84,49 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.bkl-route"));
     }
 
-    // DEC-297 / D33-B3 (#7541): the link lives until the end of the class + 30 days; the control is a link one day inside the term.
+    // #13979 — the parameters are set again after the circuit reconnects: the booking stays on screen while it is read again.
+    [Fact]
+    public void TheSameTokenSetAgain_TheBookingStaysWhileItIsRead()
+    {
+        var links = new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false));
+        var model = Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero));
+        var detail = DetailOf(model);
+        var cut = Render(Token, links, detail);
+        cut.WaitForAssertion(() => Assert.Equal("Vinyasa", cut.Find(".bkl-title").TextContent));
+        var read = new TaskCompletionSource<EventDetailViewModel?>();
+        detail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(read.Task);
+
+        cut.Render(p => p.Add(x => x.Token, Token));
+
+        Assert.Equal("Vinyasa", cut.Find(".bkl-title").TextContent);
+        read.SetResult(model with { Title = "Hatha" });
+        cut.WaitForAssertion(() => Assert.Equal("Hatha", cut.Find(".bkl-title").TextContent));
+    }
+
+    // Another token is another booking; and its answer, late, is not drawn once the first token is asked again.
+    [Fact]
+    public void TheAnswerForATokenNoLongerAsked_IsDropped()
+    {
+        var links = new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false));
+        var model = Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero));
+        var detail = DetailOf(model);
+        var cut = Render(Token, links, detail);
+        cut.WaitForAssertion(() => Assert.Equal("Vinyasa", cut.Find(".bkl-title").TextContent));
+
+        cut.Render(p => p.Add(x => x.Token, "another-token"));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Vinyasa", cut.Markup, StringComparison.Ordinal));
+        var read = new TaskCompletionSource<EventDetailViewModel?>();
+        detail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(read.Task);
+
+        cut.Render(p => p.Add(x => x.Token, Token));
+
+        Assert.NotEmpty(cut.FindAll("[role=status]"));
+        cut.Render(p => p.Add(x => x.Token, "another-token"));
+        read.SetResult(model);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role=status]")));
+        Assert.DoesNotContain("Vinyasa", cut.Markup, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(31, true)]
     [InlineData(29, false)]
