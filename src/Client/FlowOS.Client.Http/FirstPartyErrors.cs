@@ -22,6 +22,13 @@ public static class FirstPartyErrors
         [DomainErrorCodes.Relationships.SeekRequestLimit] = DomainErrorCodes.Relationships.SeekRequestLimit,
         [DomainErrorCodes.Relationships.InterestRequestNotOpen] = DomainErrorCodes.Relationships.InterestRequestNotOpen,
         [DomainErrorCodes.Relationships.InterestRequestNotRenewable] = DomainErrorCodes.Relationships.InterestRequestNotRenewable,
+        [DomainErrorCodes.Membership.PlanNotAvailable] = DomainErrorCodes.Membership.PlanNotAvailable,
+        [DomainErrorCodes.Membership.PlanNotGiftable] = DomainErrorCodes.Membership.PlanNotGiftable,
+        [DomainErrorCodes.Gift.RecipientNameInvalid] = DomainErrorCodes.Gift.RecipientNameInvalid,
+        [DomainErrorCodes.Gift.WishTooLong] = DomainErrorCodes.Gift.WishTooLong,
+        [DomainErrorCodes.Payment.LiqPayPublicKeyMissing] = DomainErrorCodes.Payment.LiqPayPublicKeyMissing,
+        [DomainErrorCodes.Payment.LiqPayDemoCredential] = DomainErrorCodes.Payment.LiqPayDemoCredential,
+        ["payment.provider_not_connected"] = "payment.provider_not_connected",
     };
 
     public static async Task<Exception> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)

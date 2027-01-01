@@ -193,17 +193,6 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AGift_IsBoughtOnTheSite()
-    {
-        Answer(Offer() with { IsGiftable = true });
-        var cut = Draw();
-
-        cut.FindAll(".mp-tabs [role=tab], .mp-tabs button")[^1].Click();
-
-        Assert.Equal([Page + "?gift=1"], _web);
-    }
-
-    [Fact]
     public void WhatIsNotSold_IsRefusedInTheWordsOfTheSite()
     {
         Answer(null);

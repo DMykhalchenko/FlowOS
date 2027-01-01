@@ -27,8 +27,8 @@ public static class ShellTarget
     private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "handoff" };
     private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages" };
 
-    // Buying a plan of a space for oneself (#14003). A gift, and a purchase the payment names on its way back — it may be a gift — are the web's.
-    private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "gift", "purchase" };
+    // Buying a plan of a space for oneself (#14003) or as a gift (#14033). A purchase the payment names on its way back is the web's.
+    private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "purchase" };
 
     private const string Practitioners = "/practitioners";
 

@@ -3,19 +3,24 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Web.Errors;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Presentation;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Memberships;
 
 // #14003 — the offer of a plan for a caller that is not a page (the first-party API). It asks what /s/{slug}/buy/{plan} asks, through the same client, so both say the same;
-// each call opens its own scope (ADR-0014). Money by card never passes here: the site's page opens and resumes the checkout.
+// each call opens its own scope (ADR-0014). A card is never paid here: the site's page resumes the checkout, and opens it too, except a gift's (#14033) — its payment is opened with the purchase, so that the page finds the words already typed.
 internal sealed class PlanOfferClient(
-    IMembershipPurchaseClient purchases, IErrorPageIdentityClient people, IReleaseFlagGate flags, IServiceScopeFactory scopes) : IPlanOfferClient
+    IMembershipPurchaseClient purchases, IErrorPageIdentityClient people, IReleaseFlagGate flags, IServiceScopeFactory scopes,
+    IHttpContextAccessor http, IPublicOrigin origin, IStringLocalizer<PublicResource> words) : IPlanOfferClient
 {
     public async Task<PlanOfferDto?> GetAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken)
     {
@@ -27,6 +32,8 @@ internal sealed class PlanOfferClient(
         var client = await purchases.FindClientIdAsync(context.TenantId, actor, cancellationToken).ConfigureAwait(false);
         var usable = client is { } holder ? await purchases.GetUsableMembershipAsync(context.TenantId, holder, cancellationToken).ConfigureAwait(false) : null;
 
+        var latest = client is { } payer ? await purchases.GetLatestPurchaseForPlanAsync(context.TenantId, payer, planId, cancellationToken).ConfigureAwait(false) : null;
+
         return new PlanOfferDto(
             context.StudioName,
             flags.IsEnabled(ReleaseFlags.MembershipsPlanTerms) ? plan : plan with { TermsText = null },
@@ -36,7 +43,8 @@ internal sealed class PlanOfferClient(
             AcceptsCard: !(context.AcceptsOnSite && context.OnlineLimitReached),
             IsGiftable: flags.IsEnabled(ReleaseFlags.MembershipsGift) && plan is { IsActive: true, GiftValidMonths: not null },
             buyer?.DisplayName, buyer?.PhoneMasked, usable?.ValidUntil,
-            client is { } payer ? await AttemptAsync(context.TenantId, payer, planId, cancellationToken).ConfigureAwait(false) : null);
+            latest is { Gift: null } own ? await AttemptAsync(context.TenantId, own, cancellationToken).ConfigureAwait(false) : null,
+            latest is { Gift: not null } given ? await UnfinishedGiftAsync(context.TenantId, given, cancellationToken).ConfigureAwait(false) : null);
     }
 
     public async Task<PlanOfferDto?> BuyAtTheSpaceAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken)
@@ -56,12 +64,66 @@ internal sealed class PlanOfferClient(
         return offer with { Attempt = new PlanAttemptDto(bought, CardBegun: false, ValidUntilUtc: null) };
     }
 
-    private async Task<PlanAttemptDto?> AttemptAsync(TenantId tenant, Guid client, Guid planId, CancellationToken cancellationToken)
+    public async Task<PlanGiftDto?> BuyAsGiftAsync(PlatformActorId actor, string space, Guid planId, string recipientName, string? wish, CancellationToken cancellationToken)
     {
-        // A gift is never this person's membership; its buyer reads it on the site.
-        if (await purchases.GetLatestPurchaseForPlanAsync(tenant, client, planId, cancellationToken).ConfigureAwait(false) is not { Gift: null } latest)
+        if (await GetAsync(actor, space, planId, cancellationToken).ConfigureAwait(false) is not { } offer)
+            return null;
+        if (!offer.IsGiftable)
+            throw new InvalidOperationException(DomainErrorCodes.Membership.PlanNotGiftable);
+        if (offer.Gift is { } unfinished)
+            return unfinished;
+        if (!offer.IsOpen)
+            throw new InvalidOperationException(DomainErrorCodes.Membership.PlanNotAvailable);
+
+        if (await purchases.GetPurchaseContextAsync(space, planId, actor, cancellationToken).ConfigureAwait(false) is not { } context)
             return null;
 
+        var client = await purchases.ResolveClientIdAsync(context.TenantId, actor, cancellationToken).ConfigureAwait(false);
+        var bought = await purchases.RequestGiftPurchaseAsync(
+            context.TenantId, client, planId, new MembershipGiftIntent(actor, recipientName, wish), cancellationToken).ConfigureAwait(false);
+
+        var site = Site();
+        await purchases.StartCheckoutAsync(
+            context.TenantId, actor, MembershipPurchaseOrderId.For(bought.Id), bought.PriceKopecks, PlanPurchaseText.GiftReceipt(bought.PlanName, words),
+            callbackUrl: $"{site}/payments/callback?tenantId={context.TenantId.Value}",
+            monobankWebHookUrl: $"{site}/payments/mono/callback",
+            returnUrl: $"{site}/s/{space}/buy/{planId}?purchase={bought.Id}",
+            cancellationToken, isGift: true).ConfigureAwait(false);
+
+        return new PlanGiftDto(bought, CardBegun: true, Code: null, ValidUntilUtc: null);
+    }
+
+    public async Task<PlanGiftDto?> GetGiftAsync(PlatformActorId actor, string space, Guid planId, Guid purchaseId, CancellationToken cancellationToken)
+    {
+        if (await purchases.GetPurchaseContextAsync(space, planId, actor, cancellationToken).ConfigureAwait(false) is not { } context
+            || await purchases.GetBuyerGiftPurchaseAsync(context.TenantId, purchaseId, planId, actor, cancellationToken).ConfigureAwait(false) is not { } mine)
+        {
+            return null;
+        }
+
+        var ready = mine.Gift is { CanBeActivated: true } gift ? gift : null;
+        return new PlanGiftDto(
+            mine.Purchase,
+            mine.Purchase.Status == nameof(MembershipPurchaseStatus.Requested) && await CardWaitsAsync(context.TenantId, mine.Purchase.Id, cancellationToken).ConfigureAwait(false),
+            ready?.Code, ready?.ValidUntil);
+    }
+
+    private string Site()
+    {
+        var request = http.HttpContext?.Request ?? throw new InvalidOperationException("A gift is bought within a request.");
+        return origin.Origin($"{request.Scheme}://{request.Host}/").TrimEnd('/');
+    }
+
+    private async Task<PlanGiftDto?> UnfinishedGiftAsync(TenantId tenant, MembershipPurchaseDto purchase, CancellationToken cancellationToken) =>
+        purchase.Status == nameof(MembershipPurchaseStatus.Requested) && await CardWaitsAsync(tenant, purchase.Id, cancellationToken).ConfigureAwait(false)
+            ? new PlanGiftDto(purchase, CardBegun: true, Code: null, ValidUntilUtc: null)
+            : null;
+
+    private async Task<bool> CardWaitsAsync(TenantId tenant, Guid purchase, CancellationToken cancellationToken) =>
+        (await PaymentsOfAsync(tenant, purchase, cancellationToken).ConfigureAwait(false)).Any(p => p.Status == PaymentStatus.Pending);
+
+    private async Task<PlanAttemptDto?> AttemptAsync(TenantId tenant, MembershipPurchaseDto latest, CancellationToken cancellationToken)
+    {
         var membership = latest is { Status: nameof(MembershipPurchaseStatus.Completed), MembershipId: { } id }
             ? await purchases.GetActiveMembershipAsync(tenant, id, cancellationToken).ConfigureAwait(false)
             : null;

@@ -1,0 +1,166 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Buying a plan of a space as a gift in the app (#14033). The words are typed here and the payment is opened with them; the site's page takes the card, and what came of it is read from the server. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@implements IDisposable
+@inject IPlanOfferClient Offers
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<PlanGiftPurchase> Logger
+
+@if (_told is { } told && Stands(told))
+{
+    <PlanGiftState SpaceName="@Offer.SpaceName" Purchase="told.Purchase" Code="@told.Code" ValidUntilUtc="told.ValidUntilUtc" NotPaid="@NotPaid(told)"
+                   IsOpen="Offer.IsOpen" Busy="_busy" Refusal="Refused" OnRetry="() => BuyAsync(told.Purchase.Gift!.RecipientName, told.Purchase.Gift.Wish)" />
+}
+else
+{
+    <PlanGiftOffer SpaceName="@Offer.SpaceName" Plan="Offer.Plan" Form="_form" Unfinished="_unfinished?.Purchase" IsOpen="Offer.IsOpen" ReadOnly="_busy" Tabs="Tabs" Refusal="Refused">
+        <Key>
+            @if (_unfinished is { } begun && Offer.IsOpen)
+            {
+                <button type="button" class="mp-buy" @onclick="() => PayAsync(begun)">@Localizer["Purchase.Gift.Continue", PublicPriceDisplay.Format(begun.Purchase.PriceKopecks)]</button>
+            }
+            else
+            {
+                <button type="button" class="mp-buy" disabled="@(_busy || !Offer.IsOpen)" @onclick="SubmitAsync">
+                    @(_busy ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PublicPriceDisplay.Format(Offer.Plan.PriceKopecks)])
+                </button>
+            }
+        </Key>
+    </PlanGiftOffer>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public string Space { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public PlanOfferDto Offer { get; set; } = default!;
+
+    /// <summary>What was typed before the person looked at «Собі».</summary>
+    [Parameter, EditorRequired] public GiftForm Typed { get; set; } = default!;
+
+    [Parameter] public RenderFragment? Tabs { get; set; }
+
+    /// <summary>Opens the site's page of this gift, where the card is taken.</summary>
+    [Parameter, EditorRequired] public EventCallback OnPay { get; set; }
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private GiftForm _form = default!;
+    private PlanGiftDto? _unfinished;
+    private PlanGiftDto? _told;
+    private bool _busy;
+    private string? _refusal;
+
+    private PlatformActorId Actor => new(ActorId);
+
+    protected override void OnInitialized()
+    {
+        _unfinished = Offer.Gift;
+        _form = _unfinished is { } begun ? new GiftForm(Localizer, begun.Purchase.Gift) : Typed;
+    }
+
+    private RenderFragment Refused => @<text>
+        @if (_refusal is { } why)
+        {
+            <div class="mp-error-box" role="alert"><p>@why</p></div>
+        }
+    </text>;
+
+    // A gift already activated, returned or past its date has no board for its buyer, so nothing is claimed and the plan is offered, as on the site.
+    private static bool Stands(PlanGiftDto gift) => gift.Code is not null || gift.Purchase.Status != nameof(MembershipPurchaseStatus.Completed);
+
+    private static bool NotPaid(PlanGiftDto gift) => gift.Code is null && !gift.CardBegun;
+
+    /// <summary>The person is back from the payment, or the app is in front again: only the server knows what came of it.</summary>
+    public async Task LookAgainAsync()
+    {
+        if (_told is not { CardBegun: true } waiting || _busy)
+            return;
+
+        try
+        {
+            var read = await Offers.GetGiftAsync(Actor, Space, Offer.Plan.Id, waiting.Purchase.Id, _gone.Token);
+            if (!ReferenceEquals(_told, waiting) || read is null)
+                return;
+
+            _told = read;
+            if (!read.CardBegun)
+            {
+                _unfinished = null;
+                // A gift that is ready leaves an empty form behind it; one that was not paid keeps its words.
+                _form = new GiftForm(Localizer, NotPaid(read) ? read.Purchase.Gift : null);
+            }
+
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The gift could not be read.");
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!_busy && await _form.Context.ValidateAsync())
+            await BuyAsync(_form.Fields.RecipientName!.Trim(), _form.Fields.Wish);
+    }
+
+    private async Task BuyAsync(string recipient, string? wish)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _refusal = null;
+        PlanGiftDto? begun = null;
+        try
+        {
+            begun = await Offers.BuyAsGiftAsync(Actor, Space, Offer.Plan.Id, recipient, wish, CancellationToken.None);
+            if (begun is null)
+                _refusal = PlanPurchaseText.Refusal(DomainErrorCodes.Membership.PlanNotFound, Localizer);
+        }
+        catch (InvalidOperationException e) when (e.Message == DomainErrorCodes.Gift.RecipientNameInvalid)
+        {
+            _form.RefuseRecipient();
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The gift could not be bought.");
+            _refusal = PlanPurchaseText.Refusal(e.Message, Localizer);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (begun is not null)
+            await PayAsync(begun);
+    }
+
+    private Task PayAsync(PlanGiftDto begun)
+    {
+        _unfinished = begun;
+        _told = begun;
+        return OnPay.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

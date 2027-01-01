@@ -2,14 +2,19 @@
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Errors;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Presentation;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
 
@@ -34,7 +39,12 @@ public sealed class PlanOfferClientTests
         var flags = Substitute.For<IReleaseFlagGate>();
         flags.IsEnabled(Arg.Any<ReleaseFlag>()).Returns(call => releases.Contains(call.Arg<ReleaseFlag>()));
         var services = new ServiceCollection().AddSingleton(_orders).AddSingleton(_payments).BuildServiceProvider();
-        return new PlanOfferClient(_purchases, _people, flags, services.GetRequiredService<IServiceScopeFactory>());
+        var request = new DefaultHttpContext { Request = { Scheme = "https", Host = new HostString("inner.example") } };
+        var origin = Substitute.For<IPublicOrigin>();
+        origin.Origin("https://inner.example/").Returns("https://flowos.example");
+        return new PlanOfferClient(
+            _purchases, _people, flags, services.GetRequiredService<IServiceScopeFactory>(), new HttpContextAccessor { HttpContext = request }, origin,
+            new ServiceCollection().AddLogging().AddLocalization(o => o.ResourcesPath = "Resources").BuildServiceProvider().GetRequiredService<IStringLocalizer<PublicResource>>());
     }
 
     private void Space(bool open = true, bool desk = true, bool overLimit = false, MembershipPlanDto? plan = null) =>
@@ -188,5 +198,92 @@ public sealed class PlanOfferClientTests
 
         Assert.Equal("membership.plan_not_available", refused.Message);
         await _purchases.DidNotReceiveWithAnyArgs().RequestPurchaseAsync(default, default, default, default);
+    }
+
+    // #14033 — the gift: bought with its payment opened, once, and told to its buyer only.
+    private static readonly MembershipPurchaseGiftDto Words = new("Оля", "З днем народження", 6);
+
+    private void SellsGifts(MembershipPurchaseDto made)
+    {
+        _purchases.ResolveClientIdAsync(_space, _actor, Arg.Any<CancellationToken>()).Returns(_client);
+        _purchases.RequestGiftPurchaseAsync(_space, _client, _plan, Arg.Any<MembershipGiftIntent>(), Arg.Any<CancellationToken>()).Returns(made);
+    }
+
+    private Task<PlanGiftDto?> BuyGift(params ReleaseFlag[] releases) =>
+        Build(releases).BuyAsGiftAsync(_actor, "lotus", _plan, "Оля", "З днем народження", CancellationToken.None);
+
+    [Fact]
+    public async Task AGift_IsBoughtWithItsWords_AndItsPaymentIsOpened()
+    {
+        Space();
+        var made = new MembershipPurchaseDto(Guid.NewGuid(), "Requested", "Абонемент 8", 8, false, 30, 240_000, null, Gift: Words);
+        SellsGifts(made);
+
+        var gift = await BuyGift(ReleaseFlags.MembershipsGift);
+
+        Assert.Equal((made.Id, true, null), (gift!.Purchase.Id, gift.CardBegun, gift.Code));
+        await _purchases.Received(1).RequestGiftPurchaseAsync(_space, _client, _plan, new MembershipGiftIntent(_actor, "Оля", "З днем народження"), Arg.Any<CancellationToken>());
+        await _purchases.Received(1).StartCheckoutAsync(
+            _space, _actor, MembershipPurchaseOrderId.For(made.Id), 240_000, Arg.Is<string>(d => d.Contains("Абонемент 8") && d.Contains("подарунок")),
+            $"https://flowos.example/payments/callback?tenantId={_space.Value}", "https://flowos.example/payments/mono/callback",
+            $"https://flowos.example/s/lotus/buy/{_plan}?purchase={made.Id}", Arg.Any<CancellationToken>(), isGift: true);
+    }
+
+    [Theory]
+    [InlineData(false, true)]   // The payment goes on: the same gift, whatever is typed now.
+    [InlineData(true, false)]   // The bank refused the card: a new gift.
+    public async Task AnUnfinishedGift_IsAnsweredAsItStands_UntilItsCardIsRefused(bool refused, bool same)
+    {
+        Space();
+        var open = Bought("Requested", gift: Words);
+        Owe(open, checkoutOpened: true, refused: refused);
+        SellsGifts(open with { Id = Guid.NewGuid() });
+
+        Assert.Equal(same, (await Read(ReleaseFlags.MembershipsGift))!.Gift?.Purchase.Id == open.Id);
+        Assert.Equal(same, (await BuyGift(ReleaseFlags.MembershipsGift))!.Purchase.Id == open.Id);
+        await _purchases.ReceivedWithAnyArgs(same ? 0 : 1).StartCheckoutAsync(default, default, default!, default, default!, default!, default!, default!, default);
+    }
+
+    [Theory]
+    [InlineData(false, true, "membership.plan_not_giftable")]
+    [InlineData(true, false, "membership.plan_not_available")]
+    public async Task AGiftThatIsNotSold_IsRefused_AndNothingIsOpened(bool released, bool open, string code)
+    {
+        Space(open);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => released ? BuyGift(ReleaseFlags.MembershipsGift) : BuyGift());
+
+        Assert.Equal(code, refused.Message);
+        await _purchases.DidNotReceiveWithAnyArgs().RequestGiftPurchaseAsync(default, default, default, default!, default);
+    }
+
+    [Theory]
+    [InlineData(true, "GIFT-CODE")]
+    [InlineData(false, null)]
+    public async Task TheCode_IsToldWhileTheGiftCanBeActivated_AndIsNeverWrittenOut(bool usable, string? told)
+    {
+        Space();
+        var paid = new MembershipPurchaseDto(Guid.NewGuid(), "Completed", "Абонемент 8", 8, false, 30, 240_000, null, Gift: Words);
+        _purchases.GetBuyerGiftPurchaseAsync(_space, paid.Id, _plan, _actor, Arg.Any<CancellationToken>())
+            .Returns(new BuyerGiftPurchase(paid, new BuyerGiftDto("GIFT-CODE", Now.AddMonths(6), usable)));
+
+        var gift = await Build().GetGiftAsync(_actor, "lotus", _plan, paid.Id, CancellationToken.None);
+
+        Assert.Equal(told, gift!.Code);
+        Assert.DoesNotContain("GIFT-CODE", gift.ToString());
+        Assert.Null(await Build().GetGiftAsync(new PlatformActorId(Guid.NewGuid()), "lotus", _plan, paid.Id, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task AGiftBeingPaid_IsToldApartFromOneTheBankRefused(bool refused, bool waits)
+    {
+        Space();
+        var open = Bought("Requested", gift: Words);
+        Owe(open, checkoutOpened: true, refused: refused);
+        _purchases.GetBuyerGiftPurchaseAsync(_space, open.Id, _plan, _actor, Arg.Any<CancellationToken>()).Returns(new BuyerGiftPurchase(open, null));
+
+        Assert.Equal(waits, (await Build().GetGiftAsync(_actor, "lotus", _plan, open.Id, CancellationToken.None))!.CardBegun);
     }
 }

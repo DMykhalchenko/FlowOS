@@ -72,7 +72,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/feedback` | `Public/FeedbackPage.razor` | `page` | LandingLayout | anon — the anonymous door; the signed-in one is `/me/feedback` |
 | `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/shop` | `Public/StudioShopPage.razor` | `page` | LandingLayout | anon |
-| `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` (what one buys for oneself is the library's `Shared/PlanOfferView.razor`, which the app draws too, #14003) | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
+| `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` (what one buys for oneself is the library's `Shared/PlanOfferView.razor`, a gift is `Shared/PlanGiftOffer.razor` and `Shared/PlanGiftState.razor`; the app draws them too, #14003, #14033) | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
 | `/p/{Slug}/buy/{PlanId:guid}` | `Public/TeacherGiftBuyPage.razor` | `drill-in` | ReadingLayout | anon — a gift of a teacher's plan (#12603); not in `/sitemap.xml` |
 | `/s/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a space's link (D52-X63, #12147): the chips, then the phone only at «Надіслати запит»; dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/embed/s/{Slug}` | `Embed/BookingWidgetPage.razor` | `drill-in` | EmbedLayout | anon — the booking widget's framed page, shown inside a studio's own site (ADR-0024, #7250); dark behind `Release.Booking.EmbedWidget`; not in `/sitemap.xml` |
