@@ -510,6 +510,43 @@ public sealed class FeedPageTests : FlowOSTestContext
         }
     }
 
+    // #14157 (board FavoritesEmpty, D52-X55c): with D52-K22 on there is no «Дії» in the dock, so the key is «Знайти» and the hint names it — in the same words as the key.
+    [Theory]
+    [InlineData(true, false, "«Find» below")]
+    [InlineData(false, false, "«Actions» below")]
+    [InlineData(true, true, null)]
+    public void Favorites_AtZero_NamesTheKeyThatStandsInTheDock(bool primaryInDock, bool followsAnyone, string? hint)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(primaryInDock
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction)
+            : new OffReleaseFlagGate());
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyFavoritesFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new FlowOS.Web.Feed.RoleBasedFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient(followsAnyone));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(hint is null ? ".fd-empty:not([aria-busy])" : "[data-testid=favorites-empty]")));
+        if (hint is not null)
+            Assert.Contains(hint, cut.Find(".fd-fav-empty-hint--narrow").TextContent, StringComparison.Ordinal);
+
+        // What the dock was handed, not what the page would hand it: the answer about the follows comes after the first registration.
+        cut.WaitForAssertion(() =>
+        {
+            var primary = Services.GetRequiredService<FlowOS.Web.Components.ShellActionsState>().Current?.Actions.FirstOrDefault(a => a.IsPrimary);
+            if (hint is null)
+                Assert.Null(primary);
+            else
+                Assert.Equal(("Find", "compass", false), (primary!.CompactText, primary.CompactGlyph, primary.Create));
+        });
+    }
+
     // Review of #11973: while «does this person follow anyone?» is still in flight, «Обране» must not claim nobody is followed — the answer may be yes.
     [Fact]
     public async Task Favorites_AtZero_SaysNothing_WhileTheFollowAnswerIsPending_AndNotNobody_WhenItIsYes()
