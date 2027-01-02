@@ -69,7 +69,10 @@ internal static class PublicBookingEndpoints
             if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
                 return Results.NotFound();
 
-            var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
+            // #14109 / DEC-233 — a booking made here takes a hall seat of a hybrid class, so only the people in the hall count against it. An individual class is one person, whichever way they come.
+            var confirmed = slot.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid && slot.EventType != ScheduleEventType.Individual
+                ? (await bookingRepo.CountConfirmedInPersonForSlotsAsync([new SlotId(id)], ct)).GetValueOrDefault(new SlotId(id))
+                : await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
             var available = ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - confirmed);
 
             return Results.Ok(new SlotDetailDto(
