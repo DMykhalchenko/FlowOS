@@ -17,6 +17,7 @@ Native washi `<button>` (#839) — a plain button we fully own (no Radzen wrappe
 |---|---|---|---|
 | `Text` | `string` | `""` | Label. Empty ⇒ icon-only. |
 | `Icon` | `string?` | `null` | `FlowIcon` name; renders leading icon. |
+| `AriaExpanded` | `bool?` | `null` | `aria-expanded` of a button that opens a part of the page (#14115). |
 | `Disabled` | `bool` | `false` | Disables the native button. |
 | `ButtonType` | `ButtonType` | `Button` | `Button` / `Submit` / `Reset` → native `type`. |
 | `Style` | `FlowButtonStyle` | `Primary` | `Primary` / `Secondary` / `Ghost` / `Destructive`. |

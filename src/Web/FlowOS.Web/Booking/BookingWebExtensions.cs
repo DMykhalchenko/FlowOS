@@ -9,6 +9,9 @@ public static class BookingWebExtensions
         // #10012 — the booking write asks the same hiding read the lists use.
         services.AddScoped<FlowOS.Modules.Booking.Application.Hiding.ISlotHidingGate, FlowOS.Web.Adapters.SlotHidingGate>();
 
+        // #14124 — an individual class is one seat, online or in the hall.
+        services.AddScoped<FlowOS.Modules.Booking.Application.Seats.ISlotSeatRule, FlowOS.Web.Adapters.SlotSeatRule>();
+
         // DEC-281 — the platform terms and policy a guest agrees to by booking.
         services.AddScoped<FlowOS.Web.Booking.IPlatformConsentResolver, FlowOS.Web.Booking.PlatformConsentResolver>();
 

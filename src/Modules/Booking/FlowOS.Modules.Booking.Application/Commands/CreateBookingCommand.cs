@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Hiding;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Application.Seats;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 
@@ -80,6 +81,7 @@ public sealed class CreateBookingHandler
     private readonly IMembershipValidationPort? _membershipValidation;
     private readonly TimeProvider _clock;
     private readonly ISlotHidingGate? _hidingGate;
+    private readonly ISlotSeatRule? _seatRule;
 
     // The clock defaults, unlike SlotStartUtc: a missing clock cannot disable the guard, it only falls back
     // to real time, so the "silent opt-out" argument that makes SlotStartUtc required does not apply here.
@@ -87,12 +89,14 @@ public sealed class CreateBookingHandler
         IBookingRepository repository,
         IMembershipValidationPort? membershipValidation = null,
         TimeProvider? clock = null,
-        ISlotHidingGate? hidingGate = null)
+        ISlotHidingGate? hidingGate = null,
+        ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _membershipValidation = membershipValidation;
         _clock = clock ?? TimeProvider.System;
         _hidingGate = hidingGate;
+        _seatRule = seatRule;
     }
 
     public async Task<BookingDto> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken)
@@ -110,14 +114,16 @@ public sealed class CreateBookingHandler
                 .ConfigureAwait(false);
         }
 
+        var seatFormat = await _seatRule.SeatFormatAsync(command.SlotId, command.SlotFormat, cancellationToken).ConfigureAwait(false);
+
         // #6178 — the count and the save it justifies must not be separable by another booker.
         return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
         {
             var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
                 command.TenantId, command.ClientId, command.SlotId, ct).ConfigureAwait(false);
 
-            // #7370 — a hybrid class's hall seats are counted over in-person bookings only; the online part has no limit.
-            var confirmedCount = command.SlotFormat == ClassFormat.Hybrid
+            // #7370 — a hybrid class's hall seats are counted over in-person bookings only; the online part has no limit (#14124: unless the class is one seat).
+            var confirmedCount = seatFormat == ClassFormat.Hybrid
                 ? (await _repository.CountConfirmedInPersonForSlotsAsync([command.SlotId], ct).ConfigureAwait(false)).GetValueOrDefault(command.SlotId)
                 : await _repository.CountConfirmedForSlotAsync(command.TenantId, command.SlotId, ct).ConfigureAwait(false);
 
@@ -132,7 +138,7 @@ public sealed class CreateBookingHandler
             // #7789 — the note typed on the booking form is written with the booking itself: one save, so a too-long one takes no seat.
             if (command.StudentNote is { } note)
                 booking.SetStudentNote(note, now);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, seatFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
