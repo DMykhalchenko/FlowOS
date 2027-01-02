@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Application.Seats;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 
@@ -31,15 +32,18 @@ public sealed class CreateWalkInBookingHandler
     private readonly IBookingRepository _repository;
     private readonly IMembershipValidationPort? _membershipValidation;
     private readonly TimeProvider _clock;
+    private readonly ISlotSeatRule? _seatRule;
 
     public CreateWalkInBookingHandler(
         IBookingRepository repository,
         IMembershipValidationPort? membershipValidation = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _membershipValidation = membershipValidation;
         _clock = clock ?? TimeProvider.System;
+        _seatRule = seatRule;
     }
 
     public async Task<BookingDto> HandleAsync(CreateWalkInBookingCommand command, CancellationToken cancellationToken)
@@ -53,13 +57,15 @@ public sealed class CreateWalkInBookingHandler
                 .ConfigureAwait(false);
         }
 
+        var seatFormat = await _seatRule.SeatFormatAsync(command.SlotId, command.SlotFormat, cancellationToken).ConfigureAwait(false);
+
         // #6178 — the count and the save it justifies must not be separable by another booker.
         return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
         {
             var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
                 command.TenantId, command.ClientId, command.SlotId, ct).ConfigureAwait(false);
 
-            var confirmedCount = command.SlotFormat == ClassFormat.Hybrid
+            var confirmedCount = seatFormat == ClassFormat.Hybrid
                 ? (await _repository.CountConfirmedInPersonForSlotsAsync([command.SlotId], ct).ConfigureAwait(false)).GetValueOrDefault(command.SlotId)
                 : await _repository.CountConfirmedForSlotAsync(command.TenantId, command.SlotId, ct).ConfigureAwait(false);
 
@@ -67,7 +73,7 @@ public sealed class CreateWalkInBookingHandler
             var booking = BookingAggregate.CreateForWalkIn(
                 command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended,
                 command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, now, command.MembershipId, command.SlotFormat);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, seatFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

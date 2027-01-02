@@ -49,12 +49,13 @@ public sealed class OwnClassAddClientTests
         public OwnClassAddClient Client { get; }
 
         public Harness(bool open = true, bool rented = false, int capacity = 10, int alreadyBookedByAnna = 0, DateTimeOffset? clockAt = null, int fillWithStrangers = 0, bool hybrid = false, bool strangersOnline = false,
-            bool routeByOwner = false, bool studiosOwn = false, bool annaBookedAsTheStudiosClient = false)
+            bool routeByOwner = false, bool studiosOwn = false, bool annaBookedAsTheStudiosClient = false, bool individual = false)
         {
             TenantId? place = rented || studiosOwn ? Studio : null;
             Slot = ScheduleSlot.CreateHistoricalFixture(
                 place, "Йога в парку", new TimeRange(Start, Start.AddHours(1)), capacity, "Yoga", null, ownedBy: studiosOwn ? null : SlotOwner.Practitioner(Teacher),
-                format: hybrid ? ClassFormat.Hybrid : ClassFormat.InPerson, meetingLink: hybrid ? "https://meet.example.com/room" : null, location: "Парк Шевченка");
+                format: hybrid ? ClassFormat.Hybrid : ClassFormat.InPerson, meetingLink: hybrid ? "https://meet.example.com/room" : null, location: "Парк Шевченка",
+                eventType: individual ? ScheduleEventType.Individual : ScheduleEventType.Class);
             if (open)
                 Slot.OpenBooking(nowUtc: Now);
             var slotId = new SlotId(Slot.Id.Value);
@@ -244,6 +245,15 @@ public sealed class OwnClassAddClientTests
     public async Task AHybridClassWhoseHallIsFull_IsFull_EvenWithOnlinePeopleOnTop()
     {
         var h = new Harness(capacity: 2, fillWithStrangers: 2, hybrid: true, strangersOnline: false);
+
+        Assert.Equal(DomainErrorCodes.Booking.ClassIsFull, await h.Client.GetRefusalAsync(h.Slot.Id.Value, h.Teacher, CancellationToken.None));
+    }
+
+    // #14124 — an individual class is one seat, so the one person online takes it.
+    [Fact]
+    public async Task AnIndividualHybridClassBookedOnline_IsFull()
+    {
+        var h = new Harness(capacity: 1, fillWithStrangers: 1, hybrid: true, strangersOnline: true, individual: true);
 
         Assert.Equal(DomainErrorCodes.Booking.ClassIsFull, await h.Client.GetRefusalAsync(h.Slot.Id.Value, h.Teacher, CancellationToken.None));
     }
