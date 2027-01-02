@@ -10,8 +10,10 @@ using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.Conversations.Domain.Aggregates;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Conversations;
 
@@ -223,6 +225,34 @@ public sealed class ConversationsClient : IConversationsClient
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return ConversationsResult<bool>.Refused(ex.Message);
+        }
+    }
+
+    public async Task<ConversationsResult<Guid>> ReportAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, MessageReportReason reason, string? details, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        var conversation = await FindAsync(sp, actor, as_, conversationId, cancellationToken).ConfigureAwait(false);
+        if (conversation is null)
+            return ConversationsResult<Guid>.NotFound();
+
+        var words = sp.GetRequiredService<IStringLocalizer<SharedResource>>();
+        var heading = $"{words[messageId is null ? "ChatReport.ThreadPerson" : "ChatReport.ThreadMessage"].Value} · {words[$"ChatReport.Reason.{reason}"].Value}";
+        try
+        {
+            var thread = await sp.GetRequiredService<ReportConversationHandler>()
+                .HandleAsync(
+                    new ReportConversationCommand(actor, as_, conversation.Id, messageId is { } id ? new MessageId(id) : null, reason, details, heading), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversationsResult<Guid>.Success(thread.Value);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return ConversationsResult<Guid>.Refused(ex.Message);
         }
     }
 

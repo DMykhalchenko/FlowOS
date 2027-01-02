@@ -124,6 +124,46 @@ public sealed class SupportInboxPageTests : FlowOSTestContext
         Assert.Contains("the space’s owner and administrators see it", cut.Markup);
     }
 
+    // #14135, board PlatformInboxReport: the row quotes the message, the card names whom the complaint is about and opens that one message.
+    [Fact]
+    public void AComplaint_ShowsTheReasonWhomItIsAbout_AndTheOneMessage()
+    {
+        var row = Row("Учень К.", SupportThreadState.New) with { LastIsReport = true, ReportedText = "Ще раз запізнишся, пожалкуєш." };
+        Seed(row, Line("Скарга на повідомлення · Погрози", false, "Учень К."));
+        var about = new SupportCounterpart(ConversationPartyKind.Person, Guid.NewGuid(), "Марія Бондар");
+        _client.Threads[row.Id] = _client.Threads[row.Id] with { Complaint = new SupportThreadComplaint(MessageReportReason.Threat, about, true, "Ще раз запізнишся, пожалкуєш.", Now.AddHours(-2)) };
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".si-reported")));
+        Assert.Contains("Complaint: “Ще раз запізнишся, пожалкуєш.”", cut.Find(".si-row").TextContent);
+        Assert.Contains("complaint about a message", cut.Find(".si-row").TextContent);
+        Assert.StartsWith("Complaint · new", cut.Find(".plc-eyebrow-alert").TextContent);
+        Assert.Contains(cut.FindAll(".si-fact"), f => f.TextContent.Contains("Threats · Марія Бондар") && f.TextContent.Contains("a conversation of two people"));
+        Assert.Contains("Message · Марія Бондар", cut.Find(".si-reported").TextContent);
+        Assert.Contains("only this message of the conversation is open", cut.Find(".si-reported").TextContent);
+        Assert.Contains("does not open a conversation between two people", cut.Find(".si-note").TextContent);
+    }
+
+    [Fact]
+    public void AComplaintAboutThePerson_HasNoMessage_AndAnErasedOneSaysSo_AndAnAnsweredOneIsAnOrdinaryCard()
+    {
+        var row = Row("Учень К.", SupportThreadState.Answered, "Перевіряємо", fromPlatform: true);
+        Seed(row, Line("Скарга · Спам", false, "Учень К."));
+        var space = new SupportCounterpart(ConversationPartyKind.Space, Guid.NewGuid(), "Синтез");
+        _client.Threads[row.Id] = _client.Threads[row.Id] with { Complaint = new SupportThreadComplaint(MessageReportReason.Spam, space, false, null, Now.AddHours(-2)) };
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".si-fact"), f => f.TextContent.Contains("Spam · Синтез") && f.TextContent.Contains("a conversation with a space")));
+        Assert.Empty(cut.FindAll(".si-reported"));
+        Assert.Empty(cut.FindAll(".plc-eyebrow-alert"));
+
+        _client.Threads[row.Id] = _client.Threads[row.Id] with { Complaint = new SupportThreadComplaint(MessageReportReason.Spam, space, true, null, Now.AddHours(-2)) };
+        var erased = RenderPage();
+        erased.WaitForAssertion(() => Assert.Contains("The message has been deleted.", erased.Find(".si-reported").TextContent));
+    }
+
     [Fact]
     public void TheKeys_AreActiveWithoutAReason_ShowTheErrorUnderTheField_AndAReplyCarriesTheReasonTheTextAndTheSignedInOperator()
     {

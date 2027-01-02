@@ -8,9 +8,15 @@
 @inject AuthenticationStateProvider Authentication
 @inject ShellSession Session
 @inject ShellBrowser Browser
+@inject ShellConnection Connection
 @inject NavigationManager Nav
 @inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
 @* The shell's own start page for one who is signed out (#13846, board AppStart). A signed-in person is sent on to their classes (#13817). *@
+@if (!_signedIn && (Connection.IsLost || (Session.RestoreUnanswered && Connection.IsReturning)))
+{
+    <OfflineStart OnRetry="AskAgainAsync" />
+    return;
+}
 @if (!_signedIn && Session.RestoreUnanswered)
 {
     @* Signed in before, and the server did not answer: the first screen's own error with its retry, never an invitation to sign in again. *@
@@ -29,12 +35,22 @@
     {
         Authentication.AuthenticationStateChanged += OnStateChanged;
         Session.Changed += OnSessionChanged;
+        Connection.Changed += OnSessionChanged;
+        Connection.Returned += OnReturned;
         _signedIn = (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
         if (_signedIn)
             ToClasses();
     }
 
     private Task RestoreAsync() => Session.RestoreAsync(CancellationToken.None);
+
+    private Task AskAgainAsync()
+    {
+        Connection.Check();
+        return Session.RestoreUnanswered ? RestoreAsync() : Task.CompletedTask;
+    }
+
+    private void OnReturned() => _ = InvokeAsync(() => Session.RestoreUnanswered ? RestoreAsync() : Task.CompletedTask);
 
     private void ToClasses() => Nav.NavigateTo("/me/feed", replace: true);
 
@@ -59,5 +75,7 @@
     {
         Authentication.AuthenticationStateChanged -= OnStateChanged;
         Session.Changed -= OnSessionChanged;
+        Connection.Changed -= OnSessionChanged;
+        Connection.Returned -= OnReturned;
     }
 }

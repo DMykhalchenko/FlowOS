@@ -26,6 +26,7 @@ else if (_failed)
 {
     <p class="mpl-muted" role="alert">@Localizer["MyPlans.LoadFailed"]</p>
     <button type="button" class="mpl-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyPlans.Retry"]</button>
+    <ConnectionRetry OnReturn="LoadAsync" />
 }
 else if (_view.Active.Count == 0 && _view.Completed.Count == 0)
 {

@@ -125,6 +125,7 @@
     {
         <p class="end-failed" role="alert">@Localizer["Enrollment.LoadFailed"]</p>
         <FlowButton Style="FlowButtonStyle.Ghost" Class="end-retry" Click="LoadAsync" Text="@Localizer["MyPlans.Retry"].Value" />
+        <ConnectionRetry OnReturn="LoadAsync" />
     }
     else
     {

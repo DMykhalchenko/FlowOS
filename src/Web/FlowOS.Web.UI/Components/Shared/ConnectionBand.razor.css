@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.cb-band {
+    position: relative;
+    z-index: 50; /* above a sheet, as the band of the web */
+    flex: 0 0 auto;
+}
+
+.cb-band .flow-conn-band {
+    position: relative;
+    z-index: 1;
+}
+
+.cb-band .flow-conn-dot {
+    background: var(--sumi-3);
+}
+
+.cb-band::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: var(--paper);
+    opacity: 0.45;
+    pointer-events: none;
+}
