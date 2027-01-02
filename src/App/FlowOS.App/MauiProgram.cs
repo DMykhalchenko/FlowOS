@@ -93,6 +93,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IFirstPartyTokenStore, ShellTokenStore>();
         builder.Services.AddSingleton<IPendingSignInStore, ShellPendingSignInStore>();
         builder.Services.AddSingleton<ShellBrowser>();
+        builder.Services.AddSingleton<IDeviceReturn>(sp => sp.GetRequiredService<ShellBrowser>());
         builder.Services.AddSingleton<ShellBack>();
         builder.Services.AddSingleton<ShellColumnBack>();
         builder.Services.AddSingleton<ISignInBrowser, SystemBrowserSignIn>();
@@ -117,6 +118,7 @@ public static class MauiProgram
 #else
         builder.Services.AddSingleton<IShellNotificationPermission, NoNotificationPermission>();
 #endif
+        builder.Services.AddSingleton<IDevicePush>(sp => sp.GetRequiredService<IShellNotificationPermission>());
         builder.Services.AddSingleton<IShellPush, ShellPushRegistration>();
         builder.Services.AddSingleton<ShellSession>();
         builder.Services.AddSingleton<IStudentBookingClient>(sp => new HttpStudentBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
