@@ -108,7 +108,8 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("processed", cut.Find(".mp-remark").TextContent, StringComparison.OrdinalIgnoreCase));
         Assert.Empty(cut.FindAll(".mp-ways, .is-acquired"));
         cut.Find(".mp-buy").Click();
-        Assert.Equal([PayUrl, PayUrl], _paid);
+        // The screen may still be drawing on another thread, and the press then waits its turn.
+        cut.WaitForAssertion(() => Assert.Equal([PayUrl, PayUrl], _paid));
 
         Return(cut, Offer(paying with { Purchase = paying.Purchase with { Status = "Completed" }, ValidUntilUtc = Until }));
         cut.WaitForAssertion(() => Assert.Contains("12 March", cut.Find(".is-acquired").TextContent));
@@ -162,7 +163,7 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         Assert.Equal(5, _clock.Waits);
 
         cut.Find(".mp-foot .mp-buy").Click();
-        Assert.Equal([PayUrl, PayUrl], _paid);
+        cut.WaitForAssertion(() => Assert.Equal([PayUrl, PayUrl], _paid));
         Return(cut, Offer(Attempt("Requested", cardBegun: true)));
         cut.WaitForAssertion(() => Assert.Equal(10, _clock.Waits));
     }
