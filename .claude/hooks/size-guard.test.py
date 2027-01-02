@@ -54,6 +54,17 @@ def run():
         and L.classify("/r/.claude/rules/config-audit.md") == "reference",
     )
     check(
+        "AGENTS.md is core, and held by bytes alone",
+        L.classify("/r/AGENTS.md") == "core"
+        and L.classify("/r/docs/MY-AGENTS.md") is None
+        and L.verdict("core", 5000, L.CORE["bytes"]) is None
+        and L.verdict("core", 10, L.CORE["bytes"] + 1) is not None,
+    )
+    check(
+        "the AGENTS.md of this repository is inside its budget",
+        len((HERE.parents[1] / "AGENTS.md").read_bytes()) <= L.CORE["bytes"],
+    )
+    check(
         "a file outside .claude/rules is not guarded",
         L.classify("/r/docs/process/x.md") is None
         and L.classify("/r/src/a.cs") is None,
