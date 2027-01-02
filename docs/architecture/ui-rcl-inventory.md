@@ -735,3 +735,9 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 ### A refused booking in the app's class sheet (#14071)
 
 `FlowRevealedMessage` moved into the library: `EventStudentView` draws its `Notice` with it, and a host that counts its answers in `NoticeSequence` (`OpenClass`) has each one brought into view over the dock. The site's sheet passes no count and is as it was.
+
+## The learning plans of a teacher and a space in the app (net11 3.9ah, #14065)
+
+- **One pair of sheets, two hosts.** `LearningPlanSheets` in the library draws the list (`?sheet=learning`) and a plan (`?plan=`) for `/p` and `/s`. The site's `PublicLearningPlans` keeps what «Почати» is there: the sign-in on the way and the return that starts the plan by itself (`?start=1`, which stays the web's). The app's `LearningPlanStart` starts it for the signed-in person and opens it among «Мої плани».
+- **The client.** `ILearningPlanOffersClient` is for the app alone. Over HTTP it is `GET /api/me/catalogue/{teachers|spaces}/{slug}/learning-plans` and `POST …/{plan}/start`. Only the published plans of that page are answered and started, a second start answers the same enrolment, and a page that is unknown, off or withheld is `not_found`.
+- **The read** waits until a sheet is opened; one read serves the list and its plans. A plan the page no longer publishes is told in the sheet.

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.LearningPaths;
 using FlowOS.Web.Public;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -21,6 +24,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     private static readonly DateTimeOffset Ahead = Now.AddHours(7);
 
     private readonly ISpacePageReader _pages = Substitute.For<ISpacePageReader>();
+    private readonly ILearningPlanOffersClient _plans = Substitute.For<ILearningPlanOffersClient>();
     private readonly PlatformActorId _actor = new(Guid.NewGuid());
     private readonly List<Guid> _booked = [];
     private int _left;
@@ -28,6 +32,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     public SpacePageBodyTests()
     {
         Services.AddSingleton(_pages);
+        Services.AddSingleton(_plans);
         var clock = new FixedClock(Now);
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
@@ -81,6 +86,34 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
         Assert.Empty(open.FindAll("[data-sheets-under]"));
 
         Assert.NotEmpty(Draw("lotus", sheet: "sched", over: true).FindAll("[data-sheets-under] .shs-layer[data-open=true]"));
+    }
+
+    // #14065 — the learning plans stand at the addresses of the page, and the host takes them away.
+    [Theory]
+    [InlineData("learning", null, "[data-testid=public-plans-list]", "/s/lotus")]
+    [InlineData(null, "basics", "[data-testid=public-plan-start]", "/s/lotus?sheet=learning")]
+    public async Task TheLearningPlans_AreSheetsOfThePage_ClosedByTheHost(string? sheet, string? plan, string drawn, string under)
+    {
+        Answers(Page("lotus"));
+        _plans.GetAsync(PlanPageKind.Space, "lotus", _actor, Arg.Any<CancellationToken>()).Returns([new(Guid.NewGuid(), "basics", "Basics", PathForm.Steps, null, null, 0, null, 0, [])]);
+        var closed = new List<string>();
+
+        var cut = Render<SpacePageBody>(p => p
+            .Add(x => x.ActorId, _actor.Value).Add(x => x.Slug, "lotus").Add(x => x.Sheet, sheet).Add(x => x.Plan, plan)
+            .Add(x => x.OnPlansClose, EventCallback.Factory.Create<string>(this, closed.Add)));
+
+        Assert.Contains("Space lotus", cut.Find(drawn + " .pp-sub").TextContent, StringComparison.Ordinal);
+        await cut.InvokeAsync(() => cut.FindComponents<FlowSheet>().Single(s => s.Markup.Contains("pp-title", StringComparison.Ordinal)).Instance.OnClose.InvokeAsync());
+        Assert.Equal([under], closed);
+    }
+
+    [Fact]
+    public void ThePlans_AreNotRead_WhileNoneIsOpened()
+    {
+        Answers(Page("lotus"));
+        Draw("lotus");
+
+        Assert.Empty(_plans.ReceivedCalls());
     }
 
     [Fact]

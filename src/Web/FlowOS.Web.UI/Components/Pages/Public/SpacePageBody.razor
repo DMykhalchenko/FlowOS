@@ -2,6 +2,7 @@
 @* The page of a space for a screen with no server behind it (#13999): reads the page the site draws and shows it, or says why it cannot. «В обране» is one press: the person here is signed in. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Errors
+@using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Public
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
@@ -21,6 +22,8 @@
             <CatalogueLines MonthHref="@($"/s/{Slug}/classes")" SeekPath="@(page.SeekOn ? SeekRoutes.SpacePath(Slug) : null)" Link="page.MoreClasses" Guide="page.Guide" />
         </UnderSchedule>
     </SpaceView>
+    <LearningPlanStart ActorId="ActorId" Page="PlanPageKind.Space" Slug="@Slug" OwnerName="@home.Name"
+                       ListOpen="@(Sheet == LearningPlanSheets.Sheet)" PlanSlug="@Plan" OnClose="OnPlansClose" OnFailure="OnFailure" />
 }
 else
 {
@@ -53,6 +56,11 @@ else
     [Parameter] public string? Tab { get; set; }
 
     [Parameter] public string? Sheet { get; set; }
+
+    [Parameter] public string? Plan { get; set; }
+
+    /// <summary>Closes the learning plans open over the page; told the address under them.</summary>
+    [Parameter] public EventCallback<string> OnPlansClose { get; set; }
 
     [Parameter] public string? Day { get; set; }
 

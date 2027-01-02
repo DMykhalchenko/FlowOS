@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.LearningPaths;
 using FlowOS.Web.People;
 using FlowOS.Web.Public;
 using FlowOS.Web.Scheduling;
@@ -25,6 +27,7 @@ public sealed class TeacherPageBodyTests : FlowOSTestContext
 
     private readonly ITeacherPageReader _pages = Substitute.For<ITeacherPageReader>();
     private readonly IMyTeachersPageReader _teachers = Substitute.For<IMyTeachersPageReader>();
+    private readonly ILearningPlanOffersClient _plans = Substitute.For<ILearningPlanOffersClient>();
     private readonly Guid _actor = Guid.NewGuid();
     private readonly List<Guid> _booked = [];
     private int _left;
@@ -33,6 +36,7 @@ public sealed class TeacherPageBodyTests : FlowOSTestContext
     {
         Services.AddSingleton(_pages);
         Services.AddSingleton(_teachers);
+        Services.AddSingleton(_plans);
     }
 
     private static TeacherPage Page(string slug, bool? favorite = false) => new(
@@ -142,6 +146,46 @@ public sealed class TeacherPageBodyTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".pub-hero-book"));
         Assert.Empty(cut.FindAll("a[href='/p/olena?sheet=gifts']"));
         Assert.Empty(cut.FindAll("[data-testid='teacher-gift-plans']"));
+    }
+
+    // #14065 — the learning plans stand at the addresses of the page, and the host takes them away.
+    [Theory]
+    [InlineData("learning", null, "[data-testid=public-plans-list]", "/p/olena")]
+    [InlineData(null, "basics", "[data-testid=public-plan-start]", "/p/olena?sheet=learning")]
+    public async Task TheLearningPlans_AreSheetsOfThePage_ClosedByTheHost(string? sheet, string? plan, string drawn, string under)
+    {
+        Answers(Page("olena"));
+        _plans.GetAsync(PlanPageKind.Teacher, "olena", new PlatformActorId(_actor), Arg.Any<CancellationToken>()).Returns([new(Guid.NewGuid(), "basics", "Basics", PathForm.Steps, null, null, 0, null, 0, [])]);
+        var closed = new List<string>();
+
+        var cut = Render<TeacherPageBody>(p => p
+            .Add(x => x.ActorId, _actor).Add(x => x.Slug, "olena").Add(x => x.Sheet, sheet).Add(x => x.Plan, plan)
+            .Add(x => x.OnPlansClose, EventCallback.Factory.Create<string>(this, closed.Add)));
+
+        Assert.Contains("Teacher olena", cut.Find(drawn + " .pp-sub").TextContent, StringComparison.Ordinal);
+        await cut.InvokeAsync(() => cut.FindComponents<FlowSheet>().Single(s => s.Markup.Contains("pp-title", StringComparison.Ordinal)).Instance.OnClose.InvokeAsync());
+        Assert.Equal([under], closed);
+    }
+
+    [Fact]
+    public void ThePlans_AreNotRead_WhileNoneIsOpened()
+    {
+        Answers(Page("olena"));
+        Draw("olena");
+
+        Assert.Empty(_plans.ReceivedCalls());
+    }
+
+    [Fact]
+    public void OnesOwnLearningPlan_HasNoKey_AndAnotherTeachersHas()
+    {
+        var page = Page("olena");
+        Answers(page);
+        _pages.ReadAsync("olena", new PlatformActorId(page.Profile.ActorId), Arg.Any<CancellationToken>()).Returns(page);
+        _plans.GetAsync(PlanPageKind.Teacher, "olena", Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns([new(Guid.NewGuid(), "basics", "Basics", PathForm.Steps, null, null, 0, null, 0, [])]);
+
+        Assert.Empty(Render<TeacherPageBody>(p => p.Add(x => x.ActorId, page.Profile.ActorId).Add(x => x.Slug, "olena").Add(x => x.Plan, "basics")).FindAll("button.pp-start"));
+        Assert.Single(Render<TeacherPageBody>(p => p.Add(x => x.ActorId, _actor).Add(x => x.Slug, "olena").Add(x => x.Plan, "basics")).FindAll("button.pp-start"));
     }
 
     [Fact]

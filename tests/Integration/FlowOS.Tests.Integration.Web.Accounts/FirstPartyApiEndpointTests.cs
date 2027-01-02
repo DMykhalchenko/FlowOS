@@ -2030,6 +2030,104 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         return (plan.Id.Value, path.Id.Value, first.Id.Value, last.Id.Value);
     }
 
+    // #14065 — the learning plans of a page are the published ones anybody reads there. «Почати» is the token person's, once; a draft, a personal plan and one's own are refused.
+    [Fact]
+    public async Task TheLearningPlansOfAPage_AreThePublishedOnes_AndAreStartedByTheCaller_Once()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        string slug;
+        Guid space;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext>();
+            var actor = new PlatformActorId(teacher.UserId);
+            var profile = await db.Set<FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile>().SingleAsync(p => p.ActorId == actor);
+            if (!profile.IsLinkable)
+                profile.Activate();
+            slug = profile.Slug.Value;
+            await db.SaveChangesAsync();
+            space = (await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>().FindBySlugAsync(DemoBookableStandScenario.TenantSlug, CancellationToken.None))!.Id.Value;
+        }
+
+        var (_, theirs, _, _) = await EnrolIntoAPlanAsync(factory, teacher.UserId, stranger.UserId);
+        var owner = FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(space));
+        var ofSpace = await PublishAPlanAsync(factory, owner, published: true);
+        var draft = await PublishAPlanAsync(factory, owner, published: false);
+        var ofTeacher = $"/api/me/catalogue/teachers/{slug}/learning-plans";
+        var ofTheSpace = $"/api/me/catalogue/spaces/{DemoBookableStandScenario.TenantSlug}/learning-plans";
+
+        foreach (var (path, plan) in new[] { (ofTeacher, theirs), (ofTheSpace, ofSpace) })
+        {
+            using (var read = await Json(await SendAsync(client, "GET", path, student.Access)))
+            {
+                Assert.Contains(read.RootElement.EnumerateArray(), p => p.GetProperty("id").GetGuid() == plan);
+                Assert.DoesNotContain(read.RootElement.EnumerateArray(), p => p.GetProperty("id").GetGuid() == draft);
+                Assert.DoesNotContain(stranger.UserId.ToString(), read.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
+            }
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync($"{path}/{plan}/start", null)).StatusCode);
+
+            var first = await StartedAsync(path, plan);
+            Assert.Equal(first, await StartedAsync(path, plan));
+            using var mine = await Json(await SendAsync(client, "GET", "/api/me/plans", student.Access));
+            Assert.Single(mine.RootElement.EnumerateArray(), p => p.GetProperty("enrollmentId").GetGuid() == first);
+        }
+
+        // A plan is started on the page it stands on, and nobody starts their own.
+        await RefusedAsync($"{ofTheSpace}/{draft}/start", student.Access, "enrollment.path_not_published");
+        await RefusedAsync($"{ofTheSpace}/{theirs}/start", student.Access, "enrollment.path_not_published");
+        await RefusedAsync($"{ofTeacher}/{theirs}/start", teacher.Access, "enrollment.cannot_enrol_in_own_plan");
+
+        foreach (var absent in new[] { "/api/me/catalogue/teachers/nobody-has-this/learning-plans", "/api/me/catalogue/spaces/no-such-space/learning-plans" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", absent, student.Access)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", $"{absent}/{ofSpace}/start", student.Access)).StatusCode);
+        }
+
+        // The studio of a review account is there for that account alone (DEC-401).
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
+            (await db.Users.FindAsync(teacher.UserId))!.MarkAsReviewAccount(TimeProvider.System.GetUtcNow(), TimeProvider.System.GetUtcNow().AddDays(5));
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", ofTheSpace, stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", $"{ofTheSpace}/{ofSpace}/start", stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", ofTheSpace, teacher.Access)).StatusCode);
+
+        async Task<Guid> StartedAsync(string path, Guid plan)
+        {
+            using var started = await Json(await SendAsync(client, "POST", $"{path}/{plan}/start", student.Access));
+            return started.RootElement.GetProperty("enrollmentId").GetGuid();
+        }
+
+        async Task RefusedAsync(string path, string access, string code)
+        {
+            var refused = await SendAsync(client, "POST", path, access);
+            Assert.Equal((HttpStatusCode.Conflict, code), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
+        }
+    }
+
+    private static async Task<Guid> PublishAPlanAsync(FirstPartyHost factory, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, bool published)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        var path = FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath.Create(owner, $"plan-{Guid.NewGuid():N}", "Основи", now);
+        path.AddStep("Стійка", null, isRequired: true, now);
+        if (published)
+            path.Publish(now);
+        var paths = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.LearningPaths.Application.Queries.ILearningPathRepository>();
+        await paths.AddAsync(path, CancellationToken.None);
+        await paths.SaveChangesAsync(CancellationToken.None);
+        return path.Id.Value;
+    }
+
     // #13932 — a request for a class is its author's alone; the domain's refusals keep their codes.
     [Fact]
     public async Task ARequestForAClass_IsSentReadAndEndedByItsAuthor_AndByNobodyElse()
