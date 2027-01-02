@@ -50,7 +50,7 @@ public sealed class OpenClassClientTests
     private async Task<OpenClassDto?> Read(EventDetailViewModel? model)
     {
         _events.GetAsync(default, default).ReturnsForAnyArgs(model);
-        return await new OpenClassClient(_events, _access, _contacts, _telegram, new StoppedClock(), NullLogger<OpenClassClient>.Instance)
+        return await new OpenClassClient(_events, _access, _contacts, _telegram, new ClassSeriesDates(new EmptySeriesDatesClient(), new OffReleaseFlagGate(), NullLogger<ClassSeriesDates>.Instance), new StoppedClock(), NullLogger<OpenClassClient>.Instance)
             .GetAsync(_actor, model?.SlotId ?? Guid.NewGuid(), CancellationToken.None);
     }
 

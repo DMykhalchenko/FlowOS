@@ -20,9 +20,9 @@
         <Detail>
             @if (Event is { } slot)
             {
-                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMovedAsync" OnPay="Browser.OpenPageAsync">
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMovedAsync" OnDate="ShowDate" OnPay="Browser.OpenPageAsync">
                     <NotBooked>
-                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                        <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnDate="ShowDate" OnWeb="Browser.OpenPageAsync" />
                     </NotBooked>
                 </BookedClass>
             }
