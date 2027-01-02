@@ -26,7 +26,8 @@ internal sealed class OpenClassClient(
             model.IsOnline, model.IsHybrid, model.ConditionBadges, model.IsOnline ? null : model.ShelterMinutes, model.Description,
             string.IsNullOrWhiteSpace(model.InstructorDisplayName) ? null : model.InstructorDisplayName,
             model.Disciplines, model.IsIndividual, model.Capacity, model.IsHybrid ? model.HallBooked : model.Booked, model.PriceKopecks,
-            FreeCancelUntilUtc: model.CancellationWindow > TimeSpan.Zero ? model.StartUtc - model.CancellationWindow : null);
+            FreeCancelUntilUtc: model.CancellationWindow > TimeSpan.Zero ? model.StartUtc - model.CancellationWindow : null,
+            MeetingProvider: model.IsHybrid ? model.MeetingProvider : null);
 
         if (action != OpenClassAction.Book)
             return facts;
@@ -65,7 +66,7 @@ internal sealed class OpenClassClient(
         if (model.IsFull)
             return model.IsIndividual ? OpenClassAction.None : OpenClassAction.QueueOnWeb;
 
-        return model.IsHybrid || await families.GetAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null
+        return await families.GetAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null
             ? OpenClassAction.BookOnWeb
             : OpenClassAction.Book;
     }

@@ -90,7 +90,6 @@ public sealed class OpenClassClientTests
         { "waits", OpenClassAction.Waiting },
         { "no-space-not-open", OpenClassAction.None },
         { "no-space-full", OpenClassAction.None },
-        { "hybrid", OpenClassAction.BookOnWeb },
         { "family", OpenClassAction.BookOnWeb },
     };
 
@@ -121,7 +120,6 @@ public sealed class OpenClassClientTests
             "individual-taken" => model with { EventType = "Individual", Capacity = 1, Booked = 1 },
             "no-space-not-open" => model with { TenantId = null, IsBookingOpen = false },
             "no-space-full" => model with { TenantId = null, Booked = 10 },
-            "hybrid" => model with { Format = "Hybrid" },
             _ => model,
         });
 
@@ -130,6 +128,16 @@ public sealed class OpenClassClientTests
         Assert.Equal(which == "not-open-yet", open.OpensAtUtc is not null);
         // Money is spoken of only where the booking is made in one press.
         Assert.Equal(OpenClassPayment.None, open.Payment);
+    }
+
+    // #14075 — a hybrid class is booked here: the sheet asks the hall or online, and says the hall's seats and where the online half meets.
+    [Fact]
+    public async Task AHybridClass_IsBookedHere_WithTheHallsSeats_AndWhereItMeetsOnline()
+    {
+        var open = await Read(Class() with { Format = "Hybrid", Booked = 7, HallBooked = 4, MeetingProvider = "Zoom" });
+
+        Assert.Equal((OpenClassAction.Book, 10, 4, "Zoom"), (open!.Action, open.Capacity, open.Booked, open.MeetingProvider));
+        Assert.Null((await Read(Class() with { MeetingProvider = "Zoom" }))!.MeetingProvider);
     }
 
     // #14071 — a teacher with no space: one press, the money at the place, and the phone is the teacher's to see. Nothing is asked of a space there is not.

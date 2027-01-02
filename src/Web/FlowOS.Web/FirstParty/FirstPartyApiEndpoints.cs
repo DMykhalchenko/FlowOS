@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -189,10 +190,11 @@ public static class FirstPartyApiEndpoints
             request = null;
         }
 
-        if (request is null || request.SlotId == Guid.Empty)
+        if (request is null || request.SlotId == Guid.Empty || request.Attendance is not (null or nameof(AttendanceMode.InPerson) or nameof(AttendanceMode.Online)))
             return Refused("invalid_request", StatusCodes.Status400BadRequest);
 
-        var outcome = await events.RegisterAsync(request.SlotId, caller.ActorId, BookingPayTiming.PayAfter, http.RequestAborted);
+        AttendanceMode? attendance = request.Attendance is null ? null : Enum.Parse<AttendanceMode>(request.Attendance);
+        var outcome = await events.RegisterAsync(request.SlotId, caller.ActorId, BookingPayTiming.PayAfter, attendance, http.RequestAborted);
         // #14071 — pressed again after an answer that was lost: the seat is already theirs, and that is what they are told.
         if (outcome == RegisterOutcome.Failed && await events.GetMyBookingIdAsync(request.SlotId, caller.ActorId, http.RequestAborted) is { } held)
             outcome = await events.GetBookingPaymentStateAsync(request.SlotId, held, http.RequestAborted) is { OwesPayment: true } ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
@@ -526,7 +528,9 @@ public static class FirstPartyApiEndpoints
 
     private sealed record TrustSignalRequest(Guid? Subject, ActRole? EdgeKind, TrustSentiment? Sentiment);
 
-    private sealed record BookRequest([property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId);
+    private sealed record BookRequest(
+        [property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId,
+        [property: System.Text.Json.Serialization.JsonPropertyName("attendance")] string? Attendance = null);
 
     // An unknown token is throttled by address before the database is read again, a known one by its person.
     internal static async Task<(FirstPartyCaller? Caller, IResult? Refusal)> AuthorizeAsync(
