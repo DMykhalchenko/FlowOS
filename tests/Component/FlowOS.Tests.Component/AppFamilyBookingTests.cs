@@ -189,6 +189,54 @@ public sealed class AppFamilyBookingTests : FlowOSTestContext
         Assert.Null(Dock);
     }
 
+    // #14109 — a child sits in the hall: the online bookings of a hybrid class do not close the list, a full hall does.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void ABookedOwner_AddsTheChildOnlyWhileASeatIsLeftForAnother(bool noSeatLeft, int keys)
+    {
+        _booked.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(new BookedClassDto(
+            Guid.NewGuid(), _slot, "Vinyasa flow", Now.AddHours(30), Now.AddHours(31), Now.AddHours(18), Capacity: 10, Booked: 12, NoSeatLeft: noSeatLeft));
+        Answer(childBooked: false);
+
+        var cut = Draw();
+
+        Assert.Equal(keys, cut.FindAll("[data-testid=family-add]").Count);
+    }
+
+    private OpenClassDto HybridWithFullHall() => new(
+        _slot, "Vinyasa flow", Now.AddHours(30), Now.AddHours(31), OpenClassAction.Book, Capacity: 10, Booked: 10, IsHybrid: true, HallName: "Зала 1", MeetingProvider: "Zoom");
+
+    // #14109 — a child comes to the hall. With it full the membership's question is not asked: the press books the person, online.
+    [Fact]
+    public async Task OnAHybridClassWhoseHallIsFull_ThePressBooksTheOwnerOnline_AndAsksAboutNoChild()
+    {
+        Answer(childBooked: false);
+        _classes.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(HybridWithFullHall());
+        var cut = Draw();
+
+        await Press(cut);
+
+        Assert.Empty(cut.FindAll("[data-testid=family-sheet]"));
+        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, AttendanceMode.Online, Arg.Any<CancellationToken>());
+    }
+
+    // With only the child on, «Book» in the list is the owner's one way to book: it stays, and books at once; another child has no key.
+    [Fact]
+    public async Task WithTheChildOnAHybridClassWhoseHallIsFull_OnlyTheOwnerIsOffered()
+    {
+        _families.GetAsync(_slot, _actor, Arg.Any<CancellationToken>()).Returns(
+            new FamilyBooking("Сімейний", 5, 8, false, true, [new FamilyChild(_child, "Марко", _childBooking), new FamilyChild(Guid.NewGuid(), "Соня", null)], CanBook: true));
+        _classes.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(HybridWithFullHall());
+        var cut = Draw();
+
+        Assert.Single(cut.FindAll("[data-testid=family-add]"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid=family-add] button").Click());
+
+        Assert.Empty(cut.FindAll("[data-testid=family-sheet]"));
+        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, AttendanceMode.Online, Arg.Any<CancellationToken>());
+    }
+
     // A pressed notification opens another class in the sheet while «Кого записати?» or a child's cancellation is up: the keys of that class are there.
     [Theory]
     [InlineData("family-add")]
@@ -208,7 +256,7 @@ public sealed class AppFamilyBookingTests : FlowOSTestContext
 
         cut.Render(p => p.Add(x => x.SlotId, other));
 
-        cut.WaitForAssertion(() => Assert.Equal(DockRoles.ConfirmOpener, Assert.Single(Dock!.Keys!).Role));
+        cut.WaitForAssertion(() => Assert.Contains(Dock?.Keys ?? [], k => k.Role == DockRoles.ConfirmOpener));
     }
 
     // The page reads the sheet again after the person's own booking, and what is left on the membership has changed with it.

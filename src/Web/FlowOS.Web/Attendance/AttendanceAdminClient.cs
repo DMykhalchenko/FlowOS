@@ -499,6 +499,15 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             .. rows.Where(r => r.Role == ActRole.Student).ByName(r => r.DisplayName, r => r.ActorId ?? Guid.Empty, r => r.PartId, r => r.BookingId ?? Guid.Empty),
         ];
 
+        if (occurrence.Status == OccurrenceStatus.Sealed)
+        {
+            var drawn = await scope.ServiceProvider.GetRequiredService<GetDrawnVisitsQueryHandler>()
+                .HandleAsync(new GetDrawnVisitsQuery(tenant, [.. rows.Where(r => r.Role == ActRole.Student && r.PartId != default).Select(r => r.PartId)]), cancellationToken)
+                .ConfigureAwait(false);
+            if (drawn.Count > 0)
+                rows = [.. rows.Select(r => drawn.Contains(r.PartId) ? r with { VisitDrawn = true } : r)];
+        }
+
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
         var stillUnlinked = unlinkedStudents
             .Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b))
@@ -1168,6 +1177,8 @@ public sealed record RosterRowDto(
     string? AvatarRef = null,
     // DEC-390 — the act.* key saying why a sealed class's row cannot be corrected; null when it can (or the class is not sealed).
     string? CorrectionLock = null,
+    // DEC-459 — a visit was drawn for this mark (a closed class only): taking the mark off gives it back.
+    bool VisitDrawn = false,
     // D52-X59 — set only when another drawn row repeats this one's name: the phone tail, or null for «номер приховано».
     NamesakeMark? Namesake = null)
 {

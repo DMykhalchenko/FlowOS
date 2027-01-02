@@ -64,7 +64,7 @@ else
                       ReadOnly="@(closed is not null)" StateIsCancelled="@class_.IsCancelled"
                       IsBooked="childOnly" StateIsBooked="childOnly"
                       StateEyebrow="@(closed ?? (childOnly ? Family!.ChildEyebrow(class_.StartUtc, class_.EndUtc) : class_.Action == OpenClassAction.Waiting && !_leaving ? Localizer["EventQueue.Eyebrow"].Value : null))"
-                      Family="@(closed is null ? Family?.List(ownBooked: false, class_.StartUtc, class_.Action != OpenClassAction.Book) : null)"
+                      Family="@(closed is null ? Family?.List(ownBooked: false, class_.StartUtc, class_.Action != OpenClassAction.Book, HallFull(class_)) : null)"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" IsOnline="@class_.IsOnline" IsHybrid="@class_.IsHybrid"
                       Individual="@(class_.IsIndividual && closed is null)" SeatTaken="@(class_.IsIndividual && class_.Capacity > 0 && class_.Booked >= class_.Capacity)"
                       Address="@class_.Address" RouteHref="@(class_.IsOnline ? null : StudioDirections.BuildAddressUrl(class_.RoutableAddress))" Conditions="@class_.Conditions"
@@ -263,6 +263,9 @@ else
     // The hall is the choice while it has a seat; a full hall leaves only online, as on the web.
     private bool Online(OpenClassDto open) => _online || HallSeatsLeft(open) == 0;
 
+    // A hybrid class with a full hall still takes the person online, and no child: a child comes to the hall (#14109).
+    private bool HallFull(OpenClassDto open) => open.IsHybrid && HallSeatsLeft(open) == 0;
+
     private void EnterDock()
     {
         LeaveDock();
@@ -303,7 +306,8 @@ else
     // A membership with a child asks who is booked first.
     private async Task BookAsync()
     {
-        if (_busy || (Family is not null && await Family.AskWhoAsync()))
+        // With the hall full there is nobody to ask about: the press books the person, online.
+        if (_busy || (Family is not null && !(_open is { } open && HallFull(open)) && await Family.AskWhoAsync()))
             return;
 
         await RegisterAsync();

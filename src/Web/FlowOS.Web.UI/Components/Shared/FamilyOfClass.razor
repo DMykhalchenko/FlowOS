@@ -86,11 +86,20 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
     }
 
     /// <summary>«Записані»; drawn once somebody of the membership, the viewer included, is on the class.</summary>
-    public RenderFragment? List(bool ownBooked, DateTimeOffset startUtc, bool full) => Family is not { } family || !(ChildBooked || ownBooked) ? null : __builder =>
+    // hallFull: of a hybrid class only online is left, so no child is offered and the person's own «Book» books them at once.
+    public RenderFragment? List(bool ownBooked, DateTimeOffset startUtc, bool full, bool hallFull = false) => Family is not { } family || !(ChildBooked || ownBooked) ? null : __builder =>
     {
-        <FamilyBookedList Family="family" OwnBooked="ownBooked" CanBook="@(family.CanBook && !full)" CanCancel="@(Clock.GetUtcNow() < startUtc)"
-                          OnBook="Open" OnCancel="AskCancel" />
+        <FamilyBookedList Family="family" OwnBooked="ownBooked" CanBook="@(family.CanBook && !full)" HallFull="hallFull" CanCancel="@(Clock.GetUtcNow() < startUtc)"
+                          OnBook="@(() => BookFromListAsync(hallFull))" OnCancel="AskCancel" />
     };
+
+    private async Task BookFromListAsync(bool hallFull)
+    {
+        if (!hallFull)
+            Open();
+        else if (View is { } view)
+            await view.BookSelfAsync();
+    }
 
     public void Attach(IFamilyView view) => _guest = view;
 

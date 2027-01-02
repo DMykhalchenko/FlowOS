@@ -141,7 +141,11 @@ public sealed record EventDetailViewModel(
     public bool IsIndividual => EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 
     public int Remaining => Math.Max(0, Capacity - Booked);
-    public bool IsFull => Capacity > 0 && Booked >= Capacity;
+    // DEC-233 — the online part of a hybrid class has no limit, so a full hall does not close the class. An individual class is one person, whichever way they come.
+    public bool IsFull => Capacity > 0 && Booked >= Capacity && (!IsHybrid || IsIndividual);
+
+    // No seat to sit in: the hall of a hybrid class, the class itself otherwise. The queue, an offered seat and a booking that takes a seat are for these.
+    public bool IsHallFull => IsHybrid && !IsIndividual ? Capacity > 0 && HallRemaining == 0 : IsFull;
 
     // #3304 — what the hero actually shows. A class with no cover of its own is not imageless: it happens
     // in a room, and the room has a photo. The empty-state tile is reserved for the case where neither

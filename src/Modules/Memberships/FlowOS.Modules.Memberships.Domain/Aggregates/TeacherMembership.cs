@@ -131,4 +131,18 @@ public sealed class TeacherMembership : IPlatformOwned, IHasDomainEvents
         _events.Add(new TeacherMembershipVisitRedeemed(ActorId, Id, attendanceId, RemainingVisits, now));
         return true;
     }
+
+    // DEC-459 — the mirror of Membership.ReturnVisit.
+    public bool ReturnVisit(Guid attendanceId, DateTimeOffset now)
+    {
+        if (_consumedVisits.FirstOrDefault(c => c.AttendanceId == attendanceId) is not { } drawn)
+            return false;
+
+        _consumedVisits.Remove(drawn);
+        if (!IsUnlimited)
+            RemainingVisits += 1;
+
+        _events.Add(new TeacherMembershipVisitReturned(ActorId, Id, attendanceId, RemainingVisits, now));
+        return true;
+    }
 }
