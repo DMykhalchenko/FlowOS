@@ -86,24 +86,48 @@ public sealed class ChatMenuScriptTests
         Assert.Equal(string.Empty, Calls(js));
     }
 
-    // A finger beside the card of a class inside the message: Android cancels the touch and raises its menu on the card's link.
-    [Fact]
-    public void ALongPressBesideALink_AsksForTheMessageTheFingerWasPutOn()
+    // A finger on the card of a class or beside it: Android gives the touch to the card, which is a link, then cancels it and raises its own menu there.
+    [Theory]
+    [InlineData("touch", "message")]
+    [InlineData("touch", "link")]
+    [InlineData("", "link")]
+    public void AHeldCard_AsksForItsMessage(string pointer, string under)
     {
         var js = Attached();
-        js.Execute("pane.on.pointerdown(ev(message)); pane.on.pointercancel(ev(message)); hold(); var c = ev(link); pane.on.contextmenu(c);");
+        js.Execute($"pane.on.pointerdown(ev({under}, {{ pointerType: '{pointer}' }})); var d = ev(link); pane.on.dragstart(d); pane.on.pointercancel(ev({under})); hold(); var c = ev(link); pane.on.contextmenu(c);");
+
+        Assert.Equal("OpenMessageMenu|m1|false|10|20", Calls(js));
+        Assert.True(js.Evaluate("c.prevented && d.prevented").AsBoolean());
+    }
+
+    [Fact]
+    public void AHeldCard_IsNotOpenedWhenTheFingerLeaves_AndAShortTapOpensIt()
+    {
+        var js = Attached();
+        js.Execute("""
+            pane.on.pointerdown(ev(link)); hold(); pane.on.pointerup(ev(link)); var a = ev(link); pane.on.click(a);
+            pane.on.pointerdown(ev(link)); pane.on.pointerup(ev(link)); hold(); var b = ev(link); pane.on.click(b);
+            """);
+
+        Assert.True(js.Evaluate("a.prevented && !b.prevented").AsBoolean());
+        Assert.Equal("OpenMessageMenu|m1|false|10|20", Calls(js));
+    }
+
+    [Fact]
+    public void AHeldCard_WhoseMenuOfAndroidComesAfterOurs_AsksOnce()
+    {
+        var js = Attached();
+        js.Execute("pane.on.pointerdown(ev(link)); hold(); var c = ev(link); pane.on.contextmenu(c);");
 
         Assert.Equal("OpenMessageMenu|m1|false|10|20", Calls(js));
         Assert.True(js.Evaluate("c.prevented").AsBoolean());
     }
 
-    [Theory]
-    [InlineData("pane.on.pointerdown(ev(link));")]
-    [InlineData("pane.on.pointerdown(ev(message)); pane.on.pointermove(ev(message, { clientY: 60 }));")]
-    public void ALongPressOfTheLinkItself_OrAfterAScroll_StaysTheBrowsers(string before)
+    [Fact]
+    public void AScrollThatBeginsOnAMessage_LeavesTheBrowsersMenuOfACard()
     {
         var js = Attached();
-        js.Execute(before + " pane.on.pointercancel(ev(link)); var c = ev(link); pane.on.contextmenu(c);");
+        js.Execute("pane.on.pointerdown(ev(message)); pane.on.pointermove(ev(message, { clientY: 60 })); pane.on.pointercancel(ev(message)); var c = ev(link); pane.on.contextmenu(c);");
 
         Assert.Equal(string.Empty, Calls(js));
         Assert.False(js.Evaluate("c.prevented").AsBoolean());

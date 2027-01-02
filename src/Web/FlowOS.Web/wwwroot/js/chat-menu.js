@@ -11,10 +11,8 @@ export function wide() {
     return !!window.matchMedia && window.matchMedia('(min-width: 1024px)').matches;
 }
 
-function reportable(target) {
-    // A card inside a message is a link of its own: its long press stays the browser's.
-    if (!target || !target.closest || target.closest('a')) return null;
-    return target.closest('[data-message-menu]');
+function messageOf(target) {
+    return target && target.closest ? target.closest('[data-message-menu]') : null;
 }
 
 export function attach(token, root, dotnet) {
@@ -24,43 +22,52 @@ export function attach(token, root, dotnet) {
     let timer = 0;
     let from = null;
     let touched = null;
-    let asked = 0;
+    let held = false;
     const cancel = () => { clearTimeout(timer); timer = 0; from = null; };
     const ask = (message, x, y) => {
         cancel();
         touched = null;
-        asked = Date.now();
         const call = dotnet.invokeMethodAsync('OpenMessageMenu', message.dataset.messageMenu, wide(), Math.round(x), Math.round(y));
         if (call && call.catch) call.catch(() => detach(token));
     };
     const context = e => {
-        // Android moves a long press to a link near the finger and cancels the touch: the message is the one the finger was put on.
-        const message = touched ?? reportable(e.target);
+        // Android raises this for the same long press the timer has just answered.
+        if (held) { e.preventDefault(); return; }
+        // The card of a class inside a message is a link: under a mouse it keeps the browser's menu. Under a finger the whole message is held, as Android gives a touch near the card to the card.
+        const message = touched ?? (e.target.closest?.('a') ? null : messageOf(e.target));
         // Selected text keeps the browser's own menu: the person is copying.
         if (!message || String(window.getSelection?.() ?? '')) return;
         e.preventDefault();
-        // Android raises this for the same long press the timer has just answered.
-        if (Date.now() - asked < HOLD_MS) return;
+        held = touched !== null;
         ask(message, e.clientX, e.clientY);
     };
     const down = e => {
         cancel();
-        const message = e.pointerType === 'touch' ? reportable(e.target) : null;
-        touched = message;
-        if (!message) return;
+        held = false;
+        touched = e.pointerType === 'mouse' ? null : messageOf(e.target);
+        if (!touched) return;
+        const message = touched;
         from = { x: e.clientX, y: e.clientY };
-        timer = setTimeout(() => ask(message, from.x, from.y), HOLD_MS);
+        timer = setTimeout(() => { held = true; ask(message, from.x, from.y); }, HOLD_MS);
     };
     const move = e => {
         if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > MOVE_PX) { cancel(); touched = null; }
     };
+    // A held card is not opened when the finger leaves it, nor dragged.
+    const click = e => {
+        if (!held || !messageOf(e.target)) return;
+        held = false;
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    const drag = e => { if (touched || held) e.preventDefault(); };
     const key = e => {
         if (e.key !== 'Enter' || !e.target.matches?.('[data-message-menu]')) return;
         e.preventDefault();
         const r = e.target.getBoundingClientRect();
         ask(e.target, r.left, r.bottom);
     };
-    const on = [['contextmenu', context], ['pointerdown', down], ['pointermove', move], ['pointerup', cancel], ['pointercancel', cancel], ['keydown', key]];
+    const on = [['contextmenu', context], ['pointerdown', down], ['pointermove', move], ['pointerup', cancel], ['pointercancel', cancel], ['keydown', key], ['click', click], ['dragstart', drag]];
     on.forEach(([type, fn]) => pane.addEventListener(type, fn));
     watches.set(token, { cancel, off: () => on.forEach(([type, fn]) => pane.removeEventListener(type, fn)) });
 }
