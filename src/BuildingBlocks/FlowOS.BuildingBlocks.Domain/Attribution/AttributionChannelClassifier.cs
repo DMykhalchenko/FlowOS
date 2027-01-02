@@ -68,6 +68,9 @@ public static class AttributionChannelClassifier
             return AttributionChannel.Organic;
         if (medium == "maps" || source is "maps" or "google-maps" or "gbp" or "google-business")
             return AttributionChannel.Maps;
+        // #14115: the link FlowOS puts on the sticker of a story. Only with our own medium: a `story` an owner tags by hand is a campaign of theirs.
+        if (source == "story" && medium == "flowos")
+            return AttributionChannel.Social;
         if (medium is "social" or "social-media" || (source is not null && SocialSources.Contains(source)))
             return AttributionChannel.Social;
 
