@@ -5180,6 +5180,38 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     // ── #7377 / D17-O7 (board OnlineHyb) — a hybrid class asks how the student attends ──
 
+    // #14109 / DEC-233 — as many booked as the hall holds: online has no limit, so the key books; there is no queue to stand in.
+    [Fact]
+    public async Task HybridClass_WithAFullHall_AndAsManyBooked_IsStillBooked_NotQueuedFor()
+    {
+        var id = Guid.NewGuid();
+        UseClient(HybridModel(id, hallBooked: 8) with { Booked = 8 });
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Book"));
+
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join the waitlist");
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online, _fake!.RegisteredMode);
+    }
+
+    // Somebody who already waits for a hall seat keeps the way out of the queue.
+    [Fact]
+    public void HybridClass_WithAFullHall_KeepsTheWayOutForWhoeverWaits()
+    {
+        var id = Guid.NewGuid();
+        var model = HybridModel(id, hallBooked: 8) with { Booked = 8 };
+        UseClient(model, myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), model.TenantId!.Value, "My Studio", id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 1));
+        JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
+    }
+
     private static EventDetailViewModel HybridModel(Guid id, int hallBooked = 4, string format = "Hybrid") =>
         new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
             Format: format, HallBooked: hallBooked, MeetingProvider: "GoogleMeet");

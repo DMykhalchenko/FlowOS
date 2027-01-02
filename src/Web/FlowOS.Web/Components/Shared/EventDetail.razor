@@ -3439,11 +3439,11 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             }
             // #8762 layer 9 (board EventQueue, D15-W5): a person who already waits has no «Стати в чергу» — their key is the way out. Taken, it leaves the sheet with no key
             // until the toast ends: the command has not gone yet (D52-R11), and offering the join again would put them in a queue they are leaving.
-            else if (_model.IsFull && _queueExitPending)
+            else if (_model.IsHallFull && _queueExitPending)
             {
                 // no key — the exit is on its toast
             }
-            else if (_model.IsFull && _myQueueEntry is not null)
+            else if (_model.IsHallFull && _myQueueEntry is not null)
                 keys.Add(new DockKey(Localizer["Detail.LeaveQueue"].Value, "close", EventCallback.Factory.Create(this, LeaveQueueAsync), Enabled: !_busy));
             else if (_model.IsFull)
                 keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, OnWaitlist), DockKeyKind.Primary, Enabled: !_busy));
@@ -6240,7 +6240,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         ? null
         : __builder =>
         {
-            <FamilyBookedList Family="_family" OwnBooked="@(_myBookingId is not null)" CanBook="@(_model!.IsBookingOpen && !_model.IsFull && CanCancelBooking)"
+            <FamilyBookedList Family="_family" OwnBooked="@(_myBookingId is not null)" CanBook="@(_model!.IsBookingOpen && !_model.IsHallFull && CanCancelBooking)"
                               CanCancel="@CanCancelBooking" OnBook="OpenFamilySheet" OnCancel="OpenCancelChild" />
         };
 
