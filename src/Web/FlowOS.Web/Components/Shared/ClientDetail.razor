@@ -85,10 +85,10 @@
             <section class="cd-edit" aria-label="@Admin["ClientDetail.EditAria"]">
                 <h2 class="cd-edit-title">@Admin["ClientDetail.EditProfile"]</h2>
                 <div class="flow-form-col">
-                    <FlowLineField Label="@Admin["ClientDetail.FirstName"]" Name="cd-first" @bind-Value="_firstName" />
-                    <FlowLineField Label="@Admin["ClientDetail.LastName"]" Name="cd-last" @bind-Value="_lastName" />
-                    <FlowLineField Label="@Shared["Table.Email"]" Name="cd-email" Type="email" @bind-Value="_email" />
-                    <FlowLineField Label="@Admin["ClientDetail.Phone"]" Name="cd-phone" Type="tel" @bind-Value="_phone" />
+                    <FlowLineField Label="@Admin["ClientDetail.FirstName"]" Name="cd-first" @bind-Value="_firstName" @bind-Value:after="RefreshDock" />
+                    <FlowLineField Label="@Admin["ClientDetail.LastName"]" Name="cd-last" @bind-Value="_lastName" @bind-Value:after="RefreshDock" />
+                    <FlowLineField Label="@Shared["Table.Email"]" Name="cd-email" Type="email" @bind-Value="_email" @bind-Value:after="RefreshDock" />
+                    <FlowLineField Label="@Admin["ClientDetail.Phone"]" Name="cd-phone" Type="tel" @bind-Value="_phone" @bind-Value:after="RefreshDock" />
                 </div>
 
                 @* The rare, destructive action is the LAST row of the step, below a hairline (StudentCardEdit). It only opens the
@@ -195,12 +195,12 @@
 
     private bool CanMerge => _noteVisible && _card is { IsErased: false };
 
-    // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
-    // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
+    // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, and neither for a linked client (DEC-432);
+    // a card that never had a last name (Client.CreateLinked's one-word or fallback name, #14178) is saved without one.
     private bool CanSaveEdit =>
         !string.IsNullOrWhiteSpace(_firstName) &&
-        !string.IsNullOrWhiteSpace(_lastName) &&
-        (!string.IsNullOrWhiteSpace(_email) || !string.IsNullOrWhiteSpace(_phone));
+        (!string.IsNullOrWhiteSpace(_lastName) || string.IsNullOrWhiteSpace(_card?.LastName)) &&
+        (!string.IsNullOrWhiteSpace(_email) || !string.IsNullOrWhiteSpace(_phone) || _card is { IsLinked: true });
 
     protected override async Task OnParametersSetAsync()
     {

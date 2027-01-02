@@ -128,6 +128,20 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         public Task<bool> HasMessageOfKindAsync(ConversationId id, MessageKind kind, CancellationToken cancellationToken) =>
             inner.HasMessageOfKindAsync(id, kind, cancellationToken);
 
+        public Task<Message?> FindMessageAsync(ConversationId conversation, MessageId id, CancellationToken cancellationToken) =>
+            inner.FindMessageAsync(conversation, id, cancellationToken);
+
+        public Task AddReportAsync(MessageReport report, CancellationToken cancellationToken) => inner.AddReportAsync(report, cancellationToken);
+
+        public Task<IReadOnlyDictionary<ConversationId, MessageReport>> GetNewestReportsAsync(
+            IReadOnlyCollection<ConversationId> supportThreads, CancellationToken cancellationToken) =>
+            inner.GetNewestReportsAsync(supportThreads, cancellationToken);
+
+        public Task<IReadOnlyList<MessageReport>> GetReportsByAsync(PlatformActorId person, CancellationToken cancellationToken) =>
+            inner.GetReportsByAsync(person, cancellationToken);
+
+        public Task<int> RemoveReportsByAsync(PlatformActorId person, CancellationToken cancellationToken) => inner.RemoveReportsByAsync(person, cancellationToken);
+
         public Task SaveChangesAsync(CancellationToken cancellationToken) => inner.SaveChangesAsync(cancellationToken);
     }
 
@@ -171,6 +185,57 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal(Teacher, message.OnBehalfOf);
         Assert.True(conversation.Includes(Teacher) && conversation.Includes(Student));
         Assert.Equal((1, 1), await OutboxCountsAsync());
+    }
+
+    private ReportConversationHandler Reporter(ConversationsDbContext db, Func<IConversationRepository, IConversationRepository>? wrap = null)
+    {
+        IConversationRepository repo = new EfConversationRepository(db);
+        if (wrap is not null)
+            repo = wrap(repo);
+        var access = new PartyAccess(new Authority());
+        return new ReportConversationHandler(
+            repo, access, new SendMessageHandler(repo, access, new WriteBasisPolicy(new OpenPlatform(), new LinkedTenant()), TimeProvider.System), TimeProvider.System);
+    }
+
+    // #14135 — the complaint and its words are stored together, the newest of a thread is the one the desk reads, and an erased person's go.
+    [Fact]
+    public async Task AComplaint_RoundTrips_TheNewestIsRead_AndErasureRemovesThePersonsOwn()
+    {
+        await using var db = NewContext();
+        var insult = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Fool"), default);
+        ReportConversationCommand Complain(MessageId? message, MessageReportReason reason) => new(_student, Student, insult.ConversationId, message, reason, null, "Complaint");
+        await Reporter(db).HandleAsync(Complain(null, MessageReportReason.Other), default);
+        var thread = await Reporter(db).HandleAsync(Complain(insult.MessageId, MessageReportReason.Insult), default);
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+        var newest = (await repo.GetNewestReportsAsync([thread], default))[thread];
+        Assert.Equal((insult.MessageId, MessageReportReason.Insult, Teacher), (newest.MessageId!.Value, newest.Reason, newest.Reported));
+        Assert.Equal("Fool", (await repo.FindMessageAsync(newest.ConversationId, insult.MessageId, default))!.Text);
+        Assert.Equal([null, insult.MessageId], (await repo.GetReportsByAsync(_student, default)).Select(r => r.MessageId));
+        Assert.Equal("Insult", await read.Database.SqlQuery<string>(
+            $"SELECT reason AS \"Value\" FROM conversations.message_reports WHERE id = {newest.Id.Value}").SingleAsync());
+
+        Assert.Equal(0, await repo.RemoveReportsByAsync(_teacher, default));
+        Assert.Equal(2, await repo.RemoveReportsByAsync(_student, default));
+        Assert.Empty(await repo.GetNewestReportsAsync([thread], default));
+    }
+
+    // The first complaint also opens the support thread; when another writer opened it first, one complaint is stored and not two.
+    [Fact]
+    public async Task AComplaintThatLosesTheRaceOnTheSupportThread_IsStoredOnce()
+    {
+        await using var db = NewContext();
+        var first = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Fool"), default);
+        var support = await Sender(db).HandleAsync(new SendMessageCommand(_student, Student, ConversationParty.Platform, "Hello"), default);
+
+        await using var late = NewContext();
+        var thread = await Reporter(late, repo => new StaleFirstFind(repo)).HandleAsync(
+            new ReportConversationCommand(_student, Student, first.ConversationId, first.MessageId, MessageReportReason.Insult, null, "Complaint"), default);
+
+        Assert.Equal(support.ConversationId, thread);
+        await using var read = NewContext();
+        Assert.Single(await new EfConversationRepository(read).GetReportsByAsync(_student, default));
     }
 
     // #14135 — the block is a column of the side that set it: it comes back from the database and refuses the other side's next message.

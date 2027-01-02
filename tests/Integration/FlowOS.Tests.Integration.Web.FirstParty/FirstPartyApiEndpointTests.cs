@@ -113,6 +113,7 @@ public abstract class FirstPartyApiEndpointTests
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
         { "PUT", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/block" },
         { "DELETE", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/block" },
+        { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/reports" },
         { "GET", "/api/me/people/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/conversation" },
         { "POST", "/api/me/people/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
         { "GET", "/api/me/spaces/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/conversation" },

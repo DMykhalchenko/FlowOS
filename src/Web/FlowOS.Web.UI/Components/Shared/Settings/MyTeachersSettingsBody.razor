@@ -26,6 +26,7 @@
     {
         <p class="mt-muted" role="alert">@Localizer["MyTeachers.LoadFailed"]</p>
         <button type="button" class="mt-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyTeachers.Retry"]</button>
+        <ConnectionRetry OnReturn="LoadAsync" />
     }
     else if (_data is { Spaces.Count: 0 } && Linked.Count == 0)
     {

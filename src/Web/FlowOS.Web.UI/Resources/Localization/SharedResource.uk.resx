@@ -7179,6 +7179,18 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="App.SignInFailed" xml:space="preserve">
     <value>Увійти не вдалося. Спробуйте ще раз.</value>
   </data>
+  <data name="App.Offline.Title" xml:space="preserve">
+    <value>Немає інтернету</value>
+  </data>
+  <data name="App.Offline.Lede" xml:space="preserve">
+    <value>FlowOS працює зі звʼязком. Сторінка відкриється сама, щойно він зʼявиться.</value>
+  </data>
+  <data name="App.Offline.Kept" xml:space="preserve">
+    <value>Записи й оплати не загубляться</value>
+  </data>
+  <data name="App.Offline.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
   <data name="App.OldBrowser.Title" xml:space="preserve">
     <value>Браузер телефона застарів.</value>
   </data>
@@ -7343,5 +7355,29 @@ FlowOS росте разом із людьми, які ним користуют
   </data>
   <data name="Wizard.Story.Letters" xml:space="preserve">
     <value>Аа</value>
+  </data>
+  <data name="ChatReport.ThreadMessage" xml:space="preserve">
+    <value>Скарга на повідомлення</value>
+  </data>
+  <data name="ChatReport.ThreadPerson" xml:space="preserve">
+    <value>Скарга</value>
+  </data>
+  <data name="ChatReport.Reason.Insult" xml:space="preserve">
+    <value>Образи</value>
+  </data>
+  <data name="ChatReport.Reason.Threat" xml:space="preserve">
+    <value>Погрози</value>
+  </data>
+  <data name="ChatReport.Reason.Spam" xml:space="preserve">
+    <value>Спам</value>
+  </data>
+  <data name="ChatReport.Reason.Fraud" xml:space="preserve">
+    <value>Шахрайство</value>
+  </data>
+  <data name="ChatReport.Reason.Obscene" xml:space="preserve">
+    <value>Непристойне</value>
+  </data>
+  <data name="ChatReport.Reason.Other" xml:space="preserve">
+    <value>Інше</value>
   </data>
 </root>

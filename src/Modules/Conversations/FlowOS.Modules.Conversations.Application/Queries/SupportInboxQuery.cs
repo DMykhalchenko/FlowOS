@@ -39,7 +39,9 @@ public sealed record SupportInboxRow(
     string LastText,
     DateTimeOffset LastAt,
     bool LastFromPlatform,
-    int? TaskNumber);
+    int? TaskNumber,
+    bool LastIsReport = false,
+    string? ReportedText = null);
 
 /// <summary>The rows of the chosen chip, newest first, and the counters of the two chips that carry one.</summary>
 public sealed record SupportInboxResult(IReadOnlyList<SupportInboxRow> Rows, int NewCount, int WaitingCount);
@@ -68,6 +70,8 @@ public sealed class SupportInboxHandler
         var last = await _conversations.GetLastExchangedMessagesAsync(ids, cancellationToken).ConfigureAwait(false);
         var answered = await _conversations.GetPlatformWrittenAsync(ids, cancellationToken).ConfigureAwait(false);
 
+        var reports = await _conversations.GetNewestReportsAsync(ids, cancellationToken).ConfigureAwait(false);
+
         var rows = new List<SupportInboxRow>(threads.Count);
         foreach (var thread in threads)
         {
@@ -77,6 +81,11 @@ public sealed class SupportInboxHandler
 
             var counterpart = thread.PartyA.IsPlatform ? thread.PartyB : thread.PartyA;
             var fromPlatform = message.OnBehalfOf.IsPlatform;
+            // The last word of the thread is a complaint: the row shows the message complained about (board PlatformInboxReport), and only that one is read.
+            var report = reports.TryGetValue(thread.Id, out var newest) && newest.SupportMessageId == message.Id ? newest : null;
+            var reported = report?.MessageId is { } reportedId
+                ? await _conversations.FindMessageAsync(report.ConversationId, reportedId, cancellationToken).ConfigureAwait(false)
+                : null;
             rows.Add(new SupportInboxRow(
                 thread.Id,
                 counterpart.Kind,
@@ -85,7 +94,9 @@ public sealed class SupportInboxHandler
                 Preview(message),
                 message.SentAt,
                 fromPlatform,
-                thread.SupportTaskNumber));
+                thread.SupportTaskNumber,
+                report is not null,
+                reported is { IsRedacted: false } ? Preview(reported) : null));
         }
 
         var open = rows.Where(r => r.State != SupportThreadState.Closed).ToList();
