@@ -109,4 +109,24 @@ public sealed class StoryCardScriptTests
     [Fact]
     public void ABackgroundThatIsAlreadyReadable_IsLeftAsItIs() =>
         Assert.True(Load().Evaluate("veilFor(rgb('#f9f5ee'), ['#58733a', '#3d4f2a'].map(rgb), 3) === null").AsBoolean());
+
+    [Fact]
+    public void ASecondPress_WhileTheShareSheetIsOpening_JoinsTheFirst()
+    {
+        var js = Load();
+        js.Execute("""
+            var opened = 0, close = null, answers = [];
+            var navigator = { canShare: () => true, share: () => ++opened > 1 ? Promise.reject(new Error('already sharing')) : new Promise(done => { close = done; }) };
+            var state = { ready: {} };
+            shareNow(state).then(a => answers.push(a));
+            shareNow(state).then(a => answers.push(a));
+            """);
+        js.Execute("close();");
+
+        Assert.Equal(1, js.Evaluate("opened").AsNumber());
+        Assert.Equal("shared,shared", js.Evaluate("answers.join()").AsString());
+
+        js.Execute("opened = 0; shareNow(state);");
+        Assert.Equal(1, js.Evaluate("opened").AsNumber());
+    }
 }

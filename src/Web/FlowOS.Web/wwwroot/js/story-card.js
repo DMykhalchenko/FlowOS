@@ -290,7 +290,13 @@ function fileOf(state) {
     return state.file;
 }
 
-async function shareNow(state) {
+// A second press while the sheet is opening joins the first: the browser refuses a second share, and the refusal would be answered by saving the file.
+function shareNow(state) {
+    state.sharing ??= shareOnce(state).finally(() => { state.sharing = null; });
+    return state.sharing;
+}
+
+async function shareOnce(state) {
     try {
         const file = state.ready || await fileOf(state);
         if (!navigator.canShare || !navigator.canShare({ files: [file] })) return 'unsupported';
