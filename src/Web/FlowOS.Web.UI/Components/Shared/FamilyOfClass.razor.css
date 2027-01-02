@@ -1,0 +1,2 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.foc-note ::deep .foc-notice { margin: 12px 20px 0; font: 14px/1.45 var(--sans); color: var(--rose-ink); }

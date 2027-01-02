@@ -47,7 +47,9 @@ public sealed record BookedClassDto(
     // The conversation about the class: with the space, or with the organizer of a class that has none. Null when there is nobody to write to.
     string? WriteHref = null,
     // Whether the booking is of a kind that can be moved; the time left is the reader's to check.
-    bool CanMove = false);
+    bool CanMove = false,
+    // No seat for another person: of a hybrid class the hall's seats, which a child would take (#14109). Said apart from Booked, which counts the online part too and may be hidden.
+    bool NoSeatLeft = false);
 
 /// <summary>The membership the booking is on: the visits left after this class, of how many, and the last day.</summary>
 public sealed record BookedClassMembership(int LeftAfter, int Total, DateTimeOffset ValidUntil);

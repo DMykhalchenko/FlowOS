@@ -133,6 +133,16 @@ public sealed class FamilyBookingClientTests
         Assert.Equal((8, 8), (family.Visits, family.Total));
     }
 
+    // #14075 — only a child's own booking of the class is cancelled for them; any other id is refused before the booking is read.
+    [Fact]
+    public async Task ABookingThatIsNotAChilds_IsNotCancelled()
+    {
+        Owned();
+
+        Assert.Equal(CancelOutcome.Failed, await Sut().CancelAsync(_slotId, _actor, Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal(CancelOutcome.Failed, await Sut(flag: false).CancelAsync(_slotId, _actor, Guid.NewGuid(), CancellationToken.None));
+    }
+
     [Fact]
     public async Task ThereIsNothingToOffer_WithTheFlagOff_WithoutAChild_OrToSomeoneElse()
     {
