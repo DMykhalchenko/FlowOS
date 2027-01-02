@@ -2,6 +2,7 @@
 @* ADR-0031 item 6 in the app (#14130) — draws nothing: once the host knows that nobody is signed in, the saved schedule is deleted. The web does it by the address after a sign-out. *@
 @using FlowOS.Web.Offline
 @inject IOfflineSnapshotStore Snapshot
+@inject ILogger<OfflineSnapshotEnd> Logger
 
 @code {
     private bool _deleted;
@@ -15,7 +16,16 @@
             return;
 
         _deleted = SignedOut;
-        if (SignedOut)
+        if (!SignedOut)
+            return;
+
+        try
+        {
             await Snapshot.ClearSnapshotAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The saved schedule could not be deleted after the sign-out.");
+        }
     }
 }
