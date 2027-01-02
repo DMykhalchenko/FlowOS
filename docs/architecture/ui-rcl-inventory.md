@@ -716,4 +716,18 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The read and the press.** `IMembershipInviteClient` (its contract is in `FlowOS.Web.Contracts` now); over HTTP it is `GET /api/me/m/{code}` and `POST …/joining`. The person is the token's, never a parameter.
 - **The code is a credential**, and the segment before it is called `m`, as on the site, so the masks of the logs and of the traces cover it with no rule of their own. Looks and presses spend the count of the gift links (429 `gift_lookups_spent`).
 - **The flag.** With `Release.Memberships.Shared` off the API answers 404 before it looks the code up, and the screen shows «Запрошення не знайдено», as the site does.
+
+## The pages teachers and spaces write, in the app (net11 3.9ag, #14059)
+
+- **One view, two hosts.** `PlatformContentPublicPage` and `PublicContentPage` left the library for the host (two pages of one address stop the app at start) and keep the address, the head of the document and their own reading. The article is `ContentPageView` of the library for both; the app gives it the site for the pictures (`MediaHost`) and the way back (`OnBack`).
+- **The client.** `IContentPageReader` with `ContentPageAddress` (whose page, and which): on the server `ContentPageReader` over the clients the two pages read, in the app `HttpContentPageReader`: `GET /api/me/catalogue/{teachers|spaces}/{slug}/pages/{page}`. `ContentPageBody` draws the article, a missing page and a failed read with a retry.
+- **Who sees it.** What anybody reads on the site: a draft, a page of a hidden teacher and a page of a space that is switched off or withheld (`PublicSpaceGate`) are 404 `not_found`.
+- **Where it leads.** «‹ Name» goes back to the page of the author when it is behind this one and takes its place when it is not; the phone's «back» goes to where the page was opened from. A link in the text follows the rule of every link of the app; «Поділитися» gives the address of the site. A signed-out person's link stays the site's.
+
+## Accepting an invitation in the app (net11 3.9an, #14077)
+
+- **One view, two hosts.** `InviteView` draws every state of `/invite/{token}` from an `InvitationLanding`, inside the frame of `AccountLayout`. The page of the site keeps the sign-in, the limit of lookups across the prerender, the language and the theme; the app's half is `InvitationAcceptance`.
+- **One acceptance.** `InvitationClient` spends a link of any of the three kinds for a signed-in person; the key of the site (`InvitationEndpoints`) and the API both call it. Over HTTP it is `GET /api/me/invite/{token}` and `POST …/acceptance`. `ByThisPress` tells an invitation just accepted from one accepted before.
+- **The token is a credential.** `SecretPathRedactionEnricher` masks the segment after `invite`, on the site's own address too. Looks and presses spend the count of the site's page (60 in 10 minutes, 429 `invitation_lookups_spent`).
+- **A link that does not open** leads a signed-in person home, not to the sign-in.
 - **Signed out, an invitation is the site's** (`ShellTarget.DrawsFor`), as a gift is.

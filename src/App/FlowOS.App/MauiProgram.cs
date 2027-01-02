@@ -163,6 +163,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Memberships.ITeacherGiftOfferClient>(sp => new HttpTeacherGiftOfferClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IGiftRedemptionClient>(sp => new HttpGiftRedemptionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IMembershipInviteClient>(sp => new HttpMembershipInviteClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Account.IInvitationClient>(sp => new HttpInvitationClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));
         // «Викладачі» (#13923): one client for the page and for the card and the sharing sheet of a teacher.
         builder.Services.AddSingleton<FlowOS.Web.Public.IDirectoryReader>(sp => new HttpDirectoryReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
@@ -175,6 +176,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Shop.IPublicShopOrderClient>(sp => sp.GetRequiredService<HttpSpaceShopClient>());
         builder.Services.AddSingleton<FlowOS.Web.Public.ISpacePageReader>(sp => new HttpSpacePageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.ISpaceClassesReader>(sp => new HttpSpaceClassesReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Public.IContentPageReader>(sp => new HttpContentPageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton(sp => new HttpMyTeachersClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.People.IMyTeachersClient>(sp => sp.GetRequiredService<HttpMyTeachersClient>());
         builder.Services.AddSingleton<FlowOS.Web.People.IMyTeachersPageReader>(sp => sp.GetRequiredService<HttpMyTeachersClient>());

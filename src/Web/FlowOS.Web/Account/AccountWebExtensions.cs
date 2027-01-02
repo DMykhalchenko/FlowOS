@@ -16,6 +16,7 @@ public static class AccountWebExtensions
         services.AddScoped<FlowOS.Web.Account.IAccountIdentityReader, FlowOS.Web.Account.AccountIdentityReader>();
 
         services.AddScoped<FlowOS.Web.Account.InvitationLandingResolver>();
+        services.AddScoped<FlowOS.Web.Account.IInvitationClient, FlowOS.Web.Account.InvitationClient>();
 
         // #4151 — the owner-supplied prices and merchant requisites behind the public /pricing page. Absent
         // configuration is a supported state, not a misconfiguration: the page renders its no-price form. A

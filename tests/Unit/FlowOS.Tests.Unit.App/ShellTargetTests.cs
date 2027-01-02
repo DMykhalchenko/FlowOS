@@ -106,6 +106,7 @@ public sealed class ShellTargetTests
     [InlineData("/gift/Ab3_efgh-j0123456789AB?utm_source=telegram")]
     [InlineData("/m/Ab3_efgh-j0123456789AB")]
     [InlineData("/m/Ab3_efgh-j0123456789AB?utm_source=telegram")]
+    [InlineData("/invite/Ab3_efgh-j0123456789AB")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
     [Theory]
@@ -145,7 +146,10 @@ public sealed class ShellTargetTests
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/more")]
     [InlineData("/p")]
     [InlineData("/p/")]
-    [InlineData("/p/olena-koval/pages/about")]
+    [InlineData("/p/olena-koval/pages")]
+    [InlineData("/p/olena-koval/pages/about/more")]
+    [InlineData("/pages/lotus")]
+    [InlineData("/pages/lotus/about/more")]
     [InlineData("/p/olena-koval?sheet=learning")]
     [InlineData("/p/olena-koval?sheet")]
     [InlineData("/p/olena-koval?sheet=gifts&follow=1")]
@@ -157,6 +161,8 @@ public sealed class ShellTargetTests
     [InlineData("/gift/Ab3_efgh-j0123456789AB/more")]
     [InlineData("/m/")]
     [InlineData("/m/Ab3_efgh-j0123456789AB/more")]
+    [InlineData("/invite/")]
+    [InlineData("/invite/Ab3_efgh-j0123456789AB/accept")]
     public void APageTheAppDoesNotHave_IsTheWebs(string path) => Assert.False(ShellTarget.Draws(path));
 
     // #14024 — the app's sign-in does not come back to a link, so a gift opened by a signed-out person is the site's; everything else is decided by the address alone.
@@ -165,6 +171,8 @@ public sealed class ShellTargetTests
     [InlineData("/gift/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/m/Ab3_efgh-j0123456789AB", true, true)]
     [InlineData("/m/Ab3_efgh-j0123456789AB", false, false)]
+    [InlineData("/invite/Ab3_efgh-j0123456789AB", true, true)]
+    [InlineData("/invite/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true, true)]
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b?order=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", false, false)]
     [InlineData("/p/olena-koval?sheet=gifts", true, true)]
@@ -174,6 +182,20 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus/шукаю?format=group", false, false)]
     [InlineData("/шукаю", false, false)]
     public void AGift_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn) => Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
+
+    // #14059 — what a teacher or a space wrote is public on the site; the app reads it as the person.
+    [Theory]
+    [InlineData("/p/olena-koval/pages/about", true, true)]
+    [InlineData("/P/olena-koval/Pages/about/?from=feed#what", true, true)]
+    [InlineData("/pages/lotus/first-class", true, true)]
+    [InlineData("/p/olena-koval/pages/about", false, false)]
+    [InlineData("/pages/lotus/first-class", false, false)]
+    public void AWrittenPage_IsOpenedInTheApp_OnlyForOneWhoIsSignedIn(string path, bool signedIn, bool drawn)
+    {
+        Assert.Equal(drawn, ShellTarget.DrawsFor(signedIn, path));
+        Assert.True(ShellTarget.IsWritten(path));
+        Assert.False(ShellTarget.IsTeacher(path));
+    }
 
     // #14041 — the help is public on the site; the app reads it as the person, and only its own two addresses.
     [Theory]

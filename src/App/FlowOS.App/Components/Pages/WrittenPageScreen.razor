@@ -1,0 +1,52 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* A page a teacher or a space wrote, in the app (net11 3.9ag, #14059), at the site's own addresses and in the site's view (board ContentPage): a reading page with no head and no dock. *@
+@page "/p/{Teacher}/pages/{PageSlug}"
+@page "/pages/{Space}/{PageSlug}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.App.PlatformServices
+@using FlowOS.ClientHttp
+@using FlowOS.Web.Components.Pages.Public
+@using FlowOS.Web.Public
+@inject IJSRuntime JS
+@inject FirstPartyHttpOptions Host
+
+@if (Actor is { } actor)
+{
+    <ContentPageBody ActorId="actor" Address="Written" MediaHost="@Host.BaseAddress.GetLeftPart(UriPartial.Authority)" OnAuthor="ToAuthorAsync"
+                     OnLeave="@(() => LeavePageAsync(Written.AuthorPath))" OnFailure="EndWhenSignedOut" />
+}
+
+@code {
+    [Parameter] public string? Teacher { get; set; }
+
+    [Parameter] public string? Space { get; set; }
+
+    [Parameter] public string PageSlug { get; set; } = "";
+
+    private ContentPageAddress Written => new(Teacher is not null, Teacher ?? Space ?? "", PageSlug);
+
+    private string? _shown;
+
+    protected override string Address => Written.Path;
+
+    protected override bool SheetOpen => false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (_shown == Address)
+            return;
+
+        _shown = Address;
+        // The page of the shell scrolls, not the document, and it keeps the place of whatever was shown before.
+        await ShowFromTopAsync();
+    }
+
+    // Back to the page of the author this one was opened from; one opened from elsewhere gives its place to it.
+    private async Task ToAuthorAsync()
+    {
+        if (!await JS.GoBackToAsync(Written.AuthorPath))
+            Navigation.NavigateTo(Written.AuthorPath, replace: true);
+    }
+}

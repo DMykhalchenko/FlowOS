@@ -1451,6 +1451,81 @@
         ]
       }
     },
+    "/api/me/catalogue/teachers/{slug}/pages/{page}": {
+      "get": {
+        "summary": "A page that the teacher wrote: what anybody reads at /p/{slug}/pages/{page}.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrittenPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No published page at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The teacher's own address, as in /p/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "The address of the page itself, the last part of its address on the site.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/catalogue/teachers/{slug}/plans/{planId}/gift": {
       "get": {
         "summary": "A teacher's plan sold as a gift.",
@@ -1859,6 +1934,81 @@
             "in": "path",
             "required": true,
             "description": "The space's own address, as in /s/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/catalogue/spaces/{slug}/pages/{page}": {
+      "get": {
+        "summary": "A page that the space wrote: what anybody reads at /pages/{slug}/{page}.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrittenPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No published page at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The space's own address, as in /s/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "The address of the page itself, the last part of its address on the site.",
             "schema": {
               "type": "string"
             }
@@ -7908,6 +8058,146 @@
         "parameters": [
           {
             "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/invite/{token}": {
+      "get": {
+        "summary": "An invitation by the token of its link: from a teacher to a student, or from a space to its client or instructor. The token is a credential: it is masked in the logs.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "Who invites, whom, until when, and whether the link still opens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No invitation has this token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's, with Retry-After; or `invitation_lookups_spent`: this address opened too many invitations (60 in 10 minutes, shared with the page of the site).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/invite/{token}/acceptance": {
+      "post": {
+        "summary": "Accepts the invitation for this person. A link that no longer opens is answered with its reason; `byThisPress` tells the two apart.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "Who invites, whom, until when, and whether the link still opens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No invitation has this token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The person cannot accept it; the error is the domain code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's, with Retry-After; or `invitation_lookups_spent`: this address opened too many invitations (60 in 10 minutes, shared with the page of the site).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
             "in": "path",
             "required": true,
             "schema": {
@@ -15319,6 +15609,218 @@
               "null"
             ],
             "description": "Whether the caller has the space among the favourites; null where the key is not offered."
+          }
+        }
+      },
+      "WrittenPage": {
+        "type": "object",
+        "required": [
+          "page",
+          "author"
+        ],
+        "properties": {
+          "page": {
+            "type": "object",
+            "required": [
+              "slug",
+              "title",
+              "blocks",
+              "effectiveTitle",
+              "effectiveDescription",
+              "effectiveOgImageUrl",
+              "effectiveOgImageMediaRef",
+              "publishedAt",
+              "tenantName",
+              "tenantCity",
+              "updatedAt"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "order",
+                    "blockType",
+                    "headingText",
+                    "headingLevel",
+                    "markdown",
+                    "ctaLabel",
+                    "ctaUrl",
+                    "ctaTenantFact",
+                    "embedUrl",
+                    "embedCaption",
+                    "imageMediaRef",
+                    "imageAltText",
+                    "imageCaption",
+                    "galleryItems"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "order": {
+                      "type": "integer"
+                    },
+                    "blockType": {
+                      "type": "string",
+                      "description": "Heading, RichText, Cta, Embed, Image or Gallery; the fields of the other kinds are null."
+                    },
+                    "headingText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "headingLevel": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "markdown": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ctaLabel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ctaUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "An address of the site, a full link or tel:."
+                    },
+                    "ctaTenantFact": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "embedUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "embedCaption": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "imageMediaRef": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "imageAltText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "imageCaption": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "galleryItems": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "mediaRef",
+                          "altText",
+                          "caption"
+                        ],
+                        "properties": {
+                          "mediaRef": {
+                            "type": "string"
+                          },
+                          "altText": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "effectiveTitle": {
+                "type": "string"
+              },
+              "effectiveDescription": {
+                "type": "string"
+              },
+              "effectiveOgImageUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "effectiveOgImageMediaRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "publishedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "tenantName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tenantCity": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "updatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "author": {
+            "type": "string",
+            "description": "The name of the teacher or the space."
           }
         }
       },
