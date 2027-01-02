@@ -2,6 +2,7 @@
 @* The page of a teacher for a screen with no server behind it (#13988): reads the page the site draws and shows it, or says why it cannot. «В обране» is one press: the person here is signed in. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Errors
+@using FlowOS.Web.LearningPaths
 @using FlowOS.Web.People
 @using FlowOS.Web.Public
 @inject ITeacherPageReader Pages
@@ -17,6 +18,8 @@
                  OwnerGalleryHref="@(page.Profile.ActorId == ActorId ? "/practitioner/profile/edit?active=gallery&from=public" : null)"
                  ShowFavorite="@(page.Favorite is not null)" Favorited="@(page.Favorite == true)" FavoriteBusy="_busy" OnFavorite="ToggleFavoriteAsync"
                  Notice="@_notice" PanelOpen="PanelOpen" OnBook="OnBook" OnBack="OnBack" />
+    <LearningPlanStart ActorId="ActorId" Page="PlanPageKind.Teacher" Slug="@Slug" OwnerName="@(page.Profile.DisplayName)" Own="@(page.Profile.ActorId == ActorId)"
+                       ListOpen="@(Sheet == LearningPlanSheets.Sheet)" PlanSlug="@Plan" OnClose="OnPlansClose" OnFailure="OnFailure" />
 }
 else
 {
@@ -47,6 +50,11 @@ else
     [Parameter] public string? Sheet { get; set; }
 
     [Parameter] public EventCallback OnSheetClose { get; set; }
+
+    [Parameter] public string? Plan { get; set; }
+
+    /// <summary>Closes the learning plans open over the page; told the address under them.</summary>
+    [Parameter] public EventCallback<string> OnPlansClose { get; set; }
 
     [Parameter] public string? MediaHost { get; set; }
 
