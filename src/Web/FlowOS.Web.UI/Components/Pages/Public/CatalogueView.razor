@@ -207,11 +207,13 @@
         {
             <p class="pd-note" role="alert">@Localizer["Directory.Error"]</p>
             <button type="button" class="pd-key" @onclick="ReloadAsync">@Localizer["Directory.TryAgain"]</button>
+            <ConnectionRetry OnReturn="ReloadAsync" />
         }
         else if (!WantsTeachers && _studiosError)
         {
             <p class="pd-note" role="alert">@Localizer["Directory.Studios.Error"]</p>
             <button type="button" class="pd-key" @onclick="ReloadStudiosAsync">@Localizer["Directory.TryAgain"]</button>
+            <ConnectionRetry OnReturn="ReloadStudiosAsync" />
         }
         else if (Cards.Count == 0)
         {

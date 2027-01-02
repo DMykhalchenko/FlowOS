@@ -17,6 +17,7 @@
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject ShellBrowser Browser
 @inject ShellSession Session
+@inject ShellConnection Connection
 @inject ShellBack Back
 @inject ShellColumnBack ColumnBack
 @inject SheetHostState Sheets
@@ -58,9 +59,14 @@
             }
         </header>
     }
+    @* One who is signed out has the screen «Немає інтернету» instead (Home.razor). *@
+    @if (_actor is not null && Connection.IsLost)
+    {
+        <ConnectionBand />
+    }
     @* The calendar, the messages, the memberships, the plans and the teachers fill their page and pin their head by the rules the library keeps for `.flow-content` (app.css), so their page carries that name here too. *@
     <main class="sh-main @(_actor is not null ? "sh-main--dock" : null) @(OnPage("/calendar") || OnPage("/me/memberships") || OnPage("/me/plans") || OnPage("/me/teachers") || ShellTarget.IsMessages(Here) ? "flow-content" : null)">
-        <CascadingValue Value="_onFailure" IsFixed="true"><CascadingValue Value="_return" IsFixed="true">@Body</CascadingValue></CascadingValue>
+        <CascadingValue Value="_onFailure" IsFixed="true"><CascadingValue Value="_return" IsFixed="true"><CascadingValue Value="_connected" IsFixed="true">@Body</CascadingValue></CascadingValue></CascadingValue>
         @* The article of the page is found as the sheet is drawn, so it is drawn anew once the articles are here. *@
         @if (_actor is not null)
         {
@@ -69,13 +75,13 @@
     </main>
     @if (_actor is not null && !Back.CoversDock)
     {
-        <CascadingValue Value="_onFailure" IsFixed="true">
+        <CascadingValue Value="_onFailure" IsFixed="true"><CascadingValue Value="_connected" IsFixed="true">
             <FlowDock @ref="_dock" OnColumn="ColumnMoved">
                 <MenuPerson>
                     <PersonCard Person="Person.Current" PublicHost="@Host.BaseAddress.Authority" OnElsewhere="Follow" OnSignOut="SignOutAsync" SigningOut="_signingOut" />
                 </MenuPerson>
             </FlowDock>
-        </CascadingValue>
+        </CascadingValue></CascadingValue>
     }
     <FlowNotices />
 </div>
@@ -89,9 +95,10 @@
     private bool _signingOut;
     private ScreenFailure _onFailure = _ => false;
     private readonly ScreenReturn _return = new();
+    private readonly ConnectionReturn _connected = new();
 
-    // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
-    private bool HeadShown => _actor is not null || Session.RestoreUnanswered || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
+    // The screen before the sign-in and the one that says there is no internet have a wordmark of their own and no head (boards AppStart, Offline).
+    private bool HeadShown => _actor is not null || (Session.RestoreUnanswered && !Connection.IsLost && !Connection.IsReturning) || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
 
     protected override void OnInitialized()
     {
@@ -107,6 +114,8 @@
         Browser.CameBack += ReadAgain;
         Session.Changed += Redraw;
         Browser.InFront += CountAgain;
+        Connection.Changed += Redraw;
+        Connection.Returned += ReadFailed;
         Back.Changed += Redraw;
         Sheets.InPlaceChanged += FollowBack;
     }
@@ -161,6 +170,15 @@
         if (_actor is { } person)
             _ = InvokeAsync(() => Person.ReadAsync(person, CancellationToken.None));
         _return.Tell();
+    }
+
+    // The name and the photo in the head are read once per person, so a start that lost them asks here.
+    private void ReadFailed()
+    {
+        _connected.Tell();
+        if (_actor is { } person && Person.Current is null)
+            _ = InvokeAsync(() => Person.ReadAsync(person, CancellationToken.None));
+        CountAgain();
     }
 
     // The head stays while the pages change: every step of the person is a moment to ask what is new, and it marks the key of the open page.
@@ -285,6 +303,8 @@
         Browser.CameBack -= ReadAgain;
         Session.Changed -= Redraw;
         Browser.InFront -= CountAgain;
+        Connection.Changed -= Redraw;
+        Connection.Returned -= ReadFailed;
         Back.Changed -= Redraw;
         Sheets.InPlaceChanged -= FollowBack;
         ColumnBack.Set(this, null);

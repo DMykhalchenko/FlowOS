@@ -1,0 +1,10 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<SharedResource> Shared
+@* #14129 — the band of an app with no network over an open screen (board ConnOffline). On the web the same band is drawn by circuit-reconnect.js, which has no circuit to draw it with.
+   The veil lets every touch through, so the screen can be scrolled; what may not be pressed is stopped by the host's own script. *@
+<div class="cb-band" data-testid="connection-band">
+    <div class="flow-conn-band" role="status" aria-live="polite">
+        <span class="flow-conn-dot" aria-hidden="true"></span>
+        <span class="flow-conn-text"><b>@Shared["Common.ConnOfflineLead"]</b> <span>@Shared["Common.ConnOfflineRest"]</span></span>
+    </div>
+</div>

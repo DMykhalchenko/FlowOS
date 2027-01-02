@@ -38,6 +38,7 @@
     {
         <p class="msr-muted" role="alert">@Localizer["MySeek.LoadFailed"]</p>
         <button type="button" class="msr-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MySeek.Retry"]</button>
+        <ConnectionRetry OnReturn="LoadAsync" />
     }
     else if (_rows.Count == 0)
     {

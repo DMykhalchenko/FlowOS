@@ -19,6 +19,7 @@
         <button type="button" class="fer-retry" @onclick="OnRetry">
             @(RetryText ?? Shared["Common.Retry"].Value)
         </button>
+        <ConnectionRetry OnReturn="OnRetry" />
     }
 </div>
 
