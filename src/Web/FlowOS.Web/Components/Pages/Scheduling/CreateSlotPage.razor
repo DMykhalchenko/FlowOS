@@ -46,6 +46,7 @@
 @inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
 @inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 @inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
+@inject FlowOS.Web.Booking.IStudioPublicLinkClient StudioLinks
 @inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.Web.Student.IStudentClient StudentClient
@@ -76,7 +77,7 @@ else if (ResumeDecisionPending)
 else if (_created is { } made)
 {
     @* #14115 — a teacher's own class was just made: the message with its link to send to the students, before the calendar. *@
-    <EventCreated Model="made.Model" SlotId="made.SlotId" Place="@made.Place" OwnName="@_ownName" PublicSlug="@_ownPublicSlug" Desk="made.Desk" OnDone="LeaveCreatedAsync" />
+    <EventCreated Model="made.Model" SlotId="made.SlotId" Place="@made.Place" HallStudioSlug="@made.HallStudioSlug" OwnName="@_ownName" PublicSlug="@_ownPublicSlug" Desk="made.Desk" OnDone="LeaveCreatedAsync" />
 }
 else if (UseWizard && !_requiresSpaceOnboarding)
 {
@@ -567,18 +568,36 @@ else
         await SaveWizardPublishCoreAsync(wizard);
         if (_afterSave is not null && _createdOwnSlotId is { } slotId && _resumedDraft is null)
         {
-            var hall = wizard.Place == EventPlace.InStudio
-                ? _rentals.FirstOrDefault(r => r.StudioTenantId == wizard.RentalStudioId && r.HallId == wizard.RentalHallId)?.HallName
-                : null;
-            _created = new CreatedOwnClass(wizard, slotId, hall, await Viewport.IsDeskAsync());
-            return;
+            // A class in a rented hall is booked on the page of the hall's studio: /events/{id}/book answers NotFound for a slot with a tenant. No slug, no link to hand over — the calendar, as before.
+            var hallStudio = !wizard.IsOnline && wizard.Place == EventPlace.InStudio ? wizard.RentalStudioId : null;
+            var slug = hallStudio is { } studio ? await HallStudioSlugAsync(studio) : null;
+            if (hallStudio is null || slug is not null)
+            {
+                var hall = _rentals.FirstOrDefault(r => hallStudio is not null && r.StudioTenantId == hallStudio && r.HallId == wizard.RentalHallId)?.HallName;
+                _created = new CreatedOwnClass(wizard, slotId, hall, slug, await Viewport.IsDeskAsync());
+                return;
+            }
         }
 
         await LeaveAfterSaveAsync(wizard);
     }
 
+    private async Task<string?> HallStudioSlugAsync(Guid studio)
+    {
+        try
+        {
+            return await StudioLinks.GetSlugAsync(new TenantId(studio), CancellationToken.None) is { Length: > 0 } slug ? slug : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The class exists already; only the message with its link is lost.
+            Logger.LogWarning(ex, "Reading the address of the studio {StudioId} whose hall the class was created in failed", studio);
+            return null;
+        }
+    }
+
     // #14115 — the class just created by a teacher in her own name, while its link is on the screen; «Готово» goes where the save would have gone at once.
-    private sealed record CreatedOwnClass(EventWizardModel Model, Guid SlotId, string? Place, bool Desk);
+    private sealed record CreatedOwnClass(EventWizardModel Model, Guid SlotId, string? Place, string? HallStudioSlug, bool Desk);
 
     private CreatedOwnClass? _created;
     private Guid? _createdOwnSlotId;

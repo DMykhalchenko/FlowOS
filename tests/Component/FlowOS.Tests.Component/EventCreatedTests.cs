@@ -55,6 +55,24 @@ public sealed class EventCreatedTests : FlowOSTestContext
         Assert.EndsWith($"/events/{SlotId}/book?utm_source=link&utm_medium=flowos", text, StringComparison.Ordinal);
     }
 
+    // A slot in a rented hall carries the hall's tenant, and /events/{id}/book answers NotFound for one: its booking page is the studio's.
+    [Fact]
+    public async Task AClassInARentedHall_IsBookedOnThePageOfTheHallsStudio()
+    {
+        var model = Class(m => { m.SetPlace(EventPlace.InStudio); m.SetRental(Guid.NewGuid(), Guid.NewGuid()); });
+        var cut = Render<EventCreated>(p => p.Add(x => x.Model, model).Add(x => x.SlotId, SlotId).Add(x => x.Place, "Small hall").Add(x => x.HallStudioSlug, "dykhannia"));
+
+        await PressAsync(cut, "Copy");
+        await PressAsync(cut, "Share");
+
+        var copied = (string)Assert.Single(_share.Invocations["copyText"]).Arguments[0]!;
+        Assert.Contains("Small hall", copied, StringComparison.Ordinal);
+        Assert.EndsWith($"/s/dykhannia/book/{SlotId}?utm_source=link&utm_medium=flowos", copied, StringComparison.Ordinal);
+        Assert.EndsWith($"/s/dykhannia/book/{SlotId}?utm_source=link&utm_medium=flowos", (string)Assert.Single(_share.Invocations["shareOrCopy"]).Arguments[0]!, StringComparison.Ordinal);
+        Assert.Contains("/s/dykhannia/book/7c1e…", cut.Find("[data-testid=created-message]").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("/events/", cut.Markup, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Share_GivesTheSameLink_Once()
     {

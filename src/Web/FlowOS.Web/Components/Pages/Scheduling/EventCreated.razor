@@ -56,6 +56,9 @@ else
     // The rented hall the class stands in, when it is not at an address.
     [Parameter] public string? Place { get; set; }
 
+    // The slug of the studio that hall belongs to: such a class is booked on the studio's page, every other one on its own (/events/{id}/book refuses a slot with a tenant).
+    [Parameter] public string? HallStudioSlug { get; set; }
+
     [Parameter] public string? OwnName { get; set; }
 
     // The slug of the teacher's page while it is public; without one the row is not drawn.
@@ -101,9 +104,11 @@ else
 
     private string ShownHost => new Uri(Origin).Authority;
 
-    private string BookingLink => EntryPointLinks.Mark($"{Origin}/events/{SlotId}/book", EntryPointLinks.Link);
+    private string BookingLink => EntryPointLinks.Mark(Origin + BookingPath(SlotId.ToString()), EntryPointLinks.Link);
 
-    private string ShownBookingLink => $"{ShownHost}/events/{SlotId.ToString()[..4]}…/book";
+    private string ShownBookingLink => ShownHost + BookingPath(SlotId.ToString()[..4] + "…");
+
+    private string BookingPath(string slot) => HallStudioSlug is null ? $"/events/{slot}/book" : $"/s/{HallStudioSlug}/book/{slot}";
 
     private string[] Lines =>
     [

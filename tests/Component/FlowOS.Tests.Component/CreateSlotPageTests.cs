@@ -1855,6 +1855,35 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
+    // The link of a class in a rented hall is on the page of the hall's studio; where that page has no address, no dead link is offered.
+    [Theory]
+    [InlineData("dykhannia")]
+    [InlineData(null)]
+    public async Task AClassInARentedHall_ShowsTheLinkOfTheHallsStudio_OrGoesToTheCalendar(string? slug)
+    {
+        var studio = Guid.NewGuid();
+        var links = Substitute.For<FlowOS.Web.Booking.IStudioPublicLinkClient>();
+        links.GetSlugAsync(new TenantId(studio), Arg.Any<CancellationToken>()).Returns(slug);
+        Services.AddSingleton(links);
+        var (cut, host, _) = RenderWizardWithNoStudio();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(studio, Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "open-own"], _scheduleClient.RentedSequence);
+        if (slug is null)
+        {
+            Assert.Empty(cut.FindComponents<EventCreated>());
+            Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+        }
+        else
+        {
+            Assert.Equal(slug, cut.FindComponent<EventCreated>().Instance.HallStudioSlug);
+        }
+    }
+
     [Fact]
     public async Task ASeriesOfATeacherWithNoStudio_GoesStraightToTheCalendar()
     {
