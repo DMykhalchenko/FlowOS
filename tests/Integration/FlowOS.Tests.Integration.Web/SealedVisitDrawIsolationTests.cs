@@ -83,7 +83,7 @@ public sealed class SealedVisitDrawIsolationTests : IAsyncLifetime
             provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<SealedVisitConsumptionAdapter>.Instance, TimeProvider.System,
             new TeacherVisitRedemption(
                 provider.GetRequiredService<IServiceScopeFactory>(), Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(),
-                new StudioTime(new ConfigurationBuilder().Build()), NullLogger<TeacherVisitRedemption>.Instance));
+                new StudioTime(new ConfigurationBuilder().Build()), NullLogger<TeacherVisitRedemption>.Instance, TimeProvider.System));
 
         var failed = await port.ConsumeAsync(tenant, Guid.NewGuid(), ClassEndedAt,
             [
