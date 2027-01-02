@@ -29,12 +29,14 @@ public sealed class FlowSwatchesTests : FlowOSTestContext
     [InlineData("ArrowLeft", 1)]
     public void TheArrows_GoRound(string key, int expected)
     {
+        JSInterop.SetupVoid("flowSegmentedFocus", _ => true).SetVoidResult();
         var picked = -1;
         var cut = Render<FlowSwatches>(p => p.Add(c => c.Items, Items).Add(c => c.ActiveIndex, 2).Add(c => c.ActiveIndexChanged, i => picked = i));
 
         cut.Find("[role=radiogroup]").KeyDown(new KeyboardEventArgs { Key = key });
 
         Assert.Equal(expected, picked);
+        Assert.Equal(expected, Assert.Single(JSInterop.Invocations["flowSegmentedFocus"]).Arguments[1]);
     }
 
     [Fact]

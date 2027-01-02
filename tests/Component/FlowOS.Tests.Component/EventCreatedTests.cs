@@ -71,6 +71,9 @@ public sealed class EventCreatedTests : FlowOSTestContext
         Assert.EndsWith($"/s/dykhannia/book/{SlotId}?utm_source=link&utm_medium=flowos", (string)Assert.Single(_share.Invocations["shareOrCopy"]).Arguments[0]!, StringComparison.Ordinal);
         Assert.Contains("/s/dykhannia/book/7c1e…", cut.Find("[data-testid=created-message]").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("/events/", cut.Markup, StringComparison.Ordinal);
+
+        cut.Find("button.ecr-story").Click();
+        Assert.EndsWith($"/s/dykhannia/book/{SlotId}?utm_source=story&utm_medium=flowos", (string)_share.Invocations["copyText"][^1].Arguments[0]!, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -147,7 +150,7 @@ public sealed class EventCreatedTests : FlowOSTestContext
     {
         var cut = RenderCreated(desk: true);
         cut.Find("button.ecr-story").Click();
-        cut.Find("input[name=est-own]").Input("A guitar is waiting for you");
+        cut.Find("input[name=est-own]").Change("A guitar is waiting for you");
 
         await PressAsync(cut, "Done");
 

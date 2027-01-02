@@ -182,7 +182,7 @@ else
     // The sticker of the story needs the link, so it is on the clipboard by the time the picture is shown (DEC-341, the mark `story`).
     private async Task OpenStoryAsync()
     {
-        _linkCopied = await OptionalJsModule.InvokeAsync<bool>(await ShareModuleAsync(), Logger, "copyText", EntryPointLinks.Mark($"{Origin}/events/{SlotId}/book", EntryPointLinks.Story));
+        _linkCopied = await OptionalJsModule.InvokeAsync<bool>(await ShareModuleAsync(), Logger, "copyText", EntryPointLinks.Mark(Origin + BookingPath(SlotId.ToString()), EntryPointLinks.Story));
         _storyOpen = true;
     }
 

@@ -36,7 +36,7 @@
         </div>
         <FlowPanelActions />
         <aside class="flow-create-summary" aria-label="@Shared["Wizard.Preview"]">
-            <EventStoryPicture @ref="_picture" Picture="Model.Draw()" Label="@PictureLabel" Class="est-picture est-picture--desk" OnMoved="Moved" />
+            <EventStoryPicture @ref="_picture" Picture="Shown" Label="@PictureLabel" Class="est-picture est-picture--desk" OnMoved="Moved" />
         </aside>
     </div>
 }
@@ -58,7 +58,7 @@ else
                         break;
                     default:
                         <div class="est-stage">
-                            <EventStoryPicture @ref="_picture" Picture="Model.Draw()" Label="@PictureLabel" Class="est-picture" OnMoved="Moved" />
+                            <EventStoryPicture @ref="_picture" Picture="Shown" Label="@PictureLabel" Class="est-picture" OnMoved="Moved" />
                             <div class="est-tools">
                                 <ActionRow Keys="Tools" Variant="column" Label="@Shared["Wizard.Story.Title"]" />
                                 <FlowUpload Label="@Shared["Wizard.Story.OwnPhoto"]" CropShape="CropShape.Story" KeepAs="@NextPhoto" OnKept="PhotoKept" StatusInHost="true" TriggerClass="est-photo">
@@ -98,6 +98,31 @@ else
     private int _dockToken;
     private Step _dockStep;
 
+    // What is being typed is on the picture at once, while the field keeps its committed value: FlowLineField is not re-rendered under the fingers (its own rule).
+    private string? _typedTitle;
+    private string? _typedOwnLine;
+
+    private StoryPicture Shown
+    {
+        get
+        {
+            var picture = Model.Draw();
+            return picture with { Title = _typedTitle?.Trim() ?? picture.Title, Own = _typedOwnLine?.Trim() ?? picture.Own };
+        }
+    }
+
+    private void SetTitle(string? title)
+    {
+        Model.Title = title ?? string.Empty;
+        _typedTitle = null;
+    }
+
+    private void SetOwnLine(string? line)
+    {
+        Model.OwnLine = line ?? string.Empty;
+        _typedOwnLine = null;
+    }
+
     // A new name for every photo, so the picture sees that it is another one.
     private string NextPhoto => $"{PhotoOwner}.{Model.PhotosTaken + 1}";
 
@@ -109,7 +134,7 @@ else
     {
         get
         {
-            var shown = Model.Draw();
+            var shown = Shown;
             return Shared["Wizard.Story.Title"] + ": " + string.Join(", ", new[] { shown.Title, shown.Own, string.Join(", ", shown.When), shown.Place, shown.Price }.Where(t => !string.IsNullOrWhiteSpace(t)));
         }
     }
@@ -150,11 +175,11 @@ else
         }
     }
 
-    private RenderFragment SmallPicture => @<div class="est-small"><EventStoryPicture Picture="Model.Draw()" Label="@PictureLabel" Class="est-picture est-picture--small" /></div>;
+    private RenderFragment SmallPicture => @<div class="est-small"><EventStoryPicture Picture="Shown" Label="@PictureLabel" Class="est-picture est-picture--small" /></div>;
 
     private RenderFragment TextFields => @<div class="est-fields">
-        <FlowLineField Label="@Shared["Wizard.Story.Heading"]" LabelUp="true" Name="est-heading" MaxLength="EventWizardModel.TitleMaxLength" Value="@Model.Title" ValueChanged="@((string? v) => Model.Title = v ?? string.Empty)" ValueExpression="@(() => Model.Title)" />
-        <FlowLineField Label="@Shared["Wizard.Story.OwnLine"]" LabelUp="true" Name="est-own" MaxLength="EventStoryModel.OwnLineMaxLength" Value="@Model.OwnLine" ValueChanged="@((string? v) => Model.OwnLine = v ?? string.Empty)" ValueExpression="@(() => Model.OwnLine)" />
+        <FlowLineField Label="@Shared["Wizard.Story.Heading"]" LabelUp="true" Name="est-heading" MaxLength="EventWizardModel.TitleMaxLength" Value="@Model.Title" ValueChanged="SetTitle" OnLiveInput="@(v => _typedTitle = v)" ValueExpression="@(() => Model.Title)" />
+        <FlowLineField Label="@Shared["Wizard.Story.OwnLine"]" LabelUp="true" Name="est-own" MaxLength="EventStoryModel.OwnLineMaxLength" Value="@Model.OwnLine" ValueChanged="SetOwnLine" OnLiveInput="@(v => _typedOwnLine = v)" ValueExpression="@(() => Model.OwnLine)" />
         <p class="est-label" id="est-show">@Shared["Wizard.Story.Show"]</p>
         <FlowToggleChips Items="Parts" LabelledBy="est-show" IsOn="IsShown" OnToggled="Toggle" />
     </div>;

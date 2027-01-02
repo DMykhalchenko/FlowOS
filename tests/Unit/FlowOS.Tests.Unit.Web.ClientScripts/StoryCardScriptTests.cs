@@ -70,8 +70,8 @@ public sealed class StoryCardScriptTests
     {
         var js = Load();
 
-        Assert.Equal("Олена Коваль|Гітара для|початківців|Запис|flowos.in.ua/p/olena-koval",
-            js.Evaluate("layout(picture({ when: [], place: null, price: null }), measure).lines.map(l => l.text).join('|')").AsString());
+        Assert.Equal("Олена Коваль|Гітара|Запис|flowos.in.ua/p/olena-koval",
+            js.Evaluate("layout(picture({ title: 'Гітара', when: [], place: null, price: null }), measure).lines.map(l => l.text).join('|')").AsString());
     }
 
     [Fact]

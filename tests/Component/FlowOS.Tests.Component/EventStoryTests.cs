@@ -73,8 +73,10 @@ public sealed class EventStoryTests : FlowOSTestContext
         var cut = RenderStory();
         Tool(cut, 0);
 
-        cut.Find("input[name=est-heading]").Input("Guitar by the fountain");
-        cut.Find("input[name=est-own]").Input("A guitar is waiting for you");
+        cut.Find("input[name=est-heading]").Input("Guitar by");
+        Assert.Equal(("Guitar by", "Guitar for beginners"), (Drawn.Title, _model.Title));
+        cut.Find("input[name=est-heading]").Change("Guitar by the fountain");
+        cut.Find("input[name=est-own]").Change("A guitar is waiting for you");
         cut.FindAll(".ftc-chip")[2].Click();
 
         Assert.Equal(("Guitar by the fountain", "A guitar is waiting for you", null, "The park"), (Drawn.Title, Drawn.Own, Drawn.Price, Drawn.Place));
