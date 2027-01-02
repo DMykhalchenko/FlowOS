@@ -44,6 +44,8 @@
             var lockKey = Correcting ? row.CorrectionLock : null;
             var editable = Correcting && row.CorrectionLock is null && row.ActorId is not null;
             var removable = editable && row.IsRemovableWalkIn;
+            // DEC-459 — taking the mark off gives the drawn visit back, and the row says so before it is done.
+            var returnsVisit = editable && present && row.VisitDrawn;
             // D52-X59/X59a (board AttendNamesakes) — a repeated name carries the phone tail, or «номер приховано», after it and in the switch's name («Марія, •• 45 67 — присутня»).
             var difference = row.Namesake is { } namesake ? namesake.PhoneTail ?? Localizer["Roster.PhoneHidden"].Value : null;
             var spoken = difference is null ? name : $"{name}, {difference}";
@@ -72,7 +74,13 @@
                                     OnToggle="@(() => OnToggle.InvokeAsync(row))" />
                         @if (editable)
                         {
-                            <button type="button" class="wcl-act wcl-act--flip" disabled="@Busy" @onclick="@(() => OnToggle.InvokeAsync(row))">@(present ? Localizer["Detail.Correct.MarkAbsent"] : Localizer["Detail.Correct.MarkPresent"])</button>
+                            <span class="wcl-fix">
+                                <button type="button" class="wcl-act wcl-act--flip" disabled="@Busy" @onclick="@(() => OnToggle.InvokeAsync(row))">@(present ? Localizer["Detail.Correct.MarkAbsent"] : Localizer["Detail.Correct.MarkPresent"])</button>
+                                @if (returnsVisit)
+                                {
+                                    <span class="wcl-fix-note">@Localizer["Detail.Correct.VisitReturns.Short"]</span>
+                                }
+                            </span>
                         }
                     }
                     @if (lockKey is not null)
@@ -83,6 +91,10 @@
                 @if (lockKey is not null)
                 {
                     <p class="wcl-reason" role="note">@Localizer[$"Detail.Correct.Lock.{LockName(lockKey)}"]</p>
+                }
+                @if (returnsVisit)
+                {
+                    <p class="wcl-reason wcl-returns" role="note">@Localizer["Detail.Correct.VisitReturns"]</p>
                 }
                 @if (present && OwedOf(row) is { } owed)
                 {
@@ -149,12 +161,11 @@
     private bool IsSettled(RosterRowDto row)
         => Payments.IsPriced && Payments.Owed.TryGetValue(row.PartId, out var owed) && owed == 0;
 
-    // act.correction_trust_moved → TrustMoved; the three keys the aggregate refuses a correction with (DEC-390 items 3 and 4).
+    // The two keys the aggregate refuses a correction with (DEC-390 item 3 as amended by DEC-459): the person answered, or was asked to pay.
     private static string LockName(string key) => key switch
     {
-        "act.correction_visit_drawn" => "VisitDrawn",
         "act.walk_in_with_own_payment_not_removable" => "Payment",
-        _ => "TrustMoved",
+        _ => "Answered",
     };
 
     private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "·" : name.Trim()[..1].ToUpperInvariant();

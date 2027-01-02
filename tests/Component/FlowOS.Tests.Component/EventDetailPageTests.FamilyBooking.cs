@@ -19,11 +19,12 @@ public sealed partial class EventDetailPageTests
     private static readonly Guid FamilyChildId = Guid.NewGuid();
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, IFamilyBookingClient Households, FakeEventDetailClient Client) RenderFamily(
-        Guid? childBooking = null, Guid? ownBooking = null, int visits = 5)
+        Guid? childBooking = null, Guid? ownBooking = null, int visits = 5, int? hybridHallBooked = null)
     {
         var id = Guid.NewGuid();
+        var model = new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000);
         var client = new FakeEventDetailClient(
-            new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            hybridHallBooked is { } hall ? model with { Format = "Hybrid", Booked = 8, HallBooked = hall } : model,
             myBooking: ownBooking, hasMembership: true);
         var households = Substitute.For<IFamilyBookingClient>();
         households.GetAsync(id, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
@@ -93,6 +94,17 @@ public sealed partial class EventDetailPageTests
         Assert.Single(cut.FindAll("[data-testid='family-cancel']"));
         Assert.Single(cut.FindAll("[data-testid='family-add']"));
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Book");
+    }
+
+    // #14109 — a child is booked into a hall seat: a hybrid class offers them one while the hall has it, whoever is booked online, and not when it has none.
+    [Theory]
+    [InlineData(4, 1)]
+    [InlineData(8, 0)]
+    public void AHybridClass_OffersTheChildASeat_OnlyWhileTheHallHasOne(int hallBooked, int offered)
+    {
+        var (cut, _, _) = RenderFamily(ownBooking: Guid.NewGuid(), hybridHallBooked: hallBooked);
+
+        Assert.Equal(offered, cut.FindAll("[data-testid='family-add']").Count);
     }
 
     [Fact]
