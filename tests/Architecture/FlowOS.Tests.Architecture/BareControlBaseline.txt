@@ -148,6 +148,7 @@ src/Web/FlowOS.Web/Components/Shared/BecomeTeacherSheet.razor	9	2	0
 src/Web/FlowOS.Web.UI/Components/Shared/CheckMail.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor	2	1	0
 src/Web/FlowOS.Web/Components/Shared/ClientImportSheet.razor	10	3	0
+src/Web/FlowOS.Web.UI/Components/Shared/ClassSaveAsSheet.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ClientMergeSheet.razor	1	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/ClientsStats.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/ClientsTable.razor	4	0	0
@@ -163,7 +164,7 @@ src/Web/FlowOS.Web/Components/Shared/EnrolSheet.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EnrollmentDetail.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EnrollmentPlanRow.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EventDeleteDraftRow.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	28	3	0
+src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	26	3	0
 src/Web/FlowOS.Web.UI/Components/Shared/EventDuplicateRow.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/EventFollowerView.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/EventOwnerView.razor	19	0	0

@@ -3003,7 +3003,7 @@
     <value>онлайн</value>
   </data>
   <data name="Detail.ReschedulePayMore" xml:space="preserve">
-    <value>доплата {0}</value>
+    <value>доплата {0} ₴</value>
   </data>
   <data name="Detail.RescheduleOtherPrice" xml:space="preserve">
     <value>інша ціна</value>

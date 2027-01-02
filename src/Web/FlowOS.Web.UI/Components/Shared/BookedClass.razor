@@ -1,16 +1,20 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own booking of one class, as the sheet over the list (boards EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite, EventStudentBookedMembership, BookedCancel) — the app's half
    of what the web draws in EventDetail (net11 3.9b, #13825). The body is the same EventStudentView and the words are the same BookedClassText; the facts come through the client contract.
-   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» and the other dates are not drawn. *@
+   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» too (#14103, board BookedSheetSaveAs); the other dates are not drawn. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Integrations.Application.PowerSchedule
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Scheduling
+@using Microsoft.Extensions.DependencyInjection
 @inject IBookedClassClient Booked
 @inject IEventDetailClient Events
 @inject ShellDockState Dock
 @inject ShellNotices Notices
+@inject IServiceProvider Services
+@inject FlowOS.Web.Presentation.IPublicOrigin Site
+@inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
@@ -29,6 +33,10 @@ else if (_loading)
 }
 else if (_booked is null && NotBooked is not null)
 {
+    @if (_notice is not null)
+    {
+        <p class="bc-hint" role="status" data-testid="move-unknown">@_notice</p>
+    }
     @NotBooked
 }
 else if (_booked is not { } class_)
@@ -66,7 +74,7 @@ else
                       AlarmLine="@(text.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@text.ShelterHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" Address="@text.Address" RouteHref="@text.RouteHref" Conditions="@class_.Conditions"
                       BringLine="@class_.WhatToBring" Tags="@BookedClassText.Tags(class_.IsTrial, class_.TrialIsDiscounted, class_.Payment?.Mark, Localizer)"
-                      Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice"
+                      Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice" NoticeSequence="_noticeCount"
                       TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
                       CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
                       MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
@@ -74,9 +82,13 @@ else
 }
 </div>
 
+@if (_saving && _booked is { } saved)
+{
+    <ClassSaveAsSheet Entry="Entry(saved)" OnClose="CloseSaveAs" OnCalendar="@(Calendar is null ? default : EventCallback.Factory.Create<CalendarEntry>(this, OpenCalendarAsync))" />
+}
 @if (_note is not null)
 {
-    <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNote" CanSave="!_noteSaving">
+    <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNote" CanSave="!_noteSaving" KeysInside="true">
         <FlowTextarea Label="" aria-label="@Localizer["EventStudent.NoteTitle"].Value" Name="booking-note" Rows="4" maxlength="500" Value="@_note"
                       oninput="@(EventCallback.Factory.Create<ChangeEventArgs>(this, args => _note = args.Value?.ToString() ?? string.Empty))" />
         <p class="bc-hint">@Localizer["EventStudent.NotePrivateLead"]</p>
@@ -116,6 +128,7 @@ else
     private bool _failed;
     private bool _cancelling;
     private string? _notice;
+    private int _noticeCount;   // a new sentence over the booking is brought into view (FlowRevealedMessage)
     private int? _dock;
 
     private bool _moving;
@@ -124,6 +137,7 @@ else
     private Guid? _target;
     private bool _sending;
 
+    private bool _saving;
     private string? _note;
     private bool _noteClosed;
     private bool _noteSaving;
@@ -148,6 +162,7 @@ else
         _cancelling = false;
         _moving = false;
         _note = null;
+        _saving = false;
         _notice = null;
         LeaveDock();
         try
@@ -213,16 +228,17 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
+        if (_saving || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
         var cancel = new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
                 VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null);
         var move = booked.CanMove && OnMoved.HasDelegate ? new DockKey(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenMoveAsync)) : null;
         var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", EventCallback.Factory.Create(this, PayAsync), DockKeyKind.Primary) : null;
-        // «Перенести · Скасувати»; while money is owed it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
+        // «Зберегти як · Перенести · Скасувати»; while money is owed there is no «Зберегти як», it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
         var owes = text.OwesOnline || text.OwesOnSite;
-        var keys = new[] { owes ? cancel : move, owes ? move : cancel, pay }.OfType<DockKey>().ToList();
+        var saveAs = owes || booked.InAlarm ? null : new DockKey(Localizer["Detail.Booked.SaveAs"].Value, "wallet", EventCallback.Factory.Create(this, OpenSaveAs));
+        var keys = new[] { saveAs, owes ? cancel : move, owes ? move : cancel, pay }.OfType<DockKey>().ToList();
 
         _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys));
     }
@@ -339,6 +355,12 @@ else
         if (_gone.IsCancellationRequested || from != _shown)
             return;
 
+        // The answer was lost: a booking that is at the other class now was moved, and is shown there.
+        if (outcome is null && await WasMovedAsync(from, to))
+            outcome = RescheduleOutcome.Rescheduled;
+        if (_gone.IsCancellationRequested || from != _shown)
+            return;
+
         switch (outcome)
         {
             case RescheduleOutcome.Rescheduled:
@@ -354,6 +376,7 @@ else
             // Both are booked now, or the move may have been made without an answer: what stands is read again, and the sentence stays over it.
             case RescheduleOutcome.OriginalNotReleased or RescheduleOutcome.NotFound or null:
                 await LoadAsync();
+                _noticeCount++;
                 _notice = Localizer[outcome switch
                 {
                     RescheduleOutcome.OriginalNotReleased => "Detail.RescheduleOriginalNotReleased",
@@ -368,6 +391,52 @@ else
                 EnterMoveDock();
                 return;
         }
+    }
+
+    private async Task<bool> WasMovedAsync(Guid from, Guid to)
+    {
+        try
+        {
+            var person = new PlatformActorId(ActorId);
+            return await Booked.GetAsync(person, from, _gone.Token) is null && await Booked.GetAsync(person, to, _gone.Token) is { IsCancelled: false };
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Logger.LogWarning(e, "Whether the booking was moved could not be read.");
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private IDeviceCalendar? Calendar => Services.GetService<IDeviceCalendar>();   // only a host with a calendar of its own (the app) has it
+
+    // The sheet over this one has no keys, and those of the booking do not stand under it (board BookedSheetSaveAs).
+    private void OpenSaveAs()
+    {
+        _saving = true;
+        LeaveDock();
+    }
+
+    private void CloseSaveAs()
+    {
+        _saving = false;
+        EnterDock();
+    }
+
+    private CalendarEntry Entry(BookedClassDto booked)
+    {
+        var link = CalendarEntry.LinkOf(Site.Origin(Nav.BaseUri), booked.SlotId);
+        return new(booked.SlotId, booked.Title, booked.StartUtc, booked.EndUtc, booked.IsOnline ? null : booked.Address,
+            $"{(booked.IsOnline ? Localizer["Detail.FactOnline"].Value + " · " : string.Empty)}FlowOS\n{link}", link);
+    }
+
+    private async Task OpenCalendarAsync(CalendarEntry entry)
+    {
+        CloseSaveAs();
+        await Calendar!.OpenAsync(entry);
     }
 
     private void OpenNote()
