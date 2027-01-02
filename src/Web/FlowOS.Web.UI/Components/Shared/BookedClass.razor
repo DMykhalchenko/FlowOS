@@ -227,7 +227,7 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
+        if (_saving || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
         var cancel = new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
@@ -407,9 +407,18 @@ else
         }
     }
 
-    private void OpenSaveAs() => _saving = true;
+    // The sheet over this one has no keys, and those of the booking do not stand under it (board BookedSheetSaveAs).
+    private void OpenSaveAs()
+    {
+        _saving = true;
+        LeaveDock();
+    }
 
-    private void CloseSaveAs() => _saving = false;
+    private void CloseSaveAs()
+    {
+        _saving = false;
+        EnterDock();
+    }
 
     private CalendarEntry Entry(BookedClassDto booked)
     {
