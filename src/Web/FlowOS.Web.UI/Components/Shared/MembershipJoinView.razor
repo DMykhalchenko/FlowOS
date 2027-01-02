@@ -1,0 +1,94 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* The page of the site and the screen of the app (#14072) draw the same.
+   DEC-451 (#13667) — boards MembershipJoin and DeskMembershipJoin; the refusals stand in the same frame, as the gift's (GiftRedeem*). *@
+<div class="mj-shell">
+    <header class="mj-top">
+        <a class="mj-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else if (Sheet is { } sheet)
+    {
+        @switch (sheet.State)
+        {
+            case MembershipInviteState.Offer:
+                @Head(Localizer["MembershipJoin.Title", sheet.OwnerName], Localizer["MembershipJoin.Where", sheet.SpaceName, Covers(sheet.Scope)])
+                <div class="mj-card">
+                    <div class="mj-card-eyebrow">@Localizer["MembershipJoin.CardEyebrow", sheet.SpaceName]</div>
+                    <div class="mj-card-title">@sheet.PlanName</div>
+                    <div class="mj-card-line">@(sheet.IsUnlimited
+                        ? Localizer["MembershipJoin.CardUnlimited", Day(sheet.ValidUntil)]
+                        : Localizer["MembershipJoin.CardLeft", sheet.Remaining, sheet.Total, Day(sheet.ValidUntil)])</div>
+                    <div class="mj-card-note">@Localizer["MembershipJoin.CardNote", sheet.OwnerName]</div>
+                </div>
+                <div class="mj-rows">
+                    <div class="mj-row"><span class="mj-row-label">@Localizer["MembershipJoin.ValidUntil"]</span><span class="mj-row-value">@Day(sheet.ValidUntil)</span></div>
+                    <div class="mj-row"><span class="mj-row-label">@Localizer["MembershipJoin.Sees", sheet.OwnerName]</span><span class="mj-row-value">@Localizer["MembershipJoin.SeesValue"]</span></div>
+                </div>
+                <p class="mj-note">@Localizer["MembershipJoin.Privacy", sheet.OwnerName]</p>
+                <div class="mj-foot">
+                    @if (Failed)
+                    {
+                        <p class="mj-note mj-note--alert" role="alert">@Localizer["MembershipJoin.Failed"]</p>
+                    }
+                    <p class="mj-consent">@Localizer["MembershipJoin.Consent.Before"]<a href="/terms">@Localizer["MembershipJoin.Consent.Terms"]</a>@Localizer["MembershipJoin.Consent.Between"]<a href="/refund-policy">@Localizer["MembershipJoin.Consent.Rules"]</a>.</p>
+                    @if (SignInUrl is not null)
+                    {
+                        <a class="mj-key" href="@SignInUrl">@Localizer["MembershipJoin.SignIn"]</a>
+                    }
+                    else
+                    {
+                        <div class="mj-join" data-action="join"><FlowButton Text="@Localizer["MembershipJoin.Join"]" Disabled="@Busy" Click="OnJoin" /></div>
+                    }
+                </div>
+                break;
+            case MembershipInviteState.Joined:
+            case MembershipInviteState.AlreadyOn:
+                @Head(Localizer[$"MembershipJoin.{sheet.State}.Title"], Localizer[$"MembershipJoin.{sheet.State}.Lead"])
+                <div class="mj-foot"><a class="mj-key" href="/me/memberships">@Localizer["MembershipJoin.Mine"]</a></div>
+                break;
+            default:
+                @Head(Localizer[$"MembershipJoin.{sheet.State}.Title"], Localizer[$"MembershipJoin.{sheet.State}.Lead"])
+                <div class="mj-foot">@HomeKey()</div>
+                break;
+        }
+    }
+</div>
+
+@code {
+    /// <summary>What the link reads as; null draws the frame alone.</summary>
+    [Parameter] public MembershipInviteSheet? Sheet { get; set; }
+
+    /// <summary>The last press did not go through; the offer stays and can be pressed again.</summary>
+    [Parameter] public bool Failed { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Where a visitor signs in first; null for a person who is signed in.</summary>
+    [Parameter] public string? SignInUrl { get; set; }
+
+    [Parameter] public EventCallback OnJoin { get; set; }
+
+    /// <summary>Stands in the frame instead of an invitation: the wait, and a read that failed.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Covers(PlanScope scope) => StudioPlanTerms.ScopeLine(scope, Localizer).Replace(" · ", ", ");
+
+    private string Day(DateTimeOffset instant) => instant.UtcDateTime.ToString("d MMMM");
+
+    private RenderFragment Head(string title, string lead) => @<div class="mj-head">
+        <div class="mj-eyebrow">@Localizer["MembershipJoin.Eyebrow"]</div>
+        <h1 class="mj-title">@title</h1>
+        <p class="mj-lead">@lead</p>
+    </div>;
+
+    private RenderFragment HomeKey() => @<a class="mj-key mj-key--quiet" href="/">@Localizer["MembershipJoin.Home"]</a>;
+}

@@ -18,41 +18,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Web.Memberships;
 
-public enum MembershipInviteState
-{
-    Unknown,
-    Gone,
-    Full,
-    AlreadyOn,
-    Offer,
-    Joined,
-    Blocked,
-}
-
-/// <summary>DEC-451 — what the holder of an invitation link is shown: the plan and what is left of it, never another member.</summary>
-public sealed record MembershipInviteSheet(
-    MembershipInviteState State,
-    string OwnerName = "",
-    string SpaceName = "",
-    string SpaceSlug = "",
-    string PlanName = "",
-    int Remaining = 0,
-    int Total = 0,
-    bool IsUnlimited = false,
-    PlanScope Scope = PlanScopes.Default,
-    DateTimeOffset ValidUntil = default,
-    Guid MembershipId = default)
-{
-    public static MembershipInviteSheet Unknown { get; } = new(MembershipInviteState.Unknown);
-}
-
-public interface IMembershipInviteClient
-{
-    Task<MembershipInviteSheet> ReadAsync(string code, PlatformActorId? viewer, CancellationToken cancellationToken);
-
-    Task<MembershipInviteSheet> AcceptAsync(string code, PlatformActorId actor, CancellationToken cancellationToken);
-}
-
 public sealed class MembershipInviteClient : IMembershipInviteClient
 {
     // A space that must act first (an erased or merged card): the person is told to ask the space, not shown an error.
@@ -91,9 +56,9 @@ public sealed class MembershipInviteClient : IMembershipInviteClient
             : MembershipInviteState.Offer;
 
         return new MembershipInviteSheet(
-            state, owner?.FirstName ?? string.Empty, tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty, membership.PlanName,
+            state, owner?.FirstName ?? string.Empty, tenant?.Name ?? string.Empty, membership.PlanName,
             membership.RemainingVisits, membership.IsUnlimited ? 0 : membership.RemainingVisits + membership.ConsumedVisits.Count, membership.IsUnlimited,
-            membership.Scope, membership.ValidUntil, membership.Id.Value);
+            membership.Scope, membership.ValidUntil);
     }
 
     public async Task<MembershipInviteSheet> AcceptAsync(string code, PlatformActorId actor, CancellationToken cancellationToken)

@@ -104,6 +104,8 @@ public sealed class ShellTargetTests
     [InlineData("/s/lotus/shop?product=6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b")]
     [InlineData("/gift/Ab3_efgh-j0123456789AB")]
     [InlineData("/gift/Ab3_efgh-j0123456789AB?utm_source=telegram")]
+    [InlineData("/m/Ab3_efgh-j0123456789AB")]
+    [InlineData("/m/Ab3_efgh-j0123456789AB?utm_source=telegram")]
     [InlineData("/invite/Ab3_efgh-j0123456789AB")]
     public void ThePagesOfTheApp_StayInIt(string path) => Assert.True(ShellTarget.Draws(path));
 
@@ -157,6 +159,8 @@ public sealed class ShellTargetTests
     [InlineData("/gift")]
     [InlineData("/gift/")]
     [InlineData("/gift/Ab3_efgh-j0123456789AB/more")]
+    [InlineData("/m/")]
+    [InlineData("/m/Ab3_efgh-j0123456789AB/more")]
     [InlineData("/invite/")]
     [InlineData("/invite/Ab3_efgh-j0123456789AB/accept")]
     public void APageTheAppDoesNotHave_IsTheWebs(string path) => Assert.False(ShellTarget.Draws(path));
@@ -165,6 +169,8 @@ public sealed class ShellTargetTests
     [Theory]
     [InlineData("/gift/Ab3_efgh-j0123456789AB", true, true)]
     [InlineData("/gift/Ab3_efgh-j0123456789AB", false, false)]
+    [InlineData("/m/Ab3_efgh-j0123456789AB", true, true)]
+    [InlineData("/m/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/invite/Ab3_efgh-j0123456789AB", true, true)]
     [InlineData("/invite/Ab3_efgh-j0123456789AB", false, false)]
     [InlineData("/p/olena-koval/buy/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b", true, true)]
