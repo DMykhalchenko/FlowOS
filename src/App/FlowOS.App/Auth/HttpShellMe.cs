@@ -13,6 +13,7 @@ internal sealed class HttpShellMe(HttpClient http) : IShellMe
             throw await FirstPartyErrors.ReadAsync(response, cancellationToken).ConfigureAwait(false);
 
         using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return new ShellMe(body.RootElement.GetProperty("actor_id").GetGuid(), body.RootElement.GetProperty("device_id").GetGuid());
+        return new ShellMe(body.RootElement.GetProperty("actor_id").GetGuid(), body.RootElement.GetProperty("device_id").GetGuid(),
+            body.RootElement.TryGetProperty("saved_schedule", out var saved) && saved.ValueKind == JsonValueKind.True);
     }
 }

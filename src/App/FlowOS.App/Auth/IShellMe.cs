@@ -7,4 +7,4 @@ public interface IShellMe
     Task<ShellMe> ReadAsync(CancellationToken cancellationToken);
 }
 
-public sealed record ShellMe(Guid ActorId, Guid DeviceId);
+public sealed record ShellMe(Guid ActorId, Guid DeviceId, bool SavedSchedule = false);

@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text;
 using FlowOS.App.Auth;
+using FlowOS.App.PlatformServices;
 using FlowOS.ClientHttp;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -44,10 +45,12 @@ public sealed class ShellSessionTests
                 return Server(request);
             }));
             var signIn = new FirstPartySignIn(http, Tokens, new ShellPendingSignInStore(Pending), Browser, Options.Create(options), TimeProvider.System);
-            return new ShellSession(signIn, new FakeMe(this), Identity, Tokens, new FirstPartyDevice("device-1", "Pixel"), Push);
+            return new ShellSession(signIn, new FakeMe(this), Identity, Tokens, new FirstPartyDevice("device-1", "Pixel"), Push, Flags);
         }
 
         public RecordingPush Push { get; } = new();
+
+        public ShellReleaseFlagGate Flags { get; } = new();
 
         public DictionaryStore Pending { get; } = new();
 
@@ -147,6 +150,33 @@ public sealed class ShellSessionTests
         Assert.Equal(Actor.ToString(), rig.Identity.User.FindFirst(ShellSession.ActorClaim)!.Value);
         Assert.Equal("refresh-1", (await rig.Tokens.ReadAsync(CancellationToken.None))!.RefreshToken);
         Assert.Contains("/connect/token", rig.Posted);
+    }
+
+    // #14130 — the server says with the person whether their schedule may be kept on the phone.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheAnswerAboutThePerson_SaysWhetherTheScheduleMayBeKept(bool may)
+    {
+        var rig = new Rig { Me = () => new ShellMe(Actor, DeviceSession, may) };
+        rig.Flags.SavedSchedule = !may;
+        var session = rig.Build();
+        await session.BeginAsync(CancellationToken.None);
+
+        await session.TryHandleLinkAsync(Callback($"code=abc&state={rig.StateSent}"), CancellationToken.None);
+
+        Assert.Equal(may, rig.Flags.SavedSchedule);
+    }
+
+    [Theory]
+    [InlineData(",\"saved_schedule\":true", true)]
+    [InlineData(",\"saved_schedule\":false", false)]
+    [InlineData("", false)]
+    public async Task AnOlderServer_ThatDoesNotSay_MeansNo(string said, bool expected)
+    {
+        using var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{{\"actor_id\":\"{Actor}\",\"device_id\":\"{DeviceSession}\"{said}}}", Encoding.UTF8, "application/json") })) { BaseAddress = new Uri("https://flowos.in.ua") };
+
+        Assert.Equal(new ShellMe(Actor, DeviceSession, expected), await new HttpShellMe(http).ReadAsync(CancellationToken.None));
     }
 
     [Fact]

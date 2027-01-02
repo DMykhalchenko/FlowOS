@@ -14,7 +14,7 @@
 @* The shell's own start page for one who is signed out (#13846, board AppStart). A signed-in person is sent on to their classes (#13817). *@
 @if (!_signedIn && (Connection.IsLost || (Session.RestoreUnanswered && Connection.IsReturning)))
 {
-    <OfflineStart OnRetry="AskAgainAsync" />
+    <OfflineStart OnRetry="AskAgainAsync" ShowSaved="Session.RestoreUnanswered" />
     return;
 }
 @if (!_signedIn && Session.RestoreUnanswered)

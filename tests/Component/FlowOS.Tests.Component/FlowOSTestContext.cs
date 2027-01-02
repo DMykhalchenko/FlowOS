@@ -1300,6 +1300,10 @@ public abstract class FlowOSTestContext : BunitContext
 
         public ValueTask SyncAsync(Guid actorId, string scope) => ValueTask.CompletedTask;
 
+        public ValueTask ClearSnapshotAsync() => ValueTask.CompletedTask;
+
+        public ValueTask<FlowOS.Web.Offline.SavedSchedule?> ReadAsync(string language) => ValueTask.FromResult<FlowOS.Web.Offline.SavedSchedule?>(null);
+
         public ValueTask ClearAllAsync() => ValueTask.CompletedTask;
     }
 

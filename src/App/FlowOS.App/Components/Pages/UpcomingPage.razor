@@ -9,6 +9,7 @@
 @using FlowOS.App.PlatformServices
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.ClientHttp
+@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @inject ShellBrowser Browser
@@ -22,7 +23,12 @@
 {
     <FlowMasterDetail Sheet="true" DetailOpen="@(Event is not null)" OnDismiss="CloseAsync">
         <Master>
-            <UpcomingBookings @ref="_list" ActorId="actor" Person="Person.Current" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="OpenActionAsync" />
+            <UpcomingBookings @ref="_list" ActorId="actor" Person="Person.Current" OnFailure="EndWhenSignedOut" OnOpen="Open" OnReflect="Reflect" OnWeb="OpenActionAsync" OnRead="() => _readings++" />
+            @* ADR-0031 (#14130): every time the classes are read, the copy of one who keeps it on this phone is written again. *@
+            @if (_readings > 0)
+            {
+                <OfflineSnapshotWriter ActorId="actor" SignedInFor="DeviceSession.RefreshLifetime" Reading="_readings" />
+            }
         </Master>
         <Detail>
             @if (Event is { } slot)
@@ -66,6 +72,7 @@
     private UpcomingBookings? _list;
     private BookedClass? _sheet;
     private int _returns;
+    private int _readings;
 
     protected override async Task OnInitializedAsync()
     {

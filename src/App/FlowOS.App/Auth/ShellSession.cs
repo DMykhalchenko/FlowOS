@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.App.PlatformServices;
 using FlowOS.ClientHttp;
 
 namespace FlowOS.App.Auth;
 
 // The shell's sign-in, from the button to the person the components see (net11 3.6, ADR-0032). Layer 1 (FirstPartySignIn) does the protocol; this is what the app does around it:
 // opens the browser, takes the link that comes back, asks the server who the tokens are, tells the components, and signs out.
-internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellIdentity identity, IFirstPartyTokenStore tokens, FirstPartyDevice device, IShellPush push)
+internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellIdentity identity, IFirstPartyTokenStore tokens, FirstPartyDevice device, IShellPush push, ShellReleaseFlagGate flags)
 {
     // The claim the library reads for the signed-in person (FlowClaimTypes.PlatformActorId, internal to the library).
     public const string ActorClaim = "platform_actor_id";
@@ -140,6 +141,7 @@ internal sealed class ShellSession(FirstPartySignIn signIn, IShellMe me, IShellI
     private async Task LoadIdentityAsync(CancellationToken cancellationToken)
     {
         var who = await me.ReadAsync(cancellationToken).ConfigureAwait(false);
+        flags.SavedSchedule = who.SavedSchedule;
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ActorClaim, who.ActorId.ToString()), new Claim(ClaimTypes.NameIdentifier, who.ActorId.ToString())],
             AuthenticationType));

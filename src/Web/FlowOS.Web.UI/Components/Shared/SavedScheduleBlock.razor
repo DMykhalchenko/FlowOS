@@ -1,0 +1,47 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Ваш розклад · Збережено <коли>» (#14130, ADR-0031; boards OfflineSnapshot, OfflineSnapshotDark): read only, and nothing at all without a copy. *@
+@using System.Globalization
+@using FlowOS.Web.Offline
+@inject IOfflineSnapshotStore Snapshot
+@if (_saved is { Groups.Count: > 0 } saved)
+{
+    <section class="svs" aria-labelledby="svs-title" data-testid="saved-schedule">
+        <div class="svs-head"><h2 class="svs-title" id="svs-title">@saved.Title</h2><span class="svs-when">@saved.When</span></div>
+        @foreach (var day in saved.Groups)
+        {
+            <div class="svs-day"><h3 class="svs-day-name">@day.Label</h3><span class="svs-day-date">@day.Date</span></div>
+            @foreach (var row in day.Rows)
+            {
+                <div class="svs-row">
+                    <span class="svs-time">@row.Time</span>
+                    <span class="svs-what">
+                        <span class="svs-name">@row.Title</span>
+                        @if (row.Sub.Length > 0)
+                        {
+                            <span class="svs-sub">@row.Sub</span>
+                        }
+                    </span>
+                    @if (row.Status.Length > 0)
+                    {
+                        <span class="svs-status">@row.Status</span>
+                    }
+                </div>
+            }
+        }
+        <p class="svs-note">@saved.Note</p>
+    </section>
+}
+
+@code {
+    private SavedSchedule? _saved;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _saved = await Snapshot.ReadAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        if (_saved is not null)
+            StateHasChanged();
+    }
+}

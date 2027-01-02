@@ -30,12 +30,12 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Measure | Count |
 |---|---|
-| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 286 |
-| Injections in total | 1493 |
-| a · framework-neutral (Razor class library has them) | 4 types, 619 injections |
-| a · UI service declared in Web | 68 types, 287 injections |
-| b · platform / host | 13 types, 122 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 465 injections |
+| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 285 |
+| Injections in total | 1499 |
+| a · framework-neutral (Razor class library has them) | 4 types, 621 injections |
+| a · UI service declared in Web | 68 types, 291 injections |
+| b · platform / host | 13 types, 124 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 200 types, 463 injections |
 | `I*Client` interfaces declared in Web | 61 |
 | `I*Client` injected at least once | 45 |
 | `I*Client` whose interface body names a module type | 16 |
@@ -55,10 +55,10 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | … of those, an aggregate or tenant-owned type (`ActOccurrence, Client, StudioInstructor`) | 3 |
 | `I*Client` interfaces whose body names one of those aggregate types | 2 (IAttendanceAdminClient, IInstructorInvitationClient)  |
 | Module or shared-kernel Domain/Application projects with a `FrameworkReference` (``) | 0 |
-| Files using the JS runtime: razor / other C# | 34 / 6 |
-| `wwwroot/js/*.js` files | 81 |
-| … loaded by a `<script src>` in a razor file (host shell, not the component) | 41 |
-| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 18 |
+| Files using the JS runtime: razor / other C# | 36 / 5 |
+| `wwwroot/js/*.js` files | 83 |
+| … loaded by a `<script src>` in a razor file (host shell, not the component) | 42 |
+| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 19 |
 | … imported only by another JS file | 0 |
 | … named nowhere in razor, C# or JS (`address-map-picker.js, calendar-prefs.js, chat-search.js, confirm-step.js, conversion-form.js, feedback-form.js, flow-calendar.js, flow-swipe-row.js, form-order.js, key-menu.js, key-row-fit.js, motion.js, offline.js, opt-overflow.js, option-popover.js, panel-focus.js, reveal.js, schedule-days.js, sheet-focus.js, slf-face.js, submit-form.js, team-mention.js`) | 22 |
 
@@ -66,39 +66,40 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 354 | framework |
+| `IStringLocalizer` | 356 | framework |
 | `ILogger` | 134 | framework |
-| `NavigationManager` | 94 | framework |
-| `TimeProvider` | 37 | framework |
+| `NavigationManager` | 95 | framework |
+| `TimeProvider` | 36 | framework |
 
 ### a-ui (generated)
 
 | Type | Injections | Declared in |
 |---|---|---|
 | `StudioTime` | 71 | web |
-| `ShellDockState` | 54 | web |
-| `ShellNotices` | 16 | web |
+| `ShellDockState` | 56 | web |
+| `ShellNotices` | 18 | web |
 | `IPlatformAdminGate` | 13 | web |
 | `IRequestContext` | 13 | web |
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
 | `IAccountIdentityReader` | 6 | web |
 | `IAdConversions` | 4 | web |
-| `IOfflineSnapshotStore` | 4 | web |
+| `IViewportProbe` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
-| `IViewportProbe` | 3 | web |
 | `NewsSwitchDefault` | 3 | web |
 | `ShellGateState` | 3 | web |
 | `AdPrivacyDoor` | 2 | web |
 | `ConsentClient` | 2 | web |
 | `GiftLinkRateLimiter` | 2 | web |
 | `IActiveFeedStore` | 2 | web |
+| `IAttributionReader` | 2 | web |
 | `IClassCatalogueLinks` | 2 | web |
 | `IDraftStore` | 2 | web |
 | `IFeedReadState` | 2 | web |
 | `IGuideCatalogue` | 2 | web |
 | `IHelpCatalogue` | 2 | web |
+| `IOfflineSnapshotStore` | 2 | web |
 | `ISignInProviderAvailability` | 2 | web |
 | `PhotonGeoSuggestionProvider` | 2 | web |
 | `PractitionerGateState` | 2 | web |
@@ -112,7 +113,6 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `EmbedCircuitCulture` | 1 | web |
 | `EventWizardSession` | 1 | web |
 | `HttpRequestContext` | 1 | web |
-| `IAttributionReader` | 1 | web |
 | `IChangelogSource` | 1 | web |
 | `IClientNoteAccess` | 1 | web |
 | `IClientPermissionCheck` | 1 | web |
@@ -148,15 +148,15 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IPublicOrigin` | 35 | web |
-| `IJSRuntime` | 33 | framework |
+| `IPublicOrigin` | 36 | web |
+| `IJSRuntime` | 35 | framework |
 | `IOptions` | 13 | framework |
 | `IServiceProvider` | 10 | framework |
 | `IDataProtectionProvider` | 6 | framework |
 | `PublicBookingCircuitClientIp` | 6 | web |
-| `AuthenticationStateProvider` | 4 | framework |
 | `IAuthenticationSchemeProvider` | 4 | framework |
 | `IConfiguration` | 4 | framework |
+| `AuthenticationStateProvider` | 3 | framework |
 | `IHostEnvironment` | 2 | framework |
 | `IServiceScopeFactory` | 2 | framework |
 | `PersistentComponentState` | 2 | framework |
@@ -166,7 +166,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IReleaseFlagGate` | 49 | buildingblocks |
+| `IReleaseFlagGate` | 47 | buildingblocks |
 | `IDisciplineTaxonomyReader` | 15 | buildingblocks |
 | `ICityReference` | 11 | buildingblocks |
 | `ICatalogueReader` | 10 | buildingblocks |
@@ -781,4 +781,11 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **At the start.** One who is not known to be signed in sees `OfflineStart` (board `Offline`) at once. When the network is back, the session is asked for again and the app opens by itself.
 - **On an open screen.** `ConnectionBand` (board `ConnOffline`) stands under the head after 1.5 seconds. `offline-guard.js` stops a press, a submit and Enter while it is there; the screen is scrolled, and the phone's «back» still works.
 - **The return.** After 1 and after 5 seconds the layout tells `ConnectionReturn`, and every state on the screen that could not be read runs its own retry (`ConnectionRetry` stands beside the retry key; `FlowErrorState` has it inside). Only what failed is read again, and nothing is sent by itself.
-- **Not here.** No copy of the schedule is kept on the phone (ADR-0031 is about the site's browser); whether the app keeps one is the owner's decision.
+
+## The saved schedule in the app (net11 3.8, #14130)
+
+- **The rules are ADR-0031's, and so is the code.** `OfflineSnapshotStore`, `OfflineSnapshotEntry`, `OfflineSnapshotWriter` and `OfflineSnapshotSetting` moved to the library; the app loads the site's `offline-snapshot.js` (what is kept, for how long, for whom) and `offline.js` (the words). The copy lies in IndexedDB of the app's web view; the backup of Android is off for the app.
+- **The flag.** `/api/me` answers `saved_schedule`, the state of `Release.Pwa.OfflineSnapshot` on the server, and `ShellReleaseFlagGate` repeats it. Until the server has answered, and with a server that does not say, it is off.
+- **Written** each time «Актуальне» has read the classes, also after a booking or a cancellation made on it. **Shown** by `SavedScheduleBlock` under `OfflineStart` (board `OfflineSnapshot`) to one who signed in before and could not be asked about now.
+- **Deleted** when the switch is turned off, when nobody is signed in (`OfflineSnapshotEnd`: a sign-out, a session the server refused, a start without one), when another person is found, and when its term is over.
+- **Not here.** The one-time offer of the installed site (board `ActualOfferSnapshot`) is not drawn in the app; the switch is in «Безпека».

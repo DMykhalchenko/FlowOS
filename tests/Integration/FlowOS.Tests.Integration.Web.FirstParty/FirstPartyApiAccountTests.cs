@@ -45,7 +45,11 @@ public sealed class FirstPartyApiAccountTests : FirstPartyApiEndpointTests
         var bob = await SignInAsync(factory, client);
 
         using (var me = await Json(await SendAsync(client, "GET", "/api/me", ann.Access)))
+        {
             Assert.Equal(ann.UserId, me.RootElement.GetProperty("actor_id").GetGuid());
+            // The release flag of ADR-0031 is off unless a host turns it on (#14130).
+            Assert.False(me.RootElement.GetProperty("saved_schedule").GetBoolean());
+        }
 
         using var annDevices = await Json(await SendAsync(client, "GET", "/api/me/devices", ann.Access));
         var only = Assert.Single(annDevices.RootElement.EnumerateArray().ToList());

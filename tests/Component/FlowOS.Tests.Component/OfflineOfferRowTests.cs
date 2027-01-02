@@ -32,6 +32,10 @@ public sealed class OfflineOfferRowTests : FlowOSTestContext
 
         public ValueTask SyncAsync(Guid actorId, string scope) => ValueTask.CompletedTask;
 
+        public ValueTask ClearSnapshotAsync() => ValueTask.CompletedTask;
+
+        public ValueTask<SavedSchedule?> ReadAsync(string language) => ValueTask.FromResult<SavedSchedule?>(null);
+
         public ValueTask ClearAllAsync() => ValueTask.CompletedTask;
     }
 
