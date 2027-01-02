@@ -41,6 +41,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_client);
+        Services.AddSingleton(Substitute.For<IDeviceCalendar>());
         Services.AddSingleton(_events);
     }
 
@@ -56,7 +57,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         .Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnFailure, onFailure)
         .Add(x => x.OnCancelled, EventCallback.Factory.Create(this, () => _cancelled++)));
 
-    private DockKey Key() => Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!);
+    private DockKey Key() => Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName != "wallet");   // «Save as» stands beside the key of the booking
 
     private Task Press(IRenderedComponent<BookedClass> cut) => cut.InvokeAsync(() => Key().OnClick.InvokeAsync());
 
