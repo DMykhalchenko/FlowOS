@@ -7,6 +7,7 @@
 @using FlowOS.Web.Payments
 @implements IDisposable
 @inject IPlanOfferClient Offers
+@inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PlanGiftPurchase> Logger
 
@@ -55,6 +56,7 @@ else
     private PlanGiftDto? _unfinished;
     private PlanGiftDto? _told;
     private bool _busy;
+    private int _returns;
     private string? _refusal;
 
     private PlatformActorId Actor => new(ActorId);
@@ -81,6 +83,38 @@ else
 
     /// <summary>The person is back from the payment, or the app is in front again: only the server knows what came of it.</summary>
     public async Task LookAgainAsync()
+    {
+        var thisReturn = ++_returns;
+        await ReadAsync();
+        try
+        {
+            for (var look = 0; look < PaymentWait.Looks && AwaitsTheBank; look++)
+            {
+                await Task.Delay(PaymentWait.Pause, Clock, _gone.Token);
+                if (thisReturn != _returns)
+                    return;
+
+                await ReadAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (thisReturn != _returns || !AwaitsTheBank)
+            return;
+
+        // Not paid: the gift stands as it does when the screen is opened anew, its words kept and the payment to be continued.
+        _unfinished = _told;
+        _form = new GiftForm(Localizer, _told!.Purchase.Gift);
+        _told = null;
+        StateHasChanged();
+    }
+
+    private bool AwaitsTheBank => _told is { CardBegun: true, Paid: false };
+
+    private async Task ReadAsync()
     {
         if (_told is not { CardBegun: true } waiting || _busy)
             return;
@@ -157,6 +191,7 @@ else
     {
         _unfinished = begun;
         _told = begun;
+        _returns++;
         return begun.Paid ? Task.CompletedTask : OnPay.InvokeAsync();
     }
 
