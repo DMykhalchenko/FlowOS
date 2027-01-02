@@ -37,7 +37,8 @@ city, answers after a class and feedback about FlowOS.
 **Messages:** if you write to a person, to a studio or in the "FlowOS support" conversation, the platform
 stores the text, the time, the author and whether the message was read. It is seen by whoever you wrote
 to: a conversation with a studio is read by its owner and administrators, a studio's team chat by its
-members, a request to support by the operator of FlowOS. The notification of a new message holds your name
+members, a request to support by the operator of FlowOS. If a message is reported, FlowOS support
+reads it too: that message only, not the whole conversation. The notification of a new message holds your name
 and the start of the text.
 
 **News of a space or a teacher:** a booking form has a "News" switch. For a visitor from a known

@@ -418,6 +418,10 @@ else
 
     private string LastOf(ConversationRow row)
     {
+        // #14135 (board ChatBlocked): nothing new comes here, and the row says so instead of its last message.
+        if (row.IsBlockedByMe)
+            return Localizer["Inbox.Row.Blocked"];
+
         if (row.Last is not { } last)
             return string.Empty;
 

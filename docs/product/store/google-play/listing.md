@@ -112,7 +112,7 @@ The screenshots are the app's own page on a real phone (Galaxy S9, 2026-12-30), 
 | Name | Yes | No | Optional | App functionality, account management | `PUT /api/me/settings/name`; also the name of a child added to a shared membership, `POST /api/me/memberships/{id}/children` |
 | User IDs | Yes | No | Required | App functionality, account management | Bearer token, `FirstPartyTokenHandler.cs` |
 | Approximate location | Yes | No | Optional | App functionality | Only the city a person types, `PUT /api/me/settings/city`, and the city and district of a request. The app reads no location of the phone. Google's definition gives «the city a user is in» as its example, so the wide answer is yes |
-| Other in-app messages | Yes | No | Optional | App functionality | Messages to a teacher, a space and the support of FlowOS, `/api/me/conversations`, `/api/me/people`, `/api/me/spaces`, `/api/me/support` |
+| Other in-app messages | Yes | No | Optional | App functionality | Messages to a teacher, a space and the support of FlowOS, `/api/me/conversations`, `/api/me/people`, `/api/me/spaces`, `/api/me/support`; a report names the message it is about (#14135) |
 | Other user-generated content | Yes | No | Optional | App functionality | The note of a booking, a request for a class, message templates, feedback about FlowOS |
 | Photos | Yes | No | Optional | App functionality, account management | The picture a person chooses for their account, `PUT /api/me/settings/photo`; the same page removes it. The app reads no other picture of the phone |
 | Purchase history | Yes | No | Optional | App functionality | `/api/me/payments`, `/api/me/orders`, `/api/me/memberships` |
@@ -150,12 +150,13 @@ Tap "Sign in". The browser opens. Tap "Other ways to sign in", then "E-mail", an
 | Target audience | 18 and over | Accounts are for adults (privacy policy v9, «Дані дітей»). A child has no account and does not use the app: a parent adds the child's name to a family membership on the website and books for them |
 | Content rating: category | All other app types | Not a game, not a social network. If the form offers a category for apps people talk in, read its text first: the app has messages |
 | Content rating: violence, sex, language, drugs, gambling | No | None in the app |
-| Content rating: people interact or share content | Yes | People write to teachers and spaces, and a request for a class is seen by teachers. There is no public chat and there are no public reviews. What may not be sent: the terms, «Повідомлення» |
+| Content rating: people interact or share content | Yes | People write to teachers and spaces, and a request for a class is seen by teachers. There is no public chat and there are no public reviews. Inside a conversation a message or a person can be reported to FlowOS Support, and a person or a space can be blocked (#14135). What may not be sent: the terms, «Повідомлення» |
 | Content rating: shares location | No | No location permission. A person types a city themselves; the app never shows where they are |
 | Content rating: digital purchases | No | Classes, memberships and a studio's goods are paid for, on a payment page in the browser. See «Payments» below for online classes |
 | Health apps | No health features | A class schedule. No health data, no Health Connect |
 | Financial features | None | The app takes no payment |
 | Government app, news app | No | |
+| Trader status (EU) | The trader status applies to this app | The developer account is declared and confirmed as a trader (2027-01-02); Google asks per app in «App content» whether the status covers it |
 
 ## To settle before the forms are sent
 
@@ -165,6 +166,6 @@ Google's pages named here were read on 2027-01-02. The internal test does not wa
 
 **2. Payments for online classes.** [Google's payment rule](https://support.google.com/googleplay/android-developer/answer/9858738) keeps its own billing away from goods and services received in person, so classes in a hall, their memberships and a studio's goods may be paid for on our page. [Its explanations](https://support.google.com/googleplay/android-developer/answer/10281818) also allow a live lesson between two people without a recording. They say nothing that frees a live online class for a **group**, or a membership that covers one: Google may ask for its own billing there. The simplest safe choice for the first version is that the app books such a class and does not open its payment. The owner decides.
 
-**3. The privacy policy and the terms.** Settled in the texts: version 13 of the policy names messages, the photo, the city and the rest of what the app sends, and version 6 of the terms has the section «Повідомлення» with what may not be sent. They must be live on production before the forms are sent, because the store opens both pages. The sign-in page says that going on accepts them, so they are accepted before the first message.
+**3. The privacy policy and the terms.** Settled in the texts: version 13 of the policy names messages, the photo, the city and the rest of what the app sends, and version 6 of the terms has the section «Повідомлення» with what may not be sent. The next versions add that support reads a reported message, and name the two keys of a conversation (#14135). They must be live on production before the forms are sent, because the store opens both pages. The sign-in page says that going on accepts them, so they are accepted before the first message.
 
 **4. The reviewer's account.** The reviewer signs in on the live site, so the demo studio, its classes, the conversation and the account must exist there. Creating them is the owner's step, done through the product.

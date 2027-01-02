@@ -375,6 +375,16 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ABlockedConversation_SaysSo_InsteadOfItsLastMessage()
+    {
+        _client.Rows = [Row(last: Msg("Привіт")) with { IsBlockedByMe = true }];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal("blocked", cut.Find(".ib-row:not(.ib-row--support) .ib-last").TextContent));
+    }
+
+    [Fact]
     public void ARedactedMessage_SaysItWasDeleted_NotAnEmptyLine()
     {
         _client.Rows = [Row(last: Msg(string.Empty, redacted: true))];

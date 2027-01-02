@@ -63,8 +63,8 @@ for it. Do not send:
 - spam, advertising the person did not ask for, or fraudulent offers;
 - other people's personal data without their consent, or anything else that breaks the law.
 
-If you received such a message, write to us in the "FlowOS support" conversation or to the address on the
-[Contacts](/contacts) page. We will look into it. For a serious or repeated breach, access to FlowOS may
+If you received such a message, press "Report" in that conversation or write to us at the address on the
+[Contacts](/contacts) page. "Block in messages" stops new messages from that person or studio. We will look into it. For a serious or repeated breach, access to FlowOS may
 be suspended.
 
 ## Availability
