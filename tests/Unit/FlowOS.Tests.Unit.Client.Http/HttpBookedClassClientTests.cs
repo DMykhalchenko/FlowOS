@@ -46,6 +46,33 @@ public sealed class HttpBookedClassClientTests
         Assert.Null(await client.GetAsync(Anyone, Guid.NewGuid(), CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, true)]
+    [InlineData(HttpStatusCode.NotFound, false)]
+    [InlineData(HttpStatusCode.BadRequest, false)]
+    public async Task ANote_IsSavedOrNot(HttpStatusCode status, bool saved)
+    {
+        var (client, server) = Build(status, "{}");
+        var slot = Guid.NewGuid();
+
+        Assert.Equal(saved, await client.SetNoteAsync(Anyone, slot, "Болить коліно", CancellationToken.None));
+        Assert.Equal($"/api/me/classes/{slot}/booking/note", server.Seen.Single().Path);
+    }
+
+    [Fact]
+    public async Task TheClassesToMoveTo_AndTheOutcome_AreReadBackAsTheServerWroteThem()
+    {
+        var slot = Guid.NewGuid();
+        BookingMoveTarget[] sent = [new(Guid.NewGuid(), "Hatha", new DateTimeOffset(2027, 1, 14, 16, 0, 0, TimeSpan.Zero), "Зала 1", true, 10, 4, 5000)];
+        var (list, server) = Build(HttpStatusCode.OK, JsonSerializer.Serialize(sent, FirstPartyJson.Options));
+
+        Assert.Equal(sent, await list.GetMoveTargetsAsync(Anyone, slot, CancellationToken.None));
+        Assert.Equal($"/api/me/classes/{slot}/booking/move", server.Seen.Single().Path);
+
+        var (move, _) = Build(HttpStatusCode.OK, "{\"outcome\":\"OriginalNotReleased\"}");
+        Assert.Equal(RescheduleOutcome.OriginalNotReleased, await move.MoveAsync(Anyone, slot, Guid.NewGuid(), CancellationToken.None));
+    }
+
     [Fact]
     public async Task AnyOtherRefusal_Throws()
     {
@@ -53,5 +80,8 @@ public sealed class HttpBookedClassClientTests
 
         var error = await Assert.ThrowsAsync<FirstPartyApiException>(() => client.GetAsync(Anyone, Guid.NewGuid(), CancellationToken.None));
         Assert.Equal(HttpStatusCode.TooManyRequests, error.Status);
+        await Assert.ThrowsAsync<FirstPartyApiException>(() => client.SetNoteAsync(Anyone, Guid.NewGuid(), "x", CancellationToken.None));
+        await Assert.ThrowsAsync<FirstPartyApiException>(() => client.GetMoveTargetsAsync(Anyone, Guid.NewGuid(), CancellationToken.None));
+        await Assert.ThrowsAsync<FirstPartyApiException>(() => client.MoveAsync(Anyone, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
     }
 }

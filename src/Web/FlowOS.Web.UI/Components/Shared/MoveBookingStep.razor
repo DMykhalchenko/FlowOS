@@ -1,0 +1,95 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards EventMoveOwn, EventMoveOwnLate: moving one's own booking, as a step of the booked sheet — the class it leaves, the classes it can go to, and what becomes of the money. A view: the host reads the classes, keeps the
+   chosen one and holds the main key «Перенести» in the dock. *@
+@using System.Globalization
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+
+<section class="mbs" aria-labelledby="mbs-title">
+    <div class="mbs-head">
+        <FlowButton Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Class="mbs-back" Text="@Localizer["Detail.Back"]" Click="() => OnBack.InvokeAsync()" />
+        <h2 id="mbs-title" class="mbs-title">@Localizer["Detail.RescheduleTitle"]</h2>
+    </div>
+    <p class="mbs-own">@Localizer["Detail.RescheduleOwn", $"{Title} · {When(StartUtc)}"]</p>
+    <p class="mbs-lead">@Localizer["Detail.ReschedulePick"]@(PaymentGoesAlong ? $" · {Localizer["Detail.RescheduleRowHint"].Value}" : null)</p>
+    @if (Late)
+    {
+        <p class="mbs-late" data-testid="move-late">@Localizer["Detail.RescheduleAfterDeadline"]</p>
+    }
+    @if (!string.IsNullOrEmpty(Notice))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
+    }
+    @if (Failed)
+    {
+        <FlowErrorState Title="@Localizer["Detail.RescheduleListError"]" OnRetry="OnRetry" RetryText="@Localizer["Feed.Retry"]" />
+    }
+    else if (Classes is null)
+    {
+        <FlowSkeleton Lines="3" />
+    }
+    else if (Classes.Count == 0)
+    {
+        <p class="mbs-lead" role="status" data-testid="move-none">@Localizer["Detail.RescheduleNoSlots"]</p>
+    }
+    else
+    {
+        <div class="mbs-list" role="radiogroup" aria-label="@Localizer["Detail.RescheduleStepAria"]">
+            @foreach (var option in Classes)
+            {
+                <FlowRadio @key="option.SlotId" Class="mbs-row" name="move-to" Checked="@(option.SlotId == Chosen)" OnSelect="() => OnChoose.InvokeAsync(option.SlotId)">
+                    <span class="mbs-body">
+                        <span class="mbs-when">@When(option.StartUtc)</span>
+                        <span class="mbs-what">@About(option)</span>
+                    </span>
+                    <span class="mbs-side">@Side(option)</span>
+                </FlowRadio>
+            }
+        </div>
+        <p class="mbs-kept">@Localizer["Detail.RescheduleKept"]</p>
+    }
+</section>
+
+@code {
+    /// <summary>The class the booking leaves.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
+
+    /// <summary>The classes it can go to; null while they are read.</summary>
+    [Parameter] public IReadOnlyList<BookingMoveTarget>? Classes { get; set; }
+
+    [Parameter] public bool Failed { get; set; }
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    [Parameter] public Guid? Chosen { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnChoose { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>The booking is paid for, and the payment goes with it.</summary>
+    [Parameter] public bool PaymentGoesAlong { get; set; }
+
+    /// <summary>The cancellation deadline has passed: the money is not returned, after the move too (D52-X70).</summary>
+    [Parameter] public bool Late { get; set; }
+
+    [Parameter] public string? Notice { get; set; }
+
+    private string When(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMMM · HH:mm", CultureInfo.CurrentUICulture);
+
+    private string About(BookingMoveTarget option) => string.Join(" · ", new[]
+    {
+        option.Title,
+        option.IsOnline ? Localizer["Detail.RescheduleOnline"].Value : option.HallName,
+        option.PriceDifferenceKopecks > 0 ? Localizer["Detail.ReschedulePayMore", ClassMoneyText.Sum(option.PriceDifferenceKopecks, CultureInfo.CurrentUICulture)].Value : null,
+    }.Where(part => !string.IsNullOrEmpty(part)));
+
+    private string? Side(BookingMoveTarget option) =>
+        option.PriceDifferenceKopecks != 0 ? Localizer["Detail.RescheduleOtherPrice"].Value
+        : option.Booked is { } booked ? Localizer["EventStudent.NoteCount", booked, option.Capacity].Value
+        : null;
+}
