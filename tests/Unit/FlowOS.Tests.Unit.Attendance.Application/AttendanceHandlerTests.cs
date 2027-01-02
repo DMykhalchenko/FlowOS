@@ -1136,6 +1136,22 @@ public sealed class SealedVisitConsumptionTests
         Assert.Equal(FailedVisitDraw.Unknown, Assert.Single(occurrence.DomainEvents.OfType<VisitDrawFailed>()).ReasonCode);
     }
 
+    // #14057 — the teacher's own abonement is drawn at a class with no studio too, so its refused draw is recorded there.
+    [Fact]
+    public async Task TimeoutSeal_AtAClassWithNoStudio_RecordsTheFailedDraw()
+    {
+        var occurrence = ActOccurrence.Open(null, SlotId.New(), TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), FailedAt);
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+        consumption.Failures.Add(new FailedVisitDraw(Guid.NewGuid(), Guid.NewGuid(), "membership.expired", FailedAt, TeachersAbonement: true));
+
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
+            .HandleAsync(new TimeoutSealActOccurrenceCommand(null, occurrence.Id), CancellationToken.None);
+
+        Assert.True(Assert.Single(occurrence.DomainEvents.OfType<VisitDrawFailed>()).TeachersAbonement);
+    }
+
     // #3145 — sealing prompts every participant to the closing form. The present student AND the host both
     // have parts, so both are notified — including a timed-out participant would be too (they can still
     // self-attest, #3155), which is why the notification list is not the consumption list.
