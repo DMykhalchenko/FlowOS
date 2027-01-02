@@ -176,10 +176,16 @@
 .sh--step .sh-main ::deep .mp-shell,
 .sh--step .sh-main ::deep .tgb-shell,
 .sh--step .sh-main ::deep .gr-shell,
+.sh--step .sh-main ::deep .account-shell,
 .sh--step .sh-main ::deep .hi,
 .sh--step .sh-main ::deep .hf,
 .sh--step .sh-main ::deep .pub-content-page {
     min-height: calc(100dvh - env(safe-area-inset-top));
+}
+
+/* The frame of the sign-in keeps its foot clear of the consent notice, whose floor is the dock; a step has neither, so the key stands at the foot (board Invite). */
+.sh--step .sh-main ::deep .account-shell {
+    --consent-floor: 0px;
 }
 
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).

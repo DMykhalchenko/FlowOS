@@ -8,30 +8,6 @@ using FlowOS.Web.Relationships;
 
 namespace FlowOS.Web.Account;
 
-public enum InvitationKind
-{
-    Teacher = 0,
-    Instructor = 1,
-    Studio = 2,
-}
-
-// Why a link does not open, one reason each (board LinkExpired). Unknown is the answer for a token no space knows
-// and says nothing about whether one ever existed.
-public enum InvitationState
-{
-    Pending = 0,
-    Expired = 1,
-    Revoked = 2,
-    Accepted = 3,
-    Unknown = 4,
-}
-
-public sealed record InvitationLanding(
-    InvitationKind Kind, InvitationState State, string InviterName, string InviteeName, DateTimeOffset? ExpiresAt)
-{
-    public static readonly InvitationLanding NotFound = new(InvitationKind.Studio, InvitationState.Unknown, string.Empty, string.Empty, null);
-}
-
 // The three token spaces are disjoint, so they are asked in turn and the first that knows the token answers (#6652,
 // #7437, #2168). Shared by the page that shows the invitation and the endpoint that accepts it, so the two cannot
 // disagree about which space a token is in.
