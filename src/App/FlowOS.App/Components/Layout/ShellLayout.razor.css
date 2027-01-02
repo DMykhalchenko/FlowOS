@@ -3,6 +3,8 @@
     display: flex;
     flex-direction: column;
     height: 100dvh;
+    --sh-top: env(safe-area-inset-top); /* what a screen with no head of the app leaves for the status bar */
+    --sh-band: 0px;
 }
 
 .sh-head {
@@ -111,13 +113,13 @@
     }
 
     .sh--convo .sh-main {
-        padding: env(safe-area-inset-top) 0 0;
+        padding: var(--sh-top) 0 0;
         background: var(--paper-3);
         overflow: hidden;
     }
 
     .sh--convo .sh-main ::deep .ic-pane {
-        height: calc(100dvh - env(safe-area-inset-top));
+        height: calc(100dvh - var(--sh-top) - var(--sh-band));
     }
 }
 
@@ -128,7 +130,7 @@
     }
 
     .sh--sent .sh-main {
-        padding-top: env(safe-area-inset-top);
+        padding-top: var(--sh-top);
     }
 }
 
@@ -151,15 +153,15 @@
 
 /* A page with no photo to the edge starts under the status bar. */
 .sh--inset .sh-main {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--sh-top);
 }
 
 .sh--public .sh-main ::deep .pub-hero-screen {
-    height: calc(100svh - env(safe-area-inset-bottom));
+    height: calc(100svh - env(safe-area-inset-bottom) - var(--sh-band));
 }
 
 .sh--public .sh-main ::deep .pub-hero-bar {
-    top: env(safe-area-inset-top);
+    top: var(--sh-top);
 }
 
 /* Buying a plan, the shop of a space, activating a gift, the help and a page somebody wrote are steps of their own (boards BuyPlan, SpaceShop, GiftRedeem, HelpIndex, ContentPage): their own top row above, the key at the foot, no head and no dock of the app. */
@@ -170,7 +172,7 @@
 }
 
 .sh--step .sh-main {
-    padding: env(safe-area-inset-top) 0 0;
+    padding: var(--sh-top) 0 0;
 }
 
 .sh--step .sh-main ::deep .mp-shell,
@@ -181,12 +183,37 @@
 .sh--step .sh-main ::deep .hi,
 .sh--step .sh-main ::deep .hf,
 .sh--step .sh-main ::deep .pub-content-page {
-    min-height: calc(100dvh - env(safe-area-inset-top));
+    min-height: calc(100dvh - var(--sh-top) - var(--sh-band));
 }
 
 /* The frame of the sign-in keeps its foot clear of the consent notice, whose floor is the dock; a step has neither, so the key stands at the foot (board Invite). */
 .sh--step .sh-main ::deep .account-shell {
     --consent-floor: 0px;
+}
+
+/* A screen with no head of the app starts under the band «Немає інтернету», which takes the strip of the status bar over, and is as much lower (board ConnOffline). */
+.sh--public:has(.cb-band),
+.sh--step:has(.cb-band) {
+    --sh-top: 0px;
+    --sh-band: calc(40px + env(safe-area-inset-top));
+}
+
+.sh--public ::deep .cb-band .flow-conn-band,
+.sh--step ::deep .cb-band .flow-conn-band {
+    padding-top: env(safe-area-inset-top);
+}
+
+@media (max-width: 767.98px) {
+    .sh--convo:has(.cb-band),
+    .sh--sent:has(.cb-band) {
+        --sh-top: 0px;
+        --sh-band: calc(40px + env(safe-area-inset-top));
+    }
+
+    .sh--convo ::deep .cb-band .flow-conn-band,
+    .sh--sent ::deep .cb-band .flow-conn-band {
+        padding-top: env(safe-area-inset-top);
+    }
 }
 
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).

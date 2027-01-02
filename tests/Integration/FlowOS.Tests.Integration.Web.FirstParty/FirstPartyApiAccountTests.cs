@@ -627,6 +627,29 @@ public sealed class FirstPartyApiAccountTests : FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", path + "/block", student.Access)).StatusCode);
         Assert.False((await RowAsync(student.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
 
+        // #14135 — a complaint about the space's message goes to the person's conversation with support, in their words; a stranger's is «not found», one's own message is refused.
+        Guid written, own;
+        using (var thread = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            var messages = thread.RootElement.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("id").GetGuid()).ToList();
+            (written, own) = (messages[0], messages[1]);
+        }
+
+        string Complaint(Guid message, string reason) => $"{{\"messageId\":\"{message}\",\"reason\":\"{reason}\",\"details\":\"Вже не вперше\"}}";
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path + "/reports", other.Access, Complaint(written, "Threat"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/reports", student.Access, Complaint(written, "Nonsense"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJsonAsync(client, path + "/reports", student.Access, Complaint(own, "Threat"))).StatusCode);
+        Guid support;
+        using (var sent = await Json(await PostJsonAsync(client, path + "/reports", student.Access, Complaint(written, "Threat"))))
+            support = sent.RootElement.GetProperty("id").GetGuid();
+        using (var thread = await Json(await SendAsync(client, "GET", $"/api/me/conversations/{support}", student.Access)))
+            Assert.EndsWith("\nВже не вперше", thread.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("text").GetString(), StringComparison.Ordinal);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var complaint = (await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Platform.ISupportInboxAdminClient>().GetThreadAsync(support, default))!.Complaint!;
+            Assert.Equal((space, "Чекаємо на вас"), (complaint.About.Id, complaint.Text));
+        }
+
         // The host: the row is there with the space's name, the conversation itself is the web's.
         Assert.Equal(JsonValueKind.String, (await RowAsync(host.Access, id)).GetProperty("actingForSpaceId").ValueKind);
         Assert.Equal(1, await UnreadAsync(host.Access));

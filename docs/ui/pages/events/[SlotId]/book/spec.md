@@ -85,9 +85,11 @@ card, this card and `EventDetail`. What differs from the studio card, and nothin
   `TenantId is not null` → `NotFound` as well (this door is for a venue-less slot only, matching
   `VenuelessBookingEndpoints.cs`'s own `booking.not_a_venueless_slot` refusal — a tenant-scoped link
   landing here is a wrong link, not a different case to render).
-- `model.EndUtc <= now` → `AlreadyStarted` (mirrors `BookingPage.razor`'s own state name and the
-  standing "has this begun" rule, `EventDetail/spec.md` §*Two states, and the boundary is not the
-  gate's*).
+- `model.Status` is `Cancelled` → `Cancelled` (#14158, boards `EventBookCancelled`, `DeskEventBookCancelled`): the same
+  sheet says «Скасовано» over the title and «Це заняття не відбудеться.» under the time, with one key «Інші заняття» to
+  where the × leads (the teacher's page, else `/practitioners`). No fields, place or price; the same for a guest and a
+  signed-in person. The reason the teacher gave is not shown. Any other status but `BookingOpen` → `NotFound`.
+- `model.StartUtc <= now` → `AlreadyStarted`: the moment the booking door stops taking bookings (`IsBookableAt`, #14158).
 - Not authenticated → `SignInRequired`: a link to sign-in carrying `returnUrl` back to this page (same
   shape `BookingPage.razor`'s own `SignInRequired` state uses), so confirming after sign-in lands the
   visitor back here rather than on a generic post-login destination.
@@ -126,7 +128,8 @@ the existing endpoint, not new booking or payment logic, per the issue's own tex
 | State | Handling |
 |---|---|
 | loading | skeleton matching the final card's layout (hero-less — a venue-less slot's own `HeroImageUrl` still renders when set, `EventDetail`'s own "omitted when none" rule for the rest) |
-| not-found | «Подію не знайдено» — covers missing, cancelled-cannot-tell-apart-from-missing (matches `VenuelessBookingEndpoints`'s own `schedule.slot_not_found`), and a tenant-scoped slot's link landing here |
+| not-found | «Такої події немає» — covers missing, a class that is not open for booking (a draft, a pause), and a tenant-scoped slot's link landing here |
+| cancelled | «Скасовано», «Це заняття не відбудеться.» and the key «Інші заняття» (#14158) |
 | already-started | «Подія вже почалася» — no confirm affordance, matching `EventDetail`'s own time-state banner wording for a begun class |
 | sign-in required | a message + a sign-in link carrying `returnUrl` back to this page |
 | confirming | the confirm button disables and swaps label, same convention every mutation surface in this module uses |
