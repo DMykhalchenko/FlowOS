@@ -21,6 +21,8 @@ namespace FlowOS.Tests.Unit.Memberships.Application;
 file sealed class FakeMembershipRepository : IMembershipRepository
 {
     private readonly List<Membership> _store = [];
+    public Task<Membership?> FindByDrawnAttendanceAsync(TenantId tenantId, Guid attendanceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<Guid>> GetDrawnAttendanceIdsAsync(TenantId tenantId, IReadOnlyCollection<Guid> attendanceIds, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
     public Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)

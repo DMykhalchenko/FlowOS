@@ -508,6 +508,21 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         return true;
     }
 
+    // DEC-459 — the mark the visit was drawn for was taken off after the close: the visit goes back and its record goes with it, so marking
+    // the person again draws anew. A term the visit fixed (DEC-419) stays fixed. False when this membership drew nothing for the attendance.
+    public bool ReturnVisit(Guid attendanceId, DateTimeOffset now)
+    {
+        if (_consumedVisits.FirstOrDefault(c => c.AttendanceId == attendanceId) is not { } drawn)
+            return false;
+
+        _consumedVisits.Remove(drawn);
+        if (!IsUnlimited)
+            RemainingVisits += 1;
+
+        _events.Add(new VisitReturned(TenantId, Id, attendanceId, RemainingVisits, now));
+        return true;
+    }
+
     /// <summary>
     /// #3066 — is this membership usable on a given day of the studio's calendar? The caller supplies that
     /// date because the domain holds no timezone: "today" is a question only the composition root can

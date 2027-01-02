@@ -5785,8 +5785,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private string CorrectionFailure(string? code) => code switch
     {
         "act.correction_window_closed" => Localizer["Detail.Correct.WindowClosed"],
-        "act.correction_trust_moved" => Localizer["Detail.Correct.Lock.TrustMoved"],
-        "act.correction_visit_drawn" => Localizer["Detail.Correct.Lock.VisitDrawn"],
+        "act.correction_person_answered" => Localizer["Detail.Correct.Lock.Answered"],
         "act.walk_in_with_own_payment_not_removable" => Localizer["Detail.Correct.Lock.Payment"],
         _ => Localizer["Detail.Correct.Failed"],
     };
