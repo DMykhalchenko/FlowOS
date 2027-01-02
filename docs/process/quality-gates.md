@@ -678,13 +678,15 @@ exits.
   Integration.Web 188/203 s → 179/180 s (its time is dominated by building a host per fixture, not by
   migrations). Pinned by `TemplateDatabaseTests` (`tests/Integration/FlowOS.Tests.Integration.TestKit/`).
 
-## Web integration tests: three assemblies (#11155)
+## Web integration tests: four assemblies (#11155, #14095)
 
-`Integration.Web.Accounts` holds sign-in, accounts, phone, social and Telegram doors; `Integration.Web.Studio` holds studio
+`Integration.Web.Accounts` holds sign-in, accounts, phone, social and Telegram doors; `Integration.Web.FirstParty` the API of the app and its sign-in; `Integration.Web.Studio` holds studio
 integrations, permissions, conversations, the operator and the public API; `Integration.Web` holds the rest. A test goes where
-the factories and fakes it uses live. What all three share is in `tests/Integration/Web.Shared/` and is compiled into each
+the factories and fakes it uses live. What all of them share is in `tests/Integration/Web.Shared/` and is compiled into each
 (a collection definition is found only in the assembly that declares it). The shared `xunit.runner.json` runs four threads:
 on a 16-thread host the single assembly took 945 s with xUnit's default and 618 s with four (measured 2026-12-16).
+One class runs its tests one after another whatever the thread count, so a class that grows past a few minutes sets the time of its
+assembly: the tests of the app's API are one abstract base with the helpers and a class per subject.
 
 ## Local vs CI
 
