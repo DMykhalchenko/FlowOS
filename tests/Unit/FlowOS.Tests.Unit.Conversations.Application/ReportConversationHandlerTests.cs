@@ -83,7 +83,7 @@ public sealed class ReportConversationHandlerTests
         var studioA = ConversationParty.Space(_studioA);
         var sent = await SendAsync(_student, Student, studioA, "Rude words");
 
-        Assert.Equal("conversations.not_a_participant", await KeyOfAsync(() => ReportAsync(_adminB, studioA, sent.ConversationId, sent.MessageId)));
+        Assert.Equal("conversations.author_not_authorised_for_space", await KeyOfAsync(() => ReportAsync(_adminB, studioA, sent.ConversationId, sent.MessageId)));
         Assert.Equal("conversations.not_a_participant", await KeyOfAsync(() => ReportAsync(_adminB, ConversationParty.Space(_studioB), sent.ConversationId, sent.MessageId)));
         Assert.Equal("conversations.not_a_participant", await KeyOfAsync(() => ReportAsync(_teacher, Teacher, sent.ConversationId, sent.MessageId)));
         Assert.Empty(_store.StoredReports);
