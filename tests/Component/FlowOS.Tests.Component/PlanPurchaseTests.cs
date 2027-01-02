@@ -25,12 +25,14 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
     private readonly List<string> _web = [];
     private readonly List<string> _paid = [];
     private readonly ScreenReturn _return = new();
+    private readonly InstantClock _clock = new();
     private int _back;
 
     public PlanPurchaseTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(_client);
+        Services.AddSingleton<TimeProvider>(_clock);
         _client.PayByCardAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).Returns(new PlanCheckoutDto(PayUrl));
     }
 
@@ -141,6 +143,45 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
 
         Assert.Contains("processed", cut.Find(".mp-remark").TextContent, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(cut.FindAll(".mp-buy, .mp-ways"));
+    }
+
+    [Fact]
+    public void APaymentLeftUnpaid_IsAwaitedForAMoment_ThenNoLongerSaidToBeProcessed_AndTheNextReturnWaitsAnew()
+    {
+        Answer(Offer());
+        var cut = Draw();
+        cut.Find(".mp-buy").Click();
+
+        Return(cut, Offer(Attempt("Requested", cardBegun: true)));
+        cut.WaitForAssertion(() => Assert.Equal(1, _clock.Waits));
+        Assert.NotEmpty(cut.FindAll(".mp-remark"));
+
+        _clock.Run();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".mp-remark")));
+        Assert.NotEmpty(cut.FindAll(".mp-foot .mp-buy"));
+        Assert.Equal(5, _clock.Waits);
+
+        cut.Find(".mp-foot .mp-buy").Click();
+        Assert.Equal([PayUrl, PayUrl], _paid);
+        Return(cut, Offer(Attempt("Requested", cardBegun: true)));
+        cut.WaitForAssertion(() => Assert.Equal(10, _clock.Waits));
+    }
+
+    [Fact]
+    public void AWordOfTheBankThatComesAMomentLater_IsShownWithoutAnotherReturn()
+    {
+        Answer(Offer());
+        var cut = Draw();
+        cut.Find(".mp-buy").Click();
+        var paying = Attempt("Requested", cardBegun: true);
+        Return(cut, Offer(paying));
+        cut.WaitForAssertion(() => Assert.Equal(1, _clock.Waits));
+
+        Answer(Offer(paying with { Purchase = paying.Purchase with { Status = "Completed" }, ValidUntilUtc = Until }));
+        _clock.Run();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".is-acquired")));
+        Assert.Equal(1, _clock.Waits);
     }
 
     [Fact]

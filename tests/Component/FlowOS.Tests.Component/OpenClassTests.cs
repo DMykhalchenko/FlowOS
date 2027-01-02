@@ -198,19 +198,6 @@ public sealed class OpenClassTests : FlowOSTestContext
         Assert.Equal("Booking opens 13 January", Dock.Note);
     }
 
-    [Fact]
-    public async Task WhatOnlyTheWebDoes_OpensTheClassThere_AndBooksNothing()
-    {
-        Answer(Open(OpenClassAction.BookOnWeb));
-        var cut = Draw();
-        Assert.Equal("Book", Assert.Single(Dock!.Keys!).Label);
-
-        await Press(cut);
-
-        Assert.Equal([$"/me/event/{_slot}"], _web);
-        await _events.DidNotReceiveWithAnyArgs().RegisterAsync(default, default, default, default, default);
-    }
-
     [Theory]
     [InlineData("cancelled", "Cancelled")]
     [InlineData("past", null)]

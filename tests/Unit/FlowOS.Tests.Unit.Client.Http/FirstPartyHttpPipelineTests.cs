@@ -50,6 +50,41 @@ public sealed class FirstPartyHttpPipelineTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.GetAsync("/api/me/bookings", left.Token));
     }
 
+    // #14123 — a photo may take longer than the rest, and still may after the token was renewed on the way.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARequestMayBeAllowedLonger(bool renewed)
+    {
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        var store = new MemoryTokenStore(new FirstPartyTokens("fos_ft_a", "fos_fr_a", now.AddMinutes(30)));
+        var client = FirstPartyHttpPipeline.Create(store, new FirstPartyHttpOptions { Timeout = TimeSpan.FromMilliseconds(200) }, new TestClock(now), new SlowPhotoServer(renewed));
+        using var photo = new HttpRequestMessage(HttpMethod.Put, "/api/me/settings/photo") { Content = new ByteArrayContent([1, 2]) };
+        photo.Options.Set(FirstPartyTimeoutHandler.Allowed, TimeSpan.FromMinutes(1));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(photo)).StatusCode);
+    }
+
+    // Answers a photo in a second; before it, when asked to, it finds the token spent once.
+    private sealed class SlowPhotoServer(bool tokenIsSpent) : HttpMessageHandler
+    {
+        private bool _spent = tokenIsSpent;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath == "/connect/token")
+                return ScriptedServer.Tokens("fos_ft_b", "fos_fr_b");
+            if (_spent)
+            {
+                _spent = false;
+                return ScriptedServer.Json(HttpStatusCode.Unauthorized, "{\"error\":\"invalid_token\"}");
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            return ScriptedServer.Json(HttpStatusCode.OK, "{}");
+        }
+    }
+
     private static HttpClient Silent(bool bodyStops, TimeSpan timeout)
     {
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);

@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowToggleChips — several independent yes/no choices as a row of chips, each on or off by itself (#14115, boards EventStoryText, DeskEventStory: «Показувати»). One choice of several is FlowSegmented. See docs/ui/components/FlowToggleChips/spec.md. *@
+<div class="ftc" role="group" aria-label="@AriaLabel" aria-labelledby="@LabelledBy">
+    @for (var i = 0; i < Items.Count; i++)
+    {
+        var index = i;
+        var on = IsOn(index);
+        <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" class="ftc-chip@(on ? " ftc-chip--on" : null)" @onclick="() => OnToggled.InvokeAsync(index)">@Items[index]</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
+
+    [Parameter, EditorRequired] public Func<int, bool> IsOn { get; set; } = _ => false;
+
+    [Parameter] public EventCallback<int> OnToggled { get; set; }
+
+    [Parameter] public string? AriaLabel { get; set; }
+
+    [Parameter] public string? LabelledBy { get; set; }
+}

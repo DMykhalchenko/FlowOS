@@ -10,4 +10,6 @@ public sealed class MemoryPendingSignInStore : IPendingSignInStore
     public void Write(PendingSignIn pending) => _pending = pending;
 
     public void Clear() => _pending = null;
+
+    public bool AsksWho { get; set; }
 }

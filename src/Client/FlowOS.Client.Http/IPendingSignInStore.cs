@@ -12,4 +12,7 @@ public interface IPendingSignInStore
     void Write(PendingSignIn pending);
 
     void Clear();
+
+    // The person signed out on this device: the next sign-in asks who is there, whoever the browser still remembers. It survives a restart and ends with a sign-in that succeeded.
+    bool AsksWho { get; set; }
 }

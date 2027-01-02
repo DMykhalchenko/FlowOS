@@ -72,6 +72,25 @@
     height: 52px;
 }
 
+/* #14115 (board EventStory): the tools beside a picture — the same keys, one under another. */
+.ar--column {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: auto;
+}
+
+.ar--column .ar-key {
+    flex: 0 0 auto;
+    min-width: 54px;
+}
+
+.ar--column .ar-circle {
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+}
+
 .ar-label {
     font: 600 12px/1.15 var(--sans);
     max-width: 100%;

@@ -23,7 +23,8 @@ Trace ID: TRC-DEPLOY-001
 > (Cloud Hosting & Cloudflare Edge, amended §3/§4 2026-06-09): single VPS + Podman Compose
 > (isolated staging/prod), **Cloudflare Tunnel** at the edge (no inbound ports; WebSocket for
 > Blazor Server), **GHCR private registry — image built off-prod, VPS pull-based deploy**,
-> **no GitHub Actions — build/deploy are direct `podman` / `podman-compose` commands**, and
+> **deployment driven by the flowos-ops daemon, never by GitHub Actions** (the image itself is built once per push to
+> `main` by `.github/workflows/image.yml` and pushed to GHCR; the staging deploy pulls it), and
 > self-hosted Postgres with nightly `pg_dump` → Cloudflare R2. Traefik is not required while
 > a single web container sits behind the tunnel. Implementation: epic #715.
 
@@ -60,7 +61,7 @@ connection strings and `Auth__*` come from the host `.env` (template: `.env.exam
 ## Local Development
 
 The compose lifecycle for the build-from-source environments (`local`, `demo`) is driven by
-`dev.ps1` commands (ADR-0008: deployment is command-driven, no GitHub Actions):
+`dev.ps1` commands (ADR-0008: deployment is command-driven):
 
 ```sh
 ./dev.ps1 local-up    # build + start the local stack (web on :8080)

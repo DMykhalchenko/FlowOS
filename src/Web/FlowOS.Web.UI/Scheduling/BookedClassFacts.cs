@@ -29,7 +29,8 @@ public static class BookedClassFacts
             membership is null ? null : new BookedClassMembership(membership.LeftAfter, membership.Total, membership.ValidUntil),
             leader,
             autoCancel ? model.AutoCancelMin : null, autoCancel ? model.AutoCancelCheckUtc : null,
-            online ? null : model.PowerOutage, note, writeHref, canMove);
+            online ? null : model.PowerOutage, note, writeHref, canMove,
+            NoSeatLeft: model.IsHallFull);
     }
 
     // «Написати» opens a conversation. For a class in a space it is written to the SPACE (#10305, D24-A0-2): a person-to-person write rests on a

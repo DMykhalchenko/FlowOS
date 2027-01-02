@@ -125,6 +125,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IBookedClassClient>(sp => new HttpBookedClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Scheduling.IDeviceCalendar, ShellCalendar>();
         builder.Services.AddSingleton<IOpenClassClient>(sp => new HttpOpenClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<IFamilyBookingClient>(sp => new HttpFamilyBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Feed.INextClassClient>(sp => new HttpNextClassClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<IPersonFactsReader>(sp => new HttpPersonFactsReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<ShellPerson>();

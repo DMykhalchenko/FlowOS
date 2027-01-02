@@ -49,6 +49,8 @@ public sealed record BookedClassDto(
     string? WriteHref = null,
     // Whether the booking is of a kind that can be moved; the time left is the reader's to check.
     bool CanMove = false,
+    // No seat for another person: of a hybrid class the hall's seats, which a child would take (#14109). Said apart from Booked, which counts the online part too and may be hidden.
+    bool NoSeatLeft = false,
     // #14117 — the other dates of the class's series that still have a place; null when there is none.
     IReadOnlyList<SeriesDateRow>? SeriesDates = null);
 

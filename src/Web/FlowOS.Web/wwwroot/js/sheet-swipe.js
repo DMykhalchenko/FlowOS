@@ -126,6 +126,8 @@ export function attach(el, dotNet) {
         if (drag) return;
         trail = [{ y, at: Date.now() }];
         const t = target instanceof Element ? target : null;
+        // Where no host draws the sheets, one opened from a sheet stands inside it: its gesture is its own, or one pull would close both (#14123).
+        if (t && el.classList.contains('fsh-sheet') && t.closest('.fsh-sheet') !== el) { armed = false; return; }
         scrolled = false;
         x0 = x; y0 = y;
         if (t && t.closest(OWN) && !t.closest(HEAD)) { armed = false; return; }

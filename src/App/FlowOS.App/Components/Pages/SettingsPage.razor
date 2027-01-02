@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the categories the app has: `?active=profile`, `?active=notifications`, `?active=security` (#13952) and `?active=privacy` (#13964). A category it does not have, and the
-   photo, are the web's: the router opens their address there (ShellTarget). *@
+@* «Налаштування» of the app (net11 3.9i, #13890), at the web's own address: the list (board Settings) and the categories the app has: `?active=profile`, `?active=notifications`, `?active=security` (#13952) and `?active=privacy` (#13964). A category it does not have is the
+   web's: the router opens its address there (ShellTarget). *@
 @page "/settings"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inherits SheetPage
@@ -23,7 +23,7 @@
         @if (OnProfile)
         {
             <MySettingsHead Title="@Localizer["Settings.List.Profile"]" OnBack="CloseAsync" />
-            <MyProfileFields @ref="_profile" ActorId="actor" OnFailure="EndWhenSignedOut" OnPhoto="OpenPhotoAsync" OnSaved="() => Person.ReadAsync(actor, CancellationToken.None)" />
+            <MyProfileFields @ref="_profile" ActorId="actor" OnFailure="EndWhenSignedOut" OnSaved="() => Person.ReadAsync(actor, CancellationToken.None)" />
         }
         else if (OnSecurity)
         {
@@ -152,9 +152,7 @@
         _push = Notifications.Read();
     }
 
-    private Task OpenPhotoAsync() => Browser.OpenPageAsync(Category(SettingsCategoryIds.Profile));
-
-    // The photo was changed on the web, a channel was connected in its chat, a way to sign in was changed, the account was asked to be deleted, or notices were turned on in the settings of the phone.
+    // The profile was changed on the web, a channel was connected in its chat, a way to sign in was changed, the account was asked to be deleted, or notices were turned on in the settings of the phone.
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
         _push = Notifications.Read();
