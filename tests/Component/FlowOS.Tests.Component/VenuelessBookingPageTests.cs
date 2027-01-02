@@ -107,10 +107,12 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     }
 
     // #14115 — the booking of a signed-in student keeps the link they came by: the message's own first, the teacher's page in an Instagram profile last.
-    [Fact]
-    public void SignedInVisitor_Confirm_KeepsWhereTheStudentCameFrom()
+    [Theory]
+    [InlineData("link")]
+    [InlineData("story")]
+    public void SignedInVisitor_Confirm_KeepsWhereTheStudentCameFrom(string mark)
     {
-        var first = AttributionInfo.Capture("link", "flowos", null, null, null, null);
+        var first = AttributionInfo.Capture(mark, "flowos", null, null, null, null);
         var last = AttributionInfo.Capture("instagram", "flowos", null, null, null, null);
         var reader = Substitute.For<FlowOS.Web.PlatformServices.IAttributionReader>();
         reader.ReadFirstAsync().Returns(first);

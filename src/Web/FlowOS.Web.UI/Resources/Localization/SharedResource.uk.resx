@@ -7224,4 +7224,124 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Wizard.Created.MessageCopied" xml:space="preserve">
     <value>Повідомлення скопійовано</value>
   </data>
+  <data name="Wizard.Story.Title" xml:space="preserve">
+    <value>Картинка для сторіс</value>
+  </data>
+  <data name="Wizard.Story.RowHint" xml:space="preserve">
+    <value>уже готова, можна змінити фон</value>
+  </data>
+  <data name="Wizard.Story.Text" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="Wizard.Story.Look" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Wizard.Story.Background" xml:space="preserve">
+    <value>Фон</value>
+  </data>
+  <data name="Wizard.Story.Photo" xml:space="preserve">
+    <value>Фото</value>
+  </data>
+  <data name="Wizard.Story.OwnPhoto" xml:space="preserve">
+    <value>Своє фото</value>
+  </data>
+  <data name="Wizard.Story.HintDrag" xml:space="preserve">
+    <value>Текст можна перетягнути.</value>
+  </data>
+  <data name="Wizard.Story.HintCopied" xml:space="preserve">
+    <value>Посилання на запис уже скопійовано. В Instagram додайте його наліпкою «Посилання».</value>
+  </data>
+  <data name="Wizard.Story.HintNotCopied" xml:space="preserve">
+    <value>В Instagram додайте посилання на запис наліпкою «Посилання».</value>
+  </data>
+  <data name="Wizard.Story.TextTitle" xml:space="preserve">
+    <value>Текст на картинці</value>
+  </data>
+  <data name="Wizard.Story.Heading" xml:space="preserve">
+    <value>Заголовок</value>
+  </data>
+  <data name="Wizard.Story.OwnLine" xml:space="preserve">
+    <value>Свій рядок</value>
+  </data>
+  <data name="Wizard.Story.Show" xml:space="preserve">
+    <value>Показувати</value>
+  </data>
+  <data name="Wizard.Story.When" xml:space="preserve">
+    <value>Дата й час</value>
+  </data>
+  <data name="Wizard.Story.Place" xml:space="preserve">
+    <value>Місце</value>
+  </data>
+  <data name="Wizard.Story.Price" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="Wizard.Story.LookTitle" xml:space="preserve">
+    <value>Вигляд тексту</value>
+  </data>
+  <data name="Wizard.Story.Font" xml:space="preserve">
+    <value>Шрифт</value>
+  </data>
+  <data name="Wizard.Story.FontGentle" xml:space="preserve">
+    <value>Ніжний</value>
+  </data>
+  <data name="Wizard.Story.FontPlain" xml:space="preserve">
+    <value>Простий</value>
+  </data>
+  <data name="Wizard.Story.FontBold" xml:space="preserve">
+    <value>Виразний</value>
+  </data>
+  <data name="Wizard.Story.Ink" xml:space="preserve">
+    <value>Колір тексту</value>
+  </data>
+  <data name="Wizard.Story.InkWhite" xml:space="preserve">
+    <value>Білий</value>
+  </data>
+  <data name="Wizard.Story.InkSand" xml:space="preserve">
+    <value>Пісочний</value>
+  </data>
+  <data name="Wizard.Story.InkLightGreen" xml:space="preserve">
+    <value>Світло-зелений</value>
+  </data>
+  <data name="Wizard.Story.InkDark" xml:space="preserve">
+    <value>Темний</value>
+  </data>
+  <data name="Wizard.Story.Position" xml:space="preserve">
+    <value>Положення</value>
+  </data>
+  <data name="Wizard.Story.PositionTop" xml:space="preserve">
+    <value>Вгорі</value>
+  </data>
+  <data name="Wizard.Story.PositionMiddle" xml:space="preserve">
+    <value>Посередині</value>
+  </data>
+  <data name="Wizard.Story.PositionBottom" xml:space="preserve">
+    <value>Внизу</value>
+  </data>
+  <data name="Wizard.Story.BackgroundGreen" xml:space="preserve">
+    <value>Зелений фон</value>
+  </data>
+  <data name="Wizard.Story.BackgroundLight" xml:space="preserve">
+    <value>Світлий фон</value>
+  </data>
+  <data name="Wizard.Story.BackgroundDark" xml:space="preserve">
+    <value>Темний фон</value>
+  </data>
+  <data name="Common.Crop.TitleStory" xml:space="preserve">
+    <value>Кадр фото</value>
+  </data>
+  <data name="Common.Crop.InstructionStory" xml:space="preserve">
+    <value>Посуньте й збільште фото.</value>
+  </data>
+  <data name="Wizard.Story.Book" xml:space="preserve">
+    <value>Запис</value>
+  </data>
+  <data name="Wizard.Story.Saved" xml:space="preserve">
+    <value>Картинку збережено</value>
+  </data>
+  <data name="Wizard.Story.Failed" xml:space="preserve">
+    <value>Не вдалося зберегти картинку. Спробуйте ще раз.</value>
+  </data>
+  <data name="Wizard.Story.Letters" xml:space="preserve">
+    <value>Аа</value>
+  </data>
 </root>
