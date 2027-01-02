@@ -51,6 +51,22 @@ Content that a studio or teacher publishes about themselves is theirs, and they 
 it. If something published through FlowOS is unlawful or infringes your rights, report it to the
 studio and to the operator.
 
+## Messages
+
+Students, teachers and studios write to each other in FlowOS. Whoever sends a message is responsible
+for it. Do not send:
+
+- insults, threats, bullying, or words that degrade people for their nationality, faith, sex, health or
+  any other trait;
+- obscene or sexual content; any sexual content about children is forbidden without exception;
+- calls to violence or self-harm;
+- spam, advertising the person did not ask for, or fraudulent offers;
+- other people's personal data without their consent, or anything else that breaks the law.
+
+If you received such a message, write to us in the "FlowOS support" conversation or to the address on the
+[Contacts](/contacts) page. We will look into it. For a serious or repeated breach, access to FlowOS may
+be suspended.
+
 ## Availability
 
 FlowOS is offered as it is. It is actively developed, which means features change, and it may be

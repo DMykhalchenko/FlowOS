@@ -607,8 +607,9 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - no message without a basis for the right to write (`conversations.no_basis`); the basis is decided by the caller from the two kernel contracts, by the kinds of the parties
   - an erased participant makes the thread read-only, checked before the basis (`conversations.participant_deleted`, D24-Q7)
   - the read mark moves forward only; for a space it is one mark for the space (Q2)
+  - each party may block the other side for itself (#14135, DEC-460): the other side's message is refused as `conversations.not_delivered`, the blocker's own as `conversations.blocked_by_you`, both after the basis; «Підтримка FlowOS» is not blocked (`conversations.support_cannot_be_blocked`)
 - Behaviors:
-  - start; send (returns the stored `Message`); mark read; mark a participant erased
+  - start; send (returns the stored `Message`); mark read; block / unblock the other side; mark a participant erased
 - Events:
   - ConversationStarted
   - ConversationRead

@@ -611,6 +611,22 @@ public sealed class FirstPartyApiAccountTests : FirstPartyApiEndpointTests
         Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/read", student.Access, $"{{\"upTo\":\"{Uri.UnescapeDataString(now)}\"}}")).StatusCode);
         Assert.Equal(0, await UnreadAsync(student.Access));
 
+        // #14135 — a block: the host's message is refused as not delivered, the row says it is blocked and counts nothing, and a stranger blocks nothing.
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "PUT", path + "/block", other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "PUT", path + "/block", student.Access)).StatusCode);
+        Assert.True((await RowAsync(student.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
+        Assert.False((await RowAsync(host.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
+        var space = (await RowAsync(host.Access, id)).GetProperty("actingForSpaceId").GetGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var undelivered = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Conversations.IConversationsClient>().SendAsync(host.UserId, space, id, "Ще раз", null, default);
+            Assert.Equal((FlowOS.Web.Conversations.ConversationsResultKind.Refused, "conversations.not_delivered"), (undelivered.Kind, undelivered.Message));
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJsonAsync(client, path + "/messages", student.Access, "{\"text\":\"А я пишу\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", path + "/block", student.Access)).StatusCode);
+        Assert.False((await RowAsync(student.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
+
         // The host: the row is there with the space's name, the conversation itself is the web's.
         Assert.Equal(JsonValueKind.String, (await RowAsync(host.Access, id)).GetProperty("actingForSpaceId").ValueKind);
         Assert.Equal(1, await UnreadAsync(host.Access));
