@@ -6,6 +6,13 @@ namespace FlowOS.Modules.Conversations.Application.Queries;
 
 public sealed record SupportThreadQuery(ConversationId ConversationId, int Take = 100);
 
+/// <summary>
+/// The newest complaint written into the thread (#14135, board PlatformInboxReport): who it is about, why, and the ONE message it names. <paramref name="Text"/> is null when the
+/// complaint names no message or the message has been erased. The conversation it came from is never opened here.
+/// </summary>
+public sealed record SupportThreadReport(
+    MessageReportReason Reason, ConversationPartyKind ReportedKind, Guid ReportedId, bool NamesMessage, string? Text, DateTimeOffset At);
+
 /// <summary>The thread the operator has open: who it is with, where it stands, the issue made from it, and its messages oldest first.</summary>
 public sealed record SupportThreadView(
     ConversationId Id,
@@ -13,7 +20,8 @@ public sealed record SupportThreadView(
     Guid CounterpartId,
     SupportThreadState State,
     int? TaskNumber,
-    IReadOnlyList<MessageView> Messages);
+    IReadOnlyList<MessageView> Messages,
+    SupportThreadReport? Report = null);
 
 /// <summary>
 /// One support thread for the operator (D52-X41). Like <see cref="SupportInboxHandler"/> it is read by the thread's id and NOT by a participant, so the caller — a
@@ -49,6 +57,20 @@ public sealed class SupportThreadHandler
             counterpart.Id,
             SupportInboxHandler.StateOf(thread, lastFromPlatform, platformWrote),
             thread.SupportTaskNumber,
-            messages);
+            messages,
+            await ReportOfAsync(thread.Id, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<SupportThreadReport?> ReportOfAsync(ConversationId thread, CancellationToken cancellationToken)
+    {
+        if (!(await _conversations.GetNewestReportsAsync([thread], cancellationToken).ConfigureAwait(false)).TryGetValue(thread, out var report))
+            return null;
+
+        var message = report.MessageId is { } id
+            ? await _conversations.FindMessageAsync(report.ConversationId, id, cancellationToken).ConfigureAwait(false)
+            : null;
+        return new SupportThreadReport(
+            report.Reason, report.Reported.Kind, report.Reported.Id, report.MessageId is not null,
+            message is { IsRedacted: false } ? message.Text : null, message?.SentAt ?? report.CreatedAt);
     }
 }
