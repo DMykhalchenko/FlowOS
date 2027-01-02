@@ -38,6 +38,7 @@
         {
             <p class="mm-muted" role="alert">@Localizer["MyMemberships.LoadFailed"]</p>
             <button type="button" class="mm-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyMemberships.Retry"]</button>
+            <ConnectionRetry OnReturn="LoadAsync" />
         }
         else if (_rows.Count == 0)
         {

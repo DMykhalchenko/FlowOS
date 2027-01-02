@@ -76,6 +76,7 @@
                     {
                         <p class="pss-note" role="alert">@Localizer["Propose.LoadFailed"]</p>
                         <button type="button" class="pss-text-key" @onclick="LoadAsync">@Localizer["Propose.Retry"]</button>
+                        <ConnectionRetry OnReturn="LoadAsync" />
                     }
                     else if (_choices is null)
                     {

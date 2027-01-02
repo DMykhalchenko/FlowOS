@@ -18,6 +18,8 @@
     <Compile Include="..\..\..\src\App\FlowOS.App\DeepLinks\ShellDeepLink.cs" Link="Shell\ShellDeepLink.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\DeepLinks\ShellLinks.cs" Link="Shell\ShellLinks.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellBack.cs" Link="Shell\ShellBack.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\IShellNetwork.cs" Link="Shell\IShellNetwork.cs" />
+    <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellConnection.cs" Link="Shell\ShellConnection.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellNotificationRule.cs" Link="Shell\ShellNotificationRule.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellCulture.cs" Link="Shell\ShellCulture.cs" />
     <Compile Include="..\..\..\src\App\FlowOS.App\PlatformServices\ShellThemeChoice.cs" Link="Shell\ShellThemeChoice.cs" />
