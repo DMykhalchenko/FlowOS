@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own booking of one class, as the sheet over the list (boards EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite, EventStudentBookedMembership, BookedCancel) — the app's half
    of what the web draws in EventDetail (net11 3.9b, #13825). The body is the same EventStudentView and the words are the same BookedClassText; the facts come through the client contract.
-   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» and the other dates are not drawn. *@
+   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» too (#14103, board BookedSheetSaveAs); the other dates are not drawn. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Integrations.Application.PowerSchedule
 @using FlowOS.Web.Booking
@@ -11,6 +11,9 @@
 @inject IEventDetailClient Events
 @inject ShellDockState Dock
 @inject ShellNotices Notices
+@inject IDeviceCalendar Calendar
+@inject FlowOS.Web.Presentation.IPublicOrigin Site
+@inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
@@ -74,6 +77,10 @@ else
 }
 </div>
 
+@if (_saving && _booked is { } saved)
+{
+    <ClassSaveAsSheet Entry="Entry(saved)" OnClose="CloseSaveAs" OnCalendar="OpenCalendarAsync" />
+}
 @if (_note is not null)
 {
     <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNote" CanSave="!_noteSaving">
@@ -124,6 +131,7 @@ else
     private Guid? _target;
     private bool _sending;
 
+    private bool _saving;
     private string? _note;
     private bool _noteSaving;
     private bool _noteFailed;
@@ -147,6 +155,7 @@ else
         _cancelling = false;
         _moving = false;
         _note = null;
+        _saving = false;
         _notice = null;
         LeaveDock();
         try
@@ -219,9 +228,10 @@ else
                 VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null);
         var move = booked.CanMove && OnMoved.HasDelegate ? new DockKey(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenMoveAsync)) : null;
         var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", OnPay, DockKeyKind.Primary) : null;
-        // «Перенести · Скасувати»; while money is owed it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
+        // «Зберегти як · Перенести · Скасувати»; while money is owed there is no «Зберегти як», it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
         var owes = text.OwesOnline || text.OwesOnSite;
-        var keys = new[] { owes ? cancel : move, owes ? move : cancel, pay }.OfType<DockKey>().ToList();
+        var saveAs = owes || booked.InAlarm ? null : new DockKey(Localizer["Detail.Booked.SaveAs"].Value, "wallet", EventCallback.Factory.Create(this, OpenSaveAs));
+        var keys = new[] { saveAs, owes ? cancel : move, owes ? move : cancel, pay }.OfType<DockKey>().ToList();
 
         _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys));
     }
@@ -364,6 +374,23 @@ else
                 EnterMoveDock();
                 return;
         }
+    }
+
+    private void OpenSaveAs() => _saving = true;
+
+    private void CloseSaveAs() => _saving = false;
+
+    private CalendarEntry Entry(BookedClassDto booked)
+    {
+        var link = CalendarEntry.LinkOf(Site.Origin(Nav.BaseUri), booked.SlotId);
+        return new(booked.SlotId, booked.Title, booked.StartUtc, booked.EndUtc, booked.IsOnline ? null : booked.Address,
+            $"{(booked.IsOnline ? Localizer["Detail.FactOnline"].Value + " · " : string.Empty)}FlowOS\n{link}", link);
+    }
+
+    private async Task OpenCalendarAsync(CalendarEntry entry)
+    {
+        CloseSaveAs();
+        await Calendar.OpenAsync(entry);
     }
 
     private void OpenNote()

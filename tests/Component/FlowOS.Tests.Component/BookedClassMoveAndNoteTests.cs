@@ -37,6 +37,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_client);
+        Services.AddSingleton(Substitute.For<IDeviceCalendar>());
         Services.AddSingleton(Substitute.For<IEventDetailClient>());
         _client.GetMoveTargetsAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns([_near, _dearer]);
     }
@@ -71,7 +72,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
     public void TheKeys_StandAsTheBoardsDrawThem()
     {
         Draw(Booked());
-        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        Assert.Equal(["Save as", "Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
     }
 
     [Fact]
@@ -214,7 +215,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         cut.Find(".mbs-back").Click();
 
         Assert.Empty(cut.FindAll(".mbs"));
-        Assert.Equal(2, Keys().Count);
+        Assert.Equal(3, Keys().Count);
     }
 
     [Fact]
@@ -230,7 +231,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("textarea"));
         Assert.Contains("Буду трохи раніше", cut.Find("[data-testid=esv-note]").TextContent);
-        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        Assert.Equal(["Save as", "Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
     }
 
     [Theory]

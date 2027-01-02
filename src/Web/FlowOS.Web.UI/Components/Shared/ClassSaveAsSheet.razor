@@ -1,0 +1,58 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #9239 (BookedSheetSaveAs, BookedSheetSaveAsCalendar, BookedSheetWallet, DeskBookedSaveAs*) — the dock key «Зберегти як» opens ONE FlowSheet with two options: the calendar and the Wallet pass (D26-K6: no pass yet, it says so).
+   On the site the calendar is a list (Google / Apple / Outlook, #7235); a host with a calendar of its own (the app, #14103) opens that one at once. *@
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+<FlowSheet Centered="true" OnClose="OnClose" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
+    <div class="ev-saveas" data-testid="ev-saveas">
+        <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
+        @if (_list)
+        {
+            <p class="ev-saveas-lead">@Localizer["Detail.Booked.SaveAsCalendar.Lead"]</p>
+            <div class="ev-bcal">
+                <a class="ev-bcal-row" href="@Entry.GoogleHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
+                <a class="ev-bcal-row" href="@Entry.IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
+                <a class="ev-bcal-row" href="@Entry.IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-calendar" @onclick="ChooseCalendarAsync">
+                <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsCalendar"]</span><span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsCalendar.Sub"]</span></span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+            <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-wallet" aria-pressed="@_walletRefused" @onclick="ShowWalletRefusal">
+                <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsWallet"]</span>@if (!_walletRefused){<span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsWallet.Sub"]</span>}</span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+            @if (_walletRefused)
+            {
+                <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public CalendarEntry Entry { get; set; } = null!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The host has a calendar of its own to open the class in. Unset = the list.</summary>
+    [Parameter] public EventCallback<CalendarEntry> OnCalendar { get; set; }
+
+    private bool _list;
+    private bool _walletRefused;
+
+    private async Task ChooseCalendarAsync()
+    {
+        if (OnCalendar.HasDelegate)
+            await OnCalendar.InvokeAsync(Entry);
+        else
+            _list = true;
+    }
+
+    // D26-K6: «Запис у валлет» is inert until the Wallet task exists; it says so plainly instead of doing nothing.
+    private void ShowWalletRefusal() => _walletRefused = true;
+}

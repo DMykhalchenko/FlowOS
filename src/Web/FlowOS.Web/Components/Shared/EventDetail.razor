@@ -1433,38 +1433,9 @@
 }
 
 
-        @if (_saveAs != SaveAsView.Closed && (BookedFactsShown || ChildOnlyShown))
+        @if (_saveAsOpen && (BookedFactsShown || ChildOnlyShown))
         {
-            @* #9239 (BookedSheetSaveAs, BookedSheetSaveAsCalendar, BookedSheetWallet, DeskBookedSaveAs*) — the dock key «Зберегти як» opens ONE FlowSheet with two options: the calendar list (Google / Apple / Outlook, #7235) and the Wallet pass (D26-K6: no pass yet, it says so). *@
-            <FlowSheet Centered="true" OnClose="CloseSaveAs" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
-                <div class="ev-saveas" data-testid="ev-saveas">
-                    <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
-                    @if (_saveAs == SaveAsView.Calendar)
-                    {
-                        <p class="ev-saveas-lead">@Localizer["Detail.Booked.SaveAsCalendar.Lead"]</p>
-                        <div class="ev-bcal">
-                            <a class="ev-bcal-row" href="@GoogleCalendarHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
-                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
-                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
-                        </div>
-                    }
-                    else
-                    {
-                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-calendar" @onclick="ChooseCalendar">
-                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsCalendar"]</span><span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsCalendar.Sub"]</span></span>
-                            <FlowIcon Name="chevron-right" Size="16" />
-                        </button>
-                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-wallet" aria-pressed="@_walletRefused" @onclick="ShowWalletRefusal">
-                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsWallet"]</span>@if (!_walletRefused){<span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsWallet.Sub"]</span>}</span>
-                            <FlowIcon Name="chevron-right" Size="16" />
-                        </button>
-                        @if (_walletRefused)
-                        {
-                            <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
-                        }
-                    }
-                </div>
-            </FlowSheet>
+            <ClassSaveAsSheet Entry="CalendarEntry" OnClose="CloseSaveAs" />
         }
         @if (_familySheetOpen && _family is not null)
         {
@@ -2082,14 +2053,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // The same value that gates the key (CancellationWindow, the slot OWNER's — #7475): the line and the key cannot drift.
     private string CancelFreeUntil => Booked.FreeUntil;
 
-    private enum SaveAsView { Closed, Options, Calendar }
-    private SaveAsView _saveAs;
-    private bool _walletRefused;
-    private void OpenSaveAs()
-    {
-        _walletRefused = false;
-        _saveAs = SaveAsView.Options;
-    }
+    private bool _saveAsOpen;
+    private void OpenSaveAs() => _saveAsOpen = true;
     // DEC-255 D21-S1 (#7432, board EventOwner) — the host's way into «Заміна викладача». Offered only where ScheduleSlot.ReplaceLeader would accept it: EventAccess gave the viewer the action
     // (the host of the space), the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun, and has a leader to replace.
     private bool _canReplaceLeader;
@@ -2119,57 +2084,16 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _substitutionOpen = false;
         await LoadAsync();
     }
-    private void CloseSaveAs()
-    {
-        _saveAs = SaveAsView.Closed;
-        _walletRefused = false;
-    }
-    private void ChooseCalendar() => _saveAs = SaveAsView.Calendar;
-    // D26-K6: «Запис у валлет» is inert until the Wallet task exists; it says so plainly instead of doing nothing.
-    private void ShowWalletRefusal() => _walletRefused = true;
+    private void CloseSaveAs() => _saveAsOpen = false;
 
     // #9239 — one key for the two things that save the booking elsewhere and do not change it; the dock's order is Зберегти як · Скасувати запис (BookedSheet, BookedSheetLate).
     private DockKey SaveAsKey() => new(Localizer["Detail.Booked.SaveAs"].Value, "wallet", EventCallback.Factory.Create(this, OpenSaveAs));
 
-    private string GoogleCalendarHref
-    {
-        get
-        {
-            const string stamp = "yyyyMMdd'T'HHmmss'Z'";
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
-            var dates = Uri.EscapeDataString($"{_model!.StartUtc.UtcDateTime.ToString(stamp, ci)}/{_model.EndUtc.UtcDateTime.ToString(stamp, ci)}");
-            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(_model.Title)}&dates={dates}&location={Uri.EscapeDataString(BookedAddress ?? string.Empty)}&details={Uri.EscapeDataString(CalendarDescription)}";
-        }
-    }
+    private CalendarEntry CalendarEntry => new(_model!.SlotId, _model.Title, _model.StartUtc, _model.EndUtc, BookedAddress, CalendarDescription, ClassLink);
 
-    // One-event .ics built from what the sheet already shows. The studio endpoint (IcalSlotEndpoints) is keyed by a studio slug, which a slot with no studio does not have.
-    private string IcsHref
-    {
-        get
-        {
-            const string stamp = "yyyyMMdd'T'HHmmss'Z'";
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
-            var body = string.Join("\r\n",
-                "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FlowOS//EN", "BEGIN:VEVENT",
-                $"UID:{_model!.SlotId}@flowos",
-                $"DTSTAMP:{_model.StartUtc.UtcDateTime.ToString(stamp, ci)}",
-                $"DTSTART:{_model.StartUtc.UtcDateTime.ToString(stamp, ci)}",
-                $"DTEND:{_model.EndUtc.UtcDateTime.ToString(stamp, ci)}",
-                $"SUMMARY:{IcsEscape(_model.Title)}",
-                $"LOCATION:{IcsEscape(BookedAddress ?? string.Empty)}",
-                $"DESCRIPTION:{IcsEscape(CalendarDescription)}",
-                $"URL:{ClassLink}",
-                "END:VEVENT", "END:VCALENDAR", string.Empty);
-            return "data:text/calendar;charset=utf-8," + Uri.EscapeDataString(body);
-        }
-    }
-
-    // DEC-253 (#7429): the file and the Google link point at the class in FlowOS and say «онлайн · FlowOS» for an online one — never the room link, which opens by the rules of the window (INV-SCH-012).
-    private string ClassLink => $"{PublicSite.Origin(Nav.BaseUri).TrimEnd('/')}/me/event/{_model!.SlotId}";
+    private string ClassLink => CalendarEntry.LinkOf(PublicSite.Origin(Nav.BaseUri), _model!.SlotId);
     private string CalendarDescription => $"{(BookedOnline ? Localizer["Detail.FactOnline"].Value + " · " : string.Empty)}FlowOS\n{ClassLink}";
 
-    private static string IcsEscape(string text) =>
-        text.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r", string.Empty).Replace("\n", "\\n");
 
     private bool CanCancelBooking =>
         _model is not null && CancelClockUtc < _model.StartUtc;

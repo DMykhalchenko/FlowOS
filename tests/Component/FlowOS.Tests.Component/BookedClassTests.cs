@@ -41,6 +41,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_client);
+        Services.AddSingleton(Substitute.For<IDeviceCalendar>());
         Services.AddSingleton(_events);
     }
 
