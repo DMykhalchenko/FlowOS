@@ -1,0 +1,307 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #14135 — boards ChatMore, ChatMessageMore, ChatBlock, ChatBlockSpace, ChatReport, ChatReported and their Desk* ones. */
+
+/* «⋯» of the head: 44 px to touch, as the magnifier left of it. */
+.csf-anchor {
+    flex: none;
+    margin: -2px -8px -2px 0;
+}
+
+.csf-anchor ::deep .csf-key {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi-3);
+}
+
+.csf-anchor ::deep .csf-key[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+    color: var(--take-ink);
+}
+
+.csf-menu {
+    position: fixed;
+    inset: auto;
+    z-index: 30;
+    width: 280px;
+    margin: 0;
+    padding: 6px 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    background: var(--sheet-top);
+    box-shadow: var(--glass-shadow);
+}
+
+.csf-menu ::deep .csf-item {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font: 600 15px/1.3 var(--sans);
+    text-align: left;
+    color: var(--sumi);
+}
+
+.csf-menu ::deep .csf-item + .csf-item {
+    border-top: 1px solid var(--line);
+}
+
+.csf-menu ::deep .csf-item--danger {
+    color: var(--fire-ink);
+}
+
+.csf-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.csf-title:focus {
+    outline: none;
+}
+
+.csf-title--report {
+    margin-top: 4px;
+    font-size: 28px;
+}
+
+.csf-eyebrow {
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.csf-rows {
+    margin-top: 8px;
+}
+
+/* The whole row is the key: the link is stretched over its hint. */
+.csf-row {
+    position: relative;
+    padding: 13px 0 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.csf-row ::deep .csf-link {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: 600 15px/1.3 var(--sans);
+    text-align: left;
+    color: var(--sumi);
+}
+
+.csf-row ::deep .csf-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.csf-row ::deep .csf-link--danger {
+    color: var(--fire-ink);
+}
+
+.csf-hint {
+    display: block;
+    margin-top: 2px;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.csf-text {
+    margin: 8px 0 14px;
+    font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.csf-quote {
+    width: fit-content;
+    max-width: 90%;
+    max-height: 30vh;
+    overflow-y: auto;
+    margin-top: 12px;
+    padding: 7px 10px 6px 11px;
+    box-sizing: border-box;
+    border-radius: 18px 18px 18px 6px;
+    background: var(--paper-3);
+    box-shadow: 1px 1px 1px color-mix(in srgb, var(--sumi) 8%, transparent);
+}
+
+.csf-quote-text {
+    font: 400 15px/1.35 var(--sans);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--sumi);
+}
+
+.csf-quote-time {
+    margin-left: 10px;
+    font: 400 11px/1 var(--sans);
+    color: var(--sumi-3);
+}
+
+.csf-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    margin-top: 11px;
+}
+
+/* A chip is 38 px as drawn and 44 px to touch. */
+.csf-reasons ::deep .csf-reason {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    cursor: pointer;
+}
+
+.csf-reasons ::deep .csf-reason input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.csf-reasons ::deep .csf-reason span {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border: 1px solid var(--line-1);
+    border-radius: 19px;
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-2);
+}
+
+.csf-reasons ::deep .csf-reason input:checked + span {
+    border-color: color-mix(in srgb, var(--take-ink) 60%, transparent);
+    background: color-mix(in srgb, var(--take) 24%, transparent);
+    color: var(--take-ink);
+}
+
+.csf-reasons ::deep .csf-reason input:focus-visible + span {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* The board draws the field as a box with its prompt inside; the label steps out of sight once there is text, and stays the field's name. */
+.csf ::deep .lfa {
+    margin-top: 11px;
+    padding-top: 0;
+}
+
+.csf ::deep .lfa-input {
+    display: block;
+    min-height: 84px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    background: var(--paper-3);
+}
+
+.csf ::deep .lfa-input:focus-visible {
+    outline: var(--focus-ring);
+}
+
+.csf ::deep .lfa-label {
+    top: 13px;
+    left: 14px;
+    right: 14px;
+    font-size: 16px;
+}
+
+.csf ::deep .lfa-input:focus ~ .lfa-label,
+.csf ::deep .lfa-input:not(:placeholder-shown) ~ .lfa-label {
+    opacity: 0;
+}
+
+.csf ::deep .lfa-bar {
+    display: none;
+}
+
+.csf-note {
+    margin: 8px 0 0;
+    font: 400 13px/1.45 var(--sans);
+    color: var(--sumi-3);
+}
+
+.csf-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.csf-desk {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .csf-foot { display: none; }
+    .csf-desk { display: block; margin-top: 14px; }
+}
+
+.csf ::deep .csf-wide {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 24px;
+    background: transparent;
+    font: 600 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.csf ::deep .csf-wide--danger {
+    border: 1px solid color-mix(in srgb, var(--fire) 60%, transparent);
+    background: color-mix(in srgb, var(--fire) 14%, transparent);
+    font-weight: 700;
+    color: var(--fire-ink);
+}
+
+.csf ::deep .csf-wide--go {
+    border: 1px solid color-mix(in srgb, var(--take-ink) 60%, transparent);
+    background: color-mix(in srgb, var(--take) 24%, transparent);
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.csf ::deep .csf-wide:disabled {
+    border: var(--disabled-border);
+    background: transparent;
+    color: var(--sumi-3);
+}
+
+.csf-open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font: 600 15px/1.3 var(--sans);
+    text-decoration: none;
+    color: var(--take-ink);
+}
+
+.csf-open:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}

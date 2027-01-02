@@ -843,6 +843,210 @@ public sealed class InboxConversationTests : FlowOSTestContext
         });
     }
 
+    // #14135, boards ChatMore … ChatReported. With the loose script `wide()` answers false, so these are the phone's sheets; the menus of a wide screen are set up by WideScreen().
+    private static readonly Guid SupportThread = Guid.Parse("55555555-5555-5555-5555-555555555555");
+
+    private void WideScreen()
+    {
+        var module = JSInterop.SetupModule($"./js/chat-menu.js?v={FlowOS.Web.AssetVersion.OfScript("chat-menu")}");
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<bool>("wide").SetResult(true);
+    }
+
+    private static void Press(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string scope, string text) =>
+        cut.FindAll($"{scope} button").Single(b => b.TextContent.Trim() == text).Click();
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenMore(Action<ComponentParameterCollectionBuilder<InboxConversation>>? more = null)
+    {
+        var cut = RenderPane(more);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".csf-key")));
+        cut.Find(".csf-key").Click();
+        return cut;
+    }
+
+    [Fact]
+    public void TheMoreKey_OpensReportAndBlock_AndTheBlockIsAskedFirst_ThenClosesTheComposer()
+    {
+        Thread(Header(), Msg("привіт"));
+        var refreshed = 0;
+        var cut = OpenMore(b => b.Add(x => x.OnRead, () => refreshed++));
+        cut.WaitForAssertion(() => Assert.Equal("Ірина Мороз", cut.Find("[data-step=More] .csf-title").TextContent));
+        refreshed = 0;
+
+        Press(cut, "[data-step=More]", "Block in messages");
+        Assert.Contains("Ірина will not be able to write to you", cut.Find("[data-step=Block] .csf-text").TextContent);
+        Assert.Empty(_client.Blocks);
+        Press(cut, "[data-step=Block]", "Block");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal((null, true), Assert.Single(_client.Blocks));
+            Assert.Contains("You blocked this conversation", cut.Find("[data-testid=chat-blocked]").TextContent);
+            Assert.True(cut.Find("textarea.ic-field").HasAttribute("disabled"));
+            Assert.Empty(cut.FindAll(".csf"));
+            Assert.Equal(1, refreshed);
+        });
+    }
+
+    [Fact]
+    public void Unblock_OpensTheComposerAgain_AndABlockedOneIsNotOfferedTheBlockTwice()
+    {
+        Thread(Header(Studio, "Flow Studio") with { IsBlockedByMe = true }, Msg("привіт"));
+        var cut = OpenMore();
+        cut.WaitForAssertion(() => Assert.Equal(["Report"], cut.FindAll("[data-step=More] button").Select(b => b.TextContent.Trim())));
+
+        cut.Find(".ic-unblock").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(((Guid?)Studio, false), Assert.Single(_client.Blocks));
+            Assert.Empty(cut.FindAll("[data-testid=chat-blocked]"));
+            Assert.False(cut.Find("textarea.ic-field").HasAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void ASpace_IsBlockedInItsOwnWords_TheNoticesOfBookingsStay()
+    {
+        Thread(Header(name: "Flow Studio") with { CounterpartKind = ConversationCounterpartKind.Space }, Msg("привіт"));
+        var cut = OpenMore();
+
+        Press(cut, "[data-step=More]", "Block in messages");
+
+        cut.WaitForAssertion(() => Assert.Contains("Notifications about your bookings", cut.Find("[data-step=Block] .csf-text").TextContent));
+    }
+
+    [Fact]
+    public void ABlockThatWasRefused_SaysSo_AndTheSheetStays()
+    {
+        Thread(Header(), Msg("привіт"));
+        _client.BlockResult = ConversationsResult<bool>.NotFound();
+        var cut = OpenMore();
+        Press(cut, "[data-step=More]", "Block in messages");
+
+        Press(cut, "[data-step=Block]", "Block");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-step=Block] [data-testid=chat-safety-error]").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=chat-blocked]"));
+    }
+
+    [Fact]
+    public async Task AMessageOfTheOtherSide_IsReported_WithItsWords_AReason_AndTheDetails_AndTheAnswerComesToSupport()
+    {
+        var theirs = Msg("Пожалкуєш.");
+        Thread(Header(), theirs, Msg("моє", mine: true));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Equal([theirs.Id.ToString()], cut.FindAll("[data-message-menu]").Select(m => m.GetAttribute("data-message-menu"))));
+
+        await cut.FindComponent<ChatSafety>().Instance.OpenMessageMenu(theirs.Id.ToString(), false, 0, 0);
+        cut.WaitForAssertion(() => Assert.Contains("Пожалкуєш.", cut.Find("[data-step=Message] .csf-quote").TextContent));
+        Press(cut, "[data-step=Message]", "Report");
+        Assert.Contains("Пожалкуєш.", cut.Find("[data-step=Report] .csf-quote").TextContent);
+        Assert.True(cut.Find(".csf-wide--go").HasAttribute("disabled"));
+        cut.FindAll(".csf-reason input")[1].Change("Threat");
+        cut.Find("[data-step=Report] textarea").Change("Двічі");
+        cut.Find(".csf-wide--go").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal((null, theirs.Id, MessageReportReason.Threat, "Двічі"), Assert.Single(_client.Reports));
+            Assert.Equal($"/me/messages/c/{SupportThread}", cut.Find("[data-step=Sent] [data-testid=chat-report-thread]").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public async Task OnesOwnOrARedactedMessage_HasNoMenu_ThoughItIsAskedFor()
+    {
+        var mine = Msg("моє", mine: true);
+        var redacted = Msg(string.Empty, redacted: true);
+        Thread(Header(), mine, redacted);
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".csf-key")));
+
+        await cut.FindComponent<ChatSafety>().Instance.OpenMessageMenu(mine.Id.ToString(), false, 0, 0);
+        await cut.FindComponent<ChatSafety>().Instance.OpenMessageMenu(redacted.Id.ToString(), false, 0, 0);
+
+        Assert.Empty(cut.FindAll(".csf"));
+        Assert.Empty(cut.FindAll("[data-message-menu]"));
+    }
+
+    [Fact]
+    public void AReportOfThePerson_QuotesNothing_AndARefusalKeepsWhatWasChosen()
+    {
+        Thread(Header(), Msg("привіт"));
+        _client.ReportResult = ConversationsResult<Guid>.Refused("conversations.report_details_too_long");
+        var cut = OpenMore();
+        Press(cut, "[data-step=More]", "Report");
+        Assert.Empty(cut.FindAll(".csf-quote"));
+        cut.FindAll(".csf-reason input")[2].Change("Spam");
+
+        cut.Find(".csf-wide--go").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("conversations.", cut.Find("[data-step=Report] [data-testid=chat-safety-error]").TextContent);
+            Assert.True(cut.FindAll(".csf-reason input")[2].HasAttribute("checked"));
+            Assert.Null(Assert.Single(_client.Reports).Message);
+        });
+    }
+
+    [Fact]
+    public async Task AWideScreen_DrawsAMenu_TheHeadsWithBothRows_AMessagesWithTheReportOnly()
+    {
+        WideScreen();
+        var theirs = Msg("привіт");
+        Thread(Header(), theirs);
+        var cut = OpenMore();
+        cut.WaitForAssertion(() => Assert.Equal(["Report", "Block in messages"], cut.FindAll("[role=menu] [role=menuitem]").Select(r => r.TextContent.Trim())));
+        Assert.Equal("true", cut.Find(".csf-key").GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".csf"));
+
+        cut.Find(".csf-key").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role=menu]")));
+        await cut.FindComponent<ChatSafety>().Instance.OpenMessageMenu(theirs.Id.ToString(), true, 10, 20);
+
+        cut.WaitForAssertion(() => Assert.Equal(["Report"], cut.FindAll("[role=menu] [role=menuitem]").Select(r => r.TextContent.Trim())));
+        Press(cut, "[role=menu]", "Report");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-step=Report]")));
+    }
+
+    [Fact]
+    public void Support_IsNeitherReportedNorBlocked()
+    {
+        Thread(Header() with { CounterpartKind = ConversationCounterpartKind.Platform }, Msg("вітаємо"));
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        Assert.Empty(cut.FindAll(".csf-key"));
+        Assert.Empty(cut.FindAll("[data-message-menu]"));
+    }
+
+    [Fact]
+    public void AMessageTheOtherSideDoesNotTake_StaysOnTheScreenAsNotDelivered_WithNoTick_AndNoReason()
+    {
+        Thread(Header(), Msg("a"));
+        _client.SendResult = ConversationsResult<Guid>.Refused("conversations.not_delivered");
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        cut.Find("textarea").Input("Привіт");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            var mine = cut.Find(".ic-msg--mine");
+            Assert.Contains("Привіт", mine.TextContent);
+            Assert.Empty(mine.QuerySelectorAll(".ic-ticks"));
+            Assert.Equal("Not delivered", cut.Find("[data-testid=chat-not-delivered]").TextContent.Trim());
+            Assert.Empty(cut.FindAll(".ic-refusal"));
+            Assert.True(string.IsNullOrEmpty(cut.Find("textarea").GetAttribute("value")));
+        });
+
+        // A message that came in the meantime re-reads the conversation: what was not delivered is still said.
+        _broker.Publish(PlatformActorId.From(Actor), LiveSignalKind.ConversationMessage);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=chat-not-delivered]")));
+    }
+
     [Fact]
     public void AFailedSend_ShowsThePlateWithRetry_KeepsTheText_AndRetrySendsTheSameText()
     {
@@ -1389,12 +1593,25 @@ public sealed class InboxConversationTests : FlowOSTestContext
         public List<(Guid? Space, bool Blocked)> Blocks { get; } = [];
 
         public Task<ConversationsResult<Guid>> ReportAsync(
-            Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, FlowOS.Modules.Conversations.Domain.ValueObjects.MessageReportReason reason, string? details, CancellationToken cancellationToken) =>
-            Task.FromResult(ConversationsResult<Guid>.NotFound());
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, FlowOS.Modules.Conversations.Domain.ValueObjects.MessageReportReason reason, string? details, CancellationToken cancellationToken)
+        {
+            Reports.Add((actingForSpaceId, messageId, reason, details));
+            return Task.FromResult(ReportResult ?? ConversationsResult<Guid>.Success(SupportThread));
+        }
+
+        public List<(Guid? Space, Guid? Message, MessageReportReason Reason, string? Details)> Reports { get; } = [];
+
+        public ConversationsResult<Guid>? ReportResult { get; set; }
+
+        public ConversationsResult<bool>? BlockResult { get; set; }
 
         public Task<ConversationsResult<bool>> SetBlockedAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken)
         {
             Blocks.Add((actingForSpaceId, blocked));
+            if (BlockResult is { } refused)
+                return Task.FromResult(refused);
+
+            Thread = Thread! with { Header = Thread.Header with { IsBlockedByMe = blocked } };
             return Task.FromResult(ConversationsResult<bool>.Success(true));
         }
 

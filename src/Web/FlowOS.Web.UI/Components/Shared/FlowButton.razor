@@ -8,6 +8,8 @@
         disabled="@Disabled"
         aria-label="@AriaLabel"
         aria-expanded="@(AriaExpanded switch { true => "true", false => "false", _ => null })"
+        aria-haspopup="@AriaHasPopup"
+        role="@Role"
         @onclick="Click">
     @if (!string.IsNullOrWhiteSpace(Icon))
     {
@@ -38,6 +40,13 @@
     // #14115 — a button that opens a part of the page says whether it is open; null for every other button.
     [Parameter]
     public bool? AriaExpanded { get; set; }
+
+    // #14135 — the key of a menu names what it opens, and a row of a menu is a menuitem; null for every other button.
+    [Parameter]
+    public string? AriaHasPopup { get; set; }
+
+    [Parameter]
+    public string? Role { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }

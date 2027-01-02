@@ -67,6 +67,10 @@
                     <button type="button" class="ic-search-key" aria-label="@Localizer["Chat.Search.Open"]" data-testid="chat-search-open" @onclick="OpenSearch">
                         <FlowIcon Name="search" Size="19" Decorative="true" />
                     </button>
+                    @if (CanReport(thread.Header) && _actorId is { } me)
+                    {
+                        <ChatSafety ActorId="me" Header="thread.Header" Messages="thread.Messages" Name="@NameOf(thread.Header)" OnBlocked="ReadAfterBlockAsync" />
+                    }
                 }
             }
         </header>
@@ -86,13 +90,17 @@
                 <button type="button" class="ic-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
             }
 
-            @foreach (var day in Days(thread.Messages))
+            @foreach (var day in Days(WithUndelivered(thread)))
             {
                 <div class="ic-day" @key="day.Date">@day.Label</div>
                 @foreach (var m in day.Items)
                 {
                     @* Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome is a letter, not an operator's reply — wider, and without the «Данило · » prefix, since it signs itself. *@
-                    <div @key="m.Id" class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)">
+                    @* #14135: a message of the other side opens its menu by a long press, the right button or Enter (js/chat-menu.js). *@
+                    var menu = CanReport(thread.Header) && !m.FromMySide && !m.IsRedacted;
+                    var undelivered = IsUndelivered(m);
+                    <div @key="m.Id" class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)"
+                         data-message-menu="@(menu ? m.Id.ToString() : null)" tabindex="@(menu ? "0" : null)" role="@(menu ? "group" : null)">
                         @if (m.Card is { Kind: ConversationCardKinds.Teacher } teacherCard)
                         {
                             <TeacherQuote Card="teacherCard.Teacher" />
@@ -103,13 +111,18 @@
                         }
                         @* Boards ChatTeacher / DeskChatTeacher (#9733): the time and the ticks sit INSIDE the last line of the text, like Telegram's; a message written for a space keeps its «who wrote» caption on a line of its own (D24-I4). *@
                         <span class="ic-bubble">@if (!m.IsRedacted && IsFromPlatform(m) && !IsWelcome(m) && !string.IsNullOrWhiteSpace(m.AuthorName)) { <span class="ic-op">@m.AuthorName · </span> }@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@m.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @m.Text }</span>
-                        <span class="ic-by @(m.WrittenForSpaceId is null ? "ic-by--inline" : "")">@CaptionOf(m)@if (m.IsMine)
+                        <span class="ic-by @(m.WrittenForSpaceId is null ? "ic-by--inline" : "")">@CaptionOf(m)@if (m.IsMine && !undelivered)
                             {
                                 @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
                                 var read = thread.CounterpartReadUpTo is { } readUpTo && readUpTo >= m.SentAt;
                                 <svg class="ic-ticks @(read ? "ic-ticks--read" : "")" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="@Localizer[read ? "Inbox.Convo.Read" : "Inbox.Convo.Sent"]"><path d="@(read ? "M1 6l3 3 6-7M6 9l1 1 6-8" : "M1 6l3 3 6-7")" /></svg>
                             }</span>
                     </div>
+                    @if (undelivered)
+                    {
+                        @* Board ChatNotDelivered: the other side takes no messages, and nothing says why. *@
+                        <div class="ic-undelivered" role="status" data-testid="chat-not-delivered"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></svg>@Localizer["Chat.NotDelivered"]</div>
+                    }
                 }
             }
           </div>
@@ -162,13 +175,21 @@
                 </div>
             }
 
-            <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
-                <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
+            @if (thread.Header.IsBlockedByMe)
+            {
+                <div class="ic-blocked" data-testid="chat-blocked">
+                    <span class="ic-blocked-text">@Localizer["Chat.BlockedLine"]</span>
+                    <FlowButton Class="ic-unblock" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.Unblock"]" Disabled="_unblocking" Click="UnblockAsync" />
+                </div>
+            }
+
+            <form class="ic-input @(thread.Header.IsBlockedByMe ? "ic-input--blocked" : "")" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+                <button type="button" class="ic-tpl" disabled="@thread.Header.IsBlockedByMe" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
                 </button>
-                <textarea class="ic-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown" data-draft-key="@DraftKey"
+                <textarea class="ic-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown" data-draft-key="@DraftKey" disabled="@thread.Header.IsBlockedByMe"
                           placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
-                <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
+                <button type="submit" class="ic-send" disabled="@(_sending || thread.Header.IsBlockedByMe || string.IsNullOrWhiteSpace(_draft))"
                         aria-label="@Localizer["Inbox.Convo.Send"]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v6a3 3 0 0 1-3 3H6M10 10l-4 4 4 4" /></svg></button>
             </form>
         }
@@ -225,6 +246,10 @@
     private string? _refusal;
     private string? _traceId;
     private bool _templatesOpen;
+    private bool _unblocking;
+
+    // #14135 — what the other side did not take. The server keeps nothing of it, so it lives on this screen only, until the person leaves the conversation.
+    private readonly List<ConversationMessage> _undelivered = [];
     private ElementReference _field;
     private bool _focusField;
 
@@ -272,9 +297,56 @@
 
         _sendFailed = false;
         _refusal = null;
+        _undelivered.Clear();
         _state = PaneState.Loading;
         _thread = null;
         await LoadAsync();
+    }
+
+    // «Підтримка FlowOS» is who reads a complaint: it is neither blocked nor reported.
+    private static bool CanReport(ConversationRow header) => header.ConversationId != Guid.Empty && header.CounterpartKind != ConversationCounterpartKind.Platform;
+
+    private bool IsUndelivered(ConversationMessage m) => _undelivered.Exists(u => u.Id == m.Id);
+
+    private IReadOnlyList<ConversationMessage> WithUndelivered(ConversationThread thread) =>
+        _undelivered.Count == 0 ? thread.Messages : [.. thread.Messages.Concat(_undelivered).OrderBy(m => m.SentAt)];
+
+    // The conversation says whether it is blocked, and so does its row in the list beside it.
+    private async Task ReadAfterBlockAsync()
+    {
+        await ReReadAsync();
+        ReadSignal.Raise();
+        await OnRead.InvokeAsync();
+    }
+
+    private async Task UnblockAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { } thread || _unblocking)
+            return;
+
+        _unblocking = true;
+        _refusal = null;
+        try
+        {
+            var asked = thread.Header.ConversationId;
+            var result = await Conversations.SetBlockedAsync(actor, thread.Header.ActingForSpaceId, asked, false, CancellationToken.None);
+            if (asked != ConversationId)
+                return;
+
+            if (result.Kind == ConversationsResultKind.Success)
+                await ReadAfterBlockAsync();
+            else
+                _refusal = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Common.UnexpectedError"].Value;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                _refusal = Localizer["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _unblocking = false;
+        }
     }
 
     private Task LoadAsync() => ReadAsync(quiet: false);
@@ -678,6 +750,12 @@
                     await Drafts.ClearAsync(actor, DraftScreen, DraftObject);
                     _sendFailed = false;
                     await LoadAsync();
+                    break;
+                case ConversationsResultKind.Refused when result.Message == DomainErrorCodes.Conversations.NotDelivered:
+                    _undelivered.Add(new ConversationMessage(
+                        Guid.NewGuid(), actor, null, true, true, null, null, _draft.Trim(), false, StudioTime.UtcNow));
+                    _draft = string.Empty;
+                    await Drafts.ClearAsync(actor, DraftScreen, DraftObject);
                     break;
                 case ConversationsResultKind.Refused:
                     // The server's own words (`no_basis`, `not authorised for the space`, …), never the key.

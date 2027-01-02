@@ -52,7 +52,7 @@ module.exports = [
   // `sourceType: 'script'` is a parse error, not a silent misread (flow-ring.js was missing here and
   // parsed as a syntax error until the workflow that actually runs this local-only gate caught it).
   {
-    files: ['src/Web/FlowOS.Web/wwwroot/js/{ad-privacy,address-map-picker,calendar-prefs,chat-search,confirm-step,event-detail-step-scroll,feed-focus,feed-prefs,file-download,flow-calendar,flow-ring,banner-dismissed,flow-swipe-row,follow-intent,form-order,geo-suggest,guide-video,hall-days-swipe,key-menu,key-row-fit,launcher-sheet,motion,opt-overflow,option-popover,panel-focus,places-autocomplete,plan-intent,poster-print,qr-download,reveal,seek-intent,schedule-days,share,sheet-focus,sheet-swipe,slf-face,social-links,story-card,submit-form,team-mention,viewport}.js'],
+    files: ['src/Web/FlowOS.Web/wwwroot/js/{ad-privacy,address-map-picker,calendar-prefs,chat-menu,chat-search,confirm-step,event-detail-step-scroll,feed-focus,feed-prefs,file-download,flow-calendar,flow-ring,banner-dismissed,flow-swipe-row,follow-intent,form-order,geo-suggest,guide-video,hall-days-swipe,key-menu,key-row-fit,launcher-sheet,motion,opt-overflow,option-popover,panel-focus,places-autocomplete,plan-intent,poster-print,qr-download,reveal,seek-intent,schedule-days,share,sheet-focus,sheet-swipe,slf-face,social-links,story-card,submit-form,team-mention,viewport}.js'],
     languageOptions: { sourceType: 'module' },
   },
 

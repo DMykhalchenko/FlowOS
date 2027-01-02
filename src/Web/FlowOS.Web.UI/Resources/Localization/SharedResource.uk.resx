@@ -7368,4 +7368,79 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="ChatReport.Reason.Other" xml:space="preserve">
     <value>Інше</value>
   </data>
+  <data name="Chat.Report" xml:space="preserve">
+    <value>Поскаржитися</value>
+  </data>
+  <data name="Chat.ReportHint" xml:space="preserve">
+    <value>Скаргу читає лише Підтримка FlowOS.</value>
+  </data>
+  <data name="Chat.Block" xml:space="preserve">
+    <value>Заблокувати в повідомленнях</value>
+  </data>
+  <data name="Chat.BlockHint" xml:space="preserve">
+    <value>{0} не зможе вам писати.</value>
+  </data>
+  <data name="Chat.SubjectSpace" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="Chat.SubjectPerson" xml:space="preserve">
+    <value>Людина</value>
+  </data>
+  <data name="Chat.MessageTitle" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Chat.BlockTitle" xml:space="preserve">
+    <value>Заблокувати в повідомленнях?</value>
+  </data>
+  <data name="Chat.BlockText" xml:space="preserve">
+    <value>{0} не зможе вам писати й не дізнається про блокування. Спільні записи на заняття лишаються. Розблокувати можна в цій розмові.</value>
+  </data>
+  <data name="Chat.BlockTextSpace" xml:space="preserve">
+    <value>Простір не зможе вам писати. Сповіщення про ваші записи, зокрема про скасування заняття, приходитимуть далі. Розблокувати можна в цій розмові.</value>
+  </data>
+  <data name="Chat.BlockConfirm" xml:space="preserve">
+    <value>Заблокувати</value>
+  </data>
+  <data name="Chat.BlockedLine" xml:space="preserve">
+    <value>Ви заблокували цю розмову. Нові повідомлення в ній не приходять.</value>
+  </data>
+  <data name="Chat.Unblock" xml:space="preserve">
+    <value>Розблокувати</value>
+  </data>
+  <data name="Chat.NotDelivered" xml:space="preserve">
+    <value>Не доставлено</value>
+  </data>
+  <data name="Chat.ReportEyebrow" xml:space="preserve">
+    <value>Скарга · {0}</value>
+  </data>
+  <data name="Chat.ReportTitle" xml:space="preserve">
+    <value>Що не так?</value>
+  </data>
+  <data name="Chat.ReportReasons" xml:space="preserve">
+    <value>Причина скарги</value>
+  </data>
+  <data name="Chat.ReportDetails" xml:space="preserve">
+    <value>Деталі, якщо потрібні</value>
+  </data>
+  <data name="Chat.ReportNoteMessage" xml:space="preserve">
+    <value>Підтримка FlowOS побачить це повідомлення й від кого воно. {0} про скаргу не дізнається.</value>
+  </data>
+  <data name="Chat.ReportNotePerson" xml:space="preserve">
+    <value>Підтримка FlowOS побачить, на кого скарга. {0} про скаргу не дізнається.</value>
+  </data>
+  <data name="Chat.ReportSend" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Chat.SentTitle" xml:space="preserve">
+    <value>Скаргу надіслано</value>
+  </data>
+  <data name="Chat.SentText" xml:space="preserve">
+    <value>Відповідь прийде в розмову «Підтримка FlowOS».</value>
+  </data>
+  <data name="Chat.SentOpen" xml:space="preserve">
+    <value>Відкрити розмову ›</value>
+  </data>
+  <data name="Inbox.Row.Blocked" xml:space="preserve">
+    <value>заблоковано</value>
+  </data>
 </root>
