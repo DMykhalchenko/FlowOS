@@ -47,11 +47,11 @@ public sealed class ShellConnection : IDisposable
             _gone = gone;
             if (gone)
             {
-                _reads = ReadAgainAfter.Length;
                 Wait(Delay);
             }
-            else if (IsLost)
+            else if (IsLost || _reads < ReadAgainAfter.Length)
             {
+                // A short drop right after a return: what failed before it is still to be read, so the reading starts over.
                 IsLost = false;
                 _reads = 0;
                 Wait(ReadAgainAfter[0]);
