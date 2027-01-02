@@ -1123,6 +1123,55 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(JsonValueKind.Array, credit.RootElement.GetProperty("badges").ValueKind);
     }
 
+    // #14071 — the class of a teacher with no space: booked by the token's person in one press, on their list and nobody else's (#14076), and cancelled from there. A draft is no class to book.
+    [Fact]
+    public async Task AClassWithNoSpace_IsBooked_Listed_AndCancelled()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        var (open, draft) = (await ATeachersClassAsync(factory, published: true), await ATeachersClassAsync(factory, published: false));
+
+        using (var class_ = await Json(await SendAsync(client, "GET", "/api/me/classes/" + open, student.Access)))
+            Assert.Equal(("Book", "AtThePlace", "Стрийський парк"), (class_.RootElement.GetProperty("action").GetString(), class_.RootElement.GetProperty("payment").GetString(), class_.RootElement.GetProperty("address").GetString()));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/classes/" + draft, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $$"""{"slot_id":"{{draft}}"}""")).StatusCode);
+
+        // The second press is told the seat is theirs, and makes no second booking.
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $$"""{"slot_id":"{{open}}"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $$"""{"slot_id":"{{open}}"}""")).StatusCode);
+
+        using var mine = await Json(await SendAsync(client, "GET", "/api/me/bookings", student.Access));
+        var row = Assert.Single(mine.RootElement.EnumerateArray().ToList());
+        Assert.Equal(open, row.GetProperty("slotId").GetGuid());
+        using (var theirs = await Json(await SendAsync(client, "GET", "/api/me/bookings", other.Access)))
+            Assert.Equal(0, theirs.RootElement.GetArrayLength());
+
+        var booking = "/api/me/bookings/" + row.GetProperty("bookingId").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", booking, other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", booking, student.Access)).StatusCode);
+        using var after = await Json(await SendAsync(client, "GET", "/api/me/bookings", student.Access));
+        Assert.Equal(0, after.RootElement.GetArrayLength());
+    }
+
+    private static async Task<Guid> ATeachersClassAsync(FirstPartyHost factory, bool published)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var start = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().AddDays(5);
+        var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.Create(
+            tenantId: null, "Йога в парку", new FlowOS.Modules.Scheduling.Domain.ValueObjects.TimeRange(start, start.AddHours(1)), capacity: 5, discipline: "hatha-yoga", hallId: null, priceKopecks: 35_000,
+            location: "Стрийський парк", ownedBy: FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        if (published)
+            slot.OpenBooking();
+        // A class led by a person is shown to nobody until it is known who is hidden.
+        await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Hiding.IHiddenActorProjection>().MarkSeededAsync(CancellationToken.None);
+        var slots = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IScheduleSlotRepository>();
+        await slots.AddAsync(slot, CancellationToken.None);
+        await slots.SaveChangesAsync(CancellationToken.None);
+        return slot.Id.Value;
+    }
+
     private static async Task<Guid> FinishAClassAsync(FirstPartyHost factory, Guid student, Guid teacher)
     {
         await using var scope = factory.Services.CreateAsyncScope();

@@ -35,7 +35,7 @@
     // The sheet stays in the history under the class, so «back» from the class returns to the event.
     private Task OpenTargetAsync(string href)
     {
-        if ((ShellTarget.InApp(href) ?? (ShellTarget.Draws(href) ? href : null)) is not { } address)
+        if ((ShellTarget.InApp(signedIn: true, href) ?? (ShellTarget.Draws(href) ? href : null)) is not { } address)
             return Browser.OpenPageAsync(href);
 
         Navigation.NavigateTo(address);

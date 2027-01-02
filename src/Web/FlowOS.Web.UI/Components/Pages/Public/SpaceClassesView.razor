@@ -878,8 +878,10 @@ else
             to = to > agendaTo ? to : agendaTo;
         }
 
-        var read = await Read(from, to, _head is null, _gone.Token);
-        if (!separateAgenda || read is null || await Read(agendaFrom, agendaTo, false, _gone.Token) is not { } agenda)
+        // Taken once: leaving the page between the two reads disposes the source.
+        var gone = _gone.Token;
+        var read = await Read(from, to, _head is null, gone);
+        if (!separateAgenda || read is null || await Read(agendaFrom, agendaTo, false, gone) is not { } agenda)
             return read;
 
         var seen = read.Slots.Select(x => x.Id).ToHashSet();
