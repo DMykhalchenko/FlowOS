@@ -154,7 +154,7 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         Type(cut, "Оля", "З днем народження");
         cut.Find(".mp-foot .mp-buy").Click();
         Now(begun);
-        cut.InvokeAsync(_return.Tell);
+        _ = cut.InvokeAsync(_return.Tell);
         cut.WaitForAssertion(() => Assert.Equal(1, _clock.Waits));
         _clock.Run();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]")));
@@ -166,7 +166,7 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=gift-paying]"));
 
         Now(begun with { Purchase = begun.Purchase with { Status = "Completed" }, CardBegun = false, Code = "GIFT-CODE", ValidUntilUtc = Now().AddMonths(6) });
-        cut.InvokeAsync(_return.Tell);
+        _ = cut.InvokeAsync(_return.Tell);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-bought]")));
     }
