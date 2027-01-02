@@ -233,6 +233,18 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
     }
 
+    [Fact]
+    public async Task ClosingTheNoteUnsaved_GivesTheSheetItsKeysBack()
+    {
+        var cut = Draw(Booked());
+        cut.Find("[data-testid=esv-note] button").Click();
+        await Press(cut, "Cancel");
+
+        Assert.Empty(cut.FindAll("textarea"));
+        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        await _client.DidNotReceiveWithAnyArgs().SetNoteAsync(default, default, default!, default);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

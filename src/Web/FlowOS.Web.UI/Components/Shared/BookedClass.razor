@@ -125,6 +125,7 @@ else
     private bool _sending;
 
     private string? _note;
+    private bool _noteClosed;
     private bool _noteSaving;
     private bool _noteFailed;
 
@@ -372,7 +373,21 @@ else
         _note = _booked?.Note ?? string.Empty;
     }
 
-    private void CloseNote() => _note = null;
+    private void CloseNote()
+    {
+        _note = null;
+        _noteClosed = true;
+    }
+
+    // The note's sheet takes the dock and leaves it empty when it goes, which is after this view has been drawn without it.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!_noteClosed)
+            return;
+
+        _noteClosed = false;
+        EnterDock();
+    }
 
     private async Task SaveNoteAsync()
     {
@@ -381,13 +396,15 @@ else
 
         _noteSaving = true;
         _noteFailed = false;
-        StateHasChanged();
         try
         {
             if (await Booked.SetNoteAsync(new PlatformActorId(ActorId), booked.SlotId, note, CancellationToken.None))
             {
                 if (_booked?.BookingId == booked.BookingId)
-                    (_booked, _note) = (_booked with { Note = note.Trim() }, null);
+                {
+                    _booked = _booked with { Note = note.Trim() };
+                    CloseNote();
+                }
             }
             else
             {
@@ -405,7 +422,6 @@ else
         finally
         {
             _noteSaving = false;
-            StateHasChanged();
         }
     }
 
