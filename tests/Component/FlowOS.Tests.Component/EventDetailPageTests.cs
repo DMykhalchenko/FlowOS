@@ -132,13 +132,14 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, Guid Offer) RenderOffered(
         long? price = 35_000, bool registerFails = false, bool classStarted = false, bool hasMembership = false,
-        bool trialEligible = false, bool trialDiscounted = false, long? trialPrice = null)
+        bool trialEligible = false, bool trialDiscounted = false, long? trialPrice = null, int? hybridHallBooked = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var offer = AnOffer(id, tenantId);
         var start = classStarted ? new DateTimeOffset(2020, 1, 1, 10, 0, 0, TimeSpan.Zero) : Upcoming;
-        UseClient(new EventDetailViewModel(id, "Mat Pilates", start, start.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, price),
+        var model = new EventDetailViewModel(id, "Mat Pilates", start, start.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, price);
+        UseClient(hybridHallBooked is { } hall ? model with { Format = "Hybrid", Booked = 8, HallBooked = hall } : model,
             hasMembership: hasMembership, myOffer: offer, trialEligible: trialEligible, trialIsDiscounted: trialDiscounted,
             trialDiscountedPriceKopecks: trialPrice);
         // The client is resolved when the page renders, so what the booking will answer is set after it.
@@ -165,6 +166,21 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(["Back", "Decline", "Take the seat"], dock.AllKeys().Select(k => k.Label).ToArray()));
         Assert.Equal(DockKeyKind.Default, dock.AllKeys().Single(k => k.Label == "Decline").Kind);
         Assert.Equal(DockKeyKind.Primary, dock.AllKeys().Single(k => k.Label == "Take the seat").Kind);
+    }
+
+    // #14109 — the offered seat of a hybrid class is a hall seat: taken again by somebody else, there is nothing to take, and the class is booked online instead.
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(8, false)]
+    public void AnOfferedSeatOfAHybridClass_IsOfferedOnlyWhileTheHallHasIt(int hallBooked, bool offered)
+    {
+        var (cut, _) = RenderOffered(hybridHallBooked: hallBooked);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(dock.AllKeys()));
+        cut.WaitForAssertion(() => Assert.Equal(offered, dock.AllKeys().Any(k => k.Label == "Take the seat")));
+        if (!offered)
+            cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Kind == DockKeyKind.Primary));
     }
 
     [Fact]
@@ -5180,6 +5196,38 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     // ── #7377 / D17-O7 (board OnlineHyb) — a hybrid class asks how the student attends ──
 
+    // #14109 / DEC-233 — as many booked as the hall holds: online has no limit, so the key books; there is no queue to stand in.
+    [Fact]
+    public async Task HybridClass_WithAFullHall_AndAsManyBooked_IsStillBooked_NotQueuedFor()
+    {
+        var id = Guid.NewGuid();
+        UseClient(HybridModel(id, hallBooked: 8) with { Booked = 8 });
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Book"));
+
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join the waitlist");
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online, _fake!.RegisteredMode);
+    }
+
+    // Somebody who already waits for a hall seat keeps the way out of the queue.
+    [Fact]
+    public void HybridClass_WithAFullHall_KeepsTheWayOutForWhoeverWaits()
+    {
+        var id = Guid.NewGuid();
+        var model = HybridModel(id, hallBooked: 8) with { Booked = 8 };
+        UseClient(model, myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), model.TenantId!.Value, "My Studio", id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 1));
+        JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
+    }
+
     private static EventDetailViewModel HybridModel(Guid id, int hallBooked = 4, string format = "Hybrid") =>
         new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
             Format: format, HallBooked: hallBooked, MeetingProvider: "GoogleMeet");
@@ -6061,11 +6109,13 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         }
         // #11046 — the acquirer the payer chose (null when the sheet offered no choice).
         public FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? ChosenProvider { get; private set; }
+        public string? ReturnUrl { get; private set; }
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? provider, CancellationToken ct)
         {
             ChosenProvider = provider;
+            ReturnUrl = returnUrl;
             return InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, ct);
         }
         // #4776 — the fake still exposes a plain bool at its constructor (every call site only cares whether
@@ -9088,6 +9138,48 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Null(client.ChosenProvider);
         Assert.Contains("encoded-data", cut.Markup);
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
+    }
+
+    // #14114 — the app's «Оплатити» opens /me/feed?event=…&pay={booking}: the ways are open at once, nothing is charged by the address, and the provider sends the payer back to the class alone.
+    // A debt already settled, or the booking of somebody else, leaves the class as it is.
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task ThePayLinkOfMyOwnBooking_OpensTheWaysToPay(bool mine, bool owes, bool opens)
+    {
+        var (id, bookingId) = (Guid.NewGuid(), Guid.NewGuid());
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: bookingId)
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: owes),
+            Checkout = FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult.FromLiqPay(
+                new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId)),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo($"/me/feed?event={id}&pay={bookingId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)
+                .Add(p => p.Intent, EventDetailIntent.AcceptPayment).Add(p => p.IntentBookingId, mine ? bookingId : Guid.NewGuid())));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        cut.WaitForAssertion(() => Assert.Equal(opens, cut.FindAll(".pw-way").Count > 0));
+        Assert.False(client.PaymentInitiated);
+        if (!opens)
+            return;
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.EndsWith($"/me/feed?event={id}", client.ReturnUrl, StringComparison.Ordinal);
     }
 
     // #11046 (board PayTwoOnline) — a space with BOTH online acquirers connected: one row each (monobank first, preselected), the payer picks one, and that one reaches the checkout.

@@ -7191,4 +7191,37 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="App.OldBrowser.Note" xml:space="preserve">
     <value>Відкриється Google Play</value>
   </data>
+  <data name="Wizard.Who.ErrSeatsHall" xml:space="preserve">
+    <value>Не більше, ніж місць у залі: {0}</value>
+  </data>
+  <data name="Wizard.Quick.Length" xml:space="preserve">
+    <value>{0} хв · до {1}</value>
+  </data>
+  <data name="Wizard.Quick.PaidOnSite" xml:space="preserve">
+    <value>Учні платять вам на місці.</value>
+  </data>
+  <data name="Wizard.Quick.AllSettings" xml:space="preserve">
+    <value>Усі налаштування</value>
+  </data>
+  <data name="Wizard.Created.Title" xml:space="preserve">
+    <value>Заняття створено</value>
+  </data>
+  <data name="Wizard.Created.Hint" xml:space="preserve">
+    <value>Надішліть це повідомлення учням. За посиланням вони запишуться самі.</value>
+  </data>
+  <data name="Wizard.Created.PageHint" xml:space="preserve">
+    <value>ваша сторінка, для опису профілю в Instagram</value>
+  </data>
+  <data name="Wizard.Created.CopyPage" xml:space="preserve">
+    <value>Копіювати посилання на вашу сторінку</value>
+  </data>
+  <data name="Wizard.Created.Book" xml:space="preserve">
+    <value>Записатися:</value>
+  </data>
+  <data name="Wizard.Created.OnSite" xml:space="preserve">
+    <value>оплата на місці</value>
+  </data>
+  <data name="Wizard.Created.MessageCopied" xml:space="preserve">
+    <value>Повідомлення скопійовано</value>
+  </data>
 </root>

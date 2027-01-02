@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -211,6 +212,73 @@ public sealed class PlanOfferClientTests
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Build().BuyAtTheSpaceAsync(_actor, "lotus", _plan, CancellationToken.None));
 
         Assert.Equal("membership.plan_not_available", refused.Message);
+        await _purchases.DidNotReceiveWithAnyArgs().RequestPurchaseAsync(default, default, default, default);
+    }
+
+    private Task<PlanCheckoutDto?> Pay() => Build().PayByCardAsync(_actor, "lotus", _plan, CancellationToken.None);
+
+    private void OpensPayments(MembershipPurchaseDto made)
+    {
+        _purchases.ResolveClientIdAsync(_space, _actor, Arg.Any<CancellationToken>()).Returns(_client);
+        _purchases.RequestPurchaseAsync(_space, _client, _plan, Arg.Any<CancellationToken>()).Returns(made);
+        _purchases.StartCheckoutAsync(default, default, default!, default, default!, default!, default!, default!, default)
+            .ReturnsForAnyArgs(new OnlineCheckoutResult(PaymentProvider.LiqPay, Guid.NewGuid(), "a+b=", "s/1", null));
+    }
+
+    // #14114 — the card: the purchase and its payment are opened by one press, and where the card is taken is answered.
+    [Fact]
+    public async Task ACard_OpensThePurchaseAndItsPayment_AndAnswersTheProvidersPage()
+    {
+        Space();
+        var made = new MembershipPurchaseDto(Guid.NewGuid(), "Requested", "Абонемент 8", 8, false, 30, 240_000, null);
+        OpensPayments(made);
+
+        var checkout = await Pay();
+
+        Assert.Equal("https://www.liqpay.ua/api/3/checkout?data=a%2Bb%3D&signature=s%2F1", checkout!.PayUrl);
+        Assert.DoesNotContain("liqpay", checkout.ToString());
+        await _purchases.Received(1).StartCheckoutAsync(
+            _space, _actor, MembershipPurchaseOrderId.For(made.Id), 240_000, "Абонемент 8",
+            $"https://flowos.example/payments/callback?tenantId={_space.Value}", "https://flowos.example/payments/mono/callback",
+            $"https://flowos.example/s/lotus/buy/{_plan}?purchase={made.Id}", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ACardBegun_IsContinued_AndNothingIsBoughtBeside()
+    {
+        Space();
+        var open = Bought("Requested");
+        Owe(open, checkoutOpened: true);
+        _purchases.ResumeCheckoutAsync(_space, MembershipPurchaseOrderId.For(open.Id), Arg.Any<string>(), $"https://flowos.example/s/lotus/buy/{_plan}?purchase={open.Id}", Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/1"));
+
+        Assert.Equal("https://pay.example/1", (await Pay())!.PayUrl);
+
+        await _purchases.DidNotReceiveWithAnyArgs().RequestPurchaseAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task WhatIsPaidAlready_OpensNoPayment()
+    {
+        Space();
+        Owe(Bought("Requested"), checkoutOpened: true, paid: true);
+
+        Assert.Equal(new PlanCheckoutDto(null), await Pay());
+
+        await _purchases.DidNotReceiveWithAnyArgs().RequestPurchaseAsync(default, default, default, default);
+        await _purchases.DidNotReceiveWithAnyArgs().ResumeCheckoutAsync(default, default!, default!, default!, default);
+    }
+
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public async Task APlanNotSoldByCard_OpensNoPayment(bool open, bool active, bool overLimit)
+    {
+        Space(open, overLimit: overLimit, plan: new MembershipPlanDto(_plan, "Абонемент 8", 8, false, 30, 240_000, active));
+
+        Assert.Equal("membership.plan_not_available", (await Assert.ThrowsAsync<InvalidOperationException>(Pay)).Message);
+
         await _purchases.DidNotReceiveWithAnyArgs().RequestPurchaseAsync(default, default, default, default);
     }
 

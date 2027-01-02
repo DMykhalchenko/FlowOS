@@ -521,6 +521,9 @@ public sealed class HostPaymentClient : IHostPaymentClient
             ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
         var format = Enum.TryParse<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>(slot.Format, ignoreCase: true, out var parsed) ? parsed : FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson;
+        // #14124 — an individual class is one seat, online or in the hall.
+        if (slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual))
+            format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson;
 
         try
         {

@@ -56,4 +56,19 @@ public sealed class FlowStepperTests : FlowOSTestContext
         Assert.Equal(2, keys.Count);
         Assert.All(keys, k => Assert.True(k.HasAttribute("disabled")));
     }
+
+    // #14115 — with OnTyped the number is a field: a group of 30 is one entry. Without it nothing changes (the tests above).
+    [Fact]
+    public void WithOnTyped_TheNumberIsANamedField_ThatHandsOverWhatWasTyped()
+    {
+        string? typed = null;
+        var cut = Render<FlowStepper>(p => p
+            .Add(c => c.Value, "12").Add(c => c.DecreaseLabel, "Менше").Add(c => c.IncreaseLabel, "Більше")
+            .Add(c => c.TypedLabel, "Місць").Add(c => c.Invalid, true).Add(c => c.OnTyped, (string? v) => typed = v));
+
+        var field = cut.Find("input.flow-stepper__value");
+        Assert.Equal(("Місць", "numeric", "true"), (field.GetAttribute("aria-label"), field.GetAttribute("inputmode"), field.GetAttribute("aria-invalid")));
+        field.Change("30");
+        Assert.Equal("30", typed);
+    }
 }

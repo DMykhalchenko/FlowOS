@@ -41,6 +41,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_client);
+        Services.AddSingleton(Substitute.For<IDeviceCalendar>());
         Services.AddSingleton(_events);
     }
 
@@ -56,7 +57,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         .Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnFailure, onFailure)
         .Add(x => x.OnCancelled, EventCallback.Factory.Create(this, () => _cancelled++)));
 
-    private DockKey Key() => Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!);
+    private DockKey Key() => Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName != "wallet");   // «Save as» stands beside the key of the booking
 
     private Task Press(IRenderedComponent<BookedClass> cut) => cut.InvokeAsync(() => Key().OnClick.InvokeAsync());
 
@@ -265,8 +266,8 @@ public sealed class BookedClassTests : FlowOSTestContext
     public async Task AnUnpaidBooking_HasThePayKey_OnlyWhenItIsPaidOnline(bool onSite, int keys)
     {
         Answer(Booked(new BookingPaymentFacts(BookingPaymentMark.AwaitingPayment, 35000, onSite ? null : Now.AddHours(4), onSite)));
-        var paid = 0;
-        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnPay, () => paid++));
+        var paid = new List<string>();
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnPay, paid.Add));
 
         var dock = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
         Assert.Equal(keys, dock.Count);
@@ -275,7 +276,7 @@ public sealed class BookedClassTests : FlowOSTestContext
 
         Assert.Equal((DockKeyKind.Destructive, DockKeyKind.Primary), (dock[0].Kind, dock[1].Kind));
         await cut.InvokeAsync(() => dock[1].OnClick.InvokeAsync());
-        Assert.Equal(1, paid);
+        Assert.Equal([$"/me/feed?event={_slot}&pay={Booked().BookingId}"], paid);
     }
 
     // The order of a new booking comes a moment after the seat.
@@ -285,7 +286,7 @@ public sealed class BookedClassTests : FlowOSTestContext
         BookedClass.OrderPollInterval = TimeSpan.FromMilliseconds(5);
         Services.AddSingleton(TimeProvider.System);
         Answer(null);
-        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnPay, () => { }));
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnPay, (string _) => { }));
         _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns(
             Booked(), Booked(), Booked(new BookingPaymentFacts(BookingPaymentMark.AwaitingPayment, 35000, DateTimeOffset.MaxValue.AddDays(-2))));
 
