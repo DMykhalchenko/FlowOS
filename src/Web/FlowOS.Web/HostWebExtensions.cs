@@ -343,6 +343,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.LearningPaths.IPlanSeriesClient, FlowOS.Web.LearningPaths.PlanSeriesClient>();
 
         services.AddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, FlowOS.Web.LearningPaths.PlanStartClient>();
+        services.AddScoped<FlowOS.Web.LearningPaths.ILearningPlanOffersClient, FlowOS.Web.LearningPaths.LearningPlanOffersClient>();
 
         return services;
     }

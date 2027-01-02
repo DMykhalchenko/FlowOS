@@ -69,6 +69,7 @@ public static class FirstPartyApiEndpoints
         FirstPartyMembershipEndpoints.Map(app);
         FirstPartyPlanOfferEndpoints.Map(app);
         FirstPartyTeacherGiftEndpoints.Map(app);
+        FirstPartyLearningPlanOfferEndpoints.Map(app);
         FirstPartyShopEndpoints.Map(app);
         FirstPartyGiftEndpoints.Map(app);
         FirstPartyPlanEndpoints.Map(app);

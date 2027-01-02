@@ -933,7 +933,8 @@
     // «хатха · Простір Дихання», «хатха · онлайн» — the phone row's second line; the desk table has a column for each part.
     private string? SubLine(MyTeacherRowDto t) => string.Join(" · ", new[] { t.Disciplines is { Count: > 0 } d ? string.Join(" · ", d) : null, PlaceOf(t) }.Where(x => !string.IsNullOrEmpty(x)));
 
-    private string? PlaceOf(MyTeacherRowDto t) => t.ViaSpace ?? (t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace);
+    // A teacher met at a class with no space has an empty space name: the place of the next class stands there.
+    private string? PlaceOf(MyTeacherRowDto t) => t.ViaSpace is { Length: > 0 } space ? space : (t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace);
 
     // A space has no direction, so a narrowing on one leaves it out; a teacher is online when any class in the schedule is, and the place is the nearest class's own space.
     private IEnumerable<TeacherNearbyDto> NearbyRows() =>
