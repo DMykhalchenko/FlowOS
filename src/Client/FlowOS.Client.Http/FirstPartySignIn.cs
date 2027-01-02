@@ -20,7 +20,7 @@ public sealed class FirstPartySignIn(
         var state = FirstPartyPkce.NewState();
         pending.Write(new PendingSignIn(state, verifier));
 
-        var query = string.Join('&', new Dictionary<string, string>
+        var asked = new Dictionary<string, string>
         {
             ["response_type"] = "code",
             ["client_id"] = _options.ClientId,
@@ -28,7 +28,10 @@ public sealed class FirstPartySignIn(
             ["code_challenge"] = challenge,
             ["code_challenge_method"] = "S256",
             ["state"] = state,
-        }.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+        };
+        if (pending.AsksWho)
+            asked["prompt"] = "login";
+        var query = string.Join('&', asked.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
 
         await browser.OpenAsync(new Uri(_options.BaseAddress, $"/connect/authorize?{query}"), cancellationToken).ConfigureAwait(false);
     }
@@ -70,6 +73,7 @@ public sealed class FirstPartySignIn(
         await tokens.WriteAsync(
             new FirstPartyTokens(root.GetProperty("access_token").GetString()!, root.GetProperty("refresh_token").GetString()!, clock.GetUtcNow().AddSeconds(root.GetProperty("expires_in").GetInt32())),
             cancellationToken).ConfigureAwait(false);
+        pending.AsksWho = false;
     }
 
     // Leaves nothing that works: the local tokens are cleared whether or not the server could be reached. The answer says whether the session was ended server-side;
@@ -79,6 +83,7 @@ public sealed class FirstPartySignIn(
         var current = await tokens.ReadAsync(cancellationToken).ConfigureAwait(false);
         await tokens.ClearAsync(cancellationToken).ConfigureAwait(false);
         pending.Clear();
+        pending.AsksWho = true;
         if (current is null)
             return true;
 
