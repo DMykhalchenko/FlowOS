@@ -24,5 +24,6 @@ public interface IVenuelessBookingClient
 {
     // `attribution` is the visitor's first touch where the door could read it (#11751), otherwise null.
     // `consent` is what the person agreed to by this booking where the sheet asked (#7558), otherwise null.
-    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null, string? studentNote = null);
+    // `attendanceMode` is the person's choice for a hybrid class (#14075); null where the door asks none, and the hall is taken.
+    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, AttributionInfo? attribution, CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null, string? studentNote = null, AttendanceMode? attendanceMode = null);
 }
