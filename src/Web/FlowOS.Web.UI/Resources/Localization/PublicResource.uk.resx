@@ -2987,6 +2987,33 @@
   <data name="Detail.TransferResultFailed" xml:space="preserve">
     <value>Не вдалося перенести. Поточне місце збережено.</value>
   </data>
+  <data name="Detail.RescheduleTitle" xml:space="preserve">
+    <value>Перенести заняття</value>
+  </data>
+  <data name="Detail.RescheduleOwn" xml:space="preserve">
+    <value>Ваше заняття: {0}</value>
+  </data>
+  <data name="Detail.ReschedulePick" xml:space="preserve">
+    <value>Оберіть інше заняття, щоб перенести бронювання</value>
+  </data>
+  <data name="Detail.RescheduleKept" xml:space="preserve">
+    <value>Поточне місце зберігається, доки нове бронювання не підтверджено.</value>
+  </data>
+  <data name="Detail.RescheduleOnline" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Detail.ReschedulePayMore" xml:space="preserve">
+    <value>доплата {0}</value>
+  </data>
+  <data name="Detail.RescheduleOtherPrice" xml:space="preserve">
+    <value>інша ціна</value>
+  </data>
+  <data name="Detail.RescheduleListError" xml:space="preserve">
+    <value>Не вдалося завантажити заняття.</value>
+  </data>
+  <data name="Detail.RescheduleUnknown" xml:space="preserve">
+    <value>Відповідь не надійшла. Перевірте свої записи, перш ніж спробувати ще раз.</value>
+  </data>
   <data name="Detail.RescheduleSuccess" xml:space="preserve">
     <value>Бронювання перенесено.</value>
   </data>
@@ -7997,6 +8024,9 @@
   </data>
   <data name="Detail.TakeSeat.Take" xml:space="preserve">
     <value>Взяти місце</value>
+  </data>
+  <data name="Detail.TakeSeat.RanOut" xml:space="preserve">
+    <value>Час, на який ми тримали місце, вийшов.</value>
   </data>
   <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
     <value>Не вдалося відмовитись від місця. Спробуйте ще раз.</value>

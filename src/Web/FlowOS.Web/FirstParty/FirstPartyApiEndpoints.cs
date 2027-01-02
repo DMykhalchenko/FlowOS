@@ -43,6 +43,10 @@ public static class FirstPartyApiEndpoints
         app.MapDelete("/api/me/next-class/{afterSlotId:guid}", HideNextClassAsync).AllowAnonymous();
         app.MapGet("/api/me/classes/{slotId:guid}", ReadOpenClassAsync).AllowAnonymous();
         app.MapGet("/api/me/classes/{slotId:guid}/booking", ReadBookedClassAsync).AllowAnonymous();
+        app.MapPost("/api/me/classes/{slotId:guid}/queue", JoinQueueAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/queue/{entryId:guid}", LeaveQueueAsync).AllowAnonymous();
+        app.MapDelete("/api/me/classes/{slotId:guid}/offer/{entryId:guid}", DeclineOfferAsync).AllowAnonymous();
+        FirstPartyBookedClassEndpoints.Map(app);
         app.MapGet("/api/me/classes/{slotId:guid}/family", ReadFamilyAsync).AllowAnonymous();
         app.MapPost("/api/me/classes/{slotId:guid}/family", BookFamilyAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/classes/{slotId:guid}/family/{bookingId:guid}", CancelFamilyAsync).AllowAnonymous();
@@ -202,6 +206,11 @@ public static class FirstPartyApiEndpoints
         if (outcome == RegisterOutcome.Failed && await events.GetMyBookingIdAsync(request.SlotId, caller.ActorId, http.RequestAborted) is { } held)
             outcome = await events.GetBookingPaymentStateAsync(request.SlotId, held, http.RequestAborted) is { OwesPayment: true } ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
 
+        // #14073 — «Взяти місце» is this booking: the seat held for the person is answered by it, or the same seat would be handed on when the time runs out.
+        if (outcome is RegisterOutcome.Booked or RegisterOutcome.BookedPaymentDue
+            && await events.GetMyOfferAsync(request.SlotId, caller.ActorId, http.RequestAborted) is { } offer)
+            await events.AcceptMyOfferAsync(request.SlotId, offer.EntryId, caller.ActorId, http.RequestAborted);
+
         return outcome switch
         {
             RegisterOutcome.Booked => Results.Json(new Dictionary<string, object> { ["status"] = "booked", ["payment_due"] = false }, statusCode: StatusCodes.Status201Created),
@@ -241,6 +250,57 @@ public static class FirstPartyApiEndpoints
             : Refused("not_found", StatusCodes.Status404NotFound);
     }
 
+    // #14073 — the queue of a full class. What may be joined is what the sheet offers (IOpenClassClient), and a second press is told the place is already theirs.
+    private static async Task<IResult> JoinQueueAsync(
+        Guid slotId, HttpContext http, ResolveFirstPartyCallerHandler callers, IOpenClassClient classes, IEventDetailClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        if (await classes.GetAsync(caller.ActorId, slotId, http.RequestAborted) is not { } open)
+            return Refused("not_found", StatusCodes.Status404NotFound);
+
+        var outcome = open.Action switch
+        {
+            OpenClassAction.Waiting => RegisterOutcome.Waitlisted,
+            OpenClassAction.Queue => await events.JoinWaitlistAsync(slotId, caller.ActorId, http.RequestAborted),
+            _ => open.OpensAtUtc is null ? RegisterOutcome.Failed : RegisterOutcome.BookingNotOpen,
+        };
+        // Two presses at once: the other one has just joined.
+        if (outcome == RegisterOutcome.Failed && await events.GetMyQueueEntryAsync(slotId, caller.ActorId, http.RequestAborted) is not null)
+            outcome = RegisterOutcome.Waitlisted;
+
+        return outcome switch
+        {
+            RegisterOutcome.Waitlisted => Results.Json(new Dictionary<string, object> { ["status"] = "waitlisted" }, statusCode: StatusCodes.Status202Accepted),
+            RegisterOutcome.NotFound => Refused("not_found", StatusCodes.Status404NotFound),
+            RegisterOutcome.BookingNotOpen => Refused("booking_not_open", StatusCodes.Status409Conflict),
+            _ => Refused("queue_failed", StatusCodes.Status400BadRequest),
+        };
+    }
+
+    // Both look the entry up among the caller's own, so another person's is 404.
+    private static async Task<IResult> LeaveQueueAsync(
+        Guid entryId, HttpContext http, ResolveFirstPartyCallerHandler callers, IEventDetailClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await events.LeaveMyQueueAsync(entryId, caller.ActorId, http.RequestAborted) ? Results.NoContent() : Refused("not_found", StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> DeclineOfferAsync(
+        Guid slotId, Guid entryId, HttpContext http, ResolveFirstPartyCallerHandler callers, IEventDetailClient events, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await events.DeclineMyOfferAsync(slotId, entryId, caller.ActorId, http.RequestAborted) ? Results.NoContent() : Refused("not_found", StatusCodes.Status404NotFound);
+    }
+
     // #14075 / DEC-451 — who of the caller's shared membership can be booked on the class. The membership and its children are the caller's own: no one else's is read.
     private static async Task<IResult> ReadFamilyAsync(
         Guid slotId, HttpContext http, ResolveFirstPartyCallerHandler callers, IFamilyBookingClient families, PublicApiLimits ipLimits, FirstPartyLimits limits)
@@ -261,16 +321,7 @@ public static class FirstPartyApiEndpoints
         if (caller is null)
             return refusal!;
 
-        BookFamilyRequest? request;
-        try
-        {
-            request = await http.Request.ReadFromJsonAsync<BookFamilyRequest>(http.RequestAborted);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            request = null;
-        }
-
+        var request = await BodyAsync<BookFamilyRequest>(http);
         if (request?.Children is not { Count: > 0 and <= MaxFamilyBooking } children)
             return Refused("invalid_request", StatusCodes.Status400BadRequest);
 

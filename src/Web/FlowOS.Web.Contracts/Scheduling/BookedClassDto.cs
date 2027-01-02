@@ -41,7 +41,13 @@ public sealed record BookedClassDto(
     // «Cancelled if too few book»: how many are needed and when it is decided; null when the class has no such rule.
     int? AutoCancelMin = null,
     DateTimeOffset? AutoCancelCheckUtc = null,
-    EventPowerOutage? PowerOutage = null);
+    EventPowerOutage? PowerOutage = null,
+    // #14101 — the person's own note for the leader; null where a booking takes none, empty when none is written yet.
+    string? Note = null,
+    // The conversation about the class: with the space, or with the organizer of a class that has none. Null when there is nobody to write to.
+    string? WriteHref = null,
+    // Whether the booking is of a kind that can be moved; the time left is the reader's to check.
+    bool CanMove = false);
 
 /// <summary>The membership the booking is on: the visits left after this class, of how many, and the last day.</summary>
 public sealed record BookedClassMembership(int LeftAfter, int Total, DateTimeOffset ValidUntil);

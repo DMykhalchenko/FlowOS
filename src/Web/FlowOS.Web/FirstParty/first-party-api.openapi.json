@@ -7415,7 +7415,18 @@
                     "type": "string",
                     "format": "uuid"
                   },
-                  "attendance": { "type": ["string", "null"], "enum": ["InPerson", "Online", null], "description": "The choice of a hybrid class: the hall or online. Left out for any other class." }
+                  "attendance": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "InPerson",
+                      "Online",
+                      null
+                    ],
+                    "description": "The choice of a hybrid class: the hall or online. Left out for any other class."
+                  }
                 },
                 "required": [
                   "slot_id"
@@ -8013,6 +8024,212 @@
           },
           {
             "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/classes/{slotId}/queue": {
+      "post": {
+        "summary": "Join the queue of a full class. Joined already is the same answer, and no second entry is made.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "202": {
+            "description": "The person waits for a place."
+          },
+          "400": {
+            "description": "The class has no queue to join: it is not full, is an individual one, or is led by this person.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The space has not opened booking yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/queue/{entryId}": {
+      "delete": {
+        "summary": "Leave a queue. Another person's entry is 404.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Left."
+          },
+          "404": {
+            "description": "Not the caller's, or no longer there.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/classes/{slotId}/offer/{entryId}": {
+      "delete": {
+        "summary": "Decline a seat held for the person; it goes to the next in the queue. It is taken with POST /api/me/bookings.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Declined."
+          },
+          "404": {
+            "description": "Not the caller's, or the time has run out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
             "in": "path",
             "required": true,
             "schema": {
@@ -10184,6 +10401,253 @@
           }
         }
       }
+    },
+    "/api/me/classes/{slotId}/booking/note": {
+      "put": {
+        "summary": "The person's note for the leader of a class they booked; an empty text removes it.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "No note in the body, or one over 500 characters (invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The caller holds no booking of this class that takes a note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "note"
+                ],
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/classes/{slotId}/booking/move": {
+      "get": {
+        "summary": "The classes of the same space, 30 days ahead, with a free place the person's booking can be moved to. Empty when they hold no booking of this class that can be moved.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The classes, the nearest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookingMoveTarget"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Moves the person's booking to another class of the same space. The new place is taken first; the payment goes with the booking.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "What came of it, also when nothing moved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "outcome"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "Rescheduled",
+                        "NewSlotFull",
+                        "NewBookingFailed",
+                        "OriginalNotReleased",
+                        "NotFound",
+                        "AlreadyBooked",
+                        "ProposalExpired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No class in the body (invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "toSlotId"
+                ],
+                "properties": {
+                  "toSlotId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10640,6 +11104,23 @@
                 "type": "null"
               }
             ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person's own note for the leader; null where the booking takes none, empty when none is written."
+          },
+          "writeHref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address of the conversation about the class, with the space or with the organizer."
+          },
+          "canMove": {
+            "type": "boolean"
           }
         }
       },
@@ -10674,11 +11155,11 @@
             "enum": [
               "None",
               "Book",
-              "BookOnWeb",
-              "QueueOnWeb",
-              "Waiting"
+              "Queue",
+              "Waiting",
+              "TakeSeat"
             ],
-            "description": "Book: POST /api/me/bookings takes the seat. BookOnWeb and QueueOnWeb: the choice is made at /me/event/{slotId} on the web."
+            "description": "Book and TakeSeat: POST /api/me/bookings takes the seat. Queue: POST /api/me/classes/{slotId}/queue."
           },
           "isCancelled": {
             "type": "boolean"
@@ -10830,7 +11311,71 @@
               "null"
             ]
           },
-          "meetingProvider": { "type": ["string", "null"], "description": "Where the online half of a hybrid class meets." }
+          "meetingProvider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the online half of a hybrid class meets."
+          },
+          "queue": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set while the person waits for a place.",
+            "required": [
+              "entryId",
+              "place"
+            ],
+            "properties": {
+              "entryId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "place": {
+                "type": "integer"
+              },
+              "telegramConnected": {
+                "type": "boolean"
+              },
+              "membershipLeft": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "isUnlimited": {
+                    "type": "boolean"
+                  },
+                  "remaining": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "offer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set while a seat is held for the person.",
+            "required": [
+              "entryId",
+              "expiresAtUtc"
+            ],
+            "properties": {
+              "entryId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expiresAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
         }
       },
       "NextClass": {
@@ -17789,6 +18334,50 @@
                 "type": "number"
               }
             }
+          }
+        }
+      },
+      "BookingMoveTarget": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts BookingMoveTarget. booked is null where the class hides its count; priceDifferenceKopecks is what the class costs over the booked one.",
+        "required": [
+          "slotId",
+          "title",
+          "startUtc"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hallName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isOnline": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "booked": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "priceDifferenceKopecks": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

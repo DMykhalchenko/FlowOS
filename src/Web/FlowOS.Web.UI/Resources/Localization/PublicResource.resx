@@ -2984,6 +2984,33 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.TransferResultFailed" xml:space="preserve">
     <value>Could not be moved — kept their original spot</value>
   </data>
+  <data name="Detail.RescheduleTitle" xml:space="preserve">
+    <value>Move the class</value>
+  </data>
+  <data name="Detail.RescheduleOwn" xml:space="preserve">
+    <value>Your class: {0}</value>
+  </data>
+  <data name="Detail.ReschedulePick" xml:space="preserve">
+    <value>Pick another class to move your booking to</value>
+  </data>
+  <data name="Detail.RescheduleKept" xml:space="preserve">
+    <value>Your current spot is kept until the new booking is confirmed.</value>
+  </data>
+  <data name="Detail.RescheduleOnline" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Detail.ReschedulePayMore" xml:space="preserve">
+    <value>{0} more to pay</value>
+  </data>
+  <data name="Detail.RescheduleOtherPrice" xml:space="preserve">
+    <value>other price</value>
+  </data>
+  <data name="Detail.RescheduleListError" xml:space="preserve">
+    <value>Failed to load the classes.</value>
+  </data>
+  <data name="Detail.RescheduleUnknown" xml:space="preserve">
+    <value>The answer did not come. Check your bookings before trying again.</value>
+  </data>
   <data name="Detail.RescheduleSuccess" xml:space="preserve">
     <value>Booking moved.</value>
   </data>
@@ -7994,6 +8021,9 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="Detail.TakeSeat.Take" xml:space="preserve">
     <value>Take the seat</value>
+  </data>
+  <data name="Detail.TakeSeat.RanOut" xml:space="preserve">
+    <value>We were holding the seat, but the time ran out.</value>
   </data>
   <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
     <value>Could not decline the seat. Try again.</value>

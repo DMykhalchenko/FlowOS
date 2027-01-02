@@ -3,20 +3,22 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Student;
+using FlowOS.Web.Telegram;
 
 namespace FlowOS.Web.Scheduling;
 
 // #13836 — a class the person has not booked, for a caller that is not a page (the first-party API). It asks what EventDetail asks and walks the rules of its dock (RefreshDock, PayTimings);
 // each client opens its own scope per call (ADR-0014). The refusals are the booking's own: this only says beforehand what it would answer.
 internal sealed class OpenClassClient(
-    IEventDetailClient events, IEventAccessClient access, IBookingContactClient contacts, TimeProvider clock, ILogger<OpenClassClient> logger) : IOpenClassClient
+    IEventDetailClient events, IEventAccessClient access, IBookingContactClient contacts, ITelegramConnectClient telegram,
+    TimeProvider clock, ILogger<OpenClassClient> logger) : IOpenClassClient
 {
     public async Task<OpenClassDto?> GetAsync(PlatformActorId actor, Guid slotId, CancellationToken cancellationToken)
     {
         if (await events.GetAsync(slotId, cancellationToken).ConfigureAwait(false) is not { Status: not "Draft" } model)
             return null;
 
-        var action = await ActionAsync(actor, model, cancellationToken).ConfigureAwait(false);
+        var (action, queued, offer) = await ActionAsync(actor, model, cancellationToken).ConfigureAwait(false);
         var facts = new OpenClassDto(
             model.SlotId, model.Title, model.StartUtc, model.EndUtc, action,
             IsCancelled: model.Status == "Cancelled",
@@ -27,7 +29,14 @@ internal sealed class OpenClassClient(
             string.IsNullOrWhiteSpace(model.InstructorDisplayName) ? null : model.InstructorDisplayName,
             model.Disciplines, model.IsIndividual, model.Capacity, model.IsHybrid ? model.HallBooked : model.Booked, model.PriceKopecks,
             FreeCancelUntilUtc: model.CancellationWindow > TimeSpan.Zero ? model.StartUtc - model.CancellationWindow : null,
+            Offer: offer is null ? null : new OpenClassOffer(offer.EntryId, offer.ExpiresAtUtc),
             MeetingProvider: model.IsHybrid ? model.MeetingProvider : null);
+
+        // What a place costs is also said to a person who waits for one, and to one who is offered one.
+        if (queued is not null)
+            return await WithQueueAsync(await WithPaymentAsync(facts, actor, queued.TenantId, cancellationToken).ConfigureAwait(false), actor, queued, cancellationToken).ConfigureAwait(false);
+        if (offer is not null)
+            return await WithPaymentAsync(facts, actor, offer.TenantId, cancellationToken).ConfigureAwait(false);
 
         if (action != OpenClassAction.Book)
             return facts;
@@ -40,33 +49,55 @@ internal sealed class OpenClassClient(
         return phone.Show ? facts with { PhoneSeenBySpace = phone.SpaceName, PhoneSeenByTeacher = phone.TeacherName } : facts;
     }
 
-    private async Task<OpenClassAction> ActionAsync(PlatformActorId actor, EventDetailViewModel model, CancellationToken cancellationToken)
+    private async Task<(OpenClassAction Action, StudentQueuedEntryDto? Queued, StudentSeatOfferDto? Offer)> ActionAsync(PlatformActorId actor, EventDetailViewModel model, CancellationToken cancellationToken)
     {
         if (model.Status == "Cancelled" || model.StartUtc <= clock.GetUtcNow()
             || model.InstructorActorId == actor.Value || model.OwnerActorId == actor.Value || model.RentedOwnerActorId == actor.Value)
-            return OpenClassAction.None;
+            return Plain(OpenClassAction.None);
 
         // The class of an independent teacher has no queue and asks nothing more (#14071).
         if (model.TenantId is null)
-            return model.IsFull || !model.IsBookingOpen ? OpenClassAction.None : OpenClassAction.Book;
+            return Plain(model.IsFull || !model.IsBookingOpen ? OpenClassAction.None : OpenClassAction.Book);
 
         // Someone who runs the space is its host there, with the host's own keys.
         if ((await access.GetAsync(actor, model.SlotId, cancellationToken).ConfigureAwait(false)).Roles.HasFlag(PersonOccurrenceRoles.OwnSpace))
-            return OpenClassAction.None;
+            return Plain(OpenClassAction.None);
 
-        if (await events.GetMyOfferAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null)
-            return OpenClassAction.BookOnWeb;
+        // An offer holds no seat (#7353): with the class full again there is nothing to take.
+        if (model is { IsFull: false, IsBookingOpen: true } && await events.GetMyOfferAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is { } offer)
+            return (OpenClassAction.TakeSeat, null, offer);
 
-        if (await events.GetMyQueueEntryAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null)
-            return OpenClassAction.Waiting;
+        if (await events.GetMyQueueEntryAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is { } queued)
+            return (OpenClassAction.Waiting, queued, null);
 
         if (!model.IsBookingOpen)
-            return OpenClassAction.None;
+            return Plain(OpenClassAction.None);
 
         if (model.IsFull)
-            return model.IsIndividual ? OpenClassAction.None : OpenClassAction.QueueOnWeb;
+            return Plain(model.IsIndividual ? OpenClassAction.None : OpenClassAction.Queue);
 
-        return OpenClassAction.Book;
+        return Plain(OpenClassAction.Book);
+
+        static (OpenClassAction, StudentQueuedEntryDto?, StudentSeatOfferDto?) Plain(OpenClassAction action) => (action, null, null);
+    }
+
+    private async Task<OpenClassDto> WithQueueAsync(OpenClassDto facts, PlatformActorId actor, StudentQueuedEntryDto queued, CancellationToken cancellationToken)
+    {
+        var left = facts.Payment == OpenClassPayment.Membership
+            ? await events.GetMembershipVisitsLeftAfterAsync(queued.TenantId, facts.SlotId, actor, cancellationToken).ConfigureAwait(false)
+            : null;
+        var connected = false;
+        try
+        {
+            connected = (await telegram.GetAsync(queued.TenantId, actor.Value, cancellationToken).ConfigureAwait(false)).IsConnected;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A line of the sheet, not the sheet.
+            logger.LogWarning(ex, "Whether Telegram is connected could not be read for class {SlotId}.", facts.SlotId);
+        }
+
+        return facts with { Queue = new OpenClassQueue(queued.EntryId, queued.Place, connected, left) };
     }
 
     private async Task<OpenClassDto> WithPaymentAsync(OpenClassDto facts, PlatformActorId actor, Guid space, CancellationToken cancellationToken)

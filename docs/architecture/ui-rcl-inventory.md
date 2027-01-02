@@ -390,7 +390,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The facts.** `IBookedClassClient` answers the person's own booking of a class or nothing. The server's own implementation reads the same clients as `EventDetail`; the app's is `GET /api/me/classes/{slotId}/booking`, 404 for a class the caller holds no booking of. The cancellation is the existing `DELETE /api/me/bookings/{bookingId}`.
 - **The sheet.** `BookedClass` (library) is the app's host of that view, with its loading, not-found and error states, the key that opens the confirmation step and the step itself. A link `/me/event/{SlotId}` becomes `/me/feed?event={SlotId}` in `ShellDeepLink`, before the router: the library's page of that address is drawn in the web's `MainLayout`, whose services the app does not have; the sheet lies over the list; the phone's «back» closes it.
 - **A link at a cold start.** `ShellLinks` keeps the link until the launch knows who the person is and the router is drawn (`SetRouterReady`, from `Routes`); the push token is asked for behind the person (`ShellSession.RegisterPushAsync`), so neither the first screen nor the link waits for it.
-- **Not in the app.** Writing to the teacher, «Зберегти як», moving, the other dates, the note, paying, and a copy for offline: their keys are not drawn.
+- **Not in the app.** «Зберегти як», the other dates and a copy for offline: their keys are not drawn. Paying opens the site. Writing, moving and the note came later (#14101, below).
 - **Scripts.** The confirmation step, the sheet's focus and its swipe import three host scripts by name; the app links those files from the web host, as it does the fonts.
 
 ## The card «я» behind the avatar (net11 3.9d, #13842)
@@ -747,3 +747,20 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **One pair of sheets, two hosts.** `LearningPlanSheets` in the library draws the list (`?sheet=learning`) and a plan (`?plan=`) for `/p` and `/s`. The site's `PublicLearningPlans` keeps what «Почати» is there: the sign-in on the way and the return that starts the plan by itself (`?start=1`, which stays the web's). The app's `LearningPlanStart` starts it for the signed-in person and opens it among «Мої плани».
 - **The client.** `ILearningPlanOffersClient` is for the app alone. Over HTTP it is `GET /api/me/catalogue/{teachers|spaces}/{slug}/learning-plans` and `POST …/{plan}/start`. Only the published plans of that page are answered and started, a second start answers the same enrolment, and a page that is unknown, off or withheld is `not_found`.
 - **The read** waits until a sheet is opened; one read serves the list and its plans. A plan the page no longer publishes is told in the sheet.
+
+## The queue of a full class in the app (net11 3.9aj, #14073)
+
+- **The same sheet, two more bodies.** `OpenClass` draws `EventQueueView` for a person who waits and `ShortSheet` (board TakeSeat) for one a seat is held for; what it draws is `OpenClassAction`, decided by the host in `OpenClassClient`.
+- **Three routes.** `POST /api/me/classes/{slotId}/queue`, `DELETE /api/me/queue/{entryId}`, `DELETE /api/me/classes/{slotId}/offer/{entryId}`. There is none for taking the seat: `POST /api/me/bookings` books it and answers the offer, so the seat is not handed on.
+- **Joining again** is answered as joined, and after any join the sheet reads the class anew: what is read decides what is said, also when the answer was lost.
+- **Leaving waits for its toast** (D52-R11), and the command goes also when the sheet is closed by then.
+- **`IDevicePush`** tells a shared view whether notices are on. Only the app registers it.
+- **A held seat of a hybrid class** is the hall while it has a seat, otherwise online, as on the web (#14075).
+- **The answer that was lost, and the sheet left open.** A booking whose answer did not come is looked for (`IBookedClassClient`) before it is called a failure: with the last seat taken by the person, the class reads as full. `IDeviceReturn` (the app's `ShellBrowser`; the web has none) has the sheet read again when the app is in front, so «Взяти місце» pressed in a notice does not open the old queue.
+
+## The note, writing and moving of a booked class in the app (net11 3.9ao, #14101)
+
+- **What the app draws.** The sheet `BookedClass` has the row «Нотатка» with its edit sheet, «Написати» beside the teacher and the key «Перенести». Moving is a step of the sheet, `MoveBookingStep` (boards EventMoveOwn, EventMoveOwnLate); after it the address holds the class the booking is of now.
+- **The API.** `PUT …/booking/note`, `GET …/booking/move` and `POST …/booking/move` under `/api/me/classes/{slotId}`. The booking is found by the token's person and the class, so no booking id is taken from the caller. A booking can be moved only to a class the step offers: of the same space, listed publicly, with a free place.
+- **What is said.** The outcome of a move is the answer, also when nothing moved. When no answer came the move may have been made, so the sheet reads the booking again and does not say that nothing changed.
+- **The site.** `EventDetail` keeps its own step, which shows the title and the time only; the address of «Написати» is one rule for both, `BookedClassFacts.WriteHref`.

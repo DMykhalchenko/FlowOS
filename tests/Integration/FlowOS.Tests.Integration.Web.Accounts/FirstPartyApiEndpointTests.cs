@@ -190,6 +190,12 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "DELETE", "/api/me/next-class/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking" },
+        { "POST", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/queue" },
+        { "DELETE", "/api/me/queue/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "DELETE", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/offer/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
+        { "PUT", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking/note" },
+        { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking/move" },
+        { "POST", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking/move" },
         { "GET", "/api/me/studios/any-studio/classes" },
         { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
@@ -557,6 +563,51 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         shop.Orders.Add(order);
         await shop.SaveChangesAsync();
         return (me.TenantId.Value, payment.Id.Value, order.Id.Value);
+    }
+
+    // #14101 — the note and the move are of the caller's own booking: another person's token changes nothing, and the classes offered are of the same space.
+    [Fact]
+    public async Task ABookedClass_TakesANote_AndIsMoved_ByItsPersonOnly()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot}\"}}")).StatusCode);
+        var path = $"/api/me/classes/{slot}/booking";
+
+        Assert.Equal(HttpStatusCode.NotFound, (await PutJsonAsync(client, path + "/note", other.Access, "{\"note\":\"чужа\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/note", student.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/note", student.Access, JsonSerializer.Serialize(new { note = new string('я', 501) }))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, path + "/note", student.Access, "{\"note\":\" Болить коліно \"}")).StatusCode);
+        using (var mine = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            Assert.Equal("Болить коліно", mine.RootElement.GetProperty("note").GetString());
+            Assert.True(mine.RootElement.GetProperty("canMove").GetBoolean());
+        }
+
+        using (var nobody = await Json(await SendAsync(client, "GET", path + "/move", other.Access)))
+            Assert.Empty(nobody.RootElement.EnumerateArray());
+        using var classes = await Json(await SendAsync(client, "GET", path + "/move", student.Access));
+        var to = classes.RootElement.EnumerateArray().First().GetProperty("slotId").GetGuid();
+        Assert.NotEqual(slot, to);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/move", student.Access, "{}")).StatusCode);
+        Assert.Equal("NotFound", await MoveAsync(other.Access, to));
+        Assert.Equal("NotFound", await MoveAsync(student.Access, Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+
+        Assert.Equal("Rescheduled", await MoveAsync(student.Access, to));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", $"/api/me/classes/{to}/booking", student.Access)).StatusCode);
+
+        async Task<string?> MoveAsync(string token, Guid target)
+        {
+            using var answer = await Json(await PostJsonAsync(client, path + "/move", token, $"{{\"toSlotId\":\"{target}\"}}"));
+            return answer.RootElement.GetProperty("outcome").GetString();
+        }
     }
 
     // #13825 — the booked sheet's facts are the caller's own: a class they booked is answered, the same class for another person is not, and a cancelled booking is gone.
@@ -1237,6 +1288,82 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", booking, student.Access)).StatusCode);
         using var after = await Json(await SendAsync(client, "GET", "/api/me/bookings", student.Access));
         Assert.Equal(0, after.RootElement.GetArrayLength());
+    }
+
+    // #14073 — the queue of a full class and the seat held when a place frees up: the token's person's own, once however often it is pressed, and nobody else's to leave or decline.
+    [Fact]
+    public async Task AFullClass_IsQueuedFor_AndTheSeatHeldIsTakenOrDeclined()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var (holder, other) = (await SignInAsync(factory, client), await SignInAsync(factory, client));
+        var slot = await ASpacesClassForOneAsync(factory);
+        var (path, book) = ("/api/me/classes/" + slot, $$"""{"slot_id":"{{slot}}"}""");
+
+        // Not full yet, so there is no queue.
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "POST", path + "/queue", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", $"/api/me/classes/{Guid.NewGuid()}/queue", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", holder.Access, book)).StatusCode);
+
+        var entry = await JoinAsync(student.Access, 1);
+        Assert.Equal(entry, await JoinAsync(student.Access, 1));
+        await JoinAsync(other.Access, 2);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", "/api/me/queue/" + entry, other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", "/api/me/queue/" + entry, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", "/api/me/queue/" + entry, student.Access)).StatusCode);
+        await JoinAsync(student.Access, 2);
+
+        // The place frees up: it is held for the first in the queue, who declines it, and then for the second, who takes it.
+        using (var mine = await Json(await SendAsync(client, "GET", path + "/booking", holder.Access)))
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", "/api/me/bookings/" + mine.RootElement.GetProperty("bookingId").GetGuid(), holder.Access)).StatusCode);
+        var offered = await OfferAsync(other.Access);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/offer/{offered}", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", $"{path}/offer/{offered}", other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/offer/{offered}", other.Access)).StatusCode);
+
+        var held = await OfferAsync(student.Access);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, book)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, book)).StatusCode);
+        // Answered by the booking: there is no offer left to decline or to hand on.
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/offer/{held}", student.Access)).StatusCode);
+        using var list = await Json(await SendAsync(client, "GET", "/api/me/bookings", student.Access));
+        Assert.Single(list.RootElement.EnumerateArray().ToList(), b => b.GetProperty("slotId").GetGuid() == slot);
+
+        async Task<Guid> JoinAsync(string token, int place)
+        {
+            Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(client, "POST", path + "/queue", token)).StatusCode);
+            using var open = await Json(await SendAsync(client, "GET", path, token));
+            Assert.Equal("Waiting", open.RootElement.GetProperty("action").GetString());
+            var queue = open.RootElement.GetProperty("queue");
+            Assert.Equal(place, queue.GetProperty("place").GetInt32());
+            return queue.GetProperty("entryId").GetGuid();
+        }
+
+        async Task<Guid> OfferAsync(string token)
+        {
+            // The cancelled booking's event is handed on by the outbox, whose worker does not run in this host.
+            await using (var scope = factory.Services.CreateAsyncScope())
+                await scope.ServiceProvider.GetRequiredService<FlowOS.BuildingBlocks.Infrastructure.Outbox.OutboxDrainer>().DrainAsync(100, CancellationToken.None);
+
+            using var open = await Json(await SendAsync(client, "GET", path, token));
+            Assert.Equal("TakeSeat", open.RootElement.GetProperty("action").GetString());
+            return open.RootElement.GetProperty("offer").GetProperty("entryId").GetGuid();
+        }
+    }
+
+    private static async Task<Guid> ASpacesClassForOneAsync(FirstPartyHost factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var space = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync("demo-stand", CancellationToken.None))!;
+        var start = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().AddDays(5);
+        var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.Create(
+            space.Id, "Мала група", new FlowOS.Modules.Scheduling.Domain.ValueObjects.TimeRange(start, start.AddHours(1)), capacity: 1, discipline: "hatha-yoga", hallId: null, priceKopecks: null);
+        slot.OpenBooking();
+        var slots = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IScheduleSlotRepository>();
+        await slots.AddAsync(slot, CancellationToken.None);
+        await slots.SaveChangesAsync(CancellationToken.None);
+        return slot.Id.Value;
     }
 
     // #14075 — a hybrid class with no space keeps the way of attending the person picked: online is taken while the hall is full.
