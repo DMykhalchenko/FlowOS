@@ -7,11 +7,14 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using Microsoft.Extensions.DependencyInjection
+@using Microsoft.JSInterop
 @inject IOpenClassClient Classes
 @inject IEventDetailClient Events
+@inject IBookedClassClient Booked
 @inject ShellDockState Dock
 @inject ShellNotices Notices
 @inject IServiceProvider Services
+@inject IJSRuntime JS
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -33,6 +36,7 @@ else if (_open is not { } class_)
 }
 else if (class_ is { Action: OpenClassAction.Waiting, Queue: { } queue } && !_leaving)
 {
+    <div @ref="_top"></div>
     <EventQueueView Title="@class_.Title" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc" HallName="@class_.HallName" IsOnline="@class_.IsOnline"
                     Place="@queue.Place" PushAllowed="@(Services.GetService<IDevicePush>()?.Read() == FlowOS.Web.Settings.DevicePushState.On)" TelegramConnected="@queue.TelegramConnected"
                     PriceKopecks="@OpenClassText.OwnPriceKopecks(class_)" MembershipLeft="@queue.MembershipLeft" />
@@ -118,6 +122,47 @@ else
     // «Вийти з черги» was pressed and its toast still gives the place back.
     private bool _leaving;
 
+    // The sheet keeps its scroll when it turns into the one of the queue, and the place in it would stay above the edge.
+    private ElementReference _top;
+    private bool _toTop;
+
+    private IDeviceReturn? _device;
+
+    protected override void OnInitialized()
+    {
+        _device = Services.GetService<IDeviceReturn>();
+        if (_device is { } device)
+            device.InFront += ReadAgain;
+    }
+
+    // A seat may have been offered, or the offer run out, while the app was away: the sheet under the pressed notice must not say the old thing.
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        if (_busy || _leaving || _loading || _open is not { } before || _gone.IsCancellationRequested)
+            return;
+
+        try
+        {
+            var open = await Classes.GetAsync(new PlatformActorId(ActorId), before.SlotId, _gone.Token);
+            // A press or another class came first: it reads for itself.
+            if (_busy || _leaving || _gone.IsCancellationRequested || !ReferenceEquals(_open, before))
+                return;
+
+            _open = open;
+            EnterDock();
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The sheet was closed; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The class could not be read again.");
+        }
+    });
+
     protected override async Task OnParametersSetAsync()
     {
         if (SlotId == _shown)
@@ -128,6 +173,26 @@ else
         _leaving = false;
         _online = false;
         await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_toTop || _leaving || _open is not { Queue: not null })
+            return;
+
+        _toTop = false;
+        try
+        {
+            if (await OptionalJsModule.ImportAsync(JS, "reveal", Logger) is not { } module)
+                return;
+
+            await module.InvokeVoidAsync("bringIntoView", _top);
+            await JsInteropTeardown.DisposeQuietlyAsync(() => module.DisposeAsync());
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)
+        {
+            // No script, or the sheet is gone: it stays where it was scrolled.
+        }
     }
 
     private async Task LoadAsync()
@@ -225,7 +290,7 @@ else
                 return;
 
             Logger.LogWarning(e, "The class could not be booked.");
-            outcome = RegisterOutcome.Failed;
+            outcome = await IsOnItAsync(open.SlotId) ? RegisterOutcome.Booked : RegisterOutcome.Failed;
         }
         finally
         {
@@ -249,6 +314,20 @@ else
             _ => Localizer["Detail.BookingFailed"].Value,
         };
         _noticeSequence++;
+    }
+
+    // Only the answer may have been lost. With the last seat taken by the person themselves the class reads as full, and the sheet would offer them its queue.
+    private async Task<bool> IsOnItAsync(Guid slot)
+    {
+        try
+        {
+            return await Booked.GetAsync(new PlatformActorId(ActorId), slot, CancellationToken.None) is { IsCancelled: false };
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Whether the class is booked could not be read.");
+            return false;
+        }
     }
 
     private async Task JoinQueueAsync()
@@ -278,7 +357,10 @@ else
         // What is read now decides what is said: an answer that was lost may still have put the person in the queue, and then the sheet shows the place.
         await LoadAsync();
         if (_open is { Action: OpenClassAction.Waiting or OpenClassAction.TakeSeat })
+        {
+            _toTop = true;
             return;
+        }
 
         _notice = _open?.OpensAtUtc is { } opens ? Localizer["Schedule.SpaceAndBookingOpenAt", OpenClassText.Day(opens, StudioTime)].Value : Localizer["Detail.ActionFailed"].Value;
         _noticeSequence++;
@@ -367,6 +449,8 @@ else
 
     public void Dispose()
     {
+        if (_device is { } device)
+            device.InFront -= ReadAgain;
         _gone.Cancel();
         _gone.Dispose();
         LeaveDock();

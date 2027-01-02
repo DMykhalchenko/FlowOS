@@ -33,6 +33,7 @@ public sealed class OpenClassTests : FlowOSTestContext
     private readonly List<bool> _booked = [];
     private readonly List<string> _web = [];
     private readonly IDevicePush _push = Substitute.For<IDevicePush>();
+    private readonly IBookedClassClient _mine = Substitute.For<IBookedClassClient>();
 
     public OpenClassTests()
     {
@@ -43,6 +44,7 @@ public sealed class OpenClassTests : FlowOSTestContext
         Services.AddSingleton(_client);
         Services.AddSingleton(_events);
         Services.AddSingleton(_push);
+        Services.AddSingleton(_mine);
     }
 
     private OpenClassDto Open(OpenClassAction action = OpenClassAction.Book, OpenClassPayment payment = OpenClassPayment.None, long? price = null) => new(
@@ -146,6 +148,23 @@ public sealed class OpenClassTests : FlowOSTestContext
         Assert.Empty(_booked);
         Assert.Contains("Couldn't book.", System.Net.WebUtility.HtmlDecode(cut.Markup));
         Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label);
+    }
+
+    // The answer was lost after the last seat was taken: the class reads as full, and its queue is not for the person who is on it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALostAnswer_IsTheBookingItMade_AndWithoutOneARefusal(bool made)
+    {
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Open(), Full());
+        _events.RegisterAsync(default, default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("lost"));
+        _mine.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(new BookedClassDto(Guid.NewGuid(), _slot, "Vinyasa flow", Now.AddHours(30), Now.AddHours(31), Now) { IsCancelled = !made });
+        var cut = Draw();
+
+        await Press(cut);
+
+        Assert.Equal(made ? 1 : 0, _booked.Count);
+        Assert.Equal(!made, cut.Nodes.Any(n => n.TextContent.Contains("Couldn't book.", StringComparison.Ordinal)));
     }
 
     // The line stands under the facts, behind the dock of a phone: each refusal is brought into view, the same one pressed again too.
@@ -260,6 +279,54 @@ public sealed class OpenClassTests : FlowOSTestContext
         await Press(cut, "Join the waitlist");
         Assert.DoesNotContain("Couldn't complete that.", Said(cut));
         Assert.Contains("You are number 2 in the queue.", Said(cut));
+    }
+
+    // A sheet scrolled to its foot kept its scroll, with the place in the queue over the edge.
+    [Fact]
+    public async Task JoiningTheQueue_BringsTheSheetToItsTop_AndOpeningAQueueDoesNot()
+    {
+        var top = JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true);
+        top.SetVoidResult();
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Full(), Waits());
+
+        await Press(Draw());
+        Assert.Single(top.Invocations);
+
+        Draw().Find("[data-testid=eqv]");
+        Assert.Single(top.Invocations);
+    }
+
+    private sealed class Device : IDeviceReturn
+    {
+        public event Action? InFront;
+
+        public bool Heard => InFront is not null;
+
+        public void Return() => InFront?.Invoke();
+    }
+
+    // The notice «Взяти місце» is pressed over the sheet of the queue: the address is the same, so nothing else reads it anew.
+    [Fact]
+    public async Task ComingBackToTheApp_ShowsTheSeatOfferedMeanwhile_AndAFailedReadKeepsTheSheet()
+    {
+        var device = new Device();
+        Services.AddSingleton<IDeviceReturn>(device);
+        var waits = Waits();
+        Answer(waits);
+        var cut = Draw();
+
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("down"));
+        device.Return();
+        cut.Find("[data-testid=eqv]");
+        Assert.Equal("Leave the queue", Assert.Single(Dock!.Keys!).Label);
+
+        Answer(Held(Now.AddHours(2)));
+        device.Return();
+        cut.WaitForAssertion(() => Assert.Contains(Dock!.Keys!, k => k.Label == "Take the seat"));
+        Assert.Empty(cut.FindAll("[data-testid=eqv]"));
+
+        await DisposeComponentsAsync();
+        Assert.False(device.Heard);
     }
 
     [Fact]
