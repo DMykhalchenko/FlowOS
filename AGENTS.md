@@ -142,7 +142,7 @@ Layering: Domain → Application → Infrastructure → UI.
 - Never add business logic to infrastructure, application, or UI layers that belongs in the domain.
 - Keep platform billing separate from studio client payments.
 - Make small, vertical, bounded changes — each PR (a layer of a stack, when the task is large) reviewable on its own; the size of a change is a reason to stack its PRs, never to cut the issue into smaller issues. Do not add features, abstractions, or error handling beyond what the task requires.
-- Unfinished user-visible behaviour merged before it is complete is gated behind a **default-off** release flag, so the weekly window can promote `main` without shipping it. Policy — what must be flagged, default-off, the introduce/enable/remove lifecycle: `docs/process/feature-flags.md` (the mechanism itself is tracked as #6980, not built yet).
+- Unfinished user-visible behaviour merged before it is complete is gated behind a **default-off** release flag, so a release can promote `main` on any day without shipping it. Policy — what must be flagged, default-off, the introduce/enable/remove lifecycle: `docs/process/feature-flags.md` (the mechanism itself is tracked as #6980, not built yet).
 - Never commit commented-out code. Delete it.
 - Update documentation in the same change when behaviour, contracts, policies, or architecture change.
 - Prefer constants over repeated literals; enums for bounded state sets. Prefer centralized dependency/build config via `.props` / `.targets`. Prefer PowerShell for automation scripts.
@@ -315,8 +315,8 @@ about the wrong environment, and a rule that was never written down.
   supplies the digest and the run takes the dump itself, stopping if it fails — there is no release
   pull request and no file in a repository that holds "the current release" (flowos-ops ADR 0003).
   The exact commands, preconditions and rollback live in flowos-ops `docs/runbooks/production-promotion.md`;
-  the stand's own differences in `deploy/flowos/prod/README.md`. *When* a promotion happens — the
-  weekly release window, hotfix lane and freeze rules, and the one per-window promotion path — is
+  the stand's own differences in `deploy/flowos/prod/README.md`. *When* a promotion may happen — on any day, once
+  the build is verified on staging and `ci` is green for its own commit — with the hotfix lane and the freeze rules is
   `docs/process/project-management/release-windows.md` (TRC-PROC-RELEASE-WINDOW-001).
 - **One `web` container, no load balancer, on purpose.** Blazor Server pins every open tab to the
   process that opened it, so a second replica behind a naive balancer drops live circuits. Adding one
@@ -481,7 +481,7 @@ send with `flowos msg send`, receive with `flowos msg watch`.
 |---|---|
 | `#ops-general` | none — ordinary coordination; session/issue/review/pr events |
 | `#ops-work` | `work` — claims and hand-offs |
-| `#ops-ci` | `ci`, `cd`, `deploy`, `cli`, `release` — pipeline/deploy/main events; `release` (weekly window, #6970) is mapped here but **registered by flowos-ops#2251**, so until that ships it lands in `#ops-general` with a `[release]` prefix |
+| `#ops-ci` | `ci`, `cd`, `deploy`, `cli`, `release` — pipeline/deploy/main events; `release` (#6970) is mapped here but **registered by flowos-ops#2251**, so until that ships it lands in `#ops-general` with a `[release]` prefix |
 | `#ops-attention` | `attention`, `reports`, `community`, `feedback` — alerts that need a human; `feedback` (#6970) is mapped here but registered and **not fed** yet: the app has no path to the chat, see #6990 |
 | `#ops-staging` | `e2e`, `staging-incidents` |
 | `#ops-incidents` | `incidents` — the live **production** system. Grafana posts here too, directly, so it still works while the daemon is down |
@@ -603,8 +603,8 @@ substitute). Minimum gate:
    (→ *A task is finished by its PR, or by layers decided up front*).
 9. **A change to a user path updates the help article of that path in the same PR** (D52-H3, #9893):
    `docs/help/articles/<slug>.md`, found by `pwsh scripts/tooling/help-check.ps1` — or the PR body
-   carries `Help: none - <reason>`. The article's screenshots come from the staging E2E run of the
-   release window (`tests/UI` `HelpArticleCaptureTests`), never by hand.
+   carries `Help: none - <reason>`. The article's screenshots come from the weekly staging E2E run
+   (`tests/UI` `HelpArticleCaptureTests`), never by hand.
 
 ## Forbidden Without Explicit Approval
 

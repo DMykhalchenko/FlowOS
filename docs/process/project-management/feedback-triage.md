@@ -6,8 +6,8 @@ Trace ID: TRC-FEEDBACK-001, TRC-PROC-RELEASE-WINDOW-001
 
 A message a user sends through `/feedback` or `/me/feedback` must reach one of three honest ends: it is
 **shipped**, it is **declined with a reason**, or it is **answered as not needing a change**. This
-document says who looks at new messages, how fast, and how a message becomes work that the weekly
-release window (`release-windows.md`) can ship.
+document says who looks at new messages, how fast, and how a message becomes work that a
+release (`release-windows.md`) can ship.
 
 It is a **policy**. The queue itself (`/platform/feedback`, `docs/ui/pages/platform/feedback/spec.md`)
 and the statuses `New → In progress → Resolved` already exist (#5981); this adds the rhythm around
@@ -51,7 +51,7 @@ creation stays a deliberate act through `flowos`; only the *link* is stored.
 ## When is a message "released"
 
 **Released is derived, never stored as a status.** A message is released when its linked issue appears in
-a **published changelog entry** (`release-windows.md` → changelog per window). The changelog file is the
+a **published changelog entry** (`changelog.md`, one file per week). The changelog file is the
 single source; the queue reads it, so there is no second place that can disagree with what actually
 shipped.
 
@@ -79,4 +79,4 @@ Consequences worth stating:
 
 - `docs/ui/pages/platform/feedback/spec.md` — the operator queue.
 - `docs/ui/pages/me/feedback/spec.md` — the authenticated submission form.
-- `release-windows.md` — the weekly window and the changelog this derives "released" from.
+- `release-windows.md` — the release rule and the weekly changelog this derives "released" from.

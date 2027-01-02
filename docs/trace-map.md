@@ -202,7 +202,7 @@ defeat provenance.
 | `process/project-management/label-taxonomy.md` | TRC-PROC-LABELS-001 | Label taxonomy |
 | `process/project-management/milestone-closure-runbook.md` | TRC-PROC-MILESTONE-CLOSURE-001 | Milestone closure runbook |
 | `process/project-management/planning-cadence.md` | TRC-PROC-PLANNING-CADENCE-001 | Planning cadence |
-| `process/project-management/release-windows.md` | TRC-PROC-RELEASE-WINDOW-001 | Weekly release window, hotfix lane, freeze, prioritization |
+| `process/project-management/release-windows.md` | TRC-PROC-RELEASE-WINDOW-001 | What a build needs to reach production, hotfix lane, freeze |
 | `process/project-management/feedback-triage.md` | TRC-FEEDBACK-001, TRC-PROC-RELEASE-WINDOW-001 | Feedback triage owner, SLA, submission-to-issue link, derived "released" |
 | `process/project-management/changelog.md` | TRC-PROC-RELEASE-WINDOW-001 | Release changelog: entries, audience labels, release note, file format, publication |
 | `process/test-data-and-environments.md` | TRC-PROC-TEST-DATA-001 | Test data and environments |
