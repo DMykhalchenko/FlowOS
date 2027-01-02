@@ -47,6 +47,16 @@ public sealed class HttpPlanOfferClientTests
         Assert.Equal("try_later", error.Error);
     }
 
+    [Fact]
+    public async Task ACard_IsPaidByItsOwnAddress()
+    {
+        var plan = Guid.NewGuid();
+        var (client, server) = Build(HttpStatusCode.OK, "{\"payUrl\":\"https://pay.example/1\"}");
+
+        Assert.Equal(new PlanCheckoutDto("https://pay.example/1"), await client.PayByCardAsync(Anyone, "lotus", plan, CancellationToken.None));
+        Assert.Equal($"/api/me/studios/lotus/plans/{plan}/card", server.Seen[0].Path);
+    }
+
     // #14033 — the words go in the body, never in the address.
     [Fact]
     public async Task AGift_IsBoughtAndReadByItsOwnAddress()

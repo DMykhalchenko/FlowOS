@@ -117,7 +117,7 @@ else
     [Parameter] public RenderFragment? NotBooked { get; set; }
 
     /// <summary>«Оплатити» of an unpaid booking (board EventStudentUnpaid). Unset = the key is not drawn.</summary>
-    [Parameter] public EventCallback OnPay { get; set; }
+    [Parameter] public EventCallback<string> OnPay { get; set; }
 
     /// <summary>The booking was moved: the class to show from now on, and the list behind it is out of date. Unset = «Перенести» is not drawn.</summary>
     [Parameter] public EventCallback<Guid> OnMoved { get; set; }
@@ -267,7 +267,7 @@ else
         var cancel = new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
                 VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null);
         var move = booked.CanMove && OnMoved.HasDelegate ? new DockKey(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenMoveAsync)) : null;
-        var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", OnPay, DockKeyKind.Primary) : null;
+        var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", EventCallback.Factory.Create(this, PayAsync), DockKeyKind.Primary) : null;
         // «Зберегти як · Перенести · Скасувати»; while money is owed there is no «Зберегти як», it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
         var owes = text.OwesOnline || text.OwesOnSite;
         var saveAs = owes || booked.InAlarm ? null : new DockKey(Localizer["Detail.Booked.SaveAs"].Value, "wallet", EventCallback.Factory.Create(this, OpenSaveAs));
@@ -275,6 +275,9 @@ else
 
         _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys));
     }
+
+    // The site opens the class at the choice of the way to pay for this booking (#14114).
+    private Task PayAsync() => _booked is { } mine ? OnPay.InvokeAsync($"/me/feed?event={mine.SlotId}&pay={mine.BookingId}") : Task.CompletedTask;
 
     private void LeaveDock()
     {

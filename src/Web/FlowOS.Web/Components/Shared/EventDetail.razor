@@ -2444,18 +2444,22 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             case EventDetailIntent.AcceptPayment:
                 if ((_canEdit || OwnsRentedClass) && IntentBookingId is { } bookingId)
                     await OpenBookingPaymentAsync(bookingId);
+                // #14114 — the person's own booking: the app sends them here to pay it.
+                else if (IntentBookingId is not null && IntentBookingId == _myBookingId && OwesNow)
+                    OpenPayWay();
                 return;
         }
 
         if (_myBookingId is null)
             return;
 
-        var upcoming = _model.StartUtc > CancelClockUtc;
         if (Intent == EventDetailIntent.Cancel && CanCancelBooking)
             EnterStep(Step.Cancel);
-        else if (Intent == EventDetailIntent.Pay && upcoming && _paymentState is { OwesPayment: true })
+        else if (Intent == EventDetailIntent.Pay && OwesNow)
             OpenPayWay();
     }
+
+    private bool OwesNow => _model is { } m && m.StartUtc > CancelClockUtc && _paymentState is { OwesPayment: true };
 
     // The dock's own gate for «Відмітити»: the roster is for a class that has begun, not cancelled, whose occurrence is not sealed (#6494).
     private bool CanConductNow => _model is { } m && _canConduct && m.Status != "Cancelled" && CancelClockUtc >= m.StartUtc && !_occurrenceSealed;
@@ -5366,7 +5370,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
                 monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 // A booking paid online comes back to the class it booked, where its question stands (D52-X109 (4)).
-                returnUrl: _justBooked ? $"{baseUrl}/me/feed?event={SlotId}&{JustBookedMark}" : Nav.Uri,
+                returnUrl: _justBooked ? $"{baseUrl}/me/feed?event={SlotId}&{JustBookedMark}" : Nav.GetUriWithQueryParameter("pay", (string?)null),
                 provider,
                 CancellationToken.None);
         }

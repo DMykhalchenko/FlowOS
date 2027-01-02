@@ -22,6 +22,16 @@ public sealed class ShellBrowser(FirstPartyHttpOptions options) : IDeviceReturn
         return OpenAsync(new Uri(options.BaseAddress, path), answersTheApp: false);
     }
 
+    // The payment provider's page (#14114): the person comes back from it as from a page of the site.
+    public Task OpenPaymentAsync(string address)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var page) || page.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("The payment has no https address.");
+
+        Away = true;
+        return OpenAsync(page, answersTheApp: false);
+    }
+
     // A named browser keeps every redirect to itself unless it is told that the address answers the app: the sign-in ends in a redirect to the app's own link, often with no touch before it.
     public Task OpenAsync(Uri address, bool answersTheApp) => MainThread.InvokeOnMainThreadAsync(() => TryOpenInNamedBrowser(address, answersTheApp) ? Task.CompletedTask : Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred));
 

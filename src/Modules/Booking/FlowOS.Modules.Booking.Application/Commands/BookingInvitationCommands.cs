@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Application.Seats;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -46,14 +47,19 @@ public sealed class InviteStudentToClassHandler
     private readonly IBookingRepository _repository;
     private readonly TimeProvider _clock;
 
-    public InviteStudentToClassHandler(IBookingRepository repository, TimeProvider? clock = null)
+    private readonly ISlotSeatRule? _seatRule;
+
+    public InviteStudentToClassHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _seatRule = seatRule;
     }
 
     public async Task<BookingInvitationDto> HandleAsync(InviteStudentToClassCommand command, CancellationToken cancellationToken)
     {
+        var seatFormat = await _seatRule.SeatFormatAsync(command.SlotId, command.SlotFormat, cancellationToken).ConfigureAwait(false);
+
         return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
         {
             // Any live booking of this person on this class — a confirmed one or an invitation already open — makes a second one a duplicate.
@@ -63,7 +69,7 @@ public sealed class InviteStudentToClassHandler
             }
 
             var now = _clock.GetUtcNow();
-            if (command.SlotCapacity - await InvitationSeats.HeldAsync(_repository, command.SlotId, now, ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false) <= 0)
+            if (command.SlotCapacity - await InvitationSeats.HeldAsync(_repository, command.SlotId, now, ct, seatFormat == ClassFormat.Hybrid).ConfigureAwait(false) <= 0)
             {
                 throw new InvalidOperationException("booking.class_is_full");
             }
@@ -88,10 +94,13 @@ public sealed class AcceptBookingInvitationHandler
     private readonly IBookingRepository _repository;
     private readonly TimeProvider _clock;
 
-    public AcceptBookingInvitationHandler(IBookingRepository repository, TimeProvider? clock = null)
+    private readonly ISlotSeatRule? _seatRule;
+
+    public AcceptBookingInvitationHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _seatRule = seatRule;
     }
 
     public async Task HandleAsync(AcceptBookingInvitationCommand command, CancellationToken cancellationToken)
@@ -102,11 +111,13 @@ public sealed class AcceptBookingInvitationHandler
             throw new InvalidOperationException("booking.invitation_not_found");
         }
 
+        var seatFormat = await _seatRule.SeatFormatAsync(invitation.SlotId, command.SlotFormat, cancellationToken).ConfigureAwait(false);
+
         await _repository.ExecuteUnderSlotCapacityLockAsync(invitation.SlotId, async ct =>
         {
             var now = _clock.GetUtcNow();
             // This invitation's own hold is not counted against it: it is the seat being taken.
-            var otherHeld = await InvitationSeats.HeldAsync(_repository, invitation.SlotId, now, ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false) - (invitation.IsOpenInvitation && now < invitation.InviteExpiresAtUtc ? 1 : 0);
+            var otherHeld = await InvitationSeats.HeldAsync(_repository, invitation.SlotId, now, ct, seatFormat == ClassFormat.Hybrid).ConfigureAwait(false) - (invitation.IsOpenInvitation && now < invitation.InviteExpiresAtUtc ? 1 : 0);
             invitation.AcceptInvitation(command.SlotCapacity - otherHeld, now);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
             return 0;
