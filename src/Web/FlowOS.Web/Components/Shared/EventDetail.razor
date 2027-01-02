@@ -2881,7 +2881,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             if (gen != _gen) return; // a newer load superseded this one
 
             // #7353 layer 2 — a person who holds an offer for a class they can book is shown the offer first (board TakeSeat); everyone else, and anyone who has stepped back from it, sees the class.
-            if (_offer is not null && CanBookNow && !_offerDismissed && _step == Step.None)
+            // #14109 — the offered seat is a seat in the hall: with the hall taken again there is nothing to take, and the class is shown.
+            if (_offer is not null && CanBookNow && _model is { IsHallFull: false } && !_offerDismissed && _step == Step.None)
                 _step = Step.TakeSeat;
 
             // #12188 layer 6 — nothing else is loaded for the audience: a roster that did not come back is drawn as «Не вдалося завантажити список» (the old «Хто записався» list is gone).

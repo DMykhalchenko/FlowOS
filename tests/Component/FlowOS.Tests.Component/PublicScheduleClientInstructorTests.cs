@@ -236,12 +236,12 @@ public sealed class PublicScheduleClientInstructorTests
 
     private static Tenant ActiveTenant() => Tenant.Create(TenantId.New(), "Синтез", Slug);
 
-    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId? instructorId, SlotOwner? ownedBy = null, ClassFormat format = ClassFormat.InPerson)
+    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId? instructorId, SlotOwner? ownedBy = null, ClassFormat format = ClassFormat.InPerson, ScheduleEventType eventType = ScheduleEventType.Class)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var slot = ScheduleSlot.Create(
             tenantId, "Ранкова практика", new TimeRange(start, start.AddHours(1)),
-            capacity: 10, "yoga", hallId: format == ClassFormat.InPerson ? null : HallId.New(), instructorId: instructorId, ownedBy: ownedBy,
+            capacity: eventType == ScheduleEventType.Individual ? 1 : 10, "yoga", hallId: format == ClassFormat.InPerson ? null : HallId.New(), instructorId: instructorId, ownedBy: ownedBy, eventType: eventType,
             format: format, meetingLink: format == ClassFormat.InPerson ? null : "https://zoom.us/j/123456789");
         // Create() leaves a slot Draft; GetSlotDetailAsync refuses anything not IsBookableAt, so a
         // Draft fixture would return a null Detail for a reason that has nothing to do with instructors.
@@ -350,14 +350,16 @@ public sealed class PublicScheduleClientInstructorTests
 
     // #14109 / DEC-233 — the page books the hall of a hybrid class: whoever attends online takes none of its seats.
     [Theory]
-    [InlineData(ClassFormat.Hybrid, 10, 8)]
-    [InlineData(ClassFormat.InPerson, 10, 0)]
-    public async Task SlotDetail_CountsTheSeatsTheBookingWouldTake(ClassFormat format, int confirmed, int available)
+    [InlineData(ClassFormat.Hybrid, ScheduleEventType.Class, 10, 8)]
+    [InlineData(ClassFormat.InPerson, ScheduleEventType.Class, 10, 0)]
+    // An individual class is one person: booked online, it is taken.
+    [InlineData(ClassFormat.Hybrid, ScheduleEventType.Individual, 1, 0)]
+    public async Task SlotDetail_CountsTheSeatsTheBookingWouldTake(ClassFormat format, ScheduleEventType eventType, int confirmed, int available)
     {
         var tenant = ActiveTenant();
-        var slot = Slot(tenant.Id, instructorId: null, format: format);
+        var slot = Slot(tenant.Id, instructorId: null, format: format, eventType: eventType);
 
-        using var harness = Build(tenant, slots: [slot], confirmed: confirmed, inTheHall: 2);
+        using var harness = Build(tenant, slots: [slot], confirmed: confirmed, inTheHall: eventType == ScheduleEventType.Individual ? 0 : 2);
 
         Assert.Equal(available, (await DetailAsync(harness, slot)).Available);
     }

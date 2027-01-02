@@ -132,13 +132,14 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, Guid Offer) RenderOffered(
         long? price = 35_000, bool registerFails = false, bool classStarted = false, bool hasMembership = false,
-        bool trialEligible = false, bool trialDiscounted = false, long? trialPrice = null)
+        bool trialEligible = false, bool trialDiscounted = false, long? trialPrice = null, int? hybridHallBooked = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var offer = AnOffer(id, tenantId);
         var start = classStarted ? new DateTimeOffset(2020, 1, 1, 10, 0, 0, TimeSpan.Zero) : Upcoming;
-        UseClient(new EventDetailViewModel(id, "Mat Pilates", start, start.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, price),
+        var model = new EventDetailViewModel(id, "Mat Pilates", start, start.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, price);
+        UseClient(hybridHallBooked is { } hall ? model with { Format = "Hybrid", Booked = 8, HallBooked = hall } : model,
             hasMembership: hasMembership, myOffer: offer, trialEligible: trialEligible, trialIsDiscounted: trialDiscounted,
             trialDiscountedPriceKopecks: trialPrice);
         // The client is resolved when the page renders, so what the booking will answer is set after it.
@@ -165,6 +166,21 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(["Back", "Decline", "Take the seat"], dock.AllKeys().Select(k => k.Label).ToArray()));
         Assert.Equal(DockKeyKind.Default, dock.AllKeys().Single(k => k.Label == "Decline").Kind);
         Assert.Equal(DockKeyKind.Primary, dock.AllKeys().Single(k => k.Label == "Take the seat").Kind);
+    }
+
+    // #14109 — the offered seat of a hybrid class is a hall seat: taken again by somebody else, there is nothing to take, and the class is booked online instead.
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(8, false)]
+    public void AnOfferedSeatOfAHybridClass_IsOfferedOnlyWhileTheHallHasIt(int hallBooked, bool offered)
+    {
+        var (cut, _) = RenderOffered(hybridHallBooked: hallBooked);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(dock.AllKeys()));
+        cut.WaitForAssertion(() => Assert.Equal(offered, dock.AllKeys().Any(k => k.Label == "Take the seat")));
+        if (!offered)
+            cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Kind == DockKeyKind.Primary));
     }
 
     [Fact]

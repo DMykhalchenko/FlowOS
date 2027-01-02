@@ -183,9 +183,9 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
-        // #14109 / DEC-233 — this page books the hall of a hybrid class, so only the people in the hall take its seats.
+        // #14109 / DEC-233 — this page books the hall of a hybrid class, so only the people in the hall take its seats. An individual class is one person, whichever way they come.
         var bookings = sp.GetRequiredService<IBookingRepository>();
-        var confirmed = slot.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid
+        var confirmed = slot.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid && slot.EventType != ScheduleEventType.Individual
             ? (await bookings.CountConfirmedInPersonForSlotsAsync([new SlotId(slotId)], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(new SlotId(slotId))
             : await bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
         var available = ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, SeatsLeft(slot.Capacity, confirmed));
