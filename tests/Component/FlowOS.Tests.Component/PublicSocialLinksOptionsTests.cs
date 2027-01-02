@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FlowOS.Web.Platform;
 
 namespace FlowOS.Tests.Component;
@@ -89,4 +90,32 @@ public sealed class PublicSocialLinksOptionsTests
     [InlineData("javascript:alert(1)")]           // a scheme, and not one a footer link may carry
     public void A_value_that_is_not_an_absolute_web_url_is_dropped(string value)
         => Assert.Empty(new PublicSocialLinksOptions { Facebook = value, Threads = value, YouTube = value }.Configured);
+
+    [Fact]
+    public void The_shipped_settings_link_all_five_accounts_in_the_order_of_the_boards()
+    {
+        using var settings = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "appsettings.json")),
+            new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var shipped = settings.RootElement.GetProperty("Public").GetProperty("Social")
+            .Deserialize<PublicSocialLinksOptions>()!;
+
+        Assert.Equal(
+            [
+                ("LinkedIn", "https://www.linkedin.com/company/flowos-in-ua/"),
+                ("Facebook", "https://www.facebook.com/flowos.in.ua"),
+                ("Instagram", "https://www.instagram.com/flowos.in.ua"),
+                ("Threads", "https://www.threads.com/@flowos.in.ua"),
+                ("YouTube", "https://www.youtube.com/@FlowOS-Tube"),
+            ],
+            shipped.Configured);
+    }
+
+    private static string RepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "FlowOS.sln")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new InvalidOperationException("repository root not found");
+    }
 }
