@@ -117,6 +117,7 @@ public static class MauiProgram
 #else
         builder.Services.AddSingleton<IShellNotificationPermission, NoNotificationPermission>();
 #endif
+        builder.Services.AddSingleton<IDevicePush>(sp => sp.GetRequiredService<IShellNotificationPermission>());
         builder.Services.AddSingleton<IShellPush, ShellPushRegistration>();
         builder.Services.AddSingleton<ShellSession>();
         builder.Services.AddSingleton<IStudentBookingClient>(sp => new HttpStudentBookingClient(sp.GetRequiredService<AuthenticatedHttp>().Client));

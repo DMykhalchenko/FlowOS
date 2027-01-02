@@ -12,14 +12,17 @@ public enum OpenClassAction
     /// <summary>One press books it (POST /api/me/bookings).</summary>
     Book = 1,
 
-    /// <summary>The booking asks for a choice only the web page has: the hall or online, for whom, a seat offered from the queue.</summary>
+    /// <summary>The booking asks for a choice only the web page has: the hall or online, for whom.</summary>
     BookOnWeb = 2,
 
-    /// <summary>Full; the queue is joined on the web page.</summary>
-    QueueOnWeb = 3,
+    /// <summary>Full; one press joins the queue (POST /api/me/classes/{slotId}/queue).</summary>
+    Queue = 3,
 
     /// <summary>The person already waits for a place.</summary>
     Waiting = 4,
+
+    /// <summary>A seat is held for the person, who takes it by booking or declines it.</summary>
+    TakeSeat = 5,
 }
 
 /// <summary>How a booking taken now will be settled.</summary>
@@ -32,6 +35,12 @@ public enum OpenClassPayment
     OnlineOrAtThePlace = 4,
     AtThePlace = 5,
 }
+
+/// <summary>#14073 — the person's own place in the queue, and what the sheet says of it (board EventQueue).</summary>
+public sealed record OpenClassQueue(Guid EntryId, int Place, bool TelegramConnected = false, MembershipVisitsLeft? MembershipLeft = null);
+
+/// <summary>#14073 — the seat held for the person until the moment named (board TakeSeat).</summary>
+public sealed record OpenClassOffer(Guid EntryId, DateTimeOffset ExpiresAtUtc);
 
 /// <summary>
 /// #13836 — the facts of a class the person has not booked, as the sheet of the board Detail says them. Facts only; the words are the UI library's.
@@ -72,4 +81,6 @@ public sealed record OpenClassDto(
     DateTimeOffset? FreeCancelUntilUtc = null,
     // Who will see the person's phone after the booking; both null when nobody will be told.
     string? PhoneSeenBySpace = null,
-    string? PhoneSeenByTeacher = null);
+    string? PhoneSeenByTeacher = null,
+    OpenClassQueue? Queue = null,
+    OpenClassOffer? Offer = null);

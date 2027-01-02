@@ -59,7 +59,35 @@ public sealed class HttpEventDetailClient(HttpClient http) : IEventDetailClient
 
     public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => NoRoute<bool>();
 
-    public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => NoRoute<RegisterOutcome>();
+    public async Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsync($"/api/me/classes/{slotId}/queue", null, cancellationToken).ConfigureAwait(false);
+        return response.StatusCode switch
+        {
+            HttpStatusCode.Accepted => RegisterOutcome.Waitlisted,
+            HttpStatusCode.NotFound => RegisterOutcome.NotFound,
+            HttpStatusCode.Conflict => RegisterOutcome.BookingNotOpen,
+            HttpStatusCode.BadRequest => RegisterOutcome.Failed,
+            _ => throw await FirstPartyErrors.ReadAsync(response, cancellationToken).ConfigureAwait(false),
+        };
+    }
+
+    public Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken cancellationToken) => DeleteAsync($"/api/me/queue/{entryId}", cancellationToken);
+
+    public Task<bool> DeclineMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken cancellationToken) =>
+        DeleteAsync($"/api/me/classes/{slotId}/offer/{entryId}", cancellationToken);
+
+    // False: it was not the person's, or is no longer there.
+    private async Task<bool> DeleteAsync(string path, CancellationToken cancellationToken)
+    {
+        using var response = await http.DeleteAsync(path, cancellationToken).ConfigureAwait(false);
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NoContent => true,
+            HttpStatusCode.NotFound => false,
+            _ => throw await FirstPartyErrors.ReadAsync(response, cancellationToken).ConfigureAwait(false),
+        };
+    }
 
     public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => NoRoute<Guid?>();
 

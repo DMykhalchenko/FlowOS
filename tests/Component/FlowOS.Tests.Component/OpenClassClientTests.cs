@@ -32,6 +32,7 @@ public sealed class OpenClassClientTests
     private readonly IEventAccessClient _access = Substitute.For<IEventAccessClient>();
     private readonly IFamilyBookingClient _families = Substitute.For<IFamilyBookingClient>();
     private readonly IBookingContactClient _contacts = Substitute.For<IBookingContactClient>();
+    private readonly FlowOS.Web.Telegram.ITelegramConnectClient _telegram = Substitute.For<FlowOS.Web.Telegram.ITelegramConnectClient>();
 
     public OpenClassClientTests()
     {
@@ -51,7 +52,7 @@ public sealed class OpenClassClientTests
     private async Task<OpenClassDto?> Read(EventDetailViewModel? model)
     {
         _events.GetAsync(default, default).ReturnsForAnyArgs(model);
-        return await new OpenClassClient(_events, _access, _families, _contacts, new StoppedClock(), NullLogger<OpenClassClient>.Instance)
+        return await new OpenClassClient(_events, _access, _families, _contacts, _telegram, new StoppedClock(), NullLogger<OpenClassClient>.Instance)
             .GetAsync(_actor, model?.SlotId ?? Guid.NewGuid(), CancellationToken.None);
     }
 
@@ -84,9 +85,10 @@ public sealed class OpenClassClientTests
         { "rents", OpenClassAction.None },
         { "runs-the-space", OpenClassAction.None },
         { "not-open-yet", OpenClassAction.None },
-        { "full", OpenClassAction.QueueOnWeb },
+        { "full", OpenClassAction.Queue },
         { "individual-taken", OpenClassAction.None },
-        { "seat-offered", OpenClassAction.BookOnWeb },
+        { "seat-offered", OpenClassAction.TakeSeat },
+        { "seat-offered-and-taken-by-another", OpenClassAction.Queue },
         { "waits", OpenClassAction.Waiting },
         { "no-space-not-open", OpenClassAction.None },
         { "no-space-full", OpenClassAction.None },
@@ -102,7 +104,7 @@ public sealed class OpenClassClientTests
         var id = model.SlotId;
         if (which == "runs-the-space")
             _access.GetAsync(_actor, id, Arg.Any<CancellationToken>()).Returns(new EventAccessResult(PersonOccurrenceRoles.OwnSpace, EventView.Hidden));
-        if (which == "seat-offered")
+        if (which.StartsWith("seat-offered", StringComparison.Ordinal))
             _events.GetMyOfferAsync(id, _actor, Arg.Any<CancellationToken>()).Returns(new StudentSeatOfferDto(Guid.NewGuid(), _space, id, Now.AddHours(1)));
         if (which is "waits")
             _events.GetMyQueueEntryAsync(id, _actor, Arg.Any<CancellationToken>()).Returns(new StudentQueuedEntryDto(Guid.NewGuid(), _space, "x", id, "x", model.StartUtc, model.EndUtc, 2));
@@ -117,7 +119,7 @@ public sealed class OpenClassClientTests
             "own" => model with { OwnerActorId = _actor.Value },
             "rents" => model with { RentedOwnerActorId = _actor.Value },
             "not-open-yet" => model with { IsBookingOpen = false, BookingOpensAtUtc = Now.AddDays(1) },
-            "full" or "seat-offered" or "waits" => model with { Booked = 10 },
+            "full" or "seat-offered-and-taken-by-another" or "waits" => model with { Booked = 10 },
             "individual-taken" => model with { EventType = "Individual", Capacity = 1, Booked = 1 },
             "no-space-not-open" => model with { TenantId = null, IsBookingOpen = false },
             "no-space-full" => model with { TenantId = null, Booked = 10 },
@@ -128,8 +130,31 @@ public sealed class OpenClassClientTests
         Assert.Equal(expected, open!.Action);
         Assert.Equal(which == "cancelled", open.IsCancelled);
         Assert.Equal(which == "not-open-yet", open.OpensAtUtc is not null);
-        // Money is spoken of only where the booking is made in one press.
-        Assert.Equal(OpenClassPayment.None, open.Payment);
+        // Money is spoken of only where the booking is made in one press, or is waited for.
+        Assert.Equal(expected is OpenClassAction.TakeSeat or OpenClassAction.Waiting, open.Payment != OpenClassPayment.None);
+        Assert.Equal((expected == OpenClassAction.Waiting, expected == OpenClassAction.TakeSeat), (open.Queue is not null, open.Offer is not null));
+    }
+
+    // #14073 — the place, how the offer will come and what it will cost; a Telegram that cannot be read is a line left at «not connected», not a sheet that does not open.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APersonWhoWaits_IsToldTheirPlaceAndWhatItWillCost(bool telegramAnswers)
+    {
+        var model = Class(30000) with { Booked = 10 };
+        var entry = new StudentQueuedEntryDto(Guid.NewGuid(), _space, "x", model.SlotId, "x", model.StartUtc, model.EndUtc, 2);
+        _events.GetMyQueueEntryAsync(model.SlotId, _actor, Arg.Any<CancellationToken>()).Returns(entry);
+        _events.HasUsableMembershipAsync(_space, model.SlotId, _actor, Arg.Any<CancellationToken>()).Returns(true);
+        _events.GetMembershipVisitsLeftAfterAsync(_space, model.SlotId, _actor, Arg.Any<CancellationToken>()).Returns(new MembershipVisitsLeft(false, 4));
+        if (telegramAnswers)
+            _telegram.GetAsync(_space, _actor.Value, Arg.Any<CancellationToken>()).Returns(new FlowOS.Web.Telegram.TelegramConnectionDto(true, null));
+        else
+            _telegram.GetAsync(default, default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("no bot"));
+
+        var open = await Read(model);
+
+        Assert.Equal(new OpenClassQueue(entry.EntryId, 2, telegramAnswers, new MembershipVisitsLeft(false, 4)), open!.Queue);
+        Assert.Equal(OpenClassPayment.Membership, open.Payment);
     }
 
     // #14071 — a teacher with no space: one press, the money at the place, and the phone is the teacher's to see. Nothing is asked of a space there is not.

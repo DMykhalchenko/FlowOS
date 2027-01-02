@@ -1,12 +1,16 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* A class the person has not booked, as the sheet over the list (boards Detail, DetailPayOnSite, DetailGateClosed, DetailContactLine, EventStudentCancelled / Ongoing / Past) — the app's half of what
-   the web draws in EventDetail (net11 3.9c, #13836). «Записатися» books in one press; what asks for a choice only the web has (the queue, the hall or online, for whom) opens the class there. *@
+   the web draws in EventDetail (net11 3.9c, #13836). «Записатися» books in one press; what asks for a choice only the web has (the hall or online, for whom) opens the class there.
+   A full class is queued for here, and a seat held for the person is taken or declined (boards EventQueue, TakeSeat, #14073). *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
+@using Microsoft.Extensions.DependencyInjection
 @inject IOpenClassClient Classes
 @inject IEventDetailClient Events
 @inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject IServiceProvider Services
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -26,13 +30,31 @@ else if (_open is not { } class_)
 {
     <p class="oc-none" role="status" data-testid="class-none">@Localizer["Detail.EventNotFound"]</p>
 }
+else if (class_ is { Action: OpenClassAction.Waiting, Queue: { } queue } && !_leaving)
+{
+    <EventQueueView Title="@class_.Title" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc" HallName="@class_.HallName" IsOnline="@class_.IsOnline"
+                    Place="@queue.Place" PushAllowed="@(Services.GetService<IDevicePush>()?.Read() == FlowOS.Web.Settings.DevicePushState.On)" TelegramConnected="@queue.TelegramConnected"
+                    PriceKopecks="@OpenClassText.OwnPriceKopecks(class_)" MembershipLeft="@queue.MembershipLeft" />
+}
+else if (class_ is { Action: OpenClassAction.TakeSeat, Offer: { } offer })
+{
+    <ShortSheet Title="@class_.Title" Who="@(class_.TeacherName ?? class_.SpaceName)" Start="@class_.StartUtc" End="@class_.EndUtc"
+                Aside="@OpenClassText.ShortDay(class_.StartUtc, StudioTime, Localizer)" AriaLabel="@Localizer["Detail.TakeSeat.Aria"]">
+        <ShortSheetRow Label="@Localizer["Detail.TakeSeat.Held"].Value" Value="@OpenClassText.HeldUntil(offer, StudioTime, Localizer)" Tone="paid" />
+        @if (OpenClassText.SeatPay(class_, Localizer) is { } way)
+        {
+            <ShortSheetRow Label="@Localizer["Detail.TakeSeat.Pay"].Value" Value="@way" />
+        }
+        <FlowRevealedMessage Text="@_notice" Class="flow-inline-message" Sequence="_noticeSequence" />
+    </ShortSheet>
+}
 else
 {
     var closed = OpenClassText.ClosedEyebrow(class_, StudioTime, Localizer, Clock.GetUtcNow());
     var booking = class_.Action == OpenClassAction.Book;
     <EventStudentView Title="@class_.Title" Disciplines="@class_.Disciplines" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc"
                       ReadOnly="@(closed is not null)" StateIsCancelled="@class_.IsCancelled"
-                      StateEyebrow="@(closed ?? (class_.Action == OpenClassAction.Waiting ? Localizer["EventQueue.Eyebrow"].Value : null))"
+                      StateEyebrow="@(closed ?? (class_.Action == OpenClassAction.Waiting && !_leaving ? Localizer["EventQueue.Eyebrow"].Value : null))"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" IsOnline="@class_.IsOnline" IsHybrid="@class_.IsHybrid"
                       Individual="@(class_.IsIndividual && closed is null)" SeatTaken="@(class_.IsIndividual && class_.Capacity > 0 && class_.Booked >= class_.Capacity)"
                       Address="@class_.Address" RouteHref="@(class_.IsOnline ? null : StudioDirections.BuildAddressUrl(class_.RoutableAddress))" Conditions="@class_.Conditions"
@@ -83,6 +105,9 @@ else
     private int _noticeSequence;
     private int? _dock;
 
+    // «Вийти з черги» was pressed and its toast still gives the place back.
+    private bool _leaving;
+
     protected override async Task OnParametersSetAsync()
     {
         if (SlotId == _shown)
@@ -90,6 +115,7 @@ else
 
         _shown = SlotId;
         _notice = null;
+        _leaving = false;
         await LoadAsync();
     }
 
@@ -129,21 +155,29 @@ else
         if (_open is not { } open)
             return;
 
-        var key = open.Action switch
+        DockKey[] keys = open.Action switch
         {
-            OpenClassAction.Book => new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy),
-            OpenClassAction.BookOnWeb => new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, GoToWebAsync), DockKeyKind.Primary),
-            OpenClassAction.QueueOnWeb => new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, GoToWebAsync), DockKeyKind.Primary),
-            _ => null,
+            OpenClassAction.Book => [new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy)],
+            OpenClassAction.BookOnWeb => [new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, GoToWebAsync), DockKeyKind.Primary)],
+            OpenClassAction.Queue => [new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, JoinQueueAsync), DockKeyKind.Primary, Enabled: !_busy)],
+            OpenClassAction.Waiting when !_leaving => [new DockKey(Localizer["Detail.LeaveQueue"].Value, "close", EventCallback.Factory.Create(this, LeaveQueue))],
+            OpenClassAction.TakeSeat =>
+            [
+                new DockKey(Localizer["Detail.TakeSeat.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy),
+                // The hall or online is still asked on the web.
+                new DockKey(Localizer["Detail.TakeSeat.Take"].Value, "check", open.IsHybrid ? EventCallback.Factory.Create(this, GoToWebAsync) : EventCallback.Factory.Create(this, BookAsync),
+                    DockKeyKind.Primary, Enabled: !_busy),
+            ],
+            _ => [],
         };
         // The reason stands where the key would (board DetailGateClosed).
         var gate = open is { Action: OpenClassAction.None, IsCancelled: false, OpensAtUtc: { } opens } && open.StartUtc > Clock.GetUtcNow()
             ? Localizer["EventStudent.BookingOpensOn", OpenClassText.Day(opens, StudioTime)].Value
             : null;
-        if (key is null && gate is null)
+        if (keys.Length == 0 && gate is null)
             return;
 
-        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: key is null ? [] : [key], Note: gate));
+        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys, Note: gate));
     }
 
     private void LeaveDock()
@@ -193,9 +227,124 @@ else
         {
             RegisterOutcome.Waitlisted => null,
             RegisterOutcome.NotFound => Localizer["Detail.EventNotFound"].Value,
+            _ when open.Offer is { } held && held.ExpiresAtUtc <= Clock.GetUtcNow() => Localizer["Detail.TakeSeat.RanOut"].Value,
             RegisterOutcome.BookingNotOpen when _open?.OpensAtUtc is { } opens => Localizer["Schedule.SpaceAndBookingOpenAt", OpenClassText.Day(opens, StudioTime)].Value,
             _ => Localizer["Detail.BookingFailed"].Value,
         };
+        _noticeSequence++;
+    }
+
+    private async Task JoinQueueAsync()
+    {
+        if (_busy || _open is not { } open)
+            return;
+
+        _busy = true;
+        _notice = null;
+        EnterDock();
+        try
+        {
+            await Events.JoinWaitlistAsync(open.SlotId, new PlatformActorId(ActorId), CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The queue could not be joined.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        // What is read now decides what is said: an answer that was lost may still have put the person in the queue, and then the sheet shows the place.
+        await LoadAsync();
+        if (_open is { Action: OpenClassAction.Waiting or OpenClassAction.TakeSeat })
+            return;
+
+        _notice = _open?.OpensAtUtc is { } opens ? Localizer["Schedule.SpaceAndBookingOpenAt", OpenClassText.Day(opens, StudioTime)].Value : Localizer["Detail.ActionFailed"].Value;
+        _noticeSequence++;
+    }
+
+    // As on the web (D52-R11): out at once on the screen, and the command goes when the toast ends, also after the sheet is closed.
+    private void LeaveQueue()
+    {
+        if (_open is not { Queue: { } queue } open)
+            return;
+
+        _leaving = true;
+        EnterDock();
+        Notices.ShowDeferredToast(
+            Localizer["Detail.LeftQueue"].Value,
+            Localizer["Detail.Cancel"].Value,
+            commit: () => CommitLeaveAsync(open.SlotId, queue.EntryId),
+            cancel: () => InvokeAsync(() =>
+            {
+                if (_gone.IsCancellationRequested || _shown != open.SlotId)
+                    return;
+
+                _leaving = false;
+                EnterDock();
+                StateHasChanged();
+            }));
+    }
+
+    private async Task CommitLeaveAsync(Guid slot, Guid entry)
+    {
+        Exception? refused = null;
+        try
+        {
+            await Events.LeaveMyQueueAsync(entry, new PlatformActorId(ActorId), CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            refused = e;
+            Logger.LogWarning(e, "The queue was not left.");
+        }
+
+        await InvokeAsync(async () =>
+        {
+            if (refused is not null && (_gone.IsCancellationRequested || OnFailure?.Invoke(refused) != true))
+                Notices.Announce(Localizer["Detail.ActionFailed"].Value);
+            if (_gone.IsCancellationRequested || _shown != slot)
+                return;
+
+            _leaving = false;
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task DeclineAsync()
+    {
+        if (_busy || _open is not { Offer: { } offer } open)
+            return;
+
+        _busy = true;
+        _notice = null;
+        EnterDock();
+        try
+        {
+            await Events.DeclineMyOfferAsync(open.SlotId, offer.EntryId, new PlatformActorId(ActorId), CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The seat could not be declined.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadAsync();
+        if (_open?.Offer?.EntryId != offer.EntryId)
+            return;
+
+        _notice = Localizer["Detail.TakeSeat.DeclineFailed"].Value;
         _noticeSequence++;
     }
 

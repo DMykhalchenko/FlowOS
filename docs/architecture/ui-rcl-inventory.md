@@ -727,3 +727,12 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **One pair of sheets, two hosts.** `LearningPlanSheets` in the library draws the list (`?sheet=learning`) and a plan (`?plan=`) for `/p` and `/s`. The site's `PublicLearningPlans` keeps what «Почати» is there: the sign-in on the way and the return that starts the plan by itself (`?start=1`, which stays the web's). The app's `LearningPlanStart` starts it for the signed-in person and opens it among «Мої плани».
 - **The client.** `ILearningPlanOffersClient` is for the app alone. Over HTTP it is `GET /api/me/catalogue/{teachers|spaces}/{slug}/learning-plans` and `POST …/{plan}/start`. Only the published plans of that page are answered and started, a second start answers the same enrolment, and a page that is unknown, off or withheld is `not_found`.
 - **The read** waits until a sheet is opened; one read serves the list and its plans. A plan the page no longer publishes is told in the sheet.
+
+## The queue of a full class in the app (net11 3.9aj, #14073)
+
+- **The same sheet, two more bodies.** `OpenClass` draws `EventQueueView` for a person who waits and `ShortSheet` (board TakeSeat) for one a seat is held for; what it draws is `OpenClassAction`, decided by the host in `OpenClassClient`.
+- **Three routes.** `POST /api/me/classes/{slotId}/queue`, `DELETE /api/me/queue/{entryId}`, `DELETE /api/me/classes/{slotId}/offer/{entryId}`. There is none for taking the seat: `POST /api/me/bookings` books it and answers the offer, so the seat is not handed on.
+- **Joining again** is answered as joined, and after any join the sheet reads the class anew: what is read decides what is said, also when the answer was lost.
+- **Leaving waits for its toast** (D52-R11), and the command goes also when the sheet is closed by then.
+- **`IDevicePush`** tells a shared view whether notices are on. Only the app registers it.
+- **A hybrid class** still leads to the web when the seat is taken: the hall or online is asked there (#14075).
