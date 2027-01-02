@@ -28,6 +28,18 @@ public sealed class ShellPendingSignInStoreTests
     }
 
     [Fact]
+    public void ThatTheNextSignInAsksWho_SurvivesAnotherInstanceAndAClear()
+    {
+        var values = new DictionaryStore();
+        new ShellPendingSignInStore(values).AsksWho = true;
+        new ShellPendingSignInStore(values).Clear();
+        Assert.True(new ShellPendingSignInStore(values).AsksWho);
+
+        new ShellPendingSignInStore(values).AsksWho = false;
+        Assert.False(new ShellPendingSignInStore(values).AsksWho);
+    }
+
+    [Fact]
     public void HalfOfAPair_IsNotASignInWaiting()
     {
         var values = new DictionaryStore();

@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #14115 (boards EventStory*, DeskEventStory) — the composer of the picture for a story. The shell, the scroll and the title are those of EventCreated. */
+.ecr-shell {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 560px;
+    min-height: 0;
+    margin: 0 auto;
+}
+
+.ecr-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px 4px 28px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.ecr-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.est-stage {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+/* On a low screen the picture gives up its size, never the hint or the keys. */
+.est ::deep .est-picture {
+    width: min(284px, calc((100dvh - 340px) * 9 / 16));
+    min-width: 160px;
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+    cursor: grab;
+    touch-action: none;
+}
+
+.est ::deep .est-picture--small {
+    width: 178px;
+    border-radius: 14px;
+    cursor: default;
+    touch-action: auto;
+}
+
+.flow-create-summary ::deep .est-picture--desk {
+    width: min(380px, calc((100dvh - 160px) * 9 / 16));
+    min-width: 240px;
+    margin: 0 auto;
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg);
+    cursor: grab;
+    touch-action: none;
+}
+
+.est-small { display: flex; justify-content: center; margin: 14px 0 16px; }
+
+.est-tools { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+.est-tools ::deep .est-letters { font: 600 24px/1 var(--display); }
+
+/* «Фото» opens the phone's own picker, so it is FlowUpload's label drawn as the key of the column above it (ActionRow, 44 px). */
+.est-tools ::deep .est-photo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 54px;
+    cursor: pointer;
+}
+
+.est-tools ::deep .est-photo-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--sumi);
+    box-shadow: var(--glyph-raise);
+}
+
+.est-tools ::deep .est-photo:active .est-photo-circle { box-shadow: var(--glyph-press); }
+.est-tools ::deep .est-photo-label { font: 600 12px/1.15 var(--sans); color: var(--sumi-2); }
+
+.est-fields { max-width: 560px; }
+.est-label { margin: 16px 0 8px; font-size: 12px; color: var(--sumi-2); }
+.est-hint { margin: 14px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
+
+/* Each name in the face it stands for. */
+.est ::deep .est-fonts .seg-item:nth-child(1) { font-family: var(--display); font-size: 19px; }
+.est ::deep .est-fonts .seg-item:nth-child(2) { font-weight: 400; }
+.est ::deep .est-fonts .seg-item:nth-child(3) { font-weight: 700; }
+
+.est ::deep .est-own-photo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi);
+    cursor: pointer;
+}

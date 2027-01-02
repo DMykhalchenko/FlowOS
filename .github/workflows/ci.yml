@@ -36,21 +36,16 @@ name: CI
   # (e.g. before flipping main's required context to `ci`). Runs `./dev.ps1 ci` on the chosen ref.
   workflow_dispatch:
 
-# Cost control, not tidiness: the repository is private until #4182 flips it, so runner minutes are
-# billed against the plan quota. Superseded runs are the largest avoidable spend at our push rate —
-# a force-push or a quick follow-up commit otherwise leaves a full run burning minutes for a commit
-# nobody will merge.
+# A pull request: a newer push cancels the run of the older one, whose commit nobody will merge.
 #
-# What this does on `main` (#10820): `cancel-in-progress` is false, so a RUNNING run of main is never
-# stopped. GitHub still keeps at most ONE pending run per group, so when merges land faster than a run,
-# each new push replaces the waiting one, which shows as `cancelled`. Main is therefore verified in
-# batches: the newest commit of a burst is built, the ones in between are not. This is the owner's
-# ruling (2026-11-25, docs/process/ci-cd-restructure-design.md §3.1): the owner merges before CI to
-# save runners, and `main` is the gate. A red run of main reaches the chat as `main.red`, derived from
-# this workflow's summary since flowos-ops#3160. A red names the batch, not one PR; dispatch the
-# workflow on a commit to bisect.
+# A commit of `main`: every one gets its own group and so its own run, which nothing replaces. Until 2027-01-02 main had one
+# group for all its commits, and GitHub keeps at most one pending run per group: of 300 runs, 159 were cancelled unread and a
+# red named a batch of merges. That was the owner's ruling of 2026-11-25, when runner minutes were billed; the repository is
+# public now and its standard runners cost nothing. The owner replaced it on 2027-01-02
+# (docs/process/ci-cd-restructure-design.md §3.1), because a release asks for the result of its own commit (flowos-ops#3527).
+# Runs of main may now finish out of order: a reader of main's health goes by the commit, not by which run ended last.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:

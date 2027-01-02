@@ -46,7 +46,8 @@ literal, not a Slack team/channel/user id or bot/app token — is filed as #6466
 designed ad hoc here (same "file the real gap, don't act on it inline" discipline #5633 used for
 #5646/#5647/#5648).
 
-**#6968 (2026-10-04) — release-window instruction-layer pointers, no banner.** The short-cycle
+**#6968 (2026-10-04) — release-window instruction-layer pointers, no banner.** (The weekly window itself was replaced on
+2027-01-02 by «any day, verified on staging, green `ci`»; the pointers stayed.) The short-cycle
 delivery epic (#6964) added two policy docs — `docs/process/project-management/release-windows.md`
 (#6965, merged) and `docs/process/feature-flags.md` (#6966) — plus a per-window promotion path
 (#6967). This task wired **pointers** into the instruction layer, deliberately **no duplicated

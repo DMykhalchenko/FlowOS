@@ -19,7 +19,7 @@
         ],
         "responses": {
           "302": {
-            "description": "Redirect to the registered redirect_uri with code and state."
+            "description": "Redirect to the registered redirect_uri with code and state, or to the sign-in page when nobody is signed in or prompt=login."
           },
           "400": {
             "description": "Refused; never redirected.",
@@ -89,6 +89,18 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "prompt",
+            "in": "query",
+            "required": false,
+            "description": "login: end the session of this browser and ask who is signing in.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "login"
+              ]
             }
           }
         ]
@@ -11442,6 +11454,37 @@
           },
           "canMove": {
             "type": "boolean"
+          },
+          "seriesDates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The dates of the class's series that still have a place. Null when there is no other date.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "freePlaces": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null for a class with no capacity limit."
+                }
+              }
+            }
           }
         }
       },
@@ -11694,6 +11737,37 @@
               "expiresAtUtc": {
                 "type": "string",
                 "format": "date-time"
+              }
+            }
+          },
+          "seriesDates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The dates of the class's series that still have a place. Null when there is no other date.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "freePlaces": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null for a class with no capacity limit."
+                }
               }
             }
           }

@@ -133,6 +133,21 @@ public sealed class FamilyBookingClientTests
         Assert.Equal((8, 8), (family.Visits, family.Total));
     }
 
+    // #14110 — the visits of this class are the membership's own standing bookings on it: another adult member's counts,
+    // a child's booking paid otherwise is not among them.
+    [Fact]
+    public async Task TheVisitsOfThisClass_AreTheMembershipsOwnBookingsOnIt()
+    {
+        var membership = Owned();
+        await Sut().BookAsync(_slotId, _actor, [_child.Id.Value], CancellationToken.None);
+        var onTheClass = Assert.Single(_added);
+        _bookings.GetByMembershipAsync(_space, membership.Id.Value, Arg.Any<CancellationToken>()).Returns([onTheClass]);
+
+        var family = await Sut().GetAsync(_slotId, _actor, CancellationToken.None);
+
+        Assert.Equal((1, 8), (family!.Here, family.Visits));
+    }
+
     // #14075 — only a child's own booking of the class is cancelled for them; any other id is refused before the booking is read.
     [Fact]
     public async Task ABookingThatIsNotAChilds_IsNotCancelled()

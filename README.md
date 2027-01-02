@@ -36,8 +36,8 @@ Conversations, CRM, Gamification, Integrations, LearningPaths, Leasing, Membersh
 Notifications, Payments, Platform, Practitioner, Relationships, Scheduling, Shop, Telegram); the
 `src/Web` host composes them. **Production has served real users at
 [flowos.in.ua](https://flowos.in.ua) since 2026-08-17.** Staging is redeployed on every merge to
-`main`; production is promoted by hand, by image digest, on a weekly release window
-([release windows](docs/process/project-management/release-windows.md)).
+`main`; production is promoted by hand, by image digest, on any day, from a build that
+was verified on staging and has a green `ci` ([release rules](docs/process/project-management/release-windows.md)).
 
 Current milestone and active work are tracked live on the
 [GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) and

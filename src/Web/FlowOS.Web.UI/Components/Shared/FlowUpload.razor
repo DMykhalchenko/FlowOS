@@ -93,7 +93,7 @@
                 {
                     <div class="fu-crop-mask" aria-hidden="true"></div>
                 }
-                @if (CropShape == Shared.CropShape.Portrait)
+                @if (CropShape is Shared.CropShape.Portrait or Shared.CropShape.Story)
                 {
                     <div class="fu-crop-thirds" aria-hidden="true"></div>
                 }
@@ -222,6 +222,11 @@
     /// crop there is no picked file, and dressing canvas bytes up as one would be a lie the types help tell.
     [Parameter] public EventCallback<CroppedImage> OnCropped { get; set; }
 
+    /// <summary>#14115 — the framed photo stays in the browser under this name (<c>flowosCrop.kept</c>) for a picture that is drawn there; its bytes never come to the server. <see cref="OnKept"/> is then raised in place of <see cref="OnCropped"/>.</summary>
+    [Parameter] public string? KeepAs { get; set; }
+
+    [Parameter] public EventCallback OnKept { get; set; }
+
     /// Localized here rather than defaulted to a literal — the architecture guard caught exactly that in
     /// the first draft of this change, which is the same defect #3011 had just fixed one component over.
     /// A caller may still override; null means "use the shared word".
@@ -281,13 +286,14 @@
     private readonly string _coverId = $"fuc-{Guid.NewGuid():N}";
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
-    private string CropText => CropLabel ?? Loc[CropShape == Shared.CropShape.Wide ? "Common.Crop.TitleWide" : "Common.Crop.Title"].Value;
+    private string CropText => CropLabel ?? Loc[CropShape switch { Shared.CropShape.Wide => "Common.Crop.TitleWide", Shared.CropShape.Story => "Common.Crop.TitleStory", _ => "Common.Crop.Title" }].Value;
 
     // The board's line under the title, per shape. A surface that passes its own `CropHint` owns the wording of its own board, so the shared line steps aside.
     private string? InstructionText => CropHint is not null ? null : CropShape switch
     {
         Shared.CropShape.Square => Loc["Common.Crop.InstructionSquare"].Value,
         Shared.CropShape.Free => Loc[IsCover ? "Common.Crop.CoverInstruction" : "Common.Crop.InstructionFree"].Value,
+        Shared.CropShape.Story => Loc["Common.Crop.InstructionStory"].Value,
         Shared.CropShape.Wide or Shared.CropShape.Portrait => Loc["Common.Crop.InstructionWide"].Value,
         _ => null
     };
@@ -318,6 +324,7 @@
         Shared.CropShape.Square => "1",
         Shared.CropShape.Wide => "16 / 9",
         Shared.CropShape.Portrait => "3 / 4",
+        Shared.CropShape.Story => "9 / 16",
         _ => null
     };
 
@@ -340,10 +347,10 @@
     {
         // The pick has exactly one destination, and which one depends on the mode. Wiring neither (or the
         // other mode's) leaves a trigger that opens a picker and then drops the file on the floor.
-        var wired = CropShape is null ? OnUpload.HasDelegate : OnCropped.HasDelegate;
+        var wired = CropShape is null ? OnUpload.HasDelegate : KeepAs is null ? OnCropped.HasDelegate : OnKept.HasDelegate;
         if (!wired)
         {
-            var expected = CropShape is null ? nameof(OnUpload) : nameof(OnCropped);
+            var expected = CropShape is null ? nameof(OnUpload) : KeepAs is null ? nameof(OnCropped) : nameof(OnKept);
             throw new InvalidOperationException(
                 $"{nameof(FlowUpload)} requires {expected} when CropShape is " +
                 $"{(CropShape is null ? "not set" : CropShape.ToString())}; the picked file would go nowhere.");
@@ -490,7 +497,9 @@
             try
             {
                 using var timeout = new CancellationTokenSource(ApplyTimeout);
-                base64 = await JS.InvokeAsync<string?>("flowosCrop.apply", timeout.Token, _stageId, _pickedType, 0.92);
+                base64 = KeepAs is null
+                    ? await JS.InvokeAsync<string?>("flowosCrop.apply", timeout.Token, _stageId, _pickedType, 0.92)
+                    : await JS.InvokeAsync<string?>("flowosCrop.keep", timeout.Token, _stageId, KeepAs);
             }
             catch (Exception ex) when (ex is OperationCanceledException or JSException or TimeoutException)
             {
@@ -517,6 +526,13 @@
             // sheet open; this is the one case where doing nothing is correct.
             if (string.IsNullOrEmpty(base64))
                 return;
+
+            if (KeepAs is not null)
+            {
+                _cropping = false;
+                await OnKept.InvokeAsync();
+                return;
+            }
 
             var bytes = Convert.FromBase64String(base64);
 

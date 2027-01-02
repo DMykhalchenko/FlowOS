@@ -8,9 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Relationships;
 
-/// <summary>One date of a series somebody can still book; <see cref="FreePlaces"/> is null for a class with no capacity limit.</summary>
-public sealed record SeriesDateRow(Guid SlotId, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int? FreePlaces);
-
 // «Усі дати ›» of a class of a series (boards DetailSeries, DetailSeriesDates, D52-X63q item 7, #12147): the dates of the same series
 // that are listed, not confidential and still have a place. A single class has no series, so it answers an empty list.
 public interface ISeriesDatesClient

@@ -367,7 +367,7 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
 
 ## D43 delta (DEC-340…DEC-343, owner 2026-10-13, #7630)
 
-- **The mark of the entry point.** Every entry point the product produces appends `utm_source=<qr|button|widget|maps|tg|link>` and `utm_medium=flowos`; there is no separate `src` field and `AttributionInfo` is not changed. A UTM the owner put into a link himself is the first touch and wins; the mark fills only the empty fields. No GA and no personal data (DEC-332).
+- **The mark of the entry point.** Every entry point the product produces appends `utm_source=<qr|button|widget|maps|tg|link|story>` and `utm_medium=flowos` (`story` — the sticker of a story, channel `Social`, #14115); there is no separate `src` field and `AttributionInfo` is not changed. A UTM the owner put into a link himself is the first touch and wins; the mark fills only the empty fields. No GA and no personal data (DEC-332).
 - **Maps.** The link for the business card is `/s/{slug}?utm_source=maps`; `LocalBusiness` is added to the home `/s`; booking inside the maps is later (#7231).
 - **The button on a site.** `/embed/*` has neither GTM nor the banner (DEC-331 item 4) — turning the widget on (#7258) follows #7606.
 - **QR.** `Net.Codecrete.QrCodeGenerator` through `QrCodeSvg.Encode`; the QR of the link carries the mark `qr`.

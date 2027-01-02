@@ -11084,6 +11084,7 @@ broken one (#4788).
 - Next Action: Task «Web: the page «Поділитися й вбудувати» — the link, the QR, the poster, the button with a Pro mark» (P3, depends on the Pro check of the button); Task «Web: the QR endpoints SVG and PNG for `/s` and a class on `Net.Codecrete.QrCodeGenerator`, with a cache» (P3); Task «Web: the A5 print page» (P3).
 
 ## DEC-341
+- Supplemented: **#14115 (owner 2027-01-02, boards PR #14116):** one more mark, `story` — the link a teacher puts on the sticker of an Instagram or Facebook story. It is counted in the channel `Social`, because the product cannot know which of the two it went to.
 - Title: The entry-point mark is carried in the UTM fields — `utm_source` is `qr`, `button`, `widget`, `maps`, `tg` or `link`, `utm_medium` is `flowos`; the owner's own UTM wins; `AttributionInfo` is not changed (D43 S1, K-3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D43-S1 and §5a (3).
 - Owner: Danylo
