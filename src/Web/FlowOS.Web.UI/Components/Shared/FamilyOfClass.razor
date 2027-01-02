@@ -158,14 +158,18 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
         _notice = null;
         _sheet = true;
         View?.Cover(true);
+#pragma warning disable BL0012 // also asked for by the view's own press, which does not re-render this component
         StateHasChanged();
+#pragma warning restore BL0012
     }
 
     private void Close()
     {
         _sheet = false;
         View?.Cover(false);
+#pragma warning disable BL0012 // ConfirmAsync closes the sheet before it books the person and reads again
         StateHasChanged();
+#pragma warning restore BL0012
     }
 
     private async Task ConfirmAsync((bool Self, IReadOnlyList<Guid> Children) picked)
@@ -201,7 +205,6 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
             await view.ChildrenChangedAsync();
 
         _notice = failed ? Localizer["Family.Booked.PartialFailed"].Value : null;
-        StateHasChanged();
     }
 
     private void AskCancel(FamilyChild child)
@@ -210,14 +213,15 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
         _cancelNotice = null;
         _cancel = child;
         View?.Cover(true);
-        StateHasChanged();
     }
 
     private void Back()
     {
         _cancel = null;
         View?.Cover(false);
+#pragma warning disable BL0012 // also called by CancelAsync, which the confirm step calls as a Func: nothing else re-renders
         StateHasChanged();
+#pragma warning restore BL0012
     }
 
     private async Task<bool> CancelAsync()

@@ -159,6 +159,28 @@ public sealed class AppFamilyBookingTests : FlowOSTestContext
         Assert.Null(Dock);
     }
 
+    // A pressed notification opens another class in the sheet while «Кого записати?» or a child's cancellation is up: the keys of that class are there.
+    [Theory]
+    [InlineData("family-add")]
+    [InlineData("family-cancel")]
+    public void AnotherClass_OpenedOverTheFamilyStep_HasItsKeys(string step)
+    {
+        var other = Guid.NewGuid();
+        foreach (var slot in new[] { _slot, other })
+            _booked.GetAsync(_actor, slot, Arg.Any<CancellationToken>()).Returns(new BookedClassDto(
+                Guid.NewGuid(), slot, "Vinyasa flow", Now.AddHours(30), Now.AddHours(31), Now.AddHours(18), Capacity: 10, Booked: 5));
+        _families.GetAsync(_slot, _actor, Arg.Any<CancellationToken>()).Returns(
+            new FamilyBooking("Сімейний", 5, 8, false, true, [new FamilyChild(_child, "Марко", _childBooking), new FamilyChild(Guid.NewGuid(), "Соня", null)], CanBook: true));
+        var cut = Draw();
+        cut.Find($"[data-testid={step}] button").Click();
+        // The step has its own keys or none; the class's «cancel my booking» is not among them.
+        Assert.DoesNotContain(Dock?.Keys ?? [], k => k.Role == DockRoles.ConfirmOpener);
+
+        cut.Render(p => p.Add(x => x.SlotId, other));
+
+        cut.WaitForAssertion(() => Assert.Equal(DockRoles.ConfirmOpener, Assert.Single(Dock!.Keys!).Role));
+    }
+
     // The page reads the sheet again after the person's own booking, and what is left on the membership has changed with it.
     [Fact]
     public async Task ReadingTheSheetAgain_ReadsTheFamilyToo()

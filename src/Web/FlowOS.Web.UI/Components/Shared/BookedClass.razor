@@ -127,6 +127,8 @@ else
             return;
 
         _shown = SlotId;
+        // The family part drops its step over the sheet with the class it was about, and does not say so.
+        _covered = false;
         await LoadAsync();
     }
 
