@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Payments;
@@ -15,9 +16,14 @@ namespace FlowOS.ClientHttp;
 // reaches one fails loudly in development instead of showing an empty answer as the truth.
 public sealed class HttpEventDetailClient(HttpClient http) : IEventDetailClient
 {
-    public async Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken cancellationToken)
+    public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken cancellationToken)
+        => RegisterAsync(slotId, actor, timing, attendanceMode: null, cancellationToken);
+
+    public async Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
     {
-        using var response = await http.PostAsJsonAsync("/api/me/bookings", new { slot_id = slotId }, cancellationToken).ConfigureAwait(false);
+        // Only a hybrid class carries the choice of the hall or online.
+        object body = attendanceMode is { } chosen ? new { slot_id = slotId, attendance = chosen.ToString() } : new { slot_id = slotId };
+        using var response = await http.PostAsJsonAsync("/api/me/bookings", body, cancellationToken).ConfigureAwait(false);
         switch (response.StatusCode)
         {
             case HttpStatusCode.Created:

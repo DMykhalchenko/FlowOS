@@ -379,6 +379,11 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/bookings", ann.Access, "not json")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\"}}")).StatusCode);
+        // #14075 — the hall or online is one of two words; anything else is refused before the class is read.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\",\"attendance\":\"1\"}}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\",\"attendance\":\"Online\"}}")).StatusCode);
     }
 
     // #13817 — the app's row says «Оплатіть до …» from this answer. The order is made by the host's own outbox worker, so the test waits for it, as the app would on a refresh.
@@ -409,6 +414,30 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
 
         using var history = await Json(await SendAsync(client, "GET", "/api/me/bookings/history", student.Access));
         Assert.All(history.RootElement.EnumerateArray().ToList(), b => Assert.Equal(JsonValueKind.Null, b.GetProperty("payment").ValueKind));
+    }
+
+    // #14075 — the app books a hybrid class online, and the booking keeps that choice.
+    [Fact]
+    public async Task AHybridClass_IsBookedForTheChosenWayOfAttending()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var schedule = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>();
+            Assert.Equal(1, await schedule.Database.ExecuteSqlAsync($"UPDATE scheduling.schedule_slots SET format = 'Hybrid', meeting_link = 'https://meet.google.com/abc-defg-hij' WHERE id = {slotId}"));
+        }
+
+        Assert.Equal(HttpStatusCode.Created,
+            (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\",\"attendance\":\"Online\"}}")).StatusCode);
+
+        using var after = factory.Services.CreateScope();
+        var bookings = after.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>();
+        var kept = await bookings.Database.SqlQuery<int>($"SELECT attendance_mode AS \"Value\" FROM booking.bookings WHERE slot_id = {slotId}").ToListAsync();
+        Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept);
     }
 
     // #13903 — «Мої оплати» of the app: the payments and the waiting order are the caller's own, and another person cannot cancel the order.
@@ -1152,6 +1181,30 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", booking, student.Access)).StatusCode);
         using var after = await Json(await SendAsync(client, "GET", "/api/me/bookings", student.Access));
         Assert.Equal(0, after.RootElement.GetArrayLength());
+    }
+
+    // #14075 — a hybrid class with no space keeps the way of attending the person picked: online is taken while the hall is full.
+    [Fact]
+    public async Task AHybridClassWithNoSpace_IsBookedOnline_WhileTheHallIsFull()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        var slotId = await ATeachersClassAsync(factory, published: true);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var schedule = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>();
+            Assert.Equal(1, await schedule.Database.ExecuteSqlAsync($"UPDATE scheduling.schedule_slots SET format = 'Hybrid', capacity = 1, meeting_link = 'https://meet.google.com/abc-defg-hij' WHERE id = {slotId}"));
+        }
+
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", other.Access, $$"""{"slot_id":"{{slotId}}","attendance":"InPerson"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $$"""{"slot_id":"{{slotId}}","attendance":"Online"}""")).StatusCode);
+
+        using var after = factory.Services.CreateScope();
+        var bookings = after.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>();
+        var kept = await bookings.Database.SqlQuery<int>($"SELECT attendance_mode AS \"Value\" FROM booking.bookings WHERE slot_id = {slotId} ORDER BY attendance_mode").ToListAsync();
+        Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.InPerson, (int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept.Order());
     }
 
     private static async Task<Guid> ATeachersClassAsync(FirstPartyHost factory, bool published)

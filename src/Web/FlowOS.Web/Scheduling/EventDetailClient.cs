@@ -459,7 +459,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #14071 — the class of an independent teacher goes through the door the site's page of it uses; it is paid at the place, so nothing is owed here.
         if (detail.TenantId is null)
-            return await RegisterWithNoSpaceAsync(sp, slotId, actor, cancellationToken).ConfigureAwait(false);
+            return await RegisterWithNoSpaceAsync(sp, slotId, actor, attendanceMode, cancellationToken).ConfigureAwait(false);
 
         var tenantId = RequireTenantId(detail);
 
@@ -603,11 +603,11 @@ public sealed class EventDetailClient : IEventDetailClient
         return counts.GetValueOrDefault(id);
     }
 
-    private static async Task<RegisterOutcome> RegisterWithNoSpaceAsync(IServiceProvider sp, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    private static async Task<RegisterOutcome> RegisterWithNoSpaceAsync(IServiceProvider sp, Guid slotId, PlatformActorId actor, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
     {
         try
         {
-            await sp.GetRequiredService<IVenuelessBookingClient>().BookAsync(slotId, actor, BookingAuthor.Person, attribution: null, cancellationToken).ConfigureAwait(false);
+            await sp.GetRequiredService<IVenuelessBookingClient>().BookAsync(slotId, actor, BookingAuthor.Person, attribution: null, cancellationToken, attendanceMode: attendanceMode).ConfigureAwait(false);
             return RegisterOutcome.Booked;
         }
         catch (InvalidOperationException)
