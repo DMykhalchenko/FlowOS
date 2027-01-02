@@ -23,16 +23,19 @@ export function attach(token, root, dotnet) {
     detach(token);
     let timer = 0;
     let from = null;
+    let touched = null;
     let asked = 0;
     const cancel = () => { clearTimeout(timer); timer = 0; from = null; };
     const ask = (message, x, y) => {
         cancel();
+        touched = null;
         asked = Date.now();
         const call = dotnet.invokeMethodAsync('OpenMessageMenu', message.dataset.messageMenu, wide(), Math.round(x), Math.round(y));
         if (call && call.catch) call.catch(() => detach(token));
     };
     const context = e => {
-        const message = reportable(e.target);
+        // Android moves a long press to a link near the finger and cancels the touch: the message is the one the finger was put on.
+        const message = touched ?? reportable(e.target);
         // Selected text keeps the browser's own menu: the person is copying.
         if (!message || String(window.getSelection?.() ?? '')) return;
         e.preventDefault();
@@ -43,12 +46,13 @@ export function attach(token, root, dotnet) {
     const down = e => {
         cancel();
         const message = e.pointerType === 'touch' ? reportable(e.target) : null;
+        touched = message;
         if (!message) return;
         from = { x: e.clientX, y: e.clientY };
         timer = setTimeout(() => ask(message, from.x, from.y), HOLD_MS);
     };
     const move = e => {
-        if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > MOVE_PX) cancel();
+        if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > MOVE_PX) { cancel(); touched = null; }
     };
     const key = e => {
         if (e.key !== 'Enter' || !e.target.matches?.('[data-message-menu]')) return;

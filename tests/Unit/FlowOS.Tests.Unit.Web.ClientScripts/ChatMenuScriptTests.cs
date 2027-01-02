@@ -86,6 +86,29 @@ public sealed class ChatMenuScriptTests
         Assert.Equal(string.Empty, Calls(js));
     }
 
+    // A finger beside the card of a class inside the message: Android cancels the touch and raises its menu on the card's link.
+    [Fact]
+    public void ALongPressBesideALink_AsksForTheMessageTheFingerWasPutOn()
+    {
+        var js = Attached();
+        js.Execute("pane.on.pointerdown(ev(message)); pane.on.pointercancel(ev(message)); hold(); var c = ev(link); pane.on.contextmenu(c);");
+
+        Assert.Equal("OpenMessageMenu|m1|false|10|20", Calls(js));
+        Assert.True(js.Evaluate("c.prevented").AsBoolean());
+    }
+
+    [Theory]
+    [InlineData("pane.on.pointerdown(ev(link));")]
+    [InlineData("pane.on.pointerdown(ev(message)); pane.on.pointermove(ev(message, { clientY: 60 }));")]
+    public void ALongPressOfTheLinkItself_OrAfterAScroll_StaysTheBrowsers(string before)
+    {
+        var js = Attached();
+        js.Execute(before + " pane.on.pointercancel(ev(link)); var c = ev(link); pane.on.contextmenu(c);");
+
+        Assert.Equal(string.Empty, Calls(js));
+        Assert.False(js.Evaluate("c.prevented").AsBoolean());
+    }
+
     [Fact]
     public void TheRightButton_AndEnter_AskWithThePlace_AndTheWidth()
     {
