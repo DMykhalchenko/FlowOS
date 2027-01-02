@@ -345,8 +345,8 @@ usable by anyone who copied it. Those get a separate IP-restricted key.
 
 `appsettings.json` ships it **empty on purpose** — do not commit a key there.
 Empty means both features are simply off: the public map does not render, the
-address row is a plain text field, and the CSP stays strict (neither `frame-src`
-nor `script-src`/`connect-src` is widened). So an environment with no key is not
+address row is a plain text field, and the CSP names no Google address (`frame-src` keeps only the
+players of YouTube and Vimeo, #14085; `script-src`/`connect-src` are not widened). So an environment with no key is not
 broken, it is unconfigured — and nothing on screen advertises a missing feature.
 
 ### Verify it works (the key is the only part that cannot be tested without one)

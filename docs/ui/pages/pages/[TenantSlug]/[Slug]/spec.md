@@ -22,7 +22,7 @@ The **studio/tenant-scoped** counterpart to [`../../../p/[ActorSlug]/pages/[Page
 ## Domain grounding
 
 - Backing query: `IPublicContentClient.GetPublishedPageBySlugAsync(TenantSlug, Slug)` — single-step lookup (no separate actor-resolution hop, unlike the practitioner-scoped sibling route).
-- Same block vocabulary (Heading · RichText via `ContentMarkdown.ToSafeHtml` · Cta · Embed · Image · Gallery), same read-only rendering — authoring is out of scope.
+- Same block vocabulary (Heading · RichText via `ContentMarkdown.ToSafeHtml` · Cta · Embed · Image · Gallery), same read-only rendering — authoring is out of scope. A video is shown in the player of YouTube (`youtube-nocookie.com`) or Vimeo, and a new one is taken from those two only; an address of any other site that was saved before is a link (#14085).
 
 ## Component inventory
 

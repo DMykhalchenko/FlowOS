@@ -154,7 +154,7 @@ public sealed class ContentHubDbContext : DbContext
         if (rest.StartsWith("fact:", StringComparison.Ordinal))
             return CtaPayload.AddressingFact(label, Enum.Parse<TenantFact>(rest["fact:".Length..]));
         if (rest.StartsWith("url:", StringComparison.Ordinal))
-            return CtaPayload.Literal(label, rest["url:".Length..]);
+            return CtaPayload.ReconstituteLegacyLiteral(label, rest["url:".Length..]); // #14085 — an address no longer followed is still read, so the page opens and can be corrected
 
         // Legacy row written before #4593 introduced the prefix — may pre-date INV-CONTENT-004, so it
         // is reconstituted as-is rather than re-validated. It is guarded normally the next time the
@@ -165,7 +165,7 @@ public sealed class ContentHubDbContext : DbContext
     private static EmbedPayload ParseEmbed(string s)
     {
         var idx = s.IndexOf('\n');
-        if (idx < 0) return new EmbedPayload(s, null);
-        return new EmbedPayload(s[..idx], s[(idx + 1)..]);
+        if (idx < 0) return EmbedPayload.Reconstitute(s, null);
+        return EmbedPayload.Reconstitute(s[..idx], s[(idx + 1)..]);
     }
 }

@@ -59,6 +59,8 @@ public readonly record struct CtaPayload
         // one chokepoint every caller (composition, admin editor, a future importer) must pass through.
         if (url.StartsWith("tel:", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("content.block.cta_literal_tel_forbidden");
+        if (!FollowedAddress.IsFollowed(url))
+            throw new InvalidOperationException("content.block.cta_url_invalid");
 
         return new CtaPayload(label, CtaHrefKind.Literal, url, null);
     }

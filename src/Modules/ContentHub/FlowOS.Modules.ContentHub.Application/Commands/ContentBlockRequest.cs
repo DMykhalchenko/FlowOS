@@ -31,7 +31,7 @@ public sealed record ContentBlockRequest(
                 ? CtaPayload.AddressingFact(CtaLabel ?? string.Empty, fact)
                 : CtaPayload.Literal(CtaLabel ?? string.Empty, CtaUrl ?? string.Empty)),
         "Embed" => ContentBlock.CreateEmbed(Order,
-            new EmbedPayload(EmbedUrl ?? string.Empty, EmbedCaption)),
+            EmbedPayload.Video(EmbedUrl ?? string.Empty, EmbedCaption)),
         "Image" => ContentBlock.CreateImage(Order,
             new ImagePayload(ImageMediaRef ?? string.Empty, ImageAltText ?? string.Empty, ImageCaption)),
         "Gallery" => ContentBlock.CreateGallery(Order,

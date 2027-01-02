@@ -59,10 +59,13 @@
                     <a href="@block.CtaUrl" class="pub-cta" rel="noopener noreferrer">@block.CtaLabel</a>
                 </div>
             }
-            else if (block.BlockType == "Embed" && Frames && block.EmbedUrl is not null && ContentLink.MayFrame(block.EmbedUrl))
+            else if (block.BlockType == "Embed" && block.EmbedUrl is not null && ContentLink.PlayerOf(block.EmbedUrl) is { } player)
             {
                 <div class="pub-content-embed-wrap">
-                    <iframe src="@block.EmbedUrl"
+                    @* The players refuse to play for a page that does not name itself, and the site's responses send no referrer. *@
+                    <iframe src="@player"
+                            referrerpolicy="strict-origin-when-cross-origin"
+                            allow="fullscreen; picture-in-picture; encrypted-media"
                             class="pub-embed"
                             title="@(block.EmbedCaption ?? "Embedded content")"
                             loading="lazy"
@@ -72,6 +75,10 @@
                         <p class="pub-embed-caption">@block.EmbedCaption</p>
                     }
                 </div>
+            }
+            else if (block.BlockType == "Embed" && block.EmbedUrl is not null && ContentLink.IsPageElsewhere(block.EmbedUrl))
+            {
+                <div class="pub-content-richtext"><p><a href="@block.EmbedUrl.Trim()" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(block.EmbedCaption) ? block.EmbedUrl.Trim() : block.EmbedCaption)</a></p></div>
             }
             else if (block.BlockType == "Image" && block.ImageMediaRef is not null)
             {
@@ -127,9 +134,6 @@
 
     /// <summary>The site, where the pictures are; null when the page is the site's own.</summary>
     [Parameter] public string? MediaHost { get; set; }
-
-    /// <summary>False where no policy of the response says what may be framed (the app): a block «Вставка» is left out there.</summary>
-    [Parameter] public bool Frames { get; set; } = true;
 
     // Share (#4849): same copy-link pattern as the practitioner profile (#2450) — native share
     // where the platform offers it, clipboard copy as the fallback.

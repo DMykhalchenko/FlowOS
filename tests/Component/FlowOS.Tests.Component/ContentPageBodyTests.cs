@@ -89,19 +89,24 @@ public sealed class ContentPageBodyTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData("https://www.youtube.com/embed/x", true)]
-    [InlineData("javascript:alert(1)", false)]
-    [InlineData("http://example.com/", false)]
-    [InlineData("/p/olena", false)]
-    [InlineData("https://0.0.0.1/", false)]
-    [InlineData("https://localhost/", false)]
-    public void AFrame_IsOfTheSiteAlone_AndOnlyOfAPageElsewhere(string url, bool onSite)
+    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", false)]
+    [InlineData("https://vimeo.com/76979871", "https://player.vimeo.com/video/76979871", false)]
+    [InlineData("https://example.com/", null, true)]
+    [InlineData("http://example.com/", null, true)]
+    [InlineData("javascript:alert(1)", null, false)]
+    [InlineData("/p/olena", null, false)]
+    [InlineData("https://0.0.0.1/", null, false)]
+    [InlineData("https://localhost/", null, false)]
+    public void AVideo_IsShownInThePage_AndAnotherAddressIsALink_OnTheSiteAndInTheApp(string url, string? player, bool link)
     {
         var page = Written("About", Block(1, "Embed") with { EmbedUrl = url });
         _pages.ReadAsync(default!, default, default).ReturnsForAnyArgs(page);
 
-        Assert.Empty(Draw(About).FindAll("iframe"));
-        Assert.Equal(onSite ? 1 : 0, Render<ContentPageView>(p => p.Add(x => x.Page, page.Page).Add(x => x.CanonicalUrl, Site)).FindAll("iframe").Count);
+        foreach (var find in new Func<string, IReadOnlyList<AngleSharp.Dom.IElement>>[] { Draw(About).FindAll, Render<ContentPageView>(p => p.Add(x => x.Page, page.Page).Add(x => x.CanonicalUrl, Site)).FindAll })
+        {
+            Assert.Equal(player is null ? [] : [player], find("iframe").Select(f => f.GetAttribute("src")));
+            Assert.Equal(link ? [url] : [], find(".pub-content-richtext a").Select(a => a.GetAttribute("href")));
+        }
     }
 
     [Fact]
