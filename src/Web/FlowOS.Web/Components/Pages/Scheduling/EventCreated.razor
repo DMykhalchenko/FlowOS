@@ -1,0 +1,164 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Scheduling
+@inject NavigationManager Navigation
+@inject IPublicOrigin PublicSite
+@inject IJSRuntime JS
+@inject ShellNotices Notices
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<EventCreated> Logger
+@implements IAsyncDisposable
+
+@* #14115 (boards EventCreated, DeskEventCreated) — what follows «Створити»: the message to send to the students, with the link that books the class, and the teacher's own page for her profile. A sheet on a phone, the page with the live
+   card from 1024 px. The links are SHOWN bare and handed over with their entry-point mark (DEC-341), so a booking says which of them brought it. The message names neither the audience nor that the class is confidential (R2), and never the
+   meeting link of an online class — that is for those who booked. *@
+
+@if (Desk)
+{
+    <div class="flow-create-view flow-create-view--summary">
+        <div class="flow-create-head">
+            <p class="flow-create-eyebrow">@(string.IsNullOrWhiteSpace(OwnName) ? Shared["Wizard.Event.Eyebrow"].Value : $"{OwnName} · {Shared["Wizard.Event.Eyebrow"].Value}")</p>
+            <div class="flow-create-titlerow"><h1 class="flow-create-title">@Shared["Wizard.Created.Title"]</h1></div>
+        </div>
+        <div class="flow-create-body"><div class="flow-create-form">@Body</div></div>
+        <FlowPanelActions />
+        <aside class="flow-create-summary" aria-label="@Shared["Wizard.Preview"]"><EventWizardPreview Model="Model" OrganiserName="@OwnName" /></aside>
+    </div>
+}
+else
+{
+    <FlowSheet OnClose="OnDone" LabelledBy="ecr-title">
+        <div class="ecr-shell">
+            <div class="ecr-scroll">
+                <h1 id="ecr-title" class="ecr-title">@Shared["Wizard.Created.Title"]</h1>
+                @Body
+            </div>
+            <FlowPanelActions />
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    // The rented hall the class stands in, when it is not at an address.
+    [Parameter] public string? Place { get; set; }
+
+    [Parameter] public string? OwnName { get; set; }
+
+    // The slug of the teacher's page while it is public; without one the row is not drawn.
+    [Parameter] public string? PublicSlug { get; set; }
+
+    // Asked once by the page, before this is drawn (IViewportProbe).
+    [Parameter] public bool Desk { get; set; }
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private IJSObjectReference? _shareModule;
+    private int _dockToken;
+
+    private string Origin => PublicSite.Origin(Navigation.BaseUri);
+
+    private string ShownHost => new Uri(Origin).Authority;
+
+    private string BookingLink => EntryPointLinks.Mark($"{Origin}/events/{SlotId}/book", EntryPointLinks.Link);
+
+    private string ShownBookingLink => $"{ShownHost}/events/{SlotId.ToString()[..4]}…/book";
+
+    private string[] Lines
+    {
+        get
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var price = Model.Price > 0
+                ? string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture))
+                : Shared["Wizard.Review.Free"].Value;
+            return
+            [
+                Model.Title.Trim(),
+                $"{Model.Date.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture)}, {Model.Start.ToString("HH:mm", inv)}–{Model.EndTime.ToString("HH:mm", inv)}",
+                Model.IsOnline ? Shared["Wizard.Review.Online"].Value : Place ?? Model.Address.Trim(),
+                Model.Price > 0 && !Model.IsOnline && Model.PayTiming == PaymentTiming.OnSite ? $"{price}, {Shared["Wizard.Created.OnSite"].Value}" : price,
+            ];
+        }
+    }
+
+    // The system share sheet puts the address after the text itself, so the text ends where the link begins.
+    private string ShareText => string.Join('\n', Lines) + "\n\n" + Shared["Wizard.Created.Book"].Value;
+
+    private string Message => ShareText + " " + BookingLink;
+
+    private RenderFragment Body => @<div class="ecr">
+        <p class="ecr-sub">@Shared["Wizard.Created.Hint"]</p>
+        <div class="ecr-message" data-testid="created-message">
+            @foreach (var line in Lines)
+            {
+                <span class="ecr-line">@line</span>
+            }
+            <span class="ecr-line ecr-line--book">@Shared["Wizard.Created.Book"] <span class="ecr-link">@ShownBookingLink</span></span>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(PublicSlug))
+        {
+            <div class="ecr-page">
+                <span class="ecr-page-text">
+                    <span class="ecr-page-link">@($"{ShownHost}/p/{PublicSlug}")</span>
+                    <span class="ecr-page-hint">@Shared["Wizard.Created.PageHint"]</span>
+                </span>
+                <FlowButton Class="ecr-page-copy" Style="FlowButtonStyle.Ghost" AriaLabel="@Shared["Wizard.Created.CopyPage"]" Text="@AdminLocalizer["AddStudent.KeyCopy"]" Click="CopyPageAsync" />
+            </div>
+        }
+    </div>;
+
+    private IReadOnlyList<DockKey> Keys
+    {
+        get
+        {
+            var done = new DockKey(Shared["Common.Done"].Value, "check", OnDone);
+            var copy = new DockKey(AdminLocalizer["AddStudent.KeyCopy"].Value, "link", EventCallback.Factory.Create(this, CopyAsync), Desk ? DockKeyKind.Primary : DockKeyKind.Default);
+            return Desk ? [done, copy] : [done, copy, new DockKey(AdminLocalizer["AddStudent.KeyShare"].Value, "share", EventCallback.Factory.Create(this, ShareAsync), DockKeyKind.Primary)];
+        }
+    }
+
+    // Entered after the first render: the form this replaces has given its own keys back by then.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            _dockToken = Dock.EnterOver(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys));
+    }
+
+    private Task CopyAsync() => CopyTextAsync(Message, Shared["Wizard.Created.MessageCopied"].Value);
+
+    private Task CopyPageAsync() => CopyTextAsync(EntryPointLinks.TeacherLink(Origin, PublicSlug!, EntryPointLinks.Instagram), AdminLocalizer["AddStudent.Copied"].Value);
+
+    private async Task CopyTextAsync(string text, string toast)
+    {
+        if (await OptionalJsModule.InvokeAsync<bool>(await ShareModuleAsync(), Logger, "copyText", text))
+            Notices.ShowToast(toast);
+    }
+
+    private async Task ShareAsync()
+    {
+        var result = await OptionalJsModule.InvokeAsync<string>(await ShareModuleAsync(), Logger, "shareOrCopy", BookingLink, Model.Title.Trim(), ShareText);
+        if (result == "copied")
+            Notices.ShowToast(AdminLocalizer["AddStudent.Copied"].Value);
+    }
+
+    private async Task<IJSObjectReference?> ShareModuleAsync() => _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+
+        if (_shareModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _shareModule.DisposeAsync());
+    }
+}

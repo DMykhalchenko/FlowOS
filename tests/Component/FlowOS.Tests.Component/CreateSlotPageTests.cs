@@ -1750,6 +1750,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             : []));
         Services.GetRequiredService<NavigationManager>().NavigateTo(url);
         ViewAs(AppFacet.Teacher);
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(false);   // the created screen asks: a sheet or a page
         var actor = actorId ?? Guid.NewGuid();
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -1835,6 +1836,34 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         Assert.True(_scheduleClient.VenuelessCalled);
         Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    // #14115 — the class's link stands on the screen before the calendar; «Готово» goes where the save used to go at once.
+    [Fact]
+    public async Task ATeacherWithNoStudio_SeesTheLinkOfTheClassJustCreated_ThenTheCalendar()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+        var before = new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath;
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        var created = cut.FindComponent<EventCreated>().Instance;
+        Assert.NotEqual(Guid.Empty, created.SlotId);
+        Assert.Equal(before, new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+
+        await cut.InvokeAsync(() => created.OnDone.InvokeAsync());
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    [Fact]
+    public async Task ASeriesOfATeacherWithNoStudio_GoesStraightToTheCalendar()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel(series: true)));
+
+        Assert.Empty(cut.FindComponents<EventCreated>());
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
     [Fact]

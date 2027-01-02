@@ -44,6 +44,7 @@
 @inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
 @inject FlowOS.Web.Integrations.IZoomClient ZoomClient
 @inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
+@inject FlowOS.Web.PlatformServices.IViewportProbe Viewport
 @inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
 @inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
@@ -72,6 +73,11 @@ else if (ResumeDecisionPending)
 {
     @* #8266 c — a reopened draft of a request has not been read yet; neither a blank wizard nor the flat form may flash first. *@
 }
+else if (_created is { } made)
+{
+    @* #14115 — a teacher's own class was just made: the message with its link to send to the students, before the calendar. *@
+    <EventCreated Model="made.Model" SlotId="made.SlotId" Place="@made.Place" OwnName="@_ownName" PublicSlug="@_ownPublicSlug" Desk="made.Desk" OnDone="LeaveCreatedAsync" />
+}
 else if (UseWizard && !_requiresSpaceOnboarding)
 {
     @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
@@ -80,7 +86,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" RentalReminderHours="_rentalReminderHours" OwnerTenant="_tenantId" NoStudio="@(_tenantId is null)" CancelHref="@ScheduleHrefFor(personal: _tenantId is null)" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" RemindBelowDefault="_wizardRemindBelowDefault" LowAttendanceHours="_wizardLowAttendanceHours" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" LeaderDisciplines="LeaderDisciplinesAsync" AddDiscipline="AddOwnDisciplineAsync" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" RentalReminderHours="_rentalReminderHours" OwnerTenant="_tenantId" NoStudio="@(_tenantId is null)" CancelHref="@ScheduleHrefFor(personal: _tenantId is null)" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" RemindBelowDefault="_wizardRemindBelowDefault" LowAttendanceHours="_wizardLowAttendanceHours" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" LeaderDisciplines="LeaderDisciplinesAsync" AddDiscipline="AddOwnDisciplineAsync" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeIsPrefill="@(_resumeModel is null && _cloneModel is null && _demandModel is not null)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -333,6 +339,7 @@ else
     private bool _payProviderConnected;
     private bool _personalPayProviderConnected;
     private string? _ownName;
+    private string? _ownPublicSlug;
     private bool _payContextLoaded;
 
     // #5571 review (flowos-devops) — UNKNOWN, not "confirmed no rail". A read that throws must not leave
@@ -555,10 +562,28 @@ else
     private async Task SaveWizardPublishAsync(EventWizardModel wizard)
     {
         _afterSave = null;
+        _createdOwnSlotId = null;
 
         await SaveWizardPublishCoreAsync(wizard);
+        if (_afterSave is not null && _createdOwnSlotId is { } slotId && _resumedDraft is null)
+        {
+            var hall = wizard.Place == EventPlace.InStudio
+                ? _rentals.FirstOrDefault(r => r.StudioTenantId == wizard.RentalStudioId && r.HallId == wizard.RentalHallId)?.HallName
+                : null;
+            _created = new CreatedOwnClass(wizard, slotId, hall, await Viewport.IsDeskAsync());
+            return;
+        }
+
         await LeaveAfterSaveAsync(wizard);
     }
+
+    // #14115 — the class just created by a teacher in her own name, while its link is on the screen; «Готово» goes where the save would have gone at once.
+    private sealed record CreatedOwnClass(EventWizardModel Model, Guid SlotId, string? Place, bool Desk);
+
+    private CreatedOwnClass? _created;
+    private Guid? _createdOwnSlotId;
+
+    private Task LeaveCreatedAsync() => _created is { } made ? LeaveAfterSaveAsync(made.Model) : Task.CompletedTask;
 
     private async Task LeaveAfterSaveAsync(EventWizardModel wizard)
     {
@@ -1009,6 +1034,7 @@ else
                 return;
 
             _afterSave = AfterCreate(ScheduleHrefFor(wizard.IsSelf), startUtc, createdId);
+            _createdOwnSlotId = _tenantId is null && wizard.IsSelf && !wizard.IsSeries && wizard.AnsweredRequestId is null && wizard.BookedOnPublish is null ? createdId : null;
         }
         catch (InvalidOperationException ex)
         {
@@ -1249,7 +1275,9 @@ else
             {
                 _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
                     await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
-                _ownName = (await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None))?.DisplayName;
+                var ownProfile = await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None);
+                _ownName = ownProfile?.DisplayName;
+                _ownPublicSlug = ownProfile is { Status: "Active" } ? ownProfile.Slug : null;
             }
 
             // Everything below is the studio's.
