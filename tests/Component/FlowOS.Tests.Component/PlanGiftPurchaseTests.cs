@@ -141,7 +141,8 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]")));
         Assert.Equal("Оля", cut.Find("[name=gift-recipient]").GetAttribute("value"));
         cut.Find(".mp-foot .mp-buy").Click();
-        Assert.Equal([Page, Page], _web);
+        // As in PlanPurchaseTests: the press may wait for the screen to finish drawing.
+        cut.WaitForAssertion(() => Assert.Equal([Page, Page], _web));
         _client.ReceivedWithAnyArgs(1).BuyAsGiftAsync(default, default!, default, default!, default, default);
     }
 
@@ -187,8 +188,8 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-cancelled]")));
         cut.Find(".mp-foot .mp-buy").Click();
 
+        cut.WaitForAssertion(() => Assert.Equal([Page, Page], _web));
         _client.Received(2).BuyAsGiftAsync(_actor, "lotus", _plan, "Оля", "З днем народження", Arg.Any<CancellationToken>());
-        Assert.Equal([Page, Page], _web);
     }
 
     [Fact]
