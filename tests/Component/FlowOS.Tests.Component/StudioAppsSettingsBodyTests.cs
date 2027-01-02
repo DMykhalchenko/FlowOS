@@ -136,4 +136,25 @@ public sealed class StudioAppsSettingsBodyTests : FlowOSTestContext
         });
         _client.DidNotReceive().RevokeAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<AppInstallationId>(), Arg.Any<CancellationToken>());
     }
+
+    // #14082 — a row opens the card: the focus goes into it, so Esc is heard. A card that arrives with the page keeps it on the heading.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void ACardOpenedFromTheList_TakesTheFocus_AndOneThatArrivedWithThePageDoesNot(bool arrivedOpen, int moves)
+    {
+        var focus = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        focus.SetupVoid("open", _ => true).SetVoidResult();
+        focus.SetupVoid("close", _ => true).SetVoidResult();
+        Installs(new StudioAppRow(_attendance, "Облік відвідувань", "Студія Код", Installed, 0));
+        Card(_attendance, "Облік відвідувань");
+        var cut = RenderBody(arrivedOpen ? _attendance : null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a[name=studio-app-open]")));
+        if (!arrivedOpen)
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/apps?app={_attendance.Value}");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sas-title")));
+        Assert.Equal(moves, focus.Invocations["open"].Count);
+    }
 }
