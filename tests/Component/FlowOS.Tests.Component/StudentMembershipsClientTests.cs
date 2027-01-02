@@ -141,6 +141,33 @@ public sealed class StudentMembershipsClientTests
         Assert.Equal(8, view.Total);
     }
 
+    // #14110 — a shared membership holds several bookings on one class: each is a visit, here and on an earlier class.
+    [Fact]
+    public async Task ABookedClassOfAFamily_CountsEveryBookingOnItAndOnTheEarlierOnes()
+    {
+        var tenant = TenantId.New();
+        var client = LinkedClient(tenant, "Йога-простір");
+        var membership = Held(tenant, client, "Абонемент", new DateTimeOffset(2099, 6, 1, 0, 0, 0, TimeSpan.Zero));
+        _held = [membership];
+        var earlier = Slot(tenant, 1);
+        var mine = Slot(tenant, 2);
+        var booking = Booked(tenant, client, mine, membership.Id.Value);
+        IReadOnlyList<Booking> onIt =
+        [
+            booking, Booked(tenant, client, mine, membership.Id.Value),
+            Booked(tenant, client, earlier, membership.Id.Value), Booked(tenant, client, earlier, membership.Id.Value),
+        ];
+        _bookings.GetByMembershipAsync(tenant, membership.Id.Value, Arg.Any<CancellationToken>()).Returns(Task.FromResult(onIt));
+        _bookings.FindByActorSubjectAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Booking>>([]));
+        _origins.GetOriginsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<Guid, SlotOrigin>>(new Dictionary<Guid, SlotOrigin> { [earlier.Id.Value] = new(SlotOwnerKind.Studio, tenant.Value, ClassFormat.InPerson) }));
+        _slots.GetByIdsAsync(tenant, Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>([earlier]));
+
+        var view = await Sut().GetBookedAsync(Person, booking.Id.Value, tenant.Value, mine.TimeRange!.Value.StartUtc, CancellationToken.None);
+
+        Assert.Equal(4, view!.LeftAfter);
+    }
+
     [Fact]
     public async Task ABookingOnNoMembershipOfMine_SaysNothing()
     {

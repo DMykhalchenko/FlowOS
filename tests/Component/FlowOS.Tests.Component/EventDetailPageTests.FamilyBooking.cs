@@ -96,6 +96,18 @@ public sealed partial class EventDetailPageTests
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Book");
     }
 
+    // #14110 — the child already on the class has their visit spoken for: 5 held, one for them, one for the owner now.
+    [Fact]
+    public async Task WithTheChildAlreadyOnTheClass_WhoToBook_PromisesWhatIsLeftAfterBoth()
+    {
+        var (cut, _, _) = RenderFamily(childBooking: Guid.NewGuid());
+
+        await cut.Find("[data-testid='family-add'] button").ClickAsync();
+
+        cut.WaitForElement("[data-testid='family-sheet']");
+        Assert.Contains("3 of 8", cut.Find("[data-testid='family-note']").TextContent);
+    }
+
     // #14109 — a child is booked into a hall seat: a hybrid class offers them one while the hall has it, whoever is booked online, and not when it has none.
     [Theory]
     [InlineData(4, 1)]
