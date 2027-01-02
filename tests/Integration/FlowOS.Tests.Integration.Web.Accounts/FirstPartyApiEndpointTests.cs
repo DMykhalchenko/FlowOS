@@ -205,6 +205,7 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "POST", "/api/me/m/Ab3_efgh-j0123456789AB/joining" },
         { "GET", "/api/me/invite/Ab3_efgh-j0123456789AB" },
         { "POST", "/api/me/invite/Ab3_efgh-j0123456789AB/acceptance" },
+        { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/card" },
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift" },
         { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "PUT", "/api/me/push-token" },

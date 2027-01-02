@@ -3,7 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Web.Memberships;
 
-/// <summary>#14003 — buying a plan of a space for oneself or as a gift (#14033), for a screen that is not the site's page. A card is paid on the site.</summary>
+/// <summary>#14003 — buying a plan of a space for oneself or as a gift (#14033), for a screen that is not the site's page.</summary>
 public interface IPlanOfferClient
 {
     /// <summary>Null when there is no such space or it has no such plan.</summary>
@@ -14,6 +14,12 @@ public interface IPlanOfferClient
     /// Throws the domain's own code when the plan is not sold, or is not sold this way.
     /// </summary>
     Task<PlanOfferDto?> BuyAtTheSpaceAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Opens a purchase paid by card and answers where the card is taken; an unfinished payment is continued, never begun beside. Null as above.
+    /// Throws the domain's own code when the plan is not sold, is not sold this way, or its payment cannot be opened.
+    /// </summary>
+    Task<PlanCheckoutDto?> PayByCardAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Opens a purchase of the plan as a gift together with its payment by card, which is finished on the site; an unfinished gift is answered as it stands, whatever the words,
