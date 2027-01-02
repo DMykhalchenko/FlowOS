@@ -65,8 +65,8 @@
     // The viewer's own booking takes a visit of this membership only when it is the one their own booking would draw on.
     private int Drawn => _children.Count + (_self && Family.OwnDrawsHere ? 1 : 0);
 
-    // #14110 — a visit of someone already on this class is spoken for too, as «Записані» counts it.
-    private int Free => Math.Max(0, Family.Visits - Family.Children.Count(c => c.BookingId is not null) - (OwnBooked && Family.OwnDrawsHere ? 1 : 0));
+    // #14110 — a visit of everyone this membership already holds on this class is spoken for too, as the booked class counts it.
+    private int Free => Math.Max(0, Family.Visits - Family.Here);
 
     private bool Short => !Family.Unlimited && Drawn > Free;
 
