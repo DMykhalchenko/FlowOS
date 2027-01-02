@@ -30,7 +30,7 @@ public static class BookedClassFacts
             leader,
             autoCancel ? model.AutoCancelMin : null, autoCancel ? model.AutoCancelCheckUtc : null,
             online ? null : model.PowerOutage, note, writeHref, canMove,
-            NoSeatLeft: model.Capacity > 0 && (model.IsHybrid ? model.HallBooked : model.Booked) >= model.Capacity);
+            NoSeatLeft: model.IsHallFull);
     }
 
     // «Написати» opens a conversation. For a class in a space it is written to the SPACE (#10305, D24-A0-2): a person-to-person write rests on a
