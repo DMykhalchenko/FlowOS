@@ -30,7 +30,7 @@ public static class AttributionChannelClassifier
     private static readonly string[] SocialDomains =
     [
         "instagram.com", "facebook.com", "fb.com", "t.co", "twitter.com", "x.com", "t.me", "telegram.org", "tiktok.com",
-        "linkedin.com", "youtube.com", "whatsapp.com", "threads.net", "pinterest.com",
+        "linkedin.com", "youtube.com", "whatsapp.com", "threads.com", "threads.net", "pinterest.com",
     ];
 
     private static readonly string[] SocialSources =

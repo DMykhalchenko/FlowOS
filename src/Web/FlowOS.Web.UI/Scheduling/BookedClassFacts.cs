@@ -11,7 +11,7 @@ public static class BookedClassFacts
 {
     public static BookedClassDto From(
         EventDetailViewModel model, Guid bookingId, BookingPaymentState? payment, bool attendsOnline, bool movedLate, (bool IsTrial, bool IsDiscounted) trial,
-        bool countVisible, BookedMembershipView? membership, LeaderReplacedOffer? leader, bool autoCancelEnabled)
+        bool countVisible, BookedMembershipView? membership, LeaderReplacedOffer? leader, bool autoCancelEnabled, string? note = null, string? writeHref = null, bool canMove = false)
     {
         var online = model.IsOnline || (model.IsHybrid && attendsOnline);
         var autoCancel = autoCancelEnabled && model is { PriceKopecks: > 0, Status: not "Cancelled", AutoCancelMin: not null, AutoCancelCheckUtc: not null };
@@ -29,7 +29,19 @@ public static class BookedClassFacts
             membership is null ? null : new BookedClassMembership(membership.LeftAfter, membership.Total, membership.ValidUntil),
             leader,
             autoCancel ? model.AutoCancelMin : null, autoCancel ? model.AutoCancelCheckUtc : null,
-            online ? null : model.PowerOutage);
+            online ? null : model.PowerOutage, note, writeHref, canMove);
+    }
+
+    // «Написати» opens a conversation. For a class in a space it is written to the SPACE (#10305, D24-A0-2): a person-to-person write rests on a
+    // TeacherStudentEdge, which a booking does not create, so a link to the teacher would answer «not found» to a student who only booked. The booking made them a
+    // client of the space, which that write rests on. An event with no space is written to its ORGANIZER (owner, 2026-11-13), the person who owns it.
+    // Null when that person has no account to write to, or is the viewer.
+    public static string? WriteHref(EventDetailViewModel model, Guid? viewer)
+    {
+        var to = model.TenantId is null ? model.OwnerActorId ?? model.InstructorActorId : model.InstructorActorId ?? model.OwnerActorId;
+        return to is not { } person || person == viewer ? null
+            : model.TenantId is { } space ? $"/me/messages/c/new?space={space}"
+            : $"/me/messages/c/new?with={person}";
     }
 
     // «вул. Сагайдачного, 12, Київ · 2 поверх»; a venue-less event has its typed place instead.

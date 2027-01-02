@@ -699,16 +699,16 @@ added". That matters beyond tidiness, because FlowOS ships Instagram DM support 
 Messenger integration (`MessengerSurface.Instagram`), and that transport needs the account connected on
 the Meta side. Raised rather than fixed: connecting it is an account action in Meta, not code.
 
-**Threads and YouTube, added 2026-12-02 (#11943), empty by default.** The two accounts exist but have no
-posts yet, so `appsettings.json` carries `Threads` and `YouTube` as empty strings and the footer renders
-neither. The owner switches each on by setting its address in `Public:Social` once it has posts; the order
-on the boards (`LandingPhoneFooterContacts`, `DeskLandingFooter`) is LinkedIn · Facebook · Instagram ·
-Threads · YouTube, and `PublicSocialLinksOptions.Configured` returns that order.
+**Threads and YouTube, added 2026-12-02 (#11943), switched on 2027-01-02 (#14106).** They shipped as empty
+strings until the two accounts had posts; both have them now, and the owner approved the links. The addresses
+are in `appsettings.json` beside the other three. The order on the boards (`LandingPhoneFooterContacts`,
+`DeskLandingFooter`) is LinkedIn · Facebook · Instagram · Threads · YouTube, and
+`PublicSocialLinksOptions.Configured` returns that order.
 
 | network | address | how it was established |
 |---|---|---|
-| Threads | `threads.net/@flowos.in.ua` | supplied by the owner in #11943; not yet in configuration |
-| YouTube | `youtube.com/@FlowOS-Tube` | supplied by the owner in #11943; not yet in configuration |
+| Threads | `threads.com/@flowos.in.ua` | supplied by the owner in #11943 as `threads.net`, which now redirects to `threads.com`; opens (200, 2027-01-02) |
+| YouTube | `youtube.com/@FlowOS-Tube` | supplied by the owner in #11943; opens (200, 2027-01-02) |
 
 **An unconfigured account renders nothing** — not a placeholder, not a "soon" tag. #4911 demoted this
 footer's two dead links from `<a>` to non-interactive `<span>`, and #5096 deleted them outright, on the

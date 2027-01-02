@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 using FlowOS.Modules.Scheduling.Application.Hiding;
@@ -43,7 +44,9 @@ public sealed class GetAvailableSlotsHandler
 
         // #3884 — same reasoning as the roster above, for the space photo a slot falls back to when it has
         // no cover image of its own.
-        var photoUrlsByHallId = await HallPhotoUrlsAsync(query.TenantId, _halls, cancellationToken).ConfigureAwait(false);
+        var halls = await _halls.GetByTenantAsync(query.TenantId, cancellationToken).ConfigureAwait(false);
+        var photoUrlsByHallId = PhotoUrls(halls);
+        var namesByHallId = halls.ToDictionary(h => h.Id.Value, h => h.Name);
 
         var result = new List<AvailableSlotDto>();
         foreach (var slot in slots)
@@ -60,7 +63,8 @@ public sealed class GetAvailableSlotsHandler
                     slot.EventType.ToString(),
                     slot.InstructorId?.Value,
                     slot.Format.ToString(),
-                    Confidential: slot.IsConfidential));
+                    Confidential: slot.IsConfidential,
+                    HallName: slot.HallId is { } hall ? namesByHallId.GetValueOrDefault(hall.Value) : null));
         }
 
         return result;
@@ -75,13 +79,11 @@ public sealed class GetAvailableSlotsHandler
         coverImageUrl ?? (hallId.HasValue && photoUrlsByHallId.TryGetValue(hallId.Value, out var photoUrl) ? photoUrl : null);
 
     public static async Task<IReadOnlyDictionary<Guid, string>> HallPhotoUrlsAsync(
-        TenantId tenantId, IHallRepository halls, CancellationToken cancellationToken)
-    {
-        var tenantHalls = await halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        return tenantHalls
-            .Where(h => h.PhotoUrl is not null)
-            .ToDictionary(h => h.Id.Value, h => h.PhotoUrl!);
-    }
+        TenantId tenantId, IHallRepository halls, CancellationToken cancellationToken) =>
+        PhotoUrls(await halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false));
+
+    private static Dictionary<Guid, string> PhotoUrls(IEnumerable<Hall> halls) =>
+        halls.Where(h => h.PhotoUrl is not null).ToDictionary(h => h.Id.Value, h => h.PhotoUrl!);
 
     // A slot may carry no instructor at all (the field is nullable on the aggregate), and a roster entry
     // may have been removed after the slot was created. Both cases yield null — the row then reads exactly
@@ -135,4 +137,6 @@ public sealed record AvailableSlotDto(
     string Format = "InPerson",
     // #7673 (D49-D12, D52-X10 Q3) — a confidential class on a public surface is one bit, «Є місця» / «Запис закрито», and no counter. The producer has already collapsed the count (it reports the whole capacity as free
     // while the class is open), so a view that forgets this flag still shows no registered number; the flag lets a view draw the bit instead of a number of seats.
-    bool Confidential = false);
+    bool Confidential = false,
+    // #14101 (board EventMoveOwn) — the hall the class is held in, for a row that tells two classes of one name apart. Null = no hall.
+    string? HallName = null);

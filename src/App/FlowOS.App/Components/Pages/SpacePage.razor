@@ -17,7 +17,7 @@
         <Detail>
             @if (Event is { } slot)
             {
-                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                <BookedClass @ref="Sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMovedAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
                     <NotBooked>
                         <OpenClass @key="Returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
                     </NotBooked>
