@@ -250,7 +250,7 @@ public sealed class EfConversationRepository : IConversationRepository
 
         var ids = supportThreads.Select(c => c.Value).ToArray();
         var rows = await _db.MessageReports
-            // order-free: one row per thread, folded into a dictionary and never read as a list; the SQL itself picks the newest.
+            // order-free: one row per thread, folded into a dictionary and never read as a list (the SQL itself picks the newest).
             .FromSql(
                 $"""
                  SELECT DISTINCT ON (support_thread_id) *
