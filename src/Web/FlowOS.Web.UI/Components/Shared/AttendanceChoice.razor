@@ -1,0 +1,53 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* How the student attends a hybrid class — «У залі · N місць» or «Онлайн», and the row under it says where that is (D17-O7, board OnlineHyb). The web's EventDetail and the app's sheet draw this one. *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="ev-attend" data-testid="attendance-choice">
+    @if (Changeable)
+    {
+        <FlowSegmented Filled="true" AriaLabel="@Localizer["Detail.AttendAria"].Value"
+                       Items="@Items"
+                       ActiveIndex="@(Online ? 1 : 0)"
+                       ActiveIndexChanged="@(index => OnlineChanged.InvokeAsync(index == 1))" />
+    }
+    <div class="ev-attend-row" data-testid="attendance-row">
+        <span class="ev-attend-name">@Name</span>
+        @if (!string.IsNullOrWhiteSpace(Aside))
+        {
+            <span class="ev-attend-aside">@Aside</span>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The segment is on screen; without it only the row says how the class is attended.</summary>
+    [Parameter] public bool Changeable { get; set; } = true;
+
+    [Parameter] public bool Online { get; set; }
+
+    [Parameter] public EventCallback<bool> OnlineChanged { get; set; }
+
+    [Parameter] public int HallSeatsLeft { get; set; }
+
+    [Parameter] public string? HallName { get; set; }
+
+    [Parameter] public string? Address { get; set; }
+
+    [Parameter] public string? MeetingProvider { get; set; }
+
+    private string[] Items => [UkrainianPlurals.Plural(Localizer, "Detail.AttendHall", HallSeatsLeft), Localizer["Detail.AttendOnline"].Value];
+
+    private string Name => Online
+        ? MeetingProvider switch
+        {
+            "Zoom" => "Zoom",
+            "GoogleMeet" => "Google Meet",
+            "Teams" => "Microsoft Teams",
+            "YouTube" => "YouTube",
+            _ => Localizer["Detail.JoinOnlineLabel"].Value,
+        }
+        : string.IsNullOrWhiteSpace(HallName) ? Localizer["Detail.AttendHallRow"].Value : HallName;
+
+    private string? Aside => Online ? Localizer["Detail.AttendOnlineSoon"].Value : Address;
+}

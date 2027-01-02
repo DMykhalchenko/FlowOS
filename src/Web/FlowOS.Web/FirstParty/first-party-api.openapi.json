@@ -7009,7 +7009,8 @@
                   "slot_id": {
                     "type": "string",
                     "format": "uuid"
-                  }
+                  },
+                  "attendance": { "type": ["string", "null"], "enum": ["InPerson", "Online", null], "description": "The choice of a hybrid class: the hall or online. Left out for any other class." }
                 },
                 "required": [
                   "slot_id"
@@ -9940,7 +9941,8 @@
               "string",
               "null"
             ]
-          }
+          },
+          "meetingProvider": { "type": ["string", "null"], "description": "Where the online half of a hybrid class meets." }
         }
       },
       "NextClass": {

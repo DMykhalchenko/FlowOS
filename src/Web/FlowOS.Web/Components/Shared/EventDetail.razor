@@ -1770,12 +1770,6 @@
 
     private AttendanceMode ChosenAttendanceMode => _attendanceMode ?? (_model is { HallRemaining: > 0 } ? AttendanceMode.InPerson : AttendanceMode.Online);
 
-    private string[] AttendanceItems => _model is null ? [] :
-    [
-        FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.AttendHall", _model.HallRemaining),
-        Localizer["Detail.AttendOnline"].Value,
-    ];
-
     private void ChooseAttendance(int index)
     {
         var chosen = index == 0 ? AttendanceMode.InPerson : AttendanceMode.Online;
@@ -1783,38 +1777,14 @@
         _attendanceMode = chosen;
     }
 
-    private string AttendanceRowName => ShownAttendanceMode == AttendanceMode.Online
-        ? _model?.MeetingProvider switch
-        {
-            "Zoom" => "Zoom",
-            "GoogleMeet" => "Google Meet",
-            "Teams" => "Microsoft Teams",
-            "YouTube" => "YouTube",
-            _ => Localizer["Detail.JoinOnlineLabel"].Value,
-        }
-        : string.IsNullOrWhiteSpace(_model?.HallName) ? Localizer["Detail.AttendHallRow"].Value : _model!.HallName!;
-
-    private string? AttendanceRowAside => ShownAttendanceMode == AttendanceMode.Online ? Localizer["Detail.AttendOnlineSoon"].Value : FollowerAddress;
-
     private RenderFragment AttendanceChoice() => @<text>
-@if (AttendanceChoiceShown || AttendanceBookedShown)
+@if (_model is { } model && (AttendanceChoiceShown || AttendanceBookedShown))
 {
-    <div class="ev-attend" data-testid="attendance-choice">
-        @if (AttendanceChoiceShown || AttendanceChangeable)
-        {
-            <FlowSegmented Filled="true" AriaLabel="@Localizer["Detail.AttendAria"].Value"
-                           Items="@AttendanceItems"
-                           ActiveIndex="@(ShownAttendanceMode == AttendanceMode.InPerson ? 0 : 1)"
-                           ActiveIndexChanged="@OnAttendanceSegment" />
-        }
-        <div class="ev-attend-row" data-testid="attendance-row">
-            <span class="ev-attend-name">@AttendanceRowName</span>
-            @if (!string.IsNullOrWhiteSpace(AttendanceRowAside))
-            {
-                <span class="ev-attend-aside">@AttendanceRowAside</span>
-            }
-        </div>
-    </div>
+    <FlowOS.Web.Components.Shared.AttendanceChoice Changeable="@(AttendanceChoiceShown || AttendanceChangeable)"
+                                                   Online="@(ShownAttendanceMode == AttendanceMode.Online)"
+                                                   OnlineChanged="@(online => OnAttendanceSegment(online ? 1 : 0))"
+                                                   HallSeatsLeft="@model.HallRemaining" HallName="@model.HallName"
+                                                   Address="@FollowerAddress" MeetingProvider="@model.MeetingProvider" />
 }
 </text>;
 

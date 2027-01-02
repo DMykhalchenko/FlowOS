@@ -2,6 +2,7 @@
 using System.Net;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.ClientHttp;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Xunit;
 
@@ -37,6 +38,24 @@ public sealed class HttpEventDetailClientTests
         Assert.Equal("/api/me/bookings", seen.Path);
         Assert.Contains(slot.ToString(), seen.Body);
         Assert.DoesNotContain(Anyone.Value.ToString(), seen.Body);
+    }
+
+    // #14075 — only the choice of a hybrid class is sent.
+    [Theory]
+    [InlineData(AttendanceMode.Online, "\"attendance\":\"Online\"")]
+    [InlineData(AttendanceMode.InPerson, "\"attendance\":\"InPerson\"")]
+    [InlineData(null, null)]
+    public async Task Register_SendsTheChoiceOfTheHallOrOnline(AttendanceMode? mode, string? sent)
+    {
+        var (client, server) = Build(HttpStatusCode.Created, "{\"status\":\"booked\",\"payment_due\":false}");
+
+        await client.RegisterAsync(Guid.NewGuid(), Anyone, BookingPayTiming.PayAfter, mode, CancellationToken.None);
+
+        var body = server.Seen.Single().Body;
+        if (sent is null)
+            Assert.DoesNotContain("attendance", body);
+        else
+            Assert.Contains(sent, body);
     }
 
     [Fact]

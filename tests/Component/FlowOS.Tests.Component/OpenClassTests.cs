@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
@@ -48,7 +49,7 @@ public sealed class OpenClassTests : FlowOSTestContext
 
     private void Answer(OpenClassDto? open) => _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(open);
 
-    private void Register(RegisterOutcome outcome) => _events.RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, Arg.Any<CancellationToken>()).Returns(outcome);
+    private void Register(RegisterOutcome outcome) => _events.RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, Arg.Any<AttendanceMode?>(), Arg.Any<CancellationToken>()).Returns(outcome);
 
     private IRenderedComponent<OpenClass> Draw(Func<Exception, bool>? onFailure = null) => Render<OpenClass>(p => p
         .Add(x => x.ActorId, _actor.Value).Add(x => x.SlotId, _slot).Add(x => x.OnFailure, onFailure)
@@ -96,9 +97,39 @@ public sealed class OpenClassTests : FlowOSTestContext
 
         await Press(Draw());
 
-        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, Arg.Any<CancellationToken>());
+        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, null, Arg.Any<CancellationToken>());
         Assert.Equal([owed], _booked);
         Assert.Empty(_web);
+    }
+
+    // #14075 (board OnlineHyb) — a hybrid class asks the hall or online; the hall while it has a seat.
+    [Theory]
+    [InlineData(4, null, AttendanceMode.InPerson)]
+    [InlineData(4, 1, AttendanceMode.Online)]
+    [InlineData(10, null, AttendanceMode.Online)]
+    [InlineData(10, 0, AttendanceMode.Online)]
+    public async Task AHybridClass_IsBookedForTheHallOrOnline(int hallBooked, int? pressed, AttendanceMode booked)
+    {
+        Answer(Open() with { IsHybrid = true, Booked = hallBooked, MeetingProvider = "Zoom" });
+        Register(RegisterOutcome.Booked);
+        var cut = Draw();
+        if (pressed is { } segment)
+            cut.FindAll("[data-testid=attendance-choice] button")[segment].Click();
+
+        var row = cut.Find("[data-testid=attendance-row]").TextContent;
+        Assert.Contains(booked == AttendanceMode.Online ? "Zoom" : "Зала 1", row);
+        Assert.Contains(hallBooked == 4 ? "6 seats" : "0 seats", cut.Find("[data-testid=attendance-choice]").TextContent);
+        await Press(cut);
+
+        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, booked, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AClassThatIsNotHybrid_AsksNothing()
+    {
+        Answer(Open());
+
+        Assert.Empty(Draw().FindAll("[data-testid=attendance-choice]"));
     }
 
     [Fact]
@@ -158,7 +189,7 @@ public sealed class OpenClassTests : FlowOSTestContext
         await Press(cut);
 
         Assert.Equal([$"/me/event/{_slot}"], _web);
-        await _events.DidNotReceiveWithAnyArgs().RegisterAsync(default, default, default, default);
+        await _events.DidNotReceiveWithAnyArgs().RegisterAsync(default, default, default, default, default);
     }
 
     [Theory]
@@ -206,7 +237,7 @@ public sealed class OpenClassTests : FlowOSTestContext
     public async Task AFailureTheHostAnswers_DrawsNoError()
     {
         Answer(Open());
-        _events.RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("signed out"));
+        _events.RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, null, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("signed out"));
         Exception? seen = null;
         var cut = Draw(e => { seen = e; return true; });
 
