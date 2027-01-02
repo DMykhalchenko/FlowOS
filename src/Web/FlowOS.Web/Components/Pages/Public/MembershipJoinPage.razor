@@ -5,18 +5,14 @@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Memberships
-@using FlowOS.Web.Profile
-@using FlowOS.Web.Scheduling
 @using FlowOS.Web.Security
 @inject IMembershipInviteClient Invites
 @inject IReleaseFlagGate ReleaseGate
 @inject GiftLinkRateLimiter RateLimiter
 @inject PublicBookingCircuitClientIp CircuitClientIp
 @inject IStringLocalizer<PublicResource> Localizer
-@inject StudioTime StudioTime
 @inject ILogger<MembershipJoinPage> Logger
 
 <PageTitle>@Localizer["MembershipJoin.PageTitle"] — FlowOS</PageTitle>
@@ -24,63 +20,7 @@
 @* The link is a bearer credential: never advertised (RobotsTxtEndpoints, SitemapPolicy), no analytics (AnalyticsRoutes), kept out of the logs (SecretPathRedactionEnricher). *@
 <HeadContent><meta name="robots" content="noindex, nofollow" /></HeadContent>
 
-@* DEC-451 (#13667) — boards MembershipJoin and DeskMembershipJoin; the refusals stand in the same frame, as the gift's (GiftRedeem*). *@
-<div class="mj-shell">
-    <header class="mj-top">
-        <a class="mj-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
-    </header>
-    @if (Verdict is { Refused: true })
-    {
-        @Head(Localizer["MembershipJoin.TooMany.Title"], Localizer["MembershipJoin.TooMany.Lead"])
-        <div class="mj-foot">@HomeKey()</div>
-    }
-    else if (_sheet is { } sheet)
-    {
-        @switch (sheet.State)
-        {
-            case MembershipInviteState.Offer:
-                @Head(Localizer["MembershipJoin.Title", sheet.OwnerName], Localizer["MembershipJoin.Where", sheet.SpaceName, Covers(sheet.Scope)])
-                <div class="mj-card">
-                    <div class="mj-card-eyebrow">@Localizer["MembershipJoin.CardEyebrow", sheet.SpaceName]</div>
-                    <div class="mj-card-title">@sheet.PlanName</div>
-                    <div class="mj-card-line">@(sheet.IsUnlimited
-                        ? Localizer["MembershipJoin.CardUnlimited", Day(sheet.ValidUntil)]
-                        : Localizer["MembershipJoin.CardLeft", sheet.Remaining, sheet.Total, Day(sheet.ValidUntil)])</div>
-                    <div class="mj-card-note">@Localizer["MembershipJoin.CardNote", sheet.OwnerName]</div>
-                </div>
-                <div class="mj-rows">
-                    <div class="mj-row"><span class="mj-row-label">@Localizer["MembershipJoin.ValidUntil"]</span><span class="mj-row-value">@Day(sheet.ValidUntil)</span></div>
-                    <div class="mj-row"><span class="mj-row-label">@Localizer["MembershipJoin.Sees", sheet.OwnerName]</span><span class="mj-row-value">@Localizer["MembershipJoin.SeesValue"]</span></div>
-                </div>
-                <p class="mj-note">@Localizer["MembershipJoin.Privacy", sheet.OwnerName]</p>
-                <div class="mj-foot">
-                    @if (_failed)
-                    {
-                        <p class="mj-note mj-note--alert" role="alert">@Localizer["MembershipJoin.Failed"]</p>
-                    }
-                    <p class="mj-consent">@Localizer["MembershipJoin.Consent.Before"]<a href="/terms">@Localizer["MembershipJoin.Consent.Terms"]</a>@Localizer["MembershipJoin.Consent.Between"]<a href="/refund-policy">@Localizer["MembershipJoin.Consent.Rules"]</a>.</p>
-                    @if (_actor is null)
-                    {
-                        <a class="mj-key" href="@SignInUrl">@Localizer["MembershipJoin.SignIn"]</a>
-                    }
-                    else
-                    {
-                        <span class="mj-join" data-action="join"><FlowButton Class="mj-key" Disabled="@_joining" Text="@Localizer["MembershipJoin.Join"]" Click="JoinAsync" /></span>
-                    }
-                </div>
-                break;
-            case MembershipInviteState.Joined:
-            case MembershipInviteState.AlreadyOn:
-                @Head(Localizer[$"MembershipJoin.{sheet.State}.Title"], Localizer[$"MembershipJoin.{sheet.State}.Lead"])
-                <div class="mj-foot"><a class="mj-key" href="/me/memberships">@Localizer["MembershipJoin.Mine"]</a></div>
-                break;
-            default:
-                @Head(Localizer[$"MembershipJoin.{sheet.State}.Title"], Localizer[$"MembershipJoin.{sheet.State}.Lead"])
-                <div class="mj-foot">@HomeKey()</div>
-                break;
-        }
-    }
-</div>
+<MembershipJoinView Sheet="_sheet" Failed="_failed" Busy="_joining" SignInUrl="@SignInUrl" OnJoin="JoinAsync" />
 
 @code {
     [Parameter] public string Code { get; set; } = string.Empty;
@@ -96,14 +36,17 @@
     private bool _joining;
     private bool _failed;
 
-    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/m/{Code}")}";
+    private string? SignInUrl => _actor is not null ? null : $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/m/{Code}")}";
 
     protected override async Task OnInitializedAsync()
     {
         // Before any lookup: a refused source learns nothing about whether a code exists.
         Verdict = LinkVerdict.Judge(Verdict, Code, RequestContext, CircuitClientIp.Value, RateLimiter.TryAcquireLookup);
         if (Verdict.Refused)
+        {
+            _sheet = MembershipInviteSheet.TooMany;
             return;
+        }
 
         // Dark, the address answers like a link that never existed.
         if (!ReleaseGate.IsEnabled(ReleaseFlags.MembershipsShared))
@@ -148,16 +91,4 @@
             _joining = false;
         }
     }
-
-    private string Covers(PlanScope scope) => StudioPlanTerms.ScopeLine(scope, Localizer).Replace(" · ", ", ");
-
-    private string Day(DateTimeOffset instant) => instant.UtcDateTime.ToString("d MMMM");
-
-    private RenderFragment Head(string title, string lead) => @<div class="mj-head">
-        <div class="mj-eyebrow">@Localizer["MembershipJoin.Eyebrow"]</div>
-        <h1 class="mj-title">@title</h1>
-        <p class="mj-lead">@lead</p>
-    </div>;
-
-    private RenderFragment HomeKey() => @<a class="mj-key mj-key--quiet" href="/">@Localizer["MembershipJoin.Home"]</a>;
 }
