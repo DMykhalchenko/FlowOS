@@ -19,7 +19,7 @@
                 title="@k.Title" data-dock-role="@k.Role" aria-label="@k.Label"
                 disabled="@(!k.Enabled)" aria-haspopup="@(k.Menu is null ? null : "menu")" aria-expanded="@(k.Menu is null ? null : (IsOpen(k) ? "true" : "false"))"
                 @onclick="@(() => HandleKey(k))">
-            <span class="ar-circle">@if (k.Glyph is not null) { @k.Glyph } else { <FlowIcon Name="@IconFor(k)" Size="@(Variant switch { "foot" => 24, "column" => 20, _ => 22 })" /> }</span>
+            <span class="ar-circle">@(k.Glyph ?? IconOf(k))</span>
             <span class="ar-label">@(k.VisibleLabel ?? k.Label)</span>
         </button>
     }
@@ -42,6 +42,8 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<DockKey> Keys { get; set; } = [];
+
+    private RenderFragment IconOf(DockKey key) => @<FlowIcon Name="@IconFor(key)" Size="@(Variant switch { "foot" => 24, "column" => 20, _ => 22 })" />;
 
     /// <summary>"foot" — the foot of a desktop panel (52 px keys); "dock" — the phone's contextual dock (46 px keys); "column" — the tools beside a picture, one under another (44 px keys, #14115, board EventStory).</summary>
     [Parameter] public string Variant { get; set; } = "dock";

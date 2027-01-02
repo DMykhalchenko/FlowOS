@@ -220,7 +220,7 @@ else
 
     private void PhotoKept() => Model.SetPhoto(NextPhoto);
 
-    private async Task SaveAsync() => Say(_picture is null ? null : await _picture.SaveAsync());
+    private async Task SaveAsync() => Say(_picture is null ? null : await _picture.DownloadAsync());
 
     private async Task ShareAsync()
     {

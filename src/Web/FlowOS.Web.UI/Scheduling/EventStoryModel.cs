@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Web.Scheduling;
 
-// #14115 (boards EventStory*, DeskEventStory) — what the teacher chose for the picture of her class. Nothing here is stored: the picture is drawn in the browser (wwwroot/js/story-card.js).
+// #14115 (boards EventStory*, DeskEventStory) — what the teacher chose for the picture of her class. Nothing here is stored: the picture is drawn in the browser (the module story-card).
 public enum StoryFont { Gentle, Plain, Bold }
 
 public enum StoryInk { White, Sand, LightGreen, Dark }

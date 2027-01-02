@@ -27,7 +27,7 @@
 }
 @foreach (var child in Family.Children.Where(c => c.BookingId is null))
 {
-    <div class="fbl-row" data-testid="family-row-child" @key="child.ClientId"><span class="fbl-name">@Localizer["Family.Who.Child", child.Name]</span>@BookKey</div>
+    <div class="fbl-row" data-testid="family-row-child" @key="child.ClientId"><span class="fbl-name">@Localizer["Family.Who.Child", child.Name]</span>@(HallFull ? null : BookKey)</div>
 }
 @if (!Family.Unlimited && Drawn > 0)
 {
@@ -38,6 +38,8 @@
     [Parameter, EditorRequired] public FamilyBooking Family { get; set; } = default!;
     [Parameter] public bool OwnBooked { get; set; }
     [Parameter] public bool CanBook { get; set; }
+    /// <summary>Of a hybrid class the hall has no seat: a child, who comes to the hall, has no key; the person's own stays.</summary>
+    [Parameter] public bool HallFull { get; set; }
     [Parameter] public bool CanCancel { get; set; }
     [Parameter] public EventCallback OnBook { get; set; }
     [Parameter] public EventCallback<FamilyChild> OnCancel { get; set; }

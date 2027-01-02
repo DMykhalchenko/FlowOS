@@ -31,6 +31,8 @@ public sealed class MySettingsClientTests
 
     private readonly ITelegramConnectClient _telegram = Substitute.For<ITelegramConnectClient>();
     private readonly ICrmAdminClient _crm = Substitute.For<ICrmAdminClient>();
+    private readonly IPersonFactsReader _people = Substitute.For<IPersonFactsReader>();
+    private readonly FakePersonAvatarClient _photos = new();
     private readonly MySettingsClient _client;
 
     public MySettingsClientTests()
@@ -49,8 +51,20 @@ public sealed class MySettingsClientTests
         shared[Arg.Any<string>()].Returns(c => new LocalizedString(c.Arg<string>(), c.Arg<string>()));
 
         var scopes = new ServiceCollection().AddSingleton(bots).AddSingleton(Substitute.For<ITelegramIdentityBindingRepository>()).BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
-        _client = new MySettingsClient(Substitute.For<IPractitionerClient>(), Substitute.For<IStudentClient>(), Substitute.For<IPersonFactsReader>(), Substitute.For<ICityReference>(),
+        _client = new MySettingsClient(Substitute.For<IPractitionerClient>(), Substitute.For<IStudentClient>(), _people, _photos, Substitute.For<ICityReference>(),
             notifications, _telegram, messenger, _crm, scopes, TimeProvider.System, text, shared);
+    }
+
+    // #14123 — the answer is what stands, read back after the change.
+    [Fact]
+    public async Task APhoto_IsKept_AndRemoved_AndTheAnswerIsWhatStands()
+    {
+        _people.ReadAsync(Actor, Arg.Any<CancellationToken>()).Returns(new PersonFacts("Олена", "О", "/media/stands"));
+
+        Assert.Equal(new PhotoSaved("/media/stands"), await _client.SavePhotoAsync(Actor, "image/png", [1], CancellationToken.None));
+        Assert.Equal("image/png", _photos.LastSetContentType);
+        Assert.Equal(new PhotoSaved("/media/stands"), await _client.RemovePhotoAsync(Actor, CancellationToken.None));
+        Assert.Equal(1, _photos.ClearCalls);
     }
 
     [Fact]

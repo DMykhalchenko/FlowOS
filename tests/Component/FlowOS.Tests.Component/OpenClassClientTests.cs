@@ -30,14 +30,12 @@ public sealed class OpenClassClientTests
     private readonly Guid _space = Guid.NewGuid();
     private readonly IEventDetailClient _events = Substitute.For<IEventDetailClient>();
     private readonly IEventAccessClient _access = Substitute.For<IEventAccessClient>();
-    private readonly IFamilyBookingClient _families = Substitute.For<IFamilyBookingClient>();
     private readonly IBookingContactClient _contacts = Substitute.For<IBookingContactClient>();
     private readonly FlowOS.Web.Telegram.ITelegramConnectClient _telegram = Substitute.For<FlowOS.Web.Telegram.ITelegramConnectClient>();
 
     public OpenClassClientTests()
     {
         _access.GetAsync(default, default, default).ReturnsForAnyArgs(EventAccessResult.Nothing);
-        _families.GetAsync(default, default, default).ReturnsForAnyArgs((FamilyBooking?)null);
         _contacts.GetAsync(default, default, default, default).ReturnsForAnyArgs(BookingContactLine.None);
         _events.GetMyOfferAsync(default, default, default).ReturnsForAnyArgs((StudentSeatOfferDto?)null);
         _events.GetMyQueueEntryAsync(default, default, default).ReturnsForAnyArgs((StudentQueuedEntryDto?)null);
@@ -52,7 +50,7 @@ public sealed class OpenClassClientTests
     private async Task<OpenClassDto?> Read(EventDetailViewModel? model)
     {
         _events.GetAsync(default, default).ReturnsForAnyArgs(model);
-        return await new OpenClassClient(_events, _access, _families, _contacts, _telegram, new StoppedClock(), NullLogger<OpenClassClient>.Instance)
+        return await new OpenClassClient(_events, _access, _contacts, _telegram, new StoppedClock(), NullLogger<OpenClassClient>.Instance)
             .GetAsync(_actor, model?.SlotId ?? Guid.NewGuid(), CancellationToken.None);
     }
 
@@ -92,7 +90,6 @@ public sealed class OpenClassClientTests
         { "waits", OpenClassAction.Waiting },
         { "no-space-not-open", OpenClassAction.None },
         { "no-space-full", OpenClassAction.None },
-        { "family", OpenClassAction.BookOnWeb },
     };
 
     [Theory]
@@ -107,8 +104,6 @@ public sealed class OpenClassClientTests
             _events.GetMyOfferAsync(id, _actor, Arg.Any<CancellationToken>()).Returns(new StudentSeatOfferDto(Guid.NewGuid(), _space, id, Now.AddHours(1)));
         if (which is "waits")
             _events.GetMyQueueEntryAsync(id, _actor, Arg.Any<CancellationToken>()).Returns(new StudentQueuedEntryDto(Guid.NewGuid(), _space, "x", id, "x", model.StartUtc, model.EndUtc, 2));
-        if (which == "family")
-            _families.GetAsync(id, _actor, Arg.Any<CancellationToken>()).Returns(new FamilyBooking("Сімейний", 8, 8, false, true, []));
 
         var open = await Read(which switch
         {
@@ -194,7 +189,6 @@ public sealed class OpenClassClientTests
         Assert.Equal((OpenClassAction.Book, payment), (open!.Action, open.Payment));
         Assert.Equal((null, "Марія Бондар", "Стрийський парк"), (open.PhoneSeenBySpace, open.PhoneSeenByTeacher, open.Address));
         await _events.DidNotReceiveWithAnyArgs().HasUsableMembershipAsync(default, default, default, default);
-        await _families.DidNotReceiveWithAnyArgs().GetAsync(default, default, default);
     }
 
     [Theory]

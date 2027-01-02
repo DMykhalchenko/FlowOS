@@ -47,6 +47,9 @@ public static class FirstPartyApiEndpoints
         app.MapDelete("/api/me/queue/{entryId:guid}", LeaveQueueAsync).AllowAnonymous();
         app.MapDelete("/api/me/classes/{slotId:guid}/offer/{entryId:guid}", DeclineOfferAsync).AllowAnonymous();
         FirstPartyBookedClassEndpoints.Map(app);
+        app.MapGet("/api/me/classes/{slotId:guid}/family", ReadFamilyAsync).AllowAnonymous();
+        app.MapPost("/api/me/classes/{slotId:guid}/family", BookFamilyAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/classes/{slotId:guid}/family/{bookingId:guid}", CancelFamilyAsync).AllowAnonymous();
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         app.MapGet("/api/me/actions", ListActionsAsync).AllowAnonymous();
         app.MapGet("/api/me/calendar", ReadCalendarAsync).AllowAnonymous();
@@ -298,6 +301,51 @@ public static class FirstPartyApiEndpoints
         return await events.DeclineMyOfferAsync(slotId, entryId, caller.ActorId, http.RequestAborted) ? Results.NoContent() : Refused("not_found", StatusCodes.Status404NotFound);
     }
 
+    // #14075 / DEC-451 — who of the caller's shared membership can be booked on the class. The membership and its children are the caller's own: no one else's is read.
+    private static async Task<IResult> ReadFamilyAsync(
+        Guid slotId, HttpContext http, ResolveFirstPartyCallerHandler callers, IFamilyBookingClient families, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        return await families.GetAsync(slotId, caller.ActorId, http.RequestAborted) is { } family
+            ? Results.Json(family, FirstPartyJson.Options)
+            : Refused("not_found", StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> BookFamilyAsync(
+        Guid slotId, HttpContext http, ResolveFirstPartyCallerHandler callers, IFamilyBookingClient families, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        var request = await BodyAsync<BookFamilyRequest>(http);
+        if (request?.Children is not { Count: > 0 and <= MaxFamilyBooking } children)
+            return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+        // A person who is not of the caller's membership refuses the whole request: nobody is booked for them.
+        if (await families.GetAsync(slotId, caller.ActorId, http.RequestAborted) is not { } family || children.Any(id => family.Children.All(c => c.ClientId != id)))
+            return Refused("not_found", StatusCodes.Status404NotFound);
+
+        var booked = await families.BookAsync(slotId, caller.ActorId, children, http.RequestAborted);
+        return Results.Json(new Dictionary<string, object> { ["booked"] = booked });
+    }
+
+    private static async Task<IResult> CancelFamilyAsync(
+        Guid slotId, Guid bookingId, HttpContext http, ResolveFirstPartyCallerHandler callers, IFamilyBookingClient families, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        if (await families.GetAsync(slotId, caller.ActorId, http.RequestAborted) is not { } family || family.Children.All(c => c.BookingId != bookingId))
+            return Refused("not_found", StatusCodes.Status404NotFound);
+
+        return Cancelled(await families.CancelAsync(slotId, caller.ActorId, bookingId, http.RequestAborted));
+    }
+
     // #13836 — «Наступне заняття». Nothing to offer is an ordinary answer, not an error: 204.
     private static async Task<IResult> ReadNextClassAsync(
         HttpContext http, ResolveFirstPartyCallerHandler callers, INextClassClient next, PublicApiLimits ipLimits, FirstPartyLimits limits)
@@ -334,15 +382,16 @@ public static class FirstPartyApiEndpoints
         if (own is null)
             return Refused("not_found", StatusCodes.Status404NotFound);
 
-        var outcome = await events.CancelAsync(own.SlotId, own.BookingId, "student_cancelled", http.RequestAborted);
-        return outcome switch
-        {
-            CancelOutcome.Cancelled => Results.Json(new Dictionary<string, object> { ["status"] = "cancelled", ["refund_kept"] = false }),
-            CancelOutcome.CancelledWithoutRefund => Results.Json(new Dictionary<string, object> { ["status"] = "cancelled", ["refund_kept"] = true }),
-            CancelOutcome.ClassStarted => Refused("class_started", StatusCodes.Status409Conflict),
-            _ => Refused("cancel_failed", StatusCodes.Status400BadRequest),
-        };
+        return Cancelled(await events.CancelAsync(own.SlotId, own.BookingId, "student_cancelled", http.RequestAborted));
     }
+
+    private static IResult Cancelled(CancelOutcome outcome) => outcome switch
+    {
+        CancelOutcome.Cancelled => Results.Json(new Dictionary<string, object> { ["status"] = "cancelled", ["refund_kept"] = false }),
+        CancelOutcome.CancelledWithoutRefund => Results.Json(new Dictionary<string, object> { ["status"] = "cancelled", ["refund_kept"] = true }),
+        CancelOutcome.ClassStarted => Refused("class_started", StatusCodes.Status409Conflict),
+        _ => Refused("cancel_failed", StatusCodes.Status400BadRequest),
+    };
 
     // net11 3.7 (#11872): the shell's FCM or APNs token. The session is the CALLER'S own (the bearer token's), never a path or body value, so a device can only ever register
     // or remove its own token. What a request can carry is checked here; the aggregate guards only against a caller's own mistake.
@@ -587,6 +636,11 @@ public static class FirstPartyApiEndpoints
         [property: System.Text.Json.Serialization.JsonPropertyName("token")] string? Token);
 
     private sealed record TrustSignalRequest(Guid? Subject, ActRole? EdgeKind, TrustSentiment? Sentiment);
+
+    // A membership holds a few people; a longer list is not a family.
+    private const int MaxFamilyBooking = 20;
+
+    private sealed record BookFamilyRequest([property: System.Text.Json.Serialization.JsonPropertyName("children")] IReadOnlyList<Guid>? Children);
 
     private sealed record BookRequest(
         [property: System.Text.Json.Serialization.JsonPropertyName("slot_id")] Guid SlotId,

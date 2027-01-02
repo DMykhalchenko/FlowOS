@@ -25,9 +25,9 @@ public sealed class MySettingsScreensTests : FlowOSTestContext
 
     private PlatformActorId Actor => new(_actor);
 
-    private IRenderedComponent<MyProfileFields> DrawProfile(Action? saved = null, Func<Exception, bool>? failure = null)
+    private IRenderedComponent<MyProfileFields> DrawProfile(Action? saved = null, Func<Exception, bool>? failure = null, string? photo = null)
     {
-        _settings.GetProfileAsync(Actor, Arg.Any<CancellationToken>()).Returns(new MyProfile("Olena", "Kyiv", "O", null));
+        _settings.GetProfileAsync(Actor, Arg.Any<CancellationToken>()).Returns(new MyProfile("Olena", "Kyiv", "O", photo));
         return Render<MyProfileFields>(p => p.Add(x => x.ActorId, _actor).Add(x => x.OnSaved, () => saved?.Invoke()).Add(x => x.OnFailure, failure));
     }
 
@@ -78,6 +78,91 @@ public sealed class MySettingsScreensTests : FlowOSTestContext
         var answered = DrawProfile(failure: _ => true);
         answered.Find("input[name=Location]").Change("Lviv");
         Assert.Empty(answered.FindAll("[role=alert]"));
+    }
+
+    // #14123 (boards SettingsAvatar, SettingsAvatarEmpty, UploadCropAvatar) — the photo is changed in the app itself, by the same sheet as on the web.
+    [Fact]
+    public void TheFramedPhoto_IsSaved_AndStandsInTheSheetAndInTheRow()
+    {
+        var told = 0;
+        byte[]? sent = null;
+        _settings.SavePhotoAsync(Actor, "image/jpeg", Arg.Do<byte[]>(b => sent = b), Arg.Any<CancellationToken>()).Returns(new PhotoSaved("https://host/media/new"));
+        var cut = DrawProfile(() => told++);
+
+        PickAPhoto(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("https://host/media/new", cut.Find(".fsh-sheet .pinf-avatar-img").GetAttribute("src")));
+        Assert.Equal("https://host/media/new", cut.Find(".mpf-photo img").GetAttribute("src"));
+        Assert.Equal("cropped"u8.ToArray(), sent);
+        Assert.Equal(1, told);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public void ARefusedPhoto_SaysWhyInTheSheet_AndTheOldOneStands()
+    {
+        var told = 0;
+        _settings.SavePhotoAsync(Actor, Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(new PhotoSaved(null, "Too large."));
+        var cut = DrawProfile(() => told++);
+
+        PickAPhoto(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("Too large.", cut.Find(".fsh-sheet [role=alert]").TextContent));
+        Assert.Empty(cut.FindAll(".pinf-avatar-img"));
+        Assert.Equal(0, told);
+    }
+
+    [Fact]
+    public void AFailedPhoto_IsSaidInTheSheet_UnlessTheHostAnsweredIt()
+    {
+        _settings.SavePhotoAsync(Actor, Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException());
+
+        var cut = DrawProfile();
+        PickAPhoto(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsh-sheet [role=alert]")));
+
+        var asked = 0;
+        var answered = DrawProfile(failure: _ => ++asked > 0);
+        PickAPhoto(answered);
+        answered.WaitForAssertion(() => Assert.Equal(1, asked));
+        Assert.Empty(answered.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public void ThePhoto_IsRemoved_AndTheLetterStandsInItsPlace()
+    {
+        _settings.RemovePhotoAsync(Actor, Arg.Any<CancellationToken>()).Returns(new PhotoSaved(null));
+        var cut = DrawProfile(photo: "https://host/media/old");
+        cut.Find("[data-testid=settings-photo]").Click();
+
+        cut.Find(".pinf-avatar-remove").Click();
+
+        Assert.Empty(cut.FindAll(".pinf-avatar-img, .pinf-avatar-remove, .mpf-photo img"));
+        Assert.Equal("O", cut.Find(".fsh-sheet .pinf-avatar-initial").TextContent);
+    }
+
+    [Fact]
+    public void DoneOfTheDock_ClosesTheSheet_AndLeavesTheDockAsItWas()
+    {
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        var cut = DrawProfile();
+        Assert.Null(dock.Current);
+        cut.Find("[data-testid=settings-photo]").Click();
+
+        cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!).OnClick.InvokeAsync());
+
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.Null(dock.Current);
+    }
+
+    private void PickAPhoto(IRenderedComponent<MyProfileFields> cut)
+    {
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
+        cut.Find("[data-testid=settings-photo]").Click();
+        cut.FindComponent<Microsoft.AspNetCore.Components.Forms.InputFile>().UploadFiles(InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-crop-acts")));
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
     }
 
     [Theory]

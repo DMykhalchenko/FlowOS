@@ -82,6 +82,8 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "GET", "/api/me/settings/profile" },
         { "PUT", "/api/me/settings/name" },
         { "PUT", "/api/me/settings/city" },
+        { "PUT", "/api/me/settings/photo" },
+        { "DELETE", "/api/me/settings/photo" },
         { "GET", "/api/me/settings/notices?zone=Europe/Kyiv" },
         { "POST", "/api/me/settings/notices/link" },
         { "PUT", "/api/me/settings/quiet-hours" },
@@ -446,6 +448,61 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         var bookings = after.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>();
         var kept = await bookings.Database.SqlQuery<int>($"SELECT attendance_mode AS \"Value\" FROM booking.bookings WHERE slot_id = {slotId}").ToListAsync();
         Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept);
+    }
+
+    // #14075 / DEC-451 — the owner of a shared membership books a class for their child in the app; a person who is not of the membership is refused, and so is another account.
+    [Fact]
+    public async Task AChildOfTheCallersMembership_IsBookedAndCancelled_AndNobodyElse()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Shared", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        var path = $"/api/me/classes/{slotId}/family";
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+
+        var childId = await SeedSharedMembershipAsync(factory, student.UserId);
+
+        using var family = await Json(await SendAsync(client, "GET", path, student.Access));
+        Assert.Equal(childId, Assert.Single(family.RootElement.GetProperty("children").EnumerateArray().ToList()).GetProperty("clientId").GetGuid());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path, student.Access, "{\"children\":[]}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path, stranger.Access, $"{{\"children\":[\"{childId}\"]}}")).StatusCode);
+        // One stranger in the list refuses the whole request: the child is not booked either.
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path, student.Access, $"{{\"children\":[\"{childId}\",\"{Guid.NewGuid()}\"]}}")).StatusCode);
+
+        using var booked = await Json(await PostJsonAsync(client, path, student.Access, $"{{\"children\":[\"{childId}\"]}}"));
+        Assert.Equal(1, booked.RootElement.GetProperty("booked").GetInt32());
+        using var again = await Json(await PostJsonAsync(client, path, student.Access, $"{{\"children\":[\"{childId}\"]}}"));
+        Assert.Equal(0, again.RootElement.GetProperty("booked").GetInt32());
+
+        using var after = await Json(await SendAsync(client, "GET", path, student.Access));
+        var bookingId = Assert.Single(after.RootElement.GetProperty("children").EnumerateArray().ToList()).GetProperty("bookingId").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/{bookingId}", stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/{Guid.NewGuid()}", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", $"{path}/{bookingId}", student.Access)).StatusCode);
+    }
+
+    private static async Task<Guid> SeedSharedMembershipAsync(FirstPartyHost factory, Guid person)
+    {
+        using var scope = factory.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var clients = sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.IClientRepository>();
+        var me = (await clients.GetByLinkedActorAcrossTenantsAsync(PlatformActorId.From(person), CancellationToken.None))[0];
+        var child = FlowOS.Modules.CRM.Domain.Aggregates.Client.Create(me.TenantId, "Марко", "Коваль", gdprConsentGiven: true);
+        await clients.AddAsync(child, CancellationToken.None);
+        await clients.SaveChangesAsync(CancellationToken.None);
+
+        var membership = FlowOS.Modules.Memberships.Domain.Aggregates.Membership.Create(
+            me.TenantId, new FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId(me.Id.Value), "Сімейний", 8, now.AddDays(-1), now.AddDays(90), seats: 3, allowsChildren: true);
+        membership.AddMember(new FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId(child.Id.Value), isChild: true, now);
+        var memberships = sp.GetRequiredService<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
+        await memberships.AddAsync(membership, CancellationToken.None);
+        await memberships.SaveChangesAsync(CancellationToken.None);
+        return child.Id.Value;
     }
 
     // #13903 — «Мої оплати» of the app: the payments and the waiting order are the caller's own, and another person cannot cancel the order.
@@ -2697,6 +2754,9 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
 
         Assert.NotEmpty(cells.RootElement.EnumerateArray());
         Assert.Contains(found.RootElement.EnumerateArray(), h => h.GetProperty("count").GetInt32() > 0 && h.GetProperty("top").GetArrayLength() > 0);
+        // #14125: the app opens a found class by itself.
+        Assert.Contains(found.RootElement.EnumerateArray().Single(h => h.GetProperty("groupId").GetString() == "actual").GetProperty("top").EnumerateArray(),
+            r => r.GetProperty("href").GetString() == $"/me/event/{slot.GetProperty("id").GetGuid()}");
         Assert.Empty(theirs.RootElement.EnumerateArray());
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/menu/cells")).StatusCode);
         foreach (var refused in new[] { "{}", "{\"query\":\" \"}", JsonSerializer.Serialize(new { query = new string('a', 101) }) })
@@ -2964,6 +3024,54 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             using var answer = await Json(await SendAsync(client, "GET", "/api/me/settings/profile", token));
             return (answer.RootElement.GetProperty("name").GetString(), answer.RootElement.GetProperty("city").GetString());
         }
+    }
+
+    // #14123 — the photo of the token's person: kept, refused in words with the old one left standing, and taken away.
+    [Fact]
+    public async Task ThePhoto_IsTheCallersOwn_AndWhatIsRefusedLeavesTheOldOne()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        byte[] face = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+
+        var (kept, none) = await ChangeAsync(person.Access, HttpMethod.Put, face, "image/jpeg");
+        Assert.StartsWith("/media/", kept, StringComparison.Ordinal);
+        Assert.Null(none);
+        Assert.Equal(kept, await ReadPhotoAsync(person.Access));
+        Assert.Null(await ReadPhotoAsync(other.Access));
+
+        foreach (var (bytes, kind) in new[] { (face, "application/pdf"), (face, null), ([], "image/jpeg"), (new byte[(10 * 1024 * 1024) + 1], "image/jpeg") })
+        {
+            var (stands, refusal) = await ChangeAsync(person.Access, HttpMethod.Put, bytes, kind);
+            Assert.Equal(kept, stands);
+            Assert.False(string.IsNullOrWhiteSpace(refusal));
+        }
+
+        Assert.Equal((null, null), await ChangeAsync(person.Access, HttpMethod.Delete, null, null));
+        Assert.Null(await ReadPhotoAsync(person.Access));
+
+        async Task<(string? Photo, string? Refusal)> ChangeAsync(string token, HttpMethod method, byte[]? bytes, string? kind)
+        {
+            var request = new HttpRequestMessage(method, "/api/me/settings/photo") { Content = bytes is null ? null : new ByteArrayContent(bytes) };
+            if (kind is not null)
+                request.Content!.Headers.ContentType = new MediaTypeHeaderValue(kind);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.AcceptLanguage.ParseAdd("uk");
+            var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var answer = await Json(response);
+            return (Text(answer, "photoSrc"), Text(answer, "refusal"));
+        }
+
+        async Task<string?> ReadPhotoAsync(string token)
+        {
+            using var answer = await Json(await SendAsync(client, "GET", "/api/me/settings/profile", token));
+            return Text(answer, "photoSrc");
+        }
+
+        static string? Text(JsonDocument answer, string name) => answer.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
     }
 
     [Fact]

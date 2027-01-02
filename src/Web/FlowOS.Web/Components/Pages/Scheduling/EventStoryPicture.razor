@@ -4,7 +4,7 @@
 @inject ILogger<EventStoryPicture> Logger
 @implements IAsyncDisposable
 
-@* #14115 (boards EventCreated, EventStory*) — the 9:16 picture, drawn by wwwroot/js/story-card.js on a canvas: the small one of the row, the preview of a step, or the one that is dragged, saved and shared (OnMoved set). *@
+@* #14115 (boards EventCreated, EventStory*) — the 9:16 picture, drawn by the module story-card on a canvas: the small one of the row, the preview of a step, or the one that is dragged, saved and shared (OnMoved set). *@
 <canvas @ref="_canvas" class="esp @Class" width="1080" height="1920" role="img" aria-label="@Label" data-no-swipe="@OnMoved.HasDelegate"></canvas>
 
 @code {
@@ -41,7 +41,7 @@
     /// <summary>«shared», «cancelled», «unsupported» or «failed»; null when the script is not there.</summary>
     public async Task<string?> ShareAsync() => await OptionalJsModule.InvokeAsync<string>(_module, Logger, "share", _canvas);
 
-    public async Task<string?> SaveAsync() => await OptionalJsModule.InvokeAsync<string>(_module, Logger, "save", _canvas);
+    public async Task<string?> DownloadAsync() => await OptionalJsModule.InvokeAsync<string>(_module, Logger, "save", _canvas);
 
     [JSInvokable]
     public Task TextMoved(double x, double y) => InvokeAsync(() => OnMoved.InvokeAsync((x, y)));
