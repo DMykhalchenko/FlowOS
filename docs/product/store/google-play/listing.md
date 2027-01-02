@@ -2,7 +2,7 @@
 
 Trace ID: N/A - native shell, DEC-438, ADR-0032
 
-Texts to paste into Play Console and an answer for each form, with the place in the code it comes from. Facts were read again on 2027-01-02 at `07b3ecac18`. When the app starts to send something new, this file changes in the same PR: the data form must match the app, and the store checks it.
+Texts to paste into Play Console and an answer for each form, with the place in the code it comes from. Facts were read again on 2027-01-02 at `6a94363331`. When the app starts to send something new, this file changes in the same PR: the data form must match the app, and the store checks it.
 
 ## Texts
 
@@ -114,12 +114,13 @@ The screenshots are the app's own page on a real phone (Galaxy S9, 2026-12-30), 
 | Approximate location | Yes | No | Optional | App functionality | Only the city a person types, `PUT /api/me/settings/city`, and the city and district of a request. The app reads no location of the phone. Google's definition gives «the city a user is in» as its example, so the wide answer is yes |
 | Other in-app messages | Yes | No | Optional | App functionality | Messages to a teacher, a space and the support of FlowOS, `/api/me/conversations`, `/api/me/people`, `/api/me/spaces`, `/api/me/support` |
 | Other user-generated content | Yes | No | Optional | App functionality | The note of a booking, a request for a class, message templates, feedback about FlowOS |
+| Photos | Yes | No | Optional | App functionality, account management | The picture a person chooses for their account, `PUT /api/me/settings/photo`; the same page removes it. The app reads no other picture of the phone |
 | Purchase history | Yes | No | Optional | App functionality | `/api/me/payments`, `/api/me/orders`, `/api/me/memberships` |
 | App interactions | Yes | No | Optional | App functionality | Bookings, moves and cancellations, the waiting list, followed teachers, steps of a learning plan, the answers after a class, what has been read |
 | In-app search history | Yes | No | Optional | App functionality | The words typed in the search of the menu and of a conversation go to the platform for the answer, `POST /api/me/menu/search` |
 | Device or other IDs | Yes | No | Required | App functionality, security | Random install id (`ShellDeviceId.cs`), push token (`HttpShellPushTokens.cs`), and the installation id the Firebase library makes for itself |
 
-Not collected: the location of the phone, contacts, photos, files, the phone's calendar, audio, card details, health and fitness data, crash logs, diagnostics. Photos join the table with the pull request that lets the app change the person's photo (#14123).
+Not collected: the location of the phone, contacts, files, the phone's calendar, audio, card details, health and fitness data, crash logs, diagnostics.
 
 «Shared: no» for a teacher or a space that sees a name, a message or a booking: the person sends it to them, and Google does not count what a person knowingly sends as sharing.
 
@@ -164,6 +165,6 @@ Google's pages named here were read on 2027-01-02. The internal test does not wa
 
 **2. Payments for online classes.** [Google's payment rule](https://support.google.com/googleplay/android-developer/answer/9858738) keeps its own billing away from goods and services received in person, so classes in a hall, their memberships and a studio's goods may be paid for on our page. [Its explanations](https://support.google.com/googleplay/android-developer/answer/10281818) also allow a live lesson between two people without a recording. They say nothing that frees a live online class for a **group**, or a membership that covers one: Google may ask for its own billing there. The simplest safe choice for the first version is that the app books such a class and does not open its payment. The owner decides.
 
-**3. The privacy policy.** Its section «Мобільний застосунок» was written for the first version. It says that settings open on the website and that the app sends bookings and cancellations only. The app now also sends the name, the city, messages, notes, requests for a class and feedback. The store compares the policy with the data form, so the section needs a new version and the owner's yes.
+**3. The privacy policy.** Its section «Мобільний застосунок» was written for the first version. It says that settings open on the website and that the app sends bookings and cancellations only. The app now also sends the name, the person's photo, the city, messages, notes, requests for a class and feedback. The store compares the policy with the data form, so the section needs a new version and the owner's yes.
 
 **4. The reviewer's account.** The reviewer signs in on the live site, so the demo studio, its classes, the conversation and the account must exist there. Creating them is the owner's step, done through the product.
