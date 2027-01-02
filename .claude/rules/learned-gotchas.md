@@ -24,6 +24,9 @@ dropped at the weekly review.
 
 ## Entries
 
+### The app has no CSP: a `javascript:` link or `iframe` the site refuses runs there
+- **Check:** in a view moved to the library judge each `href`/`src` a person typed (#14088). 2027-01-02 · Tesseract
+
 ### The built image run locally in Development fails its seed scenarios with «permission denied» on the key ring
 - **Cause / check:** the image's user cannot write `/app/.flowos`; run it with `--tmpfs /app/.flowos:rw,mode=1777`.
 - 2026-12-25 · Tesseract
