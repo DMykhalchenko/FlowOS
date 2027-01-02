@@ -18,16 +18,16 @@ public static class ShellTarget
     // «Налаштування» (#13890): the list and the categories the app has; any other category, and the settings of a place, are the web's.
     private static readonly HashSet<string> s_settings = new(StringComparer.OrdinalIgnoreCase) { "", "?active=profile", "?active=notifications", "?active=security", "?active=privacy" };
 
-    // The page of a teacher (#13988). Of what the site opens over it from the address the app has the plans sold as a gift (#14051); the learning plans and the way back from a sign-in are the web's.
+    // The page of a teacher (#13988). Of what the site opens over it from the address the app has the plans sold as a gift (#14051) and the learning plans (#14065); the way back from a sign-in, which starts a plan by itself, is the web's.
     private const string Teacher = "/p/";
-    private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "follow", "book" };
-    private const string GiftsOfTeacher = "gifts";
+    private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "start", "follow", "book" };
+    private static readonly HashSet<string> s_sheetsOfTeacher = new(StringComparer.OrdinalIgnoreCase) { "gifts", "learning" };
 
-    // The page of a space (#13999) with its own sheets, the request to a teacher among them (#14074). Its learning plans are the web's; what lies under it has its own rules below.
+    // The page of a space (#13999) with its own sheets, the request to a teacher (#14074) and the learning plans (#14065) among them; the way back from a sign-in is the web's, and what lies under it has its own rules below.
     private const string Space = "/s/";
     private const string Booking = "book";
-    private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "handoff" };
-    private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages", "propose" };
+    private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "start", "handoff" };
+    private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages", "propose", "learning" };
 
     // Buying a plan of a space for oneself (#14003) or as a gift (#14033). A purchase the payment names on its way back is the web's.
     private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "purchase" };
@@ -53,7 +53,7 @@ public static class ShellTarget
             return true;
 
         if (IsTeacher(address))
-            return Query(address).Select(p => p.Split('=', 2)).All(p => p[0].Equals("sheet", StringComparison.OrdinalIgnoreCase) ? p is [_, GiftsOfTeacher] : !s_overTeacher.Contains(p[0]));
+            return Query(address).Select(p => p.Split('=', 2)).All(p => p[0].Equals("sheet", StringComparison.OrdinalIgnoreCase) ? p.Length > 1 && s_sheetsOfTeacher.Contains(p[1]) : !s_overTeacher.Contains(p[0]));
 
         if (IsSpace(address))
             return Query(address).Select(p => p.Split('=', 2)).All(p => p[0].Equals("sheet", StringComparison.OrdinalIgnoreCase) ? p.Length > 1 && s_sheetsOfSpace.Contains(p[1]) : !s_overSpace.Contains(p[0]));

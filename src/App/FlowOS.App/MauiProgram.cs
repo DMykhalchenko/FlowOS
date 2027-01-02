@@ -178,6 +178,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(sp => new HttpSpacePageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.ISpacePageReader>(sp => sp.GetRequiredService<HttpSpacePageReader>());
         builder.Services.AddSingleton<FlowOS.Web.Scheduling.ISpaceRequestSender>(sp => sp.GetRequiredService<HttpSpacePageReader>());
+        builder.Services.AddSingleton<FlowOS.Web.LearningPaths.ILearningPlanOffersClient>(sp => new HttpLearningPlanOffersClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.ISpaceClassesReader>(sp => new HttpSpaceClassesReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.IContentPageReader>(sp => new HttpContentPageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton(sp => new HttpMyTeachersClient(sp.GetRequiredService<AuthenticatedHttp>().Client));

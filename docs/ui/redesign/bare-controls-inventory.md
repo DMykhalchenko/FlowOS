@@ -26,6 +26,7 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` | 11 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Errors/ServerErrorPage.razor` | 1 | 0 | 0 | — | FlowButton |
+| `src/Web/FlowOS.Web.UI/Components/Shared/LearningPlanSheets.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web.UI/Components/Shared/MeFeedbackBody.razor` | 1 | 2 | 1 | radio 1, checkbox 1 | FlowButton, FlowRadio, FlowCheckbox/FlowSwitch, FlowTextarea |
 | `src/Web/FlowOS.Web/Components/Pages/Help/HelpArticleView.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Pages/Help/HelpFrame.razor` | 0 | 1 | 0 | search 1 | FlowInput |
@@ -214,7 +215,6 @@ Total at the time of writing: 879 buttons, 126 inputs, 16 textareas in 265 files
 | `src/Web/FlowOS.Web/Components/Shared/PublicBackButton.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/PublicDeskFrame.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/PublicHero.razor` | 4 | 0 | 0 | — | FlowButton |
-| `src/Web/FlowOS.Web/Components/Shared/PublicLearningPlans.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/PushAskSheet.razor` | 2 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/PushHowToSheet.razor` | 1 | 0 | 0 | — | FlowButton |
 | `src/Web/FlowOS.Web/Components/Shared/QuickAddInstructorSheet.razor` | 1 | 0 | 0 | — | FlowButton |
