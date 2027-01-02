@@ -55,6 +55,9 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
     private FakeEventDetailClient? _fake;
+
+    // #14173 — the add key of the conduct sheet moves the page to the doors it opens.
+    private Bunit.JSRuntimeInvocationHandler? _reveal;
     private FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? _hybridMyMode;
     private bool _myBookingByActor;
 
@@ -68,6 +71,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
         FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false, FlowOS.Web.Booking.StudentSeatOfferDto? myOffer = null, LeaderReplacedOffer? leaderOffer = null)
     {
+        _reveal = JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("reveal", _ => true).SetVoidResult();
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             LeaderOffer = leaderOffer,
@@ -6855,6 +6859,35 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-walkin")));
         Assert.Empty(cut.FindAll(".ev-phone-line"));
+    }
+
+    // #14173: the add block opens under the whole list, on a phone below the screen and under the dock, so the press brings it into view — once, and only when it opens.
+    // A class in a hall has the phone door alone, without the search, and is moved to the same way.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConductSheet_TheAddKey_BringsTheDoorsIntoView(bool practitionersClassInTheHall)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], [],
+            PractitionerClassInHall: practitionersClassInTheHall);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-whocame-add")));
+        Assert.Empty(_reveal!.Invocations);
+
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(_reveal!.Invocations));
+        var shown = Assert.IsType<ElementReference>(Assert.Single(_reveal!.Invocations).Arguments[0]);
+        Assert.False(string.IsNullOrEmpty(shown.Id));
+        Assert.Equal(practitionersClassInTheHall ? 1 : 2, cut.FindAll(".ev-add-doors .ev-phone-line").Count);
+
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-phone-line")));
+        Assert.Single(_reveal!.Invocations);
     }
 
     // The same key with students on the list: the header carries it beside the counter, the line is gone.
