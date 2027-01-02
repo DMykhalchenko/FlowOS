@@ -6857,6 +6857,35 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-phone-line"));
     }
 
+    // #14173: the add block opens under the whole list, on a phone below the screen and under the dock, so the press brings it into view — once, and only when it opens.
+    // A class in a hall has the phone door alone, without the search, and is moved to the same way.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConductSheet_TheAddKey_BringsTheDoorsIntoView(bool practitionersClassInTheHall)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var reveal = JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("reveal", _ => true).SetVoidResult();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], [],
+            PractitionerClassInHall: practitionersClassInTheHall);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-whocame-add")));
+        Assert.Empty(reveal.Invocations);
+
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(reveal.Invocations));
+        var shown = Assert.IsType<ElementReference>(Assert.Single(reveal.Invocations).Arguments[0]);
+        Assert.Equal(cut.Find(".ev-add-doors").GetAttribute("blazor:elementreference"), shown.Id);
+
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-phone-line")));
+        Assert.Single(reveal.Invocations);
+    }
+
     // The same key with students on the list: the header carries it beside the counter, the line is gone.
     [Fact]
     public void ConductSheet_WithStudentsOnTheList_DrawsTheCounterAndTheAddKeyInTheHeader_AndNoQuietLine()
