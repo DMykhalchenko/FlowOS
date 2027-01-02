@@ -67,6 +67,43 @@ public sealed class ContentPageBodyTests : FlowOSTestContext
         Assert.Equal(shared, Assert.Single(copied.Invocations).Arguments[0]);
     }
 
+    // What an author types reaches the app with no policy of the site behind it: an address that runs instead of leading somewhere is not drawn, as a key in the text or at the foot.
+    [Theory]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData(" JavaScript:alert(1)", false)]
+    [InlineData("java\nscript:alert(1)", false)]
+    [InlineData("data:text/html,<b>x</b>", false)]
+    [InlineData("intent://x#Intent;end", false)]
+    [InlineData("/classes?from=10:00", true)]
+    [InlineData("classes", true)]
+    [InlineData("https://flowos.test/a", true)]
+    [InlineData("tel:+380000000000", true)]
+    public void AKey_IsDrawn_OnlyWhenItLeadsSomewhere(string url, bool drawn)
+    {
+        _pages.ReadAsync(default!, default, default).ReturnsForAnyArgs(Written("About", Block(1, "Cta", "First", url), Block(2, "RichText"), Block(3, "Cta", "Last", url)));
+
+        var cut = Draw(About);
+
+        Assert.Equal((drawn ? 1 : 0, drawn ? 1 : 0), (cut.FindAll(".pub-cta").Count, cut.FindAll(".pub-content-closing-key").Count));
+        Assert.Equal("About", cut.Find("h1").TextContent);
+    }
+
+    [Theory]
+    [InlineData("https://www.youtube.com/embed/x", true)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("http://example.com/", false)]
+    [InlineData("/p/olena", false)]
+    [InlineData("https://0.0.0.1/", false)]
+    [InlineData("https://localhost/", false)]
+    public void AFrame_IsOfTheSiteAlone_AndOnlyOfAPageElsewhere(string url, bool onSite)
+    {
+        var page = Written("About", Block(1, "Embed") with { EmbedUrl = url });
+        _pages.ReadAsync(default!, default, default).ReturnsForAnyArgs(page);
+
+        Assert.Empty(Draw(About).FindAll("iframe"));
+        Assert.Equal(onSite ? 1 : 0, Render<ContentPageView>(p => p.Add(x => x.Page, page.Page).Add(x => x.CanonicalUrl, Site)).FindAll("iframe").Count);
+    }
+
     [Fact]
     public async Task NoPage_SaysSo_AndLeadsBack()
     {

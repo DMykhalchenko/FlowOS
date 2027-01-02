@@ -53,13 +53,13 @@
             {
                 <div class="pub-content-richtext">@((MarkupString)ContentMarkdown.ToSafeHtml(block.Markdown))</div>
             }
-            else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null)
+            else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null && ContentLink.MayFollow(block.CtaUrl))
             {
                 <div class="pub-content-cta-wrap">
                     <a href="@block.CtaUrl" class="pub-cta" rel="noopener noreferrer">@block.CtaLabel</a>
                 </div>
             }
-            else if (block.BlockType == "Embed" && block.EmbedUrl is not null)
+            else if (block.BlockType == "Embed" && Frames && block.EmbedUrl is not null && ContentLink.MayFrame(block.EmbedUrl))
             {
                 <div class="pub-content-embed-wrap">
                     <iframe src="@block.EmbedUrl"
@@ -128,6 +128,9 @@
     /// <summary>The site, where the pictures are; null when the page is the site's own.</summary>
     [Parameter] public string? MediaHost { get; set; }
 
+    /// <summary>False where no policy of the response says what may be framed (the app): a block «Вставка» is left out there.</summary>
+    [Parameter] public bool Frames { get; set; } = true;
+
     // Share (#4849): same copy-link pattern as the practitioner profile (#2450) — native share
     // where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
@@ -138,7 +141,7 @@
     private IReadOnlyList<ContentBlockDto> OrderedBlocks => Page.Blocks.OrderBy(b => b.Order).ToList();
 
     private ContentBlockDto? ClosingCta =>
-        OrderedBlocks is [.., { BlockType: "Cta", CtaLabel: not null, CtaUrl: not null } last] ? last : null;
+        OrderedBlocks is [.., { BlockType: "Cta", CtaLabel: not null, CtaUrl: not null } last] && ContentLink.MayFollow(last.CtaUrl) ? last : null;
 
     private IEnumerable<ContentBlockDto> BodyBlocks =>
         ClosingCta is { } closing ? OrderedBlocks.Where(b => b != closing) : OrderedBlocks;
