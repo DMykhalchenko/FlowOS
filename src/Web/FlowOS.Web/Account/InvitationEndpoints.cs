@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
-using FlowOS.Web.Practitioner;
-using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Identity;
@@ -32,14 +29,9 @@ internal static class InvitationEndpoints
         string token,
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
-        ActivateStudentFacetHandler activateStudent,
-        ITeacherStudentInvitationClient teacherInvitations,
-        IInstructorInvitationClient instructorInvitations,
-        AcceptClientInvitationHandler accept,
+        IInvitationClient invitations,
         InvitationLandingResolver landings,
         TeacherInvitationRateLimiter rateLimiter,
-        Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> shared,
         CancellationToken ct)
     {
         // #6663 — before any token lookup: a refused source learns nothing about whether a token exists.
@@ -54,35 +46,22 @@ internal static class InvitationEndpoints
         if (user is null)
             return Results.Redirect(RegisterUrl(token, landing));
 
+        InvitationLanding accepted;
         try
         {
-            switch (landing.Kind)
-            {
-                case InvitationKind.Teacher:
-                    // #6666 — the register path activates the Student facet before accepting (#6652); an account
-                    // that reaches this line signed in may hold none (a teacher-only or legacy account), and the
-                    // edge would otherwise open for a person with no StudentProfile. Idempotent.
-                    // #12190 — the person's name or a confirmed address, never the key; with neither, «Без імені».
-                    var displayName = AccountIdentity.Of(user, displayName: null).DoorName ?? shared["Account.Unnamed"];
-                    await AccountEndpoints.ProvisionStudentForNewUserAsync(user, displayName, userManager, roleManager, activateStudent, ct);
-                    await teacherInvitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
-                    break;
-                case InvitationKind.Instructor:
-                    await instructorInvitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
-                    // Boards InstructorInviteDone: the page tells the instructor where the classes went.
-                    return Results.Redirect($"{Page(token)}?accepted=true");
-                default:
-                    var phone = user is { PhoneNumberConfirmed: true } ? user.PhoneNumber : null;
-                    await accept.HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.From(user.Id), phone), ct);
-                    break;
-            }
+            accepted = await invitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
         }
         catch (InvalidOperationException ex)
         {
             return Results.Redirect(AuthScreen(error: ex.Message));
         }
 
-        return Results.Redirect("/me/feed");
+        // Accepted or withdrawn between the two reads: the page names the reason.
+        if (!accepted.ByThisPress)
+            return Results.Redirect(Page(token));
+
+        // Boards InstructorInviteDone: the page tells the instructor where the classes went.
+        return Results.Redirect(accepted.Kind == InvitationKind.Instructor ? $"{Page(token)}?accepted=true" : "/me/feed");
     }
 
     // The banner on the registration screen reads «{studio} запрошує вас приєднатися як {name}» — a teacher's name

@@ -709,3 +709,11 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The read.** `ISpaceClassesReader` is for the app alone. Over HTTP it is `GET /api/me/catalogue/spaces/{slug}/classes?from=&to=&head=`, at most 100 days; `head` brings what the page says about the space and is asked once. Descriptions, the photos of the teachers and the mark «not to be named in markup» are not drawn, so they are not sent. A space that is off or withheld answers `not_found`, like one that does not exist.
 - **The app.** `SpaceClassesBody` reads and shows; `SpaceClassesPage.razor` opens a class over the schedule (`?event=`) and counts the places anew after a booking, in the period, the day and the filter the person left. `?view=` and `?month=` of a link are read as on the site. A failed read says so and offers to repeat it, also while paging: the head and the keys of the period stay.
 - **The screen** is the whole phone (`ShellTarget.IsSpaceClasses`, `sh--public sh--inset`): «‹» and «Поділитися» of the frame, under the status bar. With no map the row under the schedule has the link to Google Maps.
+
+## Accepting an invitation in the app (net11 3.9an, #14077)
+
+- **One view, two hosts.** `InviteView` draws every state of `/invite/{token}` from an `InvitationLanding`, inside the frame of `AccountLayout`. The page of the site keeps the sign-in, the limit of lookups across the prerender, the language and the theme; the app's half is `InvitationAcceptance`.
+- **One acceptance.** `InvitationClient` spends a link of any of the three kinds for a signed-in person; the key of the site (`InvitationEndpoints`) and the API both call it. Over HTTP it is `GET /api/me/invite/{token}` and `POST …/acceptance`. `ByThisPress` tells an invitation just accepted from one accepted before.
+- **The token is a credential.** `SecretPathRedactionEnricher` masks the segment after `invite`, on the site's own address too. Looks and presses spend the count of the site's page (60 in 10 minutes, 429 `invitation_lookups_spent`).
+- **A link that does not open** leads a signed-in person home, not to the sign-in.
+- **Signed out, an invitation is the site's** (`ShellTarget.DrawsFor`), as a gift is.

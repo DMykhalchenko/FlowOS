@@ -1,0 +1,144 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Account
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* The page of the site and the screen of the app (#14077) draw the same, both inside the frame of AccountLayout. *@
+@* Boards Invite / InstructorInvite (a link that opens) and LinkExpired (one that does not), #7528. The link is
+   opened by someone nobody has met, so everything shown is read back from the invitation and nothing from the
+   query: the token only LOOKS the invitation up. *@
+@if (Landing is { Kind: InvitationKind.Instructor, State: InvitationState.Accepted } done && JustAccepted)
+{
+    @* Boards InstructorInviteDone / DeskInstructorInviteDone: the instructor has just accepted and is told where the
+       classes went. Shown only right after the press — the same link opened cold by anyone
+       else is, correctly, «вже прийнято». *@
+    <div class="invite-form">
+        <InviteIdentity Name="@done.InviterName" />
+        <h1 class="invite-title">@Localizer["Invite.Done.Title", done.InviterName]</h1>
+        <p class="invite-note invite-note--lead">@Localizer["Invite.Done.Line"]</p>
+
+        @Utility
+
+        <AuthSubmit Href="/calendar" Label="@Localizer["Invite.Done.Open"]" />
+    </div>
+}
+else if (Landing is { State: InvitationState.Pending } landing)
+{
+    <div class="invite-form">
+        <InviteIdentity Name="@landing.InviterName" />
+        <h1 class="invite-title">@Title(landing)</h1>
+
+        @if (landing.Kind != InvitationKind.Teacher && landing.InviteeName.Length > 0)
+        {
+            <p class="invite-for">@Localizer["Invite.ForInvitee", landing.InviteeName]</p>
+        }
+
+        <ul class="invite-points">
+            @foreach (var line in Points(landing))
+            {
+                <li>@Localizer[line]</li>
+            }
+        </ul>
+
+        <p class="invite-note">@(landing.ExpiresAt is { } until ? Localizer["Invite.ValidUntil", Until(until)] : Localizer["Invite.OnlyOnce"])</p>
+
+        @if (AcceptUrl is not null)
+        {
+            <form id="invite-accept" method="post" action="@AcceptUrl" hidden></form>
+        }
+        else
+        {
+            <form id="invite-accept" @onsubmit="OnAccept" hidden></form>
+        }
+        @if (Refusal is not null)
+        {
+            <p class="invite-note invite-note--alert" role="alert">@Refusal</p>
+        }
+
+        @Utility
+
+        <AuthSubmit Form="invite-accept" Label="@Localizer[SignedIn ? "Invite.AcceptSignedIn" : "Invite.Accept"]" />
+        <p class="auth-back"><a href="/">@Localizer["Invite.NotNow"]</a></p>
+    </div>
+}
+else if (ChildContent is not null)
+{
+    <div class="invite-form">@ChildContent</div>
+}
+else
+{
+    <div class="invite-form">
+        @if (Landing is { State: InvitationState.TooMany })
+        {
+            @* Board InviteTooMany (#11668): the link was not looked up, so it is not said to be out of date. *@
+            <h1 class="invite-title">@Localizer["Invite.RateLimited.Title"]</h1>
+            <p class="invite-lead" role="alert">@Localizer["Invite.Gone.RateLimited"]</p>
+        }
+        else
+        {
+            <h1 class="invite-title">@Localizer["Invite.Gone.Title"]</h1>
+            <div class="invite-why">
+                <span>@Localizer["Invite.Gone.Why"]</span>
+                <strong role="status">@Localizer[ReasonKey]</strong>
+            </div>
+        }
+
+        @Utility
+
+        <AuthSubmit Href="@(HomeUrl ?? "/account/sign-in")" Label="@Localizer[HomeUrl is null ? "Invite.Gone.SignIn" : "MembershipJoin.Home"]" />
+    </div>
+}
+
+@code {
+    [Parameter] public InvitationLanding? Landing { get; set; }
+
+    /// <summary>The person accepted it a moment ago, so an instructor is told where the classes went.</summary>
+    [Parameter] public bool JustAccepted { get; set; }
+
+    [Parameter] public bool SignedIn { get; set; }
+
+    /// <summary>Where the key posts on the site; without it a press is <see cref="OnAccept"/>.</summary>
+    [Parameter] public string? AcceptUrl { get; set; }
+
+    [Parameter] public EventCallback OnAccept { get; set; }
+
+    /// <summary>Why the last press was refused; the invitation stays and can be pressed again.</summary>
+    [Parameter] public string? Refusal { get; set; }
+
+    /// <summary>Where a link that does not open leads a person who is signed in; without it, to the sign-in.</summary>
+    [Parameter] public string? HomeUrl { get; set; }
+
+    /// <summary>The language and the theme of the site's visitor; the app keeps both in its settings.</summary>
+    [Parameter] public RenderFragment? Utility { get; set; }
+
+    /// <summary>Stands instead of an invitation: the wait, and a read that failed.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string ReasonKey => Landing?.State switch
+    {
+        InvitationState.Expired => "Invite.Gone.Expired",
+        InvitationState.Revoked => "Invite.Gone.Revoked",
+        InvitationState.Accepted => "Invite.Gone.Accepted",
+        _ => "Invite.Gone.Unknown",
+    };
+
+    private string Title(InvitationLanding landing)
+    {
+        var named = landing.InviterName.Length > 0;
+        return landing.Kind switch
+        {
+            InvitationKind.Teacher => named ? Localizer["Invite.TeacherTitle", landing.InviterName] : Localizer["Invite.TeacherTitleNoName"],
+            _ => named ? Localizer["Invite.SpaceTitle", landing.InviterName] : Localizer["Invite.SpaceTitleNoName"],
+        };
+    }
+
+    private static string[] Points(InvitationLanding landing) => landing.Kind switch
+    {
+        InvitationKind.Teacher => ["Invite.Teacher.Calendar", "Invite.Teacher.Write", "Invite.Teacher.Phone"],
+        InvitationKind.Instructor => ["Invite.Space.Assigned", "Invite.Space.Calendar"],
+        _ => ["Invite.Space.Calendar"],
+    };
+
+    private static string Until(DateTimeOffset until)
+        => until.ToString("d MMMM", CultureInfo.CurrentUICulture);
+}
