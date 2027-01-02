@@ -18,7 +18,7 @@
         <div class="pub-content-toprow">
             @if (BackHref is not null)
             {
-                <a class="pub-content-back" href="@BackHref">‹ @BackLabel</a>
+                <a class="pub-content-back" href="@BackHref" @onclick="OnBack" @onclick:preventDefault="OnBack.HasDelegate">‹ @BackLabel</a>
             }
             <button type="button" class="pub-content-share" @onclick="ShareAsync">
                 <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="17" />
@@ -53,13 +53,13 @@
             {
                 <div class="pub-content-richtext">@((MarkupString)ContentMarkdown.ToSafeHtml(block.Markdown))</div>
             }
-            else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null)
+            else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null && ContentLink.MayFollow(block.CtaUrl))
             {
                 <div class="pub-content-cta-wrap">
                     <a href="@block.CtaUrl" class="pub-cta" rel="noopener noreferrer">@block.CtaLabel</a>
                 </div>
             }
-            else if (block.BlockType == "Embed" && block.EmbedUrl is not null)
+            else if (block.BlockType == "Embed" && Frames && block.EmbedUrl is not null && ContentLink.MayFrame(block.EmbedUrl))
             {
                 <div class="pub-content-embed-wrap">
                     <iframe src="@block.EmbedUrl"
@@ -76,7 +76,7 @@
             else if (block.BlockType == "Image" && block.ImageMediaRef is not null)
             {
                 <figure class="pub-content-img-wrap">
-                    <img src="/media/@block.ImageMediaRef"
+                    <img src="@(MediaHost)/media/@block.ImageMediaRef"
                          alt="@(block.ImageAltText ?? string.Empty)"
                          class="pub-content-img"
                          loading="lazy" />
@@ -92,7 +92,7 @@
                     @foreach (var item in block.GalleryItems)
                     {
                         <figure class="pub-content-gallery-item" role="listitem">
-                            <img src="/media/@item.MediaRef"
+                            <img src="@(MediaHost)/media/@item.MediaRef"
                                  alt="@item.AltText"
                                  class="pub-content-gallery-img"
                                  loading="lazy" />
@@ -122,6 +122,15 @@
     [Parameter] public string? BackHref { get; set; }
     [Parameter] public string? BackLabel { get; set; }
 
+    /// <summary>What «‹» does where the host knows the way back itself (the app); without it the link is followed.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>The site, where the pictures are; null when the page is the site's own.</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
+    /// <summary>False where no policy of the response says what may be framed (the app): a block «Вставка» is left out there.</summary>
+    [Parameter] public bool Frames { get; set; } = true;
+
     // Share (#4849): same copy-link pattern as the practitioner profile (#2450) — native share
     // where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
@@ -132,7 +141,7 @@
     private IReadOnlyList<ContentBlockDto> OrderedBlocks => Page.Blocks.OrderBy(b => b.Order).ToList();
 
     private ContentBlockDto? ClosingCta =>
-        OrderedBlocks is [.., { BlockType: "Cta", CtaLabel: not null, CtaUrl: not null } last] ? last : null;
+        OrderedBlocks is [.., { BlockType: "Cta", CtaLabel: not null, CtaUrl: not null } last] && ContentLink.MayFollow(last.CtaUrl) ? last : null;
 
     private IEnumerable<ContentBlockDto> BodyBlocks =>
         ClosingCta is { } closing ? OrderedBlocks.Where(b => b != closing) : OrderedBlocks;
