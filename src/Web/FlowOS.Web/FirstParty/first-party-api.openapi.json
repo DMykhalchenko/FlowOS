@@ -13038,6 +13038,13 @@
           },
           "hasTime": {
             "type": "boolean"
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The page of the row itself; none for a row that is worked with in its cell only."
           }
         }
       },

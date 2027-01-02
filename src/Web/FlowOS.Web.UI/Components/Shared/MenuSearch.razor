@@ -3,7 +3,8 @@
    search, with its own view of the results). Two answers, priced differently, as the header search had them (#6172; the header field itself is retired, D13-F3):
      · while typing — the actor's feed CELLS whose name matches, from the ring's descriptors, so a suggestion follows every keystroke without loading a row;
      · on Enter / the «search everywhere» row — the ROWS that match, across every cell, grouped by cell with a count (CrossFeedSearch, in a child DI scope), asked only when the visitor confirms.
-   Every result leads into the feed: a cell opens as itself, a hit opens its cell already filtered (/me/feed?group=…&q=…). *@
+   Every result leads into the feed: a cell opens as itself, a hit opens its cell already filtered (/me/feed?group=…&q=…). In the app, which has no filtered cell, the rows come with their own pages (#14125):
+   a row opens itself, and «усі ›» shows the rest of them in place. *@
 @implements IDisposable
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
@@ -63,14 +64,25 @@
                 case PanelMode.Results:
                     @foreach (var hit in _hits)
                     {
-                        <button type="button" class="ms-grp" @onclick="() => OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
-                            <span class="ms-gn">@hit.Name</span>
-                            <span class="ms-gc">@hit.Count</span>
-                            <span class="ms-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
-                        </button>
-                        @foreach (var row in hit.Top)
+                        var rows = _unfolded.Contains(hit) ? hit.Top : [.. hit.Top.Take(CrossFeedSearch.TopPerCell)];
+                        @if (OpensItself(hit) && rows.Count == hit.Count)
                         {
-                            <button type="button" class="ms-hit" @onclick="() => OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
+                            <div class="ms-grp ms-grp--whole">
+                                <span class="ms-gn">@hit.Name</span>
+                                <span class="ms-gc">@hit.Count</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="ms-grp" @onclick="() => SeeAllAsync(hit, rows.Count)">
+                                <span class="ms-gn">@hit.Name</span>
+                                <span class="ms-gc">@hit.Count</span>
+                                <span class="ms-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
+                            </button>
+                        }
+                        @foreach (var row in rows)
+                        {
+                            <button type="button" class="ms-hit" @onclick="() => row.Href is { } page ? OpenAsync(page) : OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId)">
                                 <span class="ms-t">@row.Title</span>
                                 @if (row.HasTime)
                                 {
@@ -109,6 +121,7 @@
     private PanelMode _mode;
     private IReadOnlyList<MenuSearchCell>? _cells;
     private IReadOnlyList<MenuSearchHit> _hits = [];
+    private readonly HashSet<MenuSearchHit> _unfolded = new(ReferenceEqualityComparer.Instance);
     private CancellationTokenSource? _searchCts;
 
     private async Task OnInput(ChangeEventArgs e)
@@ -172,6 +185,7 @@
             if (cts.IsCancellationRequested)
                 return;
             _hits = hits;
+            _unfolded.Clear();
             _mode = PanelMode.Results;
         }
         catch (OperationCanceledException)
@@ -187,14 +201,31 @@
         }
     }
 
+    private static bool OpensItself(MenuSearchHit hit) => hit.Top.Count > 0 && hit.Top.All(row => row.Href is not null);
+
+    // More rows than the answer carries are the cell's to show.
+    private Task SeeAllAsync(MenuSearchHit hit, int shown)
+    {
+        if (!OpensItself(hit) || shown == hit.Top.Count)
+            return OpenCellAsync(hit.GroupId, _searchedFor, hit.ViewId);
+
+        _unfolded.Add(hit);
+        return Task.CompletedTask;
+    }
+
     // §6a-subview (#6267) — a hit from a sub-view opens that sub-view (&view=) and names it beside its cell.
     private Task OpenCellAsync(string groupId, string? query, string? view = null)
     {
-        _mode = PanelMode.None;
         var target = $"/me/feed?group={Uri.EscapeDataString(groupId)}"
             + (view is null ? "" : $"&view={Uri.EscapeDataString(view)}")
             + (query is null ? "" : $"&q={Uri.EscapeDataString(query)}");
-        Nav.NavigateTo(target);
+        return OpenAsync(target);
+    }
+
+    private Task OpenAsync(string page)
+    {
+        _mode = PanelMode.None;
+        Nav.NavigateTo(page);
         return OnOpened.InvokeAsync();
     }
 
