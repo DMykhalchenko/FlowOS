@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -42,8 +43,11 @@ internal sealed class SecurityHeadersMiddleware
     // #3518 — the embedded studio-location map is a Maps Embed API IFRAME (google.com/maps/embed/...), not
     // a script; the CSP directive it needs is frame-src, not script-src. Added to the policy ONLY when a
     // browser-restricted key is configured (GoogleMaps:BrowserApiKey), same gating pattern as GTM above —
-    // an unconfigured env keeps the strict no-frames policy unchanged.
+    // an unconfigured env frames no map.
     private const string GoogleMapsFrameSrc = "https://www.google.com";
+
+    // #14085 — the players of the video a written page shows. On every page, not on the written ones alone: a person walks there from another page without a new document, under the policy of the first.
+    private const string VideoFrameSrc = $"{VideoAddress.YouTubePlayer} {VideoAddress.VimeoPlayer}";
 
     // #3519 — Places Autocomplete in Studio Settings is the Maps JS API, so unlike the embed above it
     // needs the SCRIPT directive: the loader is fetched from maps.googleapis.com and pulls its runtime
@@ -171,7 +175,7 @@ internal sealed class SecurityHeadersMiddleware
                 "media-src 'self'; " +
                 "font-src 'self'; " +
                 "manifest-src 'self'; " +
-                $"frame-src {(_mapsEnabled ? GoogleMapsFrameSrc : "'none'")}; " +
+                $"frame-src {VideoFrameSrc}{(_mapsEnabled ? $" {GoogleMapsFrameSrc}" : "")}; " +
                 "frame-ancestors 'none'";
         }
 

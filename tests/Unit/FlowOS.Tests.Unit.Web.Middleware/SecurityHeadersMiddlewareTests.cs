@@ -26,7 +26,7 @@ public sealed class SecurityHeadersMiddlewareTests
         // #3838 — manifest-src 'self' added so the PWA manifest (served same-origin) can load; CSP's
         // manifest-src falls back to default-src ('none' here) when absent, which would otherwise block it.
         Assert.Equal(
-            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'",
+            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'",
             context.Response.Headers["Content-Security-Policy"].ToString());
         Assert.Equal("none", context.Response.Headers["X-Permitted-Cross-Domain-Policies"].ToString());
     }
@@ -190,7 +190,7 @@ public sealed class SecurityHeadersMiddlewareTests
         await middleware.InvokeAsync(context);
 
         var csp = context.Response.Headers["Content-Security-Policy"].ToString();
-        Assert.Contains("frame-src https://www.google.com;", csp);
+        Assert.Contains("frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com;", csp);
         Assert.DoesNotContain("maps.googleapis.com", csp);
         Assert.DoesNotContain("maps.gstatic.com", csp);
         Assert.Contains("script-src 'self';", csp);
@@ -233,7 +233,7 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.DoesNotContain("photon", csp);
         Assert.DoesNotContain("komoot", csp);
         Assert.Contains("script-src 'self';", csp);
-        Assert.Contains("frame-src 'none';", csp);
+        Assert.Contains("frame-src https://www.youtube-nocookie.com https://player.vimeo.com;", csp);
         Assert.Contains("img-src 'self' data:;", csp);
     }
 

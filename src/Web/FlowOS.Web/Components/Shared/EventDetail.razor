@@ -1315,63 +1315,65 @@
                     {
                         @* #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list to search (D27-G1,
                            DEC-276): the only door is the phone and the code, and no guest without data. *@
-                        @if (CorrectionEditing && !_roster.PractitionerClassInHall && !_walkInOpen)
-                        {
-                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.Correct.AddPerson"]</button>
-                        }
-                        @if (!_roster.PractitionerClassInHall && _walkInOpen)
-                        {
-                            <div class="ev-walkin" role="group" aria-label="@Localizer["Detail.RosterAddWalkIn"]">
-                                <input class="ev-walkin-field" type="search" autocomplete="off"
-                                       placeholder="@Localizer["Detail.RosterWalkInPlaceholder"]"
-                                       aria-label="@Localizer["Detail.RosterWalkInPlaceholder"]"
-                                       value="@_walkInTerm" @oninput="OnWalkInTermChangedAsync" />
-                                @if (_walkInSearching)
-                                {
-                                    <div class="ev-skel ev-skel--row" aria-busy="true"></div>
-                                }
-                                else if (_walkInTerm.Trim().Length < WalkInMinTermLength)
-                                {
-                                    <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInTypeToSearch"]</p>
-                                }
-                                else if (_walkInCandidates.Count == 0)
-                                {
-                                    <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInNoMatches"]</p>
-                                }
-                                else
-                                {
-                                    <ul class="ev-walkin-list">
-                                        @foreach (var candidate in _walkInCandidates)
-                                        {
-                                            <li>
-                                                <button type="button" class="ev-walkin-row" disabled="@_conductBusy" @onclick="@(() => AddWalkInAsync(candidate))">@Named(candidate.DisplayName)</button>
-                                            </li>
-                                        }
-                                    </ul>
-                                }
-                                @* Say the rule rather than leaving the omission to be discovered: a host who
-                                   cannot find someone must learn it is an account they lack, not a typo. *@
-                                <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInLinkedOnly"]</p>
-                                <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
-                            </div>
-                        }
-                        @if (CorrectionEditing || _walkInOpen)
-                        {
-                            @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
-                               without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
-                               account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
-                            <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
-                                <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
-                            </button>
-                            @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
-                               visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
-                            @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                        <div class="ev-add-doors" @ref="_addDoorsRef">
+                            @if (CorrectionEditing && !_roster.PractitionerClassInHall && !_walkInOpen)
                             {
-                                <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
-                                    <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
-                                </button>
+                                <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.Correct.AddPerson"]</button>
                             }
-                        }
+                            @if (!_roster.PractitionerClassInHall && _walkInOpen)
+                            {
+                                <div class="ev-walkin" role="group" aria-label="@Localizer["Detail.RosterAddWalkIn"]">
+                                    <input class="ev-walkin-field" type="search" autocomplete="off"
+                                           placeholder="@Localizer["Detail.RosterWalkInPlaceholder"]"
+                                           aria-label="@Localizer["Detail.RosterWalkInPlaceholder"]"
+                                           value="@_walkInTerm" @oninput="OnWalkInTermChangedAsync" />
+                                    @if (_walkInSearching)
+                                    {
+                                        <div class="ev-skel ev-skel--row" aria-busy="true"></div>
+                                    }
+                                    else if (_walkInTerm.Trim().Length < WalkInMinTermLength)
+                                    {
+                                        <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInTypeToSearch"]</p>
+                                    }
+                                    else if (_walkInCandidates.Count == 0)
+                                    {
+                                        <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInNoMatches"]</p>
+                                    }
+                                    else
+                                    {
+                                        <ul class="ev-walkin-list">
+                                            @foreach (var candidate in _walkInCandidates)
+                                            {
+                                                <li>
+                                                    <button type="button" class="ev-walkin-row" disabled="@_conductBusy" @onclick="@(() => AddWalkInAsync(candidate))">@Named(candidate.DisplayName)</button>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    @* Say the rule rather than leaving the omission to be discovered: a host who
+                                       cannot find someone must learn it is an account they lack, not a typo. *@
+                                    <p class="ev-walkin-hint">@Localizer["Detail.RosterWalkInLinkedOnly"]</p>
+                                    <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
+                                </div>
+                            }
+                            @if (CorrectionEditing || _walkInOpen)
+                            {
+                                @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
+                                   without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
+                                   account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
+                                <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
+                                    <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
+                                </button>
+                                @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
+                                   visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
+                                @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                                {
+                                    <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
+                                        <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                                    </button>
+                                }
+                            }
+                        </div>
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
@@ -2082,11 +2084,14 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     // against re-scrolling on every unrelated re-render (a pay-step retry poll, a dock refresh) —
     // only an actual step CHANGE should move the viewport.
     private ElementReference _stepRef;
+    private ElementReference _addDoorsRef;
+    private bool _addDoorsToReveal;
     // The «Черга» swipe key (#8762 layer 10): the sheet scrolls to its «У черзі» list once that list is drawn.
     private bool _joinOnRender;
     private ElementReference _payControlRef;
     private Step _lastScrolledStep = Step.None;
     private IJSObjectReference? _stepScrollModule;
+    private IJSObjectReference? _revealModule;
 
     // #6125 — the pre-class add-participant step's own local state. Unlike CreateSlotPage's
     // `_participantActors` (Id → actor id, resolved at save time), this tracks Id → BOOKING id, because
@@ -2448,6 +2453,12 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             }
         }
 
+        if (_addDoorsToReveal && _walkInOpen && _addDoorsRef.Id is not null)
+        {
+            _addDoorsToReveal = false;
+            await RevealAddDoorsAsync();
+        }
+
         if (_step == Step.None || _step == _lastScrolledStep)
             return;
 
@@ -2460,6 +2471,20 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         catch (JSDisconnectedException)
         {
             // Navigated away / circuit tearing down while the step was opening — nothing left to scroll.
+        }
+    }
+
+    // #14173 — the doors open under the whole list, on a phone below the screen and under the dock: without this the press looks like it did nothing.
+    private async Task RevealAddDoorsAsync()
+    {
+        try
+        {
+            _revealModule ??= await OptionalJsModule.ImportAsync(JS, "reveal", Logger);
+            await OptionalJsModule.InvokeVoidAsync(_revealModule, Logger, "reveal", _addDoorsRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Navigated away while the doors were opening — nothing left to scroll.
         }
     }
 
@@ -5896,6 +5921,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private void OpenWalkInPicker()
     {
         _walkInOpen = true;
+        _addDoorsToReveal = true;
         _walkInTerm = string.Empty;
         _walkInCandidates = [];
         _walkInSearching = false;
@@ -6320,6 +6346,9 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         if (_shareModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+
+        if (_revealModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _revealModule.DisposeAsync());
 
         if (_stepScrollModule is null)
             return;
