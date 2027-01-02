@@ -19,6 +19,18 @@ public sealed class ClientGuardGapTests
 
     // --- M05: UpdateProfile requires a name ---
 
+    [Fact]
+    public void UpdateProfile_ACardWithNoLastName_IsRenamedWithoutOne()
+    {
+        var client = Client.CreateLinked(Tenant, new PlatformActorId(Guid.NewGuid()), email: null, phone: "+380501234567");
+        Assert.Equal("+380501234567", client.FirstName);
+
+        client.UpdateProfile("Olena", "", email: null, phone: "+380501234567");
+
+        Assert.Equal("Olena", client.FirstName);
+        Assert.Equal(string.Empty, client.LastName);
+    }
+
     [Theory]
     [InlineData(null, "Doe")]
     [InlineData("", "Doe")]
