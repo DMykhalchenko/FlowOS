@@ -755,5 +755,5 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **Joining again** is answered as joined, and after any join the sheet reads the class anew: what is read decides what is said, also when the answer was lost.
 - **Leaving waits for its toast** (D52-R11), and the command goes also when the sheet is closed by then.
 - **`IDevicePush`** tells a shared view whether notices are on. Only the app registers it.
-- **A hybrid class** still leads to the web when the seat is taken: the hall or online is asked there (#14075).
+- **A held seat of a hybrid class** is the hall while it has a seat, otherwise online, as on the web (#14075).
 - **The answer that was lost, and the sheet left open.** A booking whose answer did not come is looked for (`IBookedClassClient`) before it is called a failure: with the last seat taken by the person, the class reads as full. `IDeviceReturn` (the app's `ShellBrowser`; the web has none) has the sheet read again when the app is in front, so «Взяти місце» pressed in a notice does not open the old queue.
