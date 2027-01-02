@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Application.Seats;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -33,10 +34,13 @@ public sealed class ProposeBookingTransferHandler
     private readonly IBookingRepository _repository;
     private readonly TimeProvider _clock;
 
-    public ProposeBookingTransferHandler(IBookingRepository repository, TimeProvider? clock = null)
+    private readonly ISlotSeatRule? _seatRule;
+
+    public ProposeBookingTransferHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _seatRule = seatRule;
     }
 
     public async Task<BookingTransferProposalDto> HandleAsync(ProposeBookingTransferCommand command, CancellationToken cancellationToken)
@@ -52,6 +56,8 @@ public sealed class ProposeBookingTransferHandler
         {
             throw new InvalidOperationException("booking.transfer_same_class");
         }
+
+        var seatFormat = await _seatRule.SeatFormatAsync(command.NewSlotId, command.NewSlotFormat, cancellationToken).ConfigureAwait(false);
 
         return await _repository.ExecuteUnderSlotCapacityLockAsync(command.NewSlotId, async ct =>
         {
@@ -69,7 +75,7 @@ public sealed class ProposeBookingTransferHandler
                 throw new InvalidOperationException("booking.duplicate_active_booking");
             }
 
-            if (command.NewSlotCapacity - await InvitationSeats.HeldAsync(_repository, command.NewSlotId, now, ct, command.NewSlotFormat == ClassFormat.Hybrid).ConfigureAwait(false) <= 0)
+            if (command.NewSlotCapacity - await InvitationSeats.HeldAsync(_repository, command.NewSlotId, now, ct, seatFormat == ClassFormat.Hybrid).ConfigureAwait(false) <= 0)
             {
                 throw new InvalidOperationException("booking.class_is_full");
             }
@@ -94,10 +100,13 @@ public sealed class AcceptBookingTransferHandler
     private readonly IBookingRepository _repository;
     private readonly TimeProvider _clock;
 
-    public AcceptBookingTransferHandler(IBookingRepository repository, TimeProvider? clock = null)
+    private readonly ISlotSeatRule? _seatRule;
+
+    public AcceptBookingTransferHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _seatRule = seatRule;
     }
 
     public async Task HandleAsync(AcceptBookingTransferCommand command, CancellationToken cancellationToken)
@@ -108,11 +117,13 @@ public sealed class AcceptBookingTransferHandler
             throw new InvalidOperationException("booking.transfer_not_found");
         }
 
+        var seatFormat = await _seatRule.SeatFormatAsync(proposal.SlotId, command.SlotFormat, cancellationToken).ConfigureAwait(false);
+
         await _repository.ExecuteUnderSlotCapacityLockAsync(proposal.SlotId, async ct =>
         {
             var now = _clock.GetUtcNow();
             // The proposal's own hold is not counted against it: it is the seat being taken.
-            var otherHeld = await InvitationSeats.HeldAsync(_repository, proposal.SlotId, now, ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false)
+            var otherHeld = await InvitationSeats.HeldAsync(_repository, proposal.SlotId, now, ct, seatFormat == ClassFormat.Hybrid).ConfigureAwait(false)
                 - (proposal.IsOpenTransferProposal && now < proposal.InviteExpiresAtUtc ? 1 : 0);
             var original = (await _repository.GetByIdsAsync([new BookingId(proposal.TransferFromBookingId!.Value)], ct).ConfigureAwait(false)).FirstOrDefault()
                 ?? throw new InvalidOperationException("booking.not_found");
