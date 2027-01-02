@@ -220,12 +220,16 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
         var onIt = booking!.MembershipId is not null && tenantId is { } tenant
             ? await bookings.GetByMembershipAsync(new TenantId(tenant), row.MembershipId, cancellationToken).ConfigureAwait(false)
             : ofActor.Where(b => b.TeacherMembershipId == row.MembershipId).ToList();
-        var slotIds = onIt.Where(b => b.Status != BookingStatus.Cancelled && b.Id.Value != bookingId).Select(b => b.SlotId.Value).Distinct().ToList();
+        // #14110 — one visit per booking: a shared membership may hold several on one class, here and earlier.
+        var others = onIt.Where(b => b.Status != BookingStatus.Cancelled && b.Id.Value != bookingId).ToList();
+        var here = 1 + others.Count(b => b.SlotId.Value == booking.SlotId.Value);
+        var slotIds = others.Select(b => b.SlotId.Value).ToList();
         var earlier = await CountAheadAsync(sp, slotIds, classStartUtc, cancellationToken).ConfigureAwait(false);
 
-        return new BookedMembershipView(Math.Max(0, row.RemainingVisits - earlier - 1), row.TotalVisits, row.ValidUntil);
+        return new BookedMembershipView(Math.Max(0, row.RemainingVisits - earlier - here), row.TotalVisits, row.ValidUntil);
     }
 
+    // The number of the ids whose class is still ahead and before this one; an id repeated is counted each time.
     internal static async Task<int> CountAheadAsync(IServiceProvider sp, IReadOnlyList<Guid> slotIds, DateTimeOffset classStartUtc, CancellationToken cancellationToken)
     {
         if (slotIds.Count == 0)
@@ -233,15 +237,15 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
 
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
         var origins = await sp.GetRequiredService<ISlotOriginReader>().GetOriginsAsync(slotIds, cancellationToken).ConfigureAwait(false);
-        var ahead = 0;
+        var ahead = new HashSet<Guid>();
         foreach (var space in origins.Where(o => o.Value.TenantId is not null).GroupBy(o => o.Value.TenantId!.Value))
         {
             var slots = await sp.GetRequiredService<GetSlotsByIdsQueryHandler>()
                 .HandleAsync(new GetSlotsByIdsQuery(new TenantId(space.Key), [.. space.Select(o => o.Key)]), cancellationToken).ConfigureAwait(false);
-            ahead += slots.Count(s => s.StartUtc > now && s.StartUtc < classStartUtc);
+            ahead.UnionWith(slots.Where(s => s.StartUtc > now && s.StartUtc < classStartUtc).Select(s => s.Id));
         }
 
-        return ahead;
+        return slotIds.Count(ahead.Contains);
     }
 
     private static async Task<IReadOnlyList<StudentMembershipView>> OfSpacesAsync(IServiceProvider sp, PlatformActorId actorId, DateOnly today, CancellationToken cancellationToken)

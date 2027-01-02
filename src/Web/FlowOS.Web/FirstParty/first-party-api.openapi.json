@@ -11328,6 +11328,37 @@
           },
           "canMove": {
             "type": "boolean"
+          },
+          "seriesDates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The dates of the class's series that still have a place. Null when there is no other date.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "freePlaces": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null for a class with no capacity limit."
+                }
+              }
+            }
           }
         }
       },
@@ -11580,6 +11611,37 @@
               "expiresAtUtc": {
                 "type": "string",
                 "format": "date-time"
+              }
+            }
+          },
+          "seriesDates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The dates of the class's series that still have a place. Null when there is no other date.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "freePlaces": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null for a class with no capacity limit."
+                }
               }
             }
           }

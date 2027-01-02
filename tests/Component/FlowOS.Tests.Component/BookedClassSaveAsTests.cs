@@ -46,7 +46,7 @@ public sealed class BookedClassSaveAsTests : FlowOSTestContext
     private IRenderedComponent<BookedClass> Draw(BookedClassDto booked)
     {
         _client.GetAsync(Arg.Any<PlatformActorId>(), _slot, Arg.Any<CancellationToken>()).Returns(booked);
-        return Render<BookedClass>(p => p.Add(x => x.ActorId, Guid.NewGuid()).Add(x => x.SlotId, _slot).Add(x => x.OnPay, () => { }));
+        return Render<BookedClass>(p => p.Add(x => x.ActorId, Guid.NewGuid()).Add(x => x.SlotId, _slot).Add(x => x.OnPay, (string _) => { }));
     }
 
     private IReadOnlyList<DockKey> Keys() => Services.GetRequiredService<ShellDockState>().Current?.Keys ?? [];

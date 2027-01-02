@@ -4,6 +4,7 @@ src/Web/FlowOS.Web.UI/Components/Layout/LandingLayout.razor	8	0	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/CatalogueView.razor	14	2	0
 src/Web/FlowOS.Web.UI/Components/Pages/Public/SeekForm.razor	12	1	0
 src/Web/FlowOS.Web.UI/Components/Shared/LearningPlanSheets.razor	1	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/SeriesDatesList.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyNotices.razor	4	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MySecurityBody.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/MyProfileFields.razor	1	0	0
@@ -164,7 +165,7 @@ src/Web/FlowOS.Web/Components/Shared/EnrolSheet.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EnrollmentDetail.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EnrollmentPlanRow.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/EventDeleteDraftRow.razor	1	0	0
-src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	26	3	0
+src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	25	3	0
 src/Web/FlowOS.Web.UI/Components/Shared/EventDuplicateRow.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/EventFollowerView.razor	1	0	0
 src/Web/FlowOS.Web/Components/Shared/EventOwnerView.razor	19	0	0

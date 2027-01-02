@@ -29,9 +29,9 @@
 {
     <div class="fbl-row" data-testid="family-row-child" @key="child.ClientId"><span class="fbl-name">@Localizer["Family.Who.Child", child.Name]</span>@(HallFull ? null : BookKey)</div>
 }
-@if (!Family.Unlimited && Drawn > 0)
+@if (!Family.Unlimited && Family.Here > 0)
 {
-    <p class="fbl-note" data-testid="family-drawn">@Localizer[Drawn == 1 ? "Family.Booked.DrawOne" : Drawn == 2 ? "Family.Booked.DrawTwo" : "Family.Booked.Draw", Drawn, Family.PlanName, Math.Max(0, Family.Visits - Drawn), Family.Total]</p>
+    <p class="fbl-note" data-testid="family-drawn">@Localizer[Family.Here == 1 ? "Family.Booked.DrawOne" : Family.Here == 2 ? "Family.Booked.DrawTwo" : "Family.Booked.Draw", Family.Here, Family.PlanName, Math.Max(0, Family.Visits - Family.Here), Family.Total]</p>
 }
 
 @code {
@@ -47,8 +47,6 @@
     private int ChildrenBooked => Family.Children.Count(c => c.BookingId is not null);
 
     private int Count => ChildrenBooked + (OwnBooked ? 1 : 0);
-
-    private int Drawn => ChildrenBooked + (OwnBooked && Family.OwnDrawsHere ? 1 : 0);
 
     private RenderFragment BookKey => __builder =>
     {

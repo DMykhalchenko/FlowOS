@@ -53,7 +53,7 @@ they are part of the design.
 - **Cache aggressively** in CI: NuGet packages, Docker/Podman layer cache, build
   output. A cache hit is minutes saved.
 - **Path filters & concurrency**: skip CI on docs-only changes where safe;
-  `concurrency` group cancels superseded runs so two pushes don't pay twice.
+  `concurrency` group cancels the superseded runs of a pull request; every commit of `main` keeps its own run.
 - **Lean PR CI, fuller pre-release CI**: keep the per-PR job minimal (build +
   unit + format); run heavier checks (integration, coverage upload) less often
   (pre-merge to main or pre-release), not on every commit.
@@ -92,7 +92,7 @@ cost-shaping expectations:
 - Trigger: PR to `main` (and pushes to `main`). Use `paths-ignore` for docs-only.
 - Steps mirror `./dev.ps1 ci`: format check → build → unit tests → integration
   tests → coverage. Order cheap→expensive, fail fast.
-- `concurrency: group=ci-${{ github.ref }}, cancel-in-progress: true`.
+- `concurrency`: one group per pull request, a newer push cancels the older run; on `main` one group per commit, never cancelled.
 - Cache NuGet + build. Don't upload coverage artifacts on every PR if it costs —
   gate it to main.
 - Architecture tests (module boundaries, no cross-context EF nav, append-only
