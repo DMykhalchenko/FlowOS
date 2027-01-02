@@ -64,7 +64,7 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
-        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsInvite(address) || IsSeek(address) || IsHelp(address) || IsWritten(address))
+        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsInvite(address) || IsMembershipInvite(address) || IsSeek(address) || IsHelp(address) || IsWritten(address))
             return true;
 
         if (!IsConversation(path))
@@ -121,7 +121,7 @@ public static class ShellTarget
 
     /// <summary>A gift, a plan given as one and the link of a request are mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps either through its own sign-in (boards GiftRedeemSignIn, TeacherBuyPlanGift, SeekFormGuestSheet).
     /// The help and the pages teachers and spaces write are public on the site, and the app reads them as the person, so a signed-out one is shown the site's (#14041, #14059).</summary>
-    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsInvite(address) || IsGiftOfTeacher(address) || IsSeek(address) || IsHelp(address) || IsWritten(address)));
+    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsInvite(address) || IsMembershipInvite(address) || IsGiftOfTeacher(address) || IsSeek(address) || IsHelp(address) || IsWritten(address)));
 
     /// <summary>The address is of the form «Шукаю» (#14038): of a space, of a teacher or of nobody. A public page, so it has the head of the public site (boards SeekForm, SeekFormTeacher, SeekFormGeneral).</summary>
     public static bool IsSeek(string address) => PathOf(address).Split('/') switch
@@ -152,6 +152,9 @@ public static class ShellTarget
 
     /// <summary>The address is of an invitation by its link (#14077): a step of its own, like activating a gift (board Invite).</summary>
     public static bool IsInvite(string address) => IsPageOf("/invite/", address);
+
+    /// <summary>The address is of joining a shared membership by its link (#14072): a step of its own, like activating a gift (board MembershipJoin).</summary>
+    public static bool IsMembershipInvite(string address) => IsPageOf("/m/", address);
 
     private static string[] Query(string address) => address.Split('#')[0].Split('?', 2) is [_, var query] ? query.Split('&') : [];
 

@@ -163,6 +163,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IPlanOfferClient>(sp => new HttpPlanOfferClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Memberships.ITeacherGiftOfferClient>(sp => new HttpTeacherGiftOfferClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Memberships.IGiftRedemptionClient>(sp => new HttpGiftRedemptionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Memberships.IMembershipInviteClient>(sp => new HttpMembershipInviteClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Account.IInvitationClient>(sp => new HttpInvitationClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin>(new ShellPublicOrigin(http));
         // «Викладачі» (#13923): one client for the page and for the card and the sharing sheet of a teacher.

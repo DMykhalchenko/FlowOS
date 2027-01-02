@@ -197,6 +197,8 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
         { "GET", "/api/me/gift/Ab3_efgh-j0123456789AB" },
         { "POST", "/api/me/gift/Ab3_efgh-j0123456789AB/activation" },
+        { "GET", "/api/me/m/Ab3_efgh-j0123456789AB" },
+        { "POST", "/api/me/m/Ab3_efgh-j0123456789AB/joining" },
         { "GET", "/api/me/invite/Ab3_efgh-j0123456789AB" },
         { "POST", "/api/me/invite/Ab3_efgh-j0123456789AB/acceptance" },
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/gift" },
@@ -2336,6 +2338,100 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Single(alone.RootElement.GetProperty("shared").GetProperty("members").EnumerateArray());
 
         JsonElement Row(JsonDocument rows) => rows.RootElement.EnumerateArray().Single(r => r.GetProperty("membershipId").GetGuid() == id);
+    }
+
+    // #14072 — the link lets in the person of the token, once; to the next one it is a used link, and a code nobody was given is not found.
+    [Fact]
+    public async Task AnInvitationToAMembership_IsAcceptedByThePersonOfTheToken_Once()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Shared", "true"));
+        var client = factory.CreateClient();
+        var owner = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var member = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var guest = await SignInAsync(factory, client);
+        var late = await SignInAsync(factory, client);
+        var (id, _) = await ShareAMembershipAsync(factory, owner.UserId, member.UserId);
+        var at = "/api/me/m/" + await InviteAsync(factory, id);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "GET", at, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, "POST", at + "/joining", null)).StatusCode);
+        foreach (var nothing in new[] { "/api/me/m/not-a-code", "/api/me/m/" + FlowOS.Modules.Memberships.Domain.ValueObjects.GiftCode.New().Value })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", nothing, guest.Access)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", nothing + "/joining", guest.Access)).StatusCode);
+        }
+
+        Assert.Equal("AlreadyOn", await StateAsync("GET", at, member));
+        Assert.Equal("Offer", await StateAsync("GET", at, guest));
+        Assert.Equal("Joined", await StateAsync("POST", at + "/joining", guest));
+        Assert.Equal("AlreadyOn", await StateAsync("POST", at + "/joining", guest));
+        Assert.Equal("Gone", await StateAsync("GET", at, late));
+        Assert.Equal("Gone", await StateAsync("POST", at + "/joining", late));
+
+        Assert.True(await HasItAsync(guest));
+        Assert.False(await HasItAsync(late));
+
+        async Task<string?> StateAsync(string method, string path, Shell person)
+        {
+            using var sheet = await Json(await SendAsync(client, method, path, person.Access));
+            Assert.Equal("Сімейний", sheet.RootElement.GetProperty("planName").GetString());
+            return sheet.RootElement.GetProperty("state").GetString();
+        }
+
+        async Task<bool> HasItAsync(Shell person)
+        {
+            using var rows = await Json(await SendAsync(client, "GET", "/api/me/memberships", person.Access));
+            return rows.RootElement.EnumerateArray().Any(r => r.GetProperty("membershipId").GetGuid() == id);
+        }
+    }
+
+    // #14072 — with shared memberships off a live link answers as one that never was, and a press adds nobody.
+    [Fact]
+    public async Task WithSharedMembershipsOff_AnInvitation_IsNotFound()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Shared", "false"));
+        var client = factory.CreateClient();
+        var owner = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var member = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var guest = await SignInAsync(factory, client);
+        var (id, _) = await ShareAMembershipAsync(factory, owner.UserId, member.UserId);
+        var at = "/api/me/m/" + await InviteAsync(factory, id);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", at, guest.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", at + "/joining", guest.Access)).StatusCode);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+        Assert.Null((await db.Set<FlowOS.Modules.Memberships.Domain.Aggregates.MembershipInvite>().SingleAsync()).AcceptedAt);
+    }
+
+    // #14072 — links of gifts and of invitations spend one count, and past it nothing is said about the code.
+    [Fact]
+    public async Task AnInvitation_SpendsTheCountOfTheGiftLinks()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Shared", "true"), ("RateLimiting:GiftLink:LookupPerIpPermitLimit", "1"));
+        var client = factory.CreateClient();
+        var guest = await SignInAsync(factory, client);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/gift/not-a-code", guest.Access)).StatusCode);
+
+        foreach (var (method, path) in new[] { ("GET", "/api/me/m/not-a-code"), ("POST", "/api/me/m/not-a-code/joining") })
+        {
+            var refused = await SendAsync(client, method, path, guest.Access);
+            Assert.Equal((HttpStatusCode.TooManyRequests, "gift_lookups_spent"), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
+        }
+    }
+
+    private static async Task<string> InviteAsync(FirstPartyHost factory, Guid membership)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>();
+        var id = new FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipId(membership);
+        var family = await db.Set<FlowOS.Modules.Memberships.Domain.Aggregates.Membership>().SingleAsync(m => m.Id == id);
+        var code = FlowOS.Modules.Memberships.Domain.ValueObjects.GiftCode.New();
+        db.Add(FlowOS.Modules.Memberships.Domain.Aggregates.MembershipInvite.Create(family.TenantId, id, PlatformActorId.New(), code, scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow()));
+        await db.SaveChangesAsync();
+        return code.Value;
     }
 
     private static async Task<(Guid Membership, Guid MemberCard)> ShareAMembershipAsync(FirstPartyHost factory, Guid owner, Guid member)

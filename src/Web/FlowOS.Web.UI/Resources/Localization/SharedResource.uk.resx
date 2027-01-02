@@ -1551,6 +1551,12 @@ TraceId: {TraceId}</value>
   <data name="Email.attendance.host_visit_not_drawn.Body" xml:space="preserve">
     <value>На занятті у вашому просторі відмічено присутність, але візит не вдалося списати з абонемента під час закриття заняття. Автоматично ми більше не повторимо, тому перевірте абонемент у FlowOS.</value>
   </data>
+  <data name="Email.attendance.teacher_visit_not_drawn.Subject" xml:space="preserve">
+    <value>Візит з вашого абонемента не списано</value>
+  </data>
+  <data name="Email.attendance.teacher_visit_not_drawn.Body" xml:space="preserve">
+    <value>На вашому занятті відмічено присутність, але візит не вдалося списати з вашого абонемента під час закриття заняття. Автоматично ми більше не повторимо, тому перевірте абонемент у картці учня.</value>
+  </data>
   <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
   </data>

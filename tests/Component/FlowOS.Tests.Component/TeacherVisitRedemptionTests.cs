@@ -108,6 +108,28 @@ public sealed class TeacherVisitRedemptionTests
         Assert.Equal(0, _slotReads);
     }
 
+    // #14057 — the draw that was refused goes back to the seal handler, which records it on the class so the teacher is told.
+    [Fact]
+    public async Task AnAbonementThatRefusesTheDraw_IsReportedAsTheTeachers()
+    {
+        var other = PlatformActorId.New();
+        var ended = Sell(_teacher, _student, visits: 4, days: 2);
+        var running = Sell(_teacher, other, visits: 4, days: 30);
+        var slot = TeachersSlot(tenant: null);
+        Book(slot, _student, ended);
+        Book(slot, other, running);
+        var present = Present(_student);
+
+        var failed = await Build(flagOn: true).RedeemAsync(slot.Id.Value, ClassEnd, [present, Present(other)], default);
+
+        var failure = Assert.Single(failed);
+        Assert.Equal(present.AttendanceId, failure.AttendanceId);
+        Assert.Equal(ended.Id.Value, failure.MembershipId);
+        Assert.Equal("membership.expired", failure.ReasonCode);
+        Assert.True(failure.TeachersAbonement);
+        Assert.Equal(3, running.RemainingVisits);
+    }
+
     private void Book(ScheduleSlot slot, PlatformActorId student, TeacherMembership? abonement)
     {
         var booking = BookingAggregate.CreateForVenuelessEvent(
@@ -166,6 +188,6 @@ public sealed class TeacherVisitRedemptionTests
         IReleaseFlagGate flags = flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.MembershipsTeacherSales) : new OffReleaseFlagGate();
         return new TeacherVisitRedemption(
             services.GetRequiredService<IServiceScopeFactory>(), flags, new StudioTime(new ConfigurationBuilder().Build()),
-            NullLogger<TeacherVisitRedemption>.Instance);
+            NullLogger<TeacherVisitRedemption>.Instance, TimeProvider.System);
     }
 }

@@ -4,6 +4,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using Xunit;
 
@@ -123,6 +124,19 @@ public sealed class SealedRosterCorrectionHandlerTests
         Assert.Null(_consumption.Tenant);
         Assert.Equal(missed, Assert.Single(_consumption.Present).Subject);
         Assert.Null(Assert.Single(_notification.Sent).Tenant);
+    }
+
+    // #14057 — a late mark draws the visit too, so its refused draw is recorded at a class with no studio as well.
+    [Fact]
+    public async Task AClassWithNoStudio_CorrectedAfterItClosed_RecordsTheFailedDraw()
+    {
+        var occurrence = await SealedClassAsync(tenant: null);
+        _consumption.Failures.Add(new FailedVisitDraw(Guid.NewGuid(), Guid.NewGuid(), "membership.expired", ClassEnd, TeachersAbonement: true));
+
+        await new AddWalkInAfterSealHandler(_repository, Assembled, _consumption, _notification, InsideWindow)
+            .HandleAsync(new AddWalkInAfterSealCommand(null, occurrence.Id, ASubject(), _teacher, ActingAsStudioOwner: false), default);
+
+        Assert.True(Assert.Single(occurrence.DomainEvents.OfType<VisitDrawFailed>()).TeachersAbonement);
     }
 
     [Fact]
