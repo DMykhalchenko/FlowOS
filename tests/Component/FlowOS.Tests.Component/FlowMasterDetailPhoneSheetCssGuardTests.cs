@@ -40,6 +40,16 @@ public sealed class FlowMasterDetailPhoneSheetCssGuardTests
         Assert.Matches(new Regex(@"\.fpa \{[^}]*border-top:\s*1px solid var\(--line-row\);"), foot);
     }
 
+    // #14082 — a card a settings category opens is a sheet over its list. Hidden with the surface's own list, the row lost the focus and could not get it back.
+    [Fact]
+    public void TheSettingsSurface_HidesItsOwnList_AndNotTheListOfACardInsideIt()
+    {
+        var css = Read("Pages", "Settings", "SettingsPage.razor.css");
+
+        Assert.Matches(new Regex(@"\.settings-surface:not\(\.is-list\) ::deep > \.fmd\.fmd-detail-open > \.fmd-master \{\s*display:\s*none;"), css);
+        Assert.DoesNotMatch(new Regex(@"::deep \.fmd\.fmd-detail-open > \.fmd-master \{\s*display:\s*none;"), css);
+    }
+
     private static string Read(params string[] under)
     {
         var dir = AppContext.BaseDirectory;
