@@ -18,7 +18,7 @@
     {
         <SavedScheduleBlock />
     }
-    <button type="button" class="ofs-retry" @onclick="OnRetry">@Shared["App.Offline.Retry"]</button>
+    <FlowButton Style="FlowButtonStyle.Secondary" Class="ofs-retry" Text="@Shared["App.Offline.Retry"]" Click="@(() => OnRetry.InvokeAsync())" />
 </div>
 
 @code {

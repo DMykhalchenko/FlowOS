@@ -60,23 +60,18 @@
     color: var(--take-ink);
 }
 
-.ofs-retry {
+.ofs-page ::deep .ofs-retry {
+    width: 100%;
     min-height: 52px;
     margin-top: auto;
     border: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     border-radius: 26px;
     background: transparent;
-    font-family: inherit;
     font-size: 15px;
     font-weight: 600;
     color: var(--sumi);
 }
 
-.ofs-retry:active {
+.ofs-page ::deep .ofs-retry:active {
     background: color-mix(in srgb, var(--sumi) 7%, transparent);
-}
-
-.ofs-retry:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
 }
