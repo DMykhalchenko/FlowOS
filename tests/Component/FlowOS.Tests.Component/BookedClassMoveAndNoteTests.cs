@@ -193,6 +193,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         await Press(cut, "Reschedule here");
 
         Assert.Contains("The answer did not come", cut.Markup);
+        Assert.Equal(1, cut.FindComponent<FlowRevealedMessage>().Instance.Sequence);   // below the fold on a phone, so it is brought into view
         Assert.DoesNotContain("unchanged", cut.Markup);
         await _client.Received(3).GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>());
     }

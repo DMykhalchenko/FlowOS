@@ -73,7 +73,7 @@ else
                       AlarmLine="@(text.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@text.ShelterHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" Address="@text.Address" RouteHref="@text.RouteHref" Conditions="@class_.Conditions"
                       BringLine="@class_.WhatToBring" Tags="@BookedClassText.Tags(class_.IsTrial, class_.TrialIsDiscounted, class_.Payment?.Mark, Localizer)"
-                      Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice"
+                      Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice" NoticeSequence="_noticeCount"
                       TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
                       CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
                       MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
@@ -127,6 +127,7 @@ else
     private bool _failed;
     private bool _cancelling;
     private string? _notice;
+    private int _noticeCount;   // a new sentence over the booking is brought into view (FlowRevealedMessage)
     private int? _dock;
 
     private bool _moving;
@@ -371,6 +372,7 @@ else
             // Both are booked now, or the move may have been made without an answer: what stands is read again, and the sentence stays over it.
             case RescheduleOutcome.OriginalNotReleased or RescheduleOutcome.NotFound or null:
                 await LoadAsync();
+                _noticeCount++;
                 _notice = Localizer[outcome switch
                 {
                     RescheduleOutcome.OriginalNotReleased => "Detail.RescheduleOriginalNotReleased",
