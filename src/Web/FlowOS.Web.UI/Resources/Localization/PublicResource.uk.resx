@@ -5341,6 +5341,9 @@
   <data name="VenuelessBooking.NotFound" xml:space="preserve">
     <value>Такої події немає.</value>
   </data>
+  <data name="VenuelessBooking.Cancelled" xml:space="preserve">
+    <value>Це заняття не відбудеться.</value>
+  </data>
   <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
     <value>Ця подія вже почалася.</value>
   </data>

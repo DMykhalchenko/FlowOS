@@ -7,7 +7,7 @@
     @Before
     @if (!string.IsNullOrEmpty(Eyebrow))
     {
-        <div class="plc-eyebrow">@Eyebrow</div>
+        <div class="plc-eyebrow @(EyebrowAlert ? "plc-eyebrow-alert" : null)">@Eyebrow</div>
     }
     <h2 class="plc-title" id="@_titleId">@Title</h2>
     <div class="plc-body">@ChildContent</div>
@@ -24,6 +24,9 @@
     [Parameter] public RenderFragment? Before { get; set; }
 
     [Parameter] public string? Eyebrow { get; set; }
+
+    // Red: what the card shows is a complaint (board PlatformInboxReport).
+    [Parameter] public bool EyebrowAlert { get; set; }
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 

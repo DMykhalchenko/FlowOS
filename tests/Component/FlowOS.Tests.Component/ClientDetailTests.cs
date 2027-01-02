@@ -132,6 +132,42 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.False(saveKey.Enabled);
     }
 
+    // #14178 — the key was built once, when the step opened, and never heard what was typed after.
+    [Fact]
+    public void SaveKey_FollowsWhatIsTyped()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: null, phone: null);
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+        EnterEditMode(cut);
+        Assert.False(SaveKeyEnabled());
+
+        cut.Find("[name=cd-phone]").Change("+380501234567");
+        Assert.True(SaveKeyEnabled());
+
+        cut.Find("[name=cd-last]").Change("");
+        Assert.False(SaveKeyEnabled());
+    }
+
+    // #14178 — a card made from a phone number: the number stands as the name and there is no last name.
+    [Fact]
+    public async Task ACardNamedByItsNumber_IsRenamedWithAFirstNameAlone()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: null, phone: null) with { FirstName = "+380501234567", LastName = "", IsLinked = true };
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+        EnterEditMode(cut);
+
+        cut.Find("[name=cd-first]").Change("Олена");
+        var save = Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "save");
+        Assert.True(save.Enabled);
+        await cut.InvokeAsync(() => save.OnClick.InvokeAsync());
+
+        Assert.Equal(("Олена", ""), _crmClient.Saved);
+    }
+
+    private bool SaveKeyEnabled() => Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "save").Enabled;
+
     // D52-K1 (#9483 layer 6) — the card's keys are the foot, drawn from the dock: «Назад» (not a key of the row), then «Запросити» where «Написати» would stand for a
     // client with no account, «Подзвонити» when there is a number, «Ще» before «Записати» (owner 04.11), the main one last.
     [Fact]
@@ -469,12 +505,16 @@ public sealed class ClientDetailTests : FlowOSTestContext
     private sealed class FakeCrmAdminClient : ICrmAdminClient
     {
         public ClientCardModel? Card { get; set; }
+        public (string First, string Last)? Saved { get; private set; }
 
         public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => Task.FromResult(Card);
 
         public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Update mutation is not exercised by this test.");
+        {
+            Saved = (firstName, lastName);
+            return Task.FromResult(new ClientDto(clientId, firstName, lastName, null, phone, "Active", true, false));
+        }
 
         public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
             => throw new NotSupportedException("Search is not exercised by this test.");

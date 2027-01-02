@@ -5338,6 +5338,9 @@ Your feedback no. {1}</value>
   <data name="VenuelessBooking.NotFound" xml:space="preserve">
     <value>Event not found.</value>
   </data>
+  <data name="VenuelessBooking.Cancelled" xml:space="preserve">
+    <value>This class will not take place.</value>
+  </data>
   <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
     <value>This event has already started.</value>
   </data>

@@ -36,7 +36,12 @@ public sealed class SendMessageHandler
         _time = time;
     }
 
-    public async Task<SendMessageResult> HandleAsync(SendMessageCommand command, CancellationToken cancellationToken)
+    public Task<SendMessageResult> HandleAsync(SendMessageCommand command, CancellationToken cancellationToken) =>
+        HandleAsync(command, alongside: null, cancellationToken);
+
+    /// <summary><paramref name="alongside"/> adds to the repository what must be stored in the same save as the message. It is asked again when a first send lost the race and is sent once more.</summary>
+    internal async Task<SendMessageResult> HandleAsync(
+        SendMessageCommand command, Func<Message, CancellationToken, Task>? alongside, CancellationToken cancellationToken)
     {
         // Who may act as this party is answered before anything about the pair is looked up.
         await _access.EnsureMaySendAsAsync(command.Author, command.OnBehalfOf, command.Counterpart, command.Context, cancellationToken).ConfigureAwait(false);
@@ -60,6 +65,8 @@ public sealed class SendMessageHandler
             if (existing is null)
                 await _conversations.AddAsync(conversation, cancellationToken).ConfigureAwait(false);
             await _conversations.AddMessageAsync(message, cancellationToken).ConfigureAwait(false);
+            if (alongside is not null)
+                await alongside(message, cancellationToken).ConfigureAwait(false);
 
             try
             {

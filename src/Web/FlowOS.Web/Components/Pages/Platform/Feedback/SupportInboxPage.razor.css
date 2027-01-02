@@ -573,6 +573,20 @@
     border-color: var(--tint-press);
 }
 
+.si-reported {
+    margin-top: 10px;
+}
+
+.si-bubble-of {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--key-rose);
+}
+
 .si-cap {
     margin-top: 3px;
     font-size: 11px;
