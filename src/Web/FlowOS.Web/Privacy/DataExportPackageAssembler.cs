@@ -223,6 +223,7 @@ public sealed class DataExportPackageAssembler
             with = new { kind = c.Counterpart.Kind.ToString(), id = c.Counterpart.Id },
             started_at = c.StartedAt,
             read_only = c.IsReadOnly,
+            blocked_by_me = c.IsBlockedByPerson,
         }),
         messages = export.Messages.Select(m => new
         {

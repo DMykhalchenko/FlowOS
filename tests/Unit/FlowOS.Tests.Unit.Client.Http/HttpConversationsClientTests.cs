@@ -35,6 +35,22 @@ public sealed class HttpConversationsClientTests
         Assert.Equal(ConversationsResultKind.NotFound, missing.Kind);
     }
 
+    [Fact]
+    public async Task ABlock_IsPut_AndTakenOffByDelete()
+    {
+        var asked = new List<string>();
+        var server = new ScriptedServer(request =>
+        {
+            asked.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+
+        Assert.Equal(ConversationsResultKind.Success, (await Build(server).SetBlockedAsync(Me, null, Id, true, CancellationToken.None)).Kind);
+        Assert.Equal(ConversationsResultKind.Success, (await Build(server).SetBlockedAsync(Me, null, Id, false, CancellationToken.None)).Kind);
+
+        Assert.Equal([$"PUT /api/me/conversations/{Id}/block", $"DELETE /api/me/conversations/{Id}/block"], asked);
+    }
+
     // The shell opens the web for this one; the screen must not take it for a refusal it can say in words.
     [Fact]
     public async Task AConversationOfTheWeb_IsAFailureWithItsOwnWord()

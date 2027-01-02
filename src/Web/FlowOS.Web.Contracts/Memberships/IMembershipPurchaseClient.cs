@@ -102,9 +102,12 @@ public interface IMembershipPurchaseClient
     Task<MembershipDto?> GetActiveMembershipAsync(
         TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
 
-    /// <summary>This client's newest attempt at this plan — the input resume-on-reload has no other way to get.</summary>
+    /// <summary>
+    /// This client's newest attempt at this plan — the input resume-on-reload has no other way to get.
+    /// <paramref name="gift"/> asks for what they began as a gift instead of their own (#14120).
+    /// </summary>
     Task<MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
-        TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken);
+        TenantId tenantId, Guid clientId, Guid planId, bool gift, CancellationToken cancellationToken);
 
     /// <summary>
     /// One purchase by id, for the return-URL reading. <c>null</c> when it does not resolve for this tenant.

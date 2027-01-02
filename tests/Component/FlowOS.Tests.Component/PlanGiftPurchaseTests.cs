@@ -146,7 +146,7 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AGiftPaidAfterTheWaitHasEnded_IsReadyOnTheNextReturn_AndOneStillUnpaidStaysToBeContinued()
+    public async Task AGiftPaidAfterTheWaitHasEnded_IsReadyOnTheNextReturn_AndOneStillUnpaidStaysToBeContinued()
     {
         var begun = Gift();
         Sells(begun);
@@ -160,8 +160,8 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]")));
         _client.ClearReceivedCalls();
 
-        cut.InvokeAsync(_return.Tell);
-        _client.Received(1).GetGiftAsync(_actor, "lotus", _plan, begun.Purchase.Id, Arg.Any<CancellationToken>());
+        await cut.InvokeAsync(_return.Tell);
+        _ = _client.Received(1).GetGiftAsync(_actor, "lotus", _plan, begun.Purchase.Id, Arg.Any<CancellationToken>());
         Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]"));
         Assert.Empty(cut.FindAll("[data-testid=gift-paying]"));
 

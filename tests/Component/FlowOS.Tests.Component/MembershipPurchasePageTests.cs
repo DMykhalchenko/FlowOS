@@ -962,6 +962,8 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         public MembershipDto? AcquiredMembership { get; set; }
 
         public MembershipPurchaseDto? LatestPurchase { get; set; }
+        // #14120 — a gift begun beside their own purchase; LatestPurchase alone answers for whichever kind it is.
+        public MembershipPurchaseDto? LatestGift { get; set; }
         public MembershipPurchaseDto? PurchaseById { get; set; }
         public MembershipPurchaseDto? PurchaseToReturn { get; set; }
 
@@ -1021,8 +1023,8 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
             => Task.FromResult(AcquiredMembership);
 
         public Task<MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
-            TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
-            => Task.FromResult(LatestPurchase);
+            TenantId tenantId, Guid clientId, Guid planId, bool gift, CancellationToken cancellationToken)
+            => Task.FromResult(new[] { LatestPurchase, LatestGift }.FirstOrDefault(p => p is not null && (p.Gift is not null) == gift));
 
         public Task<MembershipPurchaseDto?> GetPurchaseStateAsync(
             TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
