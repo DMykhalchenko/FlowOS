@@ -28,6 +28,8 @@ Before this, every surface hand-rolled its own retry (`.me-retry`, `.ev-retry`, 
 
 The component IS the error state. Renders: crest icon → title → optional body → optional Retry (ghost/secondary key, never a hot primary — retrying is not the surface's primary action). Owns its vertical fill like `FlowEmptyState`, so an error never strands a line over a void either.
 
+**The network is back (#14129).** In the app the shell cascades `ConnectionReturn`; a drawn error state with `OnRetry` then runs the same retry by itself. The web cascades none, so nothing changes there. `OnRetry` must therefore only read, never send.
+
 ## Discrepancies
 
 - **Not the `ErrorBoundary` fallback itself.** The shell `ErrorBoundary` (`MainLayout`) catches an unrecoverable circuit crash — a full reload, no in-place retry — and stays as-is (`.flow-page-empty`). `FlowErrorState` is for a surface's OWN recoverable load failure, where re-running the load is meaningful. The two are visually consistent (serif title + muted body) but semantically distinct.

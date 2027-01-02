@@ -25,6 +25,7 @@
         {
             <p class="trs-muted" role="alert" data-testid="trust-reflection-load-error">@Localizer["TrustReflection.LoadError"]</p>
             <button type="button" class="trs-retry" @onclick="LoadAsync">@Localizer["TrustReflection.Retry"]</button>
+            <ConnectionRetry OnReturn="LoadAsync" />
         }
         else if (_model is not { } model)
         {

@@ -40,7 +40,7 @@ public sealed class SupportInboxAdminClient : ISupportInboxAdminClient
         {
             items.Add(new SupportInboxItem(
                 row.Id.Value, await names.CounterpartAsync(row.CounterpartKind, row.CounterpartId).ConfigureAwait(false),
-                row.State, row.LastText, row.LastAt, row.LastFromPlatform, row.TaskNumber));
+                row.State, row.LastText, row.LastAt, row.LastFromPlatform, row.TaskNumber, row.LastIsReport, row.ReportedText));
         }
 
         var legacy = await sp.GetRequiredService<CountOpenFeedbackSubmissionsQueryHandler>()
@@ -80,8 +80,13 @@ public sealed class SupportInboxAdminClient : ISupportInboxAdminClient
             ? null
             : new SupportThreadFeedback(report.Kind, report.Screen, report.AppVersion, report.TraceId, report.HasSpace, report.HandOverAllowed, report.HandedOver);
 
+        var complaint = view.Report is not { } about
+            ? null
+            : new SupportThreadComplaint(
+                about.Reason, await names.ReportedAsync(about.ReportedKind, about.ReportedId).ConfigureAwait(false), about.NamesMessage, about.Text, about.At);
+
         return new SupportThreadDetail(
-            view.Id.Value, await names.CounterpartAsync(view.CounterpartKind, view.CounterpartId).ConfigureAwait(false), view.State, view.TaskNumber, lines, feedback);
+            view.Id.Value, await names.CounterpartAsync(view.CounterpartKind, view.CounterpartId).ConfigureAwait(false), view.State, view.TaskNumber, lines, feedback, complaint);
     }
 
     public async Task<string?> GetOperatorFirstNameAsync(PlatformActorId @operator, CancellationToken cancellationToken)
@@ -154,6 +159,16 @@ public sealed class SupportInboxAdminClient : ISupportInboxAdminClient
 
         public async Task<SupportCounterpart> CounterpartAsync(ConversationPartyKind kind, Guid id) =>
             new(kind, id, kind == ConversationPartyKind.Space ? await SpaceAsync(id).ConfigureAwait(false) : await PersonAsync(id).ConfigureAwait(false));
+
+        // The whole name, unlike a counterpart's: two people with one short name must not be taken for each other in a complaint.
+        public async Task<SupportCounterpart> ReportedAsync(ConversationPartyKind kind, Guid id)
+        {
+            if (kind == ConversationPartyKind.Space)
+                return await CounterpartAsync(kind, id).ConfigureAwait(false);
+
+            var full = await sp.GetRequiredService<IStudioOwnerNameReader>().ReadAsync(PlatformActorId.From(id), cancellationToken).ConfigureAwait(false);
+            return new SupportCounterpart(kind, id, string.IsNullOrWhiteSpace(full) ? await PersonAsync(id).ConfigureAwait(false) : full.Trim());
+        }
 
         public async Task<string> PersonAsync(Guid id)
         {

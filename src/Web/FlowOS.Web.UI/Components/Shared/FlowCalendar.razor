@@ -176,6 +176,7 @@
                 <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneError.Hint"]</div>
                 <div class="fcal-pstate-actions">
                     <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
+                    <ConnectionRetry OnReturn="Reload" />
                 </div>
             </div>
         }
@@ -235,6 +236,7 @@
         <div class="fcal-empty">
             <p class="fcal-empty-msg">@Localizer["Feed.Error"]</p>
             <button type="button" class="fcal-retry" @onclick="Reload">@Localizer["Feed.Retry"]</button>
+            <ConnectionRetry OnReturn="Reload" />
         </div>
     }
     else if (_mode == CalendarMode.Month)
@@ -246,6 +248,7 @@
                 <div class="fcal-dstate-title">@Localizer["Calendar.PhoneError.Title"]</div>
                 <div class="fcal-dstate-sub">@Localizer["Calendar.PhoneError.Hint"]</div>
                 <button type="button" class="fcal-dstate-btn" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
+                <ConnectionRetry OnReturn="Reload" />
             </div>
         }
         @* The grid always renders so the calendar keeps its shape and navigation when empty; an empty month

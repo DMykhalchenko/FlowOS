@@ -343,6 +343,7 @@ Commands:
 - SendMessage — optionally with a `MessageContext` (a kind and an id, e.g. a class — #7865, D24-C1) that is stored and returned by `GetMessages` and the export but never resolved here; a person writes as themselves, or writes for a space; the basis is decided by `WriteBasisPolicy` from the two kernel contracts (`IPlatformWriteBasis`, `ITenantWriteBasis`) and asked on every send; a refused send stores nothing; two first sends of one pair race into one conversation
 - MarkConversationRead — advances the read mark of a party (one mark per space)
 - SetConversationBlock (#14135, DEC-460) — a party stops the other side's messages in the conversation, or lets them in again; the list shows the row as blocked with no unread count, and only to the side that blocked
+- ReportConversation (#14135, DEC-460) — a party complains to «Підтримка FlowOS» about a message of the other side, or about that side itself: the words go into the party's support thread and a `MessageReport` is stored with them in one save; `SupportInbox` and `SupportThread` then show the reason, whom it is about and the one message named, never the conversation
 - ErasePerson (#7845) — a deleted account: the texts of the messages written on the person's own behalf are removed and every thread they were in becomes read-only; idempotent, driven by the outbox (`PrivacyRequestCompleted`, `AccountDeletion`)
 
 User templates (#7450, DEC-363) — each asks `PartyAccess` FIRST (a person only as themselves, a space only by its owner and administrators):

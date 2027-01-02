@@ -16,7 +16,7 @@ namespace FlowOS.Web.Platform;
 public sealed record SupportCounterpart(ConversationPartyKind Kind, Guid Id, string Name);
 
 public sealed record SupportInboxItem(
-    Guid Id, SupportCounterpart Who, SupportThreadState State, string LastText, DateTimeOffset LastAt, bool LastFromPlatform, int? TaskNumber);
+    Guid Id, SupportCounterpart Who, SupportThreadState State, string LastText, DateTimeOffset LastAt, bool LastFromPlatform, int? TaskNumber, bool LastIsReport = false, string? ReportedText = null);
 
 /// <summary>The rows of the chosen chip, the counters of the chips that carry one, and how many old feedbacks of the earlier queue are still open (the quiet last row).</summary>
 public sealed record SupportInbox(IReadOnlyList<SupportInboxItem> Items, int NewCount, int WaitingCount, int LegacyOpenCount);
@@ -28,8 +28,14 @@ public sealed record SupportThreadLine(DateTimeOffset At, bool FromPlatform, str
 public sealed record SupportThreadFeedback(
     FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind Kind, string? Screen, string? AppVersion, string? TraceId, bool HasSpace, bool HandOverAllowed, bool HandedOver);
 
+/// <summary>
+/// The newest complaint of the thread (#14135, board PlatformInboxReport). <paramref name="About"/> carries the whole name: the operator has to know whom it is about.
+/// <paramref name="Text"/> is the one message complained about; null when the complaint names none or the message has been erased.
+/// </summary>
+public sealed record SupportThreadComplaint(MessageReportReason Reason, SupportCounterpart About, bool NamesMessage, string? Text, DateTimeOffset At);
+
 public sealed record SupportThreadDetail(
-    Guid Id, SupportCounterpart Who, SupportThreadState State, int? TaskNumber, IReadOnlyList<SupportThreadLine> Lines, SupportThreadFeedback? Feedback = null);
+    Guid Id, SupportCounterpart Who, SupportThreadState State, int? TaskNumber, IReadOnlyList<SupportThreadLine> Lines, SupportThreadFeedback? Feedback = null, SupportThreadComplaint? Complaint = null);
 
 /// <summary>The operator's end of the support threads (D52-X41, DEC-425): the queue, one thread, and the three audited acts — each with a reason.</summary>
 public interface ISupportInboxAdminClient

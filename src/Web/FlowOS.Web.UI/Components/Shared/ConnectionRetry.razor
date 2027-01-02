@@ -1,0 +1,26 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@implements IDisposable
+@* #14129 — stands beside the «retry» of a state that could not be read and draws nothing: when an app's network is back, the same retry runs unasked. It may only read, never send. The web cascades no ConnectionReturn. *@
+
+@code {
+    [CascadingParameter] private ConnectionReturn? Connection { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnReturn { get; set; }
+
+    private ConnectionReturn? _heard;
+
+    protected override void OnInitialized()
+    {
+        _heard = Connection;
+        if (_heard is not null)
+            _heard.Happened += Run;
+    }
+
+    private void Run() => _ = InvokeAsync(() => OnReturn.InvokeAsync());
+
+    public void Dispose()
+    {
+        if (_heard is not null)
+            _heard.Happened -= Run;
+    }
+}

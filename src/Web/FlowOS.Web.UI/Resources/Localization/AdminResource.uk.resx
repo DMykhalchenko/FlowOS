@@ -13901,4 +13901,37 @@
   <data name="MyPayments.Order.Keep" xml:space="preserve">
     <value>Залишити</value>
   </data>
+  <data name="SupportInbox.ReportEyebrow" xml:space="preserve">
+    <value>Скарга · {0}</value>
+  </data>
+  <data name="SupportInbox.ReportKind" xml:space="preserve">
+    <value>скарга на повідомлення</value>
+  </data>
+  <data name="SupportInbox.FactReport" xml:space="preserve">
+    <value>Скарга</value>
+  </data>
+  <data name="SupportInbox.ReportMessageOf" xml:space="preserve">
+    <value>Повідомлення · {0}</value>
+  </data>
+  <data name="SupportInbox.ReportOnlyThis" xml:space="preserve">
+    <value>з розмови відкрито лише це повідомлення</value>
+  </data>
+  <data name="SupportInbox.ReportNoText" xml:space="preserve">
+    <value>Повідомлення видалено.</value>
+  </data>
+  <data name="SupportInbox.ReportNote" xml:space="preserve">
+    <value>Розмови двох людей оператор не відкриває, лише повідомлення зі скарги. Людина, на яку скаржаться, про скаргу не знає. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="SupportInbox.ReportKindOther" xml:space="preserve">
+    <value>скарга</value>
+  </data>
+  <data name="SupportInbox.ReportLast" xml:space="preserve">
+    <value>Скарга: «{0}»</value>
+  </data>
+  <data name="SupportInbox.ReportOfPeople" xml:space="preserve">
+    <value>розмова двох людей</value>
+  </data>
+  <data name="SupportInbox.ReportOfSpace" xml:space="preserve">
+    <value>розмова з простором</value>
+  </data>
 </root>
