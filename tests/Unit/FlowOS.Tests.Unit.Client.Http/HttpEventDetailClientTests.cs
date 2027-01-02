@@ -86,6 +86,35 @@ public sealed class HttpEventDetailClientTests
         Assert.Equal($"/api/me/bookings/{booking}", server.Seen.Single().Path);
     }
 
+    // #14073 — the queue of a full class and the seat held for the person.
+    [Theory]
+    [InlineData(HttpStatusCode.Accepted, RegisterOutcome.Waitlisted)]
+    [InlineData(HttpStatusCode.NotFound, RegisterOutcome.NotFound)]
+    [InlineData(HttpStatusCode.Conflict, RegisterOutcome.BookingNotOpen)]
+    [InlineData(HttpStatusCode.BadRequest, RegisterOutcome.Failed)]
+    public async Task JoiningTheQueue_AnswersTheOutcome(HttpStatusCode status, RegisterOutcome expected)
+    {
+        var (client, server) = Build(status, "{}");
+        var slot = Guid.NewGuid();
+
+        Assert.Equal(expected, await client.JoinWaitlistAsync(slot, Anyone, CancellationToken.None));
+        Assert.Equal((HttpMethod.Post, $"/api/me/classes/{slot}/queue"), (server.Seen.Single().Method, server.Seen.Single().Path));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, true)]
+    [InlineData(HttpStatusCode.NotFound, false)]
+    public async Task LeavingAndDeclining_SayWhetherAnythingWasThere(HttpStatusCode status, bool expected)
+    {
+        var (client, server) = Build(status, "{}");
+        var (slot, entry) = (Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.Equal(expected, await client.LeaveMyQueueAsync(entry, Anyone, CancellationToken.None));
+        Assert.Equal(expected, await client.DeclineMyOfferAsync(slot, entry, Anyone, CancellationToken.None));
+        Assert.Equal([$"/api/me/queue/{entry}", $"/api/me/classes/{slot}/offer/{entry}"], server.Seen.Select(s => s.Path));
+        Assert.All(server.Seen, s => Assert.Equal(HttpMethod.Delete, s.Method));
+    }
+
     [Fact]
     public async Task AMemberWithNoRoute_RefusesWithoutARequest()
     {

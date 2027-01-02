@@ -27,7 +27,7 @@ public sealed class HttpOpenClassClientTests
     public async Task TheClass_IsReadBackAsTheServerWroteIt()
     {
         var sent = new OpenClassDto(
-            Guid.NewGuid(), "Vinyasa flow", Start, Start.AddHours(1), OpenClassAction.QueueOnWeb, SpaceName: "Простір", Conditions: ["Душ"], Disciplines: ["Йога"], Capacity: 10, Booked: 10,
+            Guid.NewGuid(), "Vinyasa flow", Start, Start.AddHours(1), OpenClassAction.Queue, SpaceName: "Простір", Conditions: ["Душ"], Disciplines: ["Йога"], Capacity: 10, Booked: 10,
             PriceKopecks: 30000, Payment: OpenClassPayment.OnlineOrAtThePlace, FirstPriceKopecks: 15000, Coupon: new CouponOffer(10, 27000), FreeCancelUntilUtc: Start.AddHours(-12));
         var (http, server) = Build(HttpStatusCode.OK, JsonSerializer.Serialize(sent, FirstPartyJson.Options));
 
