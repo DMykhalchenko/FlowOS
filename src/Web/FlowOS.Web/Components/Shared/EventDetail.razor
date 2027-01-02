@@ -2068,24 +2068,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         }
     }
 
-    // «Написати» opens a conversation. For a class in a space it is written to the SPACE (#10305, D24-A0-2): a person-to-person write rests on a
-    // TeacherStudentEdge, which a booking does not create, so the old link to the teacher answered «not found» to every student who only booked. The
-    // booking made them a client of the space — the tenant basis the space↔person write already rests on. An event with no space is written to its
-    // ORGANIZER (owner, 2026-11-13), the person who owns it. Absent when that person has no account to write to, or is the viewer.
-    private string? BookedWriteHref
-    {
-        get
-        {
-            if (_model?.TenantId is { } space)
-                return (_model.InstructorActorId ?? _model.OwnerActorId) is { } lead && lead != _actor?.Value
-                    ? $"/me/messages/c/new?space={space}"
-                    : null;
-
-            return (_model?.OwnerActorId ?? _model?.InstructorActorId) is { } organizer && organizer != _actor?.Value
-                ? $"/me/messages/c/new?with={organizer}"
-                : null;
-        }
-    }
+    private string? BookedWriteHref => _model is null ? null : BookedClassFacts.WriteHref(_model, _actor?.Value);
 
     // #7673 (D52-X10, R3) — «Записано X з Y» is the count of who else is in; EventAccess takes it from a student of a confidential class. True where nothing says otherwise.
     private bool _bookedCountVisible = true;

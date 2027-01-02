@@ -189,6 +189,9 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "DELETE", "/api/me/next-class/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking" },
+        { "PUT", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking/note" },
+        { "GET", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking/move" },
+        { "POST", "/api/me/classes/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/booking/move" },
         { "GET", "/api/me/studios/any-studio/classes" },
         { "GET", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b" },
         { "POST", "/api/me/studios/any-studio/plans/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/purchase" },
@@ -472,6 +475,51 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         shop.Orders.Add(order);
         await shop.SaveChangesAsync();
         return (me.TenantId.Value, payment.Id.Value, order.Id.Value);
+    }
+
+    // #14101 — the note and the move are of the caller's own booking: another person's token changes nothing, and the classes offered are of the same space.
+    [Fact]
+    public async Task ABookedClass_TakesANote_AndIsMoved_ByItsPersonOnly()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var other = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slot = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slot}\"}}")).StatusCode);
+        var path = $"/api/me/classes/{slot}/booking";
+
+        Assert.Equal(HttpStatusCode.NotFound, (await PutJsonAsync(client, path + "/note", other.Access, "{\"note\":\"чужа\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/note", student.Access, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutJsonAsync(client, path + "/note", student.Access, JsonSerializer.Serialize(new { note = new string('я', 501) }))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await PutJsonAsync(client, path + "/note", student.Access, "{\"note\":\" Болить коліно \"}")).StatusCode);
+        using (var mine = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            Assert.Equal("Болить коліно", mine.RootElement.GetProperty("note").GetString());
+            Assert.True(mine.RootElement.GetProperty("canMove").GetBoolean());
+        }
+
+        using (var nobody = await Json(await SendAsync(client, "GET", path + "/move", other.Access)))
+            Assert.Empty(nobody.RootElement.EnumerateArray());
+        using var classes = await Json(await SendAsync(client, "GET", path + "/move", student.Access));
+        var to = classes.RootElement.EnumerateArray().First().GetProperty("slotId").GetGuid();
+        Assert.NotEqual(slot, to);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path + "/move", student.Access, "{}")).StatusCode);
+        Assert.Equal("NotFound", await MoveAsync(other.Access, to));
+        Assert.Equal("NotFound", await MoveAsync(student.Access, Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+
+        Assert.Equal("Rescheduled", await MoveAsync(student.Access, to));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", $"/api/me/classes/{to}/booking", student.Access)).StatusCode);
+
+        async Task<string?> MoveAsync(string token, Guid target)
+        {
+            using var answer = await Json(await PostJsonAsync(client, path + "/move", token, $"{{\"toSlotId\":\"{target}\"}}"));
+            return answer.RootElement.GetProperty("outcome").GetString();
+        }
     }
 
     // #13825 — the booked sheet's facts are the caller's own: a class they booked is answered, the same class for another person is not, and a cancelled booking is gone.

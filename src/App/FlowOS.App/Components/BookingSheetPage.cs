@@ -49,6 +49,14 @@ public abstract class BookingSheetPage : SheetPage
         await ReloadListAsync();
     }
 
+    // The booking is of another class now, which takes the place of this one in the history.
+    protected async Task ShowMovedAsync(Guid slot)
+    {
+        if (slot != Event)
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("event", slot), replace: true);
+        await ReloadListAsync();
+    }
+
     // A class was paid or booked on the web, or nothing at all: only the server knows.
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
