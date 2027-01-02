@@ -108,7 +108,8 @@
     text-decoration: underline;
 }
 
-.mj-key {
+.mj-key,
+.mj-join ::deep button {
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -128,12 +129,13 @@
     cursor: pointer;
 }
 
-.mj-key:focus-visible {
+.mj-key:focus-visible,
+.mj-join ::deep button:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-.mj-key:disabled {
+.mj-join ::deep button:disabled {
     background: var(--sumi-4);
     box-shadow: none;
     cursor: default;
@@ -161,6 +163,3 @@
 .mj-card-line { margin-top: 4px; font-size: 14px; opacity: .9; }
 .mj-card-note { margin-top: 14px; font-size: 14px; line-height: 1.4; }
 .mj-note--alert { color: var(--rose-ink); }
-
-.mj-join { display: contents; }
-.mj-foot ::deep .flow-button.mj-key { width: 100%; height: 56px; justify-content: center; border: 1px solid transparent; border-radius: 28px; background: var(--cta-fill); color: var(--cta-ink); font-size: 16px; font-weight: 700; box-shadow: 5px 6px 16px var(--take-glow); }

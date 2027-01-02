@@ -53,6 +53,8 @@ public sealed class GiftLinkSecrecyTests
     [InlineData("/GIFT/" + Code, "/GIFT/***")]
     [InlineData("/api/me/gift/" + Code, "/api/me/gift/***")]
     [InlineData("/api/me/gift/" + Code + "/activation", "/api/me/gift/***/activation")]
+    [InlineData("/api/me/m/" + Code, "/api/me/m/***")]
+    [InlineData("/api/me/m/" + Code + "/joining", "/api/me/m/***/joining")]
     [InlineData("/invite/" + Code + "/accept", "/invite/***/accept")]
     [InlineData("/api/me/invite/" + Code + "/acceptance", "/api/me/invite/***/acceptance")]
     [InlineData("/practitioner/students/invite", "/practitioner/students/invite")]
