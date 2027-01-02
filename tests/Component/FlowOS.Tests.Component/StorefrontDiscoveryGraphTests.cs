@@ -299,7 +299,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
-            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid planId, bool gift, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipPurchaseDto?> GetPurchaseStateAsync(

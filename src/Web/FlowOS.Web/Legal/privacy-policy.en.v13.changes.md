@@ -1,0 +1,1 @@
+The policy names messages: what is kept, who sees them and what happens to them after the account is deleted. The section on the mobile app lists everything it now sends, including messages, the profile picture and your city.
