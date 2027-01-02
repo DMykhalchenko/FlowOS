@@ -49,7 +49,7 @@ internal sealed class FakeBookingRepository : IBookingRepository
 
     public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Any(b =>
-            b.TenantId == tenantId && b.ClientId == clientId && b.SlotId == slotId
+            b.TenantIdOrNull == tenantId && b.Subject == BookingSubject.OfClient(clientId) && b.SlotId == slotId
             && b.Status != BookingStatus.Cancelled));
 
     public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
@@ -59,7 +59,7 @@ internal sealed class FakeBookingRepository : IBookingRepository
 
     public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Count(b =>
-            b.TenantId == tenantId && b.SlotId == slotId && b.Status == BookingStatus.Confirmed));
+            b.TenantIdOrNull == tenantId && b.SlotId == slotId && b.Status == BookingStatus.Confirmed));
 
     public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, SlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Any(b =>
