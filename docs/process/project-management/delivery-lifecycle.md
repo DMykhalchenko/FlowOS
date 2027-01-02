@@ -46,8 +46,8 @@ Before any non-trivial domain work: bounded context → workflow → aggregate �
 - `flowos pr validate <N>` — PR body completeness and exact issue traceability (also runs in CI).
 - Merge with **`flowos pr merge <N>`** — the only path that gates on CI. It refuses a head with no conclusive run, refuses a failed one, and pins the verified head sha.
 - Reviewer auto-assignment already works; leave it alone.
-- Merging is continuous and stays so; it never waits for a release window. The window governs only
-  **promotion to production**, which is laid over this flow unchanged — see `release-windows.md`.
+- Merging is continuous and stays so; it never waits for a release. What a build needs to reach
+  **production** is in `release-windows.md`: verified on staging and a green `ci`, on any day.
 
 ## 4. Milestone closeout
 
@@ -83,5 +83,5 @@ If Project v2 or Relations mutation is unavailable, run read-only audit scripts,
 
 - `docs/process/project-management/github-projects-governance.md`
 - `docs/process/project-management/project-health-dashboard.md`
-- `docs/process/project-management/release-windows.md` — weekly production-promotion cadence over this flow
+- `docs/process/project-management/release-windows.md` — what a build needs to reach production, the hotfix lane, freezes
 - `docs/process/tooling-limitations.md`

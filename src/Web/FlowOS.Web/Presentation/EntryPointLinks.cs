@@ -21,6 +21,9 @@ public static class EntryPointLinks
     public const string Instagram = "instagram";
     public const string Visicom = "visicom";
 
+    // #14115 — the link put on the sticker of a story. A story goes to Instagram or to Facebook and the product cannot know which, so the mark names the story.
+    public const string Story = "story";
+
     public static string SpaceLink(string origin, string slug, string mark) =>
         $"{origin}/s/{Uri.EscapeDataString(slug)}?{Marks(mark)}";
 

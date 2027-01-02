@@ -71,6 +71,9 @@ public sealed class EventCreatedTests : FlowOSTestContext
         Assert.EndsWith($"/s/dykhannia/book/{SlotId}?utm_source=link&utm_medium=flowos", (string)Assert.Single(_share.Invocations["shareOrCopy"]).Arguments[0]!, StringComparison.Ordinal);
         Assert.Contains("/s/dykhannia/book/7c1e…", cut.Find("[data-testid=created-message]").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("/events/", cut.Markup, StringComparison.Ordinal);
+
+        cut.Find("button.ecr-story").Click();
+        Assert.EndsWith($"/s/dykhannia/book/{SlotId}?utm_source=story&utm_medium=flowos", (string)_share.Invocations["copyText"][^1].Arguments[0]!, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,6 +127,47 @@ public sealed class EventCreatedTests : FlowOSTestContext
 
         Assert.DoesNotContain("meet.example.com", cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("meet.example.com", (string)Assert.Single(_share.Invocations["copyText"]).Arguments[0]!, StringComparison.Ordinal);
+    }
+
+    // The sticker needs the link, so it is on the clipboard before the picture is shown — with a mark of its own.
+    [Fact]
+    public void TheStoryRow_CopiesTheLinkMarkedStory_AndOpensThePicture()
+    {
+        var cut = RenderCreated();
+
+        cut.Find("button.ecr-story").Click();
+
+        Assert.EndsWith($"/events/{SlotId}/book?utm_source=story&utm_medium=flowos", (string)Assert.Single(_share.Invocations["copyText"]).Arguments[0]!, StringComparison.Ordinal);
+        Assert.True(cut.FindComponent<EventStory>().Instance.LinkCopied);
+        var picture = cut.FindComponent<EventStory>().Instance.Model.Draw();
+        Assert.Equal(("Guitar for beginners", "The park"), (picture.Title, picture.Place));
+        Assert.EndsWith("/p/olena-koval", picture.Address, StringComparison.Ordinal);
+        Assert.DoesNotContain("utm_", picture.Address, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhatSheChanged_IsThereWhenSheComesBack()
+    {
+        var cut = RenderCreated(desk: true);
+        cut.Find("button.ecr-story").Click();
+        cut.Find("input[name=est-own]").Change("A guitar is waiting for you");
+
+        await PressAsync(cut, "Done");
+
+        Assert.Equal("A guitar is waiting for you", cut.FindComponent<EventStoryPicture>().Instance.Picture.Own);
+        Assert.Single(cut.FindAll("[data-testid=created-message]"));
+        Assert.Equal(["Done", "Copy"], Dock.Current!.Keys!.Select(k => k.Label));
+    }
+
+    // R2, and the meeting link: neither is on a picture that anybody may forward.
+    [Fact]
+    public void ThePicture_NamesNoAudience_AndNoMeetingLink()
+    {
+        StoryPicture Of(EventWizardModel model) => RenderCreated(model).FindComponent<EventStoryPicture>().Instance.Picture;
+
+        Assert.Equal(Of(Class()).ToString(), Of(Class(m => m.Confidential = true)).ToString());
+        var online = System.Text.Json.JsonSerializer.Serialize(Of(Class(m => { m.SetFormat(EventFormat.Online); m.MeetingLink = "https://meet.example.com/room"; })));
+        Assert.DoesNotContain("meet.example.com", online, StringComparison.Ordinal);
     }
 
     [Fact]
