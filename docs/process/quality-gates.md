@@ -157,8 +157,8 @@ FlowOS quality-tool chain roles:
     what makes it matter, and it stays off to keep the step's own output free of a convention this
     corpus never uses). Every other default rule stays on; `empty-lines` caught a real defect (a
     redundant trailing blank line in five of the nine non-config files), fixed rather than excluded.
-  - `actionlint` is deliberately out of scope — this repo has no `.github/workflows` at all, by
-    design (deployment is command-driven, not GitHub Actions).
+  - `actionlint` is not part of this gate. The workflows in `.github/workflows` are covered by yamllint and by
+    `WorkflowActionsAllowlistGuardTests` (every action listed and pinned to a commit); none of them deploys.
   - installed via `pipx install yamllint` (also works via `apt-get install -y yamllint` / `pip
     install yamllint`), not pinned via a repo-local manifest — there is no Python `devDependency`
     equivalent here the way `package.json` pins the Node-based linters. pipx over a bare `pip
