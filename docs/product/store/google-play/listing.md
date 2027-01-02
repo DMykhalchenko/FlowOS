@@ -84,9 +84,10 @@ The screenshots are the app's own page on a real phone (Galaxy S9, 2026-12-30), 
 | User IDs | Yes | No | Required | App functionality, account management | Bearer token, `FirstPartyTokenHandler.cs` |
 | Device or other IDs | Yes | No | Required | App functionality, security | Random install id (`ShellDeviceId.cs`), push token (`HttpShellPushTokens.cs`), and the installation id the Firebase library makes for itself |
 | App activity, other actions | Yes | No | Optional | App functionality | Bookings and cancellations, `HttpEventDetailClient.cs` |
+| Other in-app messages | Yes | No | Optional | App functionality | Conversations with teachers, spaces and FlowOS Support, `HttpConversationsClient.cs`; a report carries the message it is about (#14135) |
 | Purchase history | Yes | No | Optional | App functionality | Payments made on the site, shown as the state of a booking |
 
-Not collected: location, contacts, photos, files, messages, calendar, audio, card details, health data, crash logs, diagnostics.
+Not collected: location, contacts, photos, files, e-mail and SMS, calendar, audio, card details, health data, crash logs, diagnostics.
 
 | Question | Answer |
 |---|---|
@@ -112,9 +113,9 @@ Tap "Sign in". The browser opens. Tap "Other ways to sign in", then "E-mail", an
 | Ads | No | No ad library, no `AD_ID` permission in the merged manifest |
 | Advertising ID | Not used | Same |
 | Target audience | 18 and over | Accounts are for adults (privacy policy v9, «Дані дітей»). A child has no account and does not use the app: a parent adds the child's name to a family membership on the website and books for them |
-| Content rating: category | All other app types | Not a game, not a social network |
+| Content rating: category | All other app types | Not a game, not a social network: messages serve classes |
 | Content rating: violence, sex, language, drugs, gambling | No | None in the app |
-| Content rating: people interact or share content | No | The app has no chat, reviews or uploads. Studios and teachers write the class texts |
+| Content rating: people interact or share content | Yes | People write to each other in «Повідомлення». A message or a person can be reported to FlowOS Support, and a person or a space can be blocked, inside the conversation (#14135). Nobody writes to a stranger: a conversation needs a shared class, membership or request |
 | Content rating: shares location | No | No location permission |
 | Content rating: digital purchases | No | Only classes are paid for, on the website |
 | Health apps | No health features | A class schedule. No health data, no Health Connect |

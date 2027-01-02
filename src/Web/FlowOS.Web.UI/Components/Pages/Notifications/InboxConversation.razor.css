@@ -271,3 +271,23 @@
     cursor: pointer;
 }
 .ic-attach-remove:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+
+/* #14135 (boards ChatNotDelivered, DeskChatNotDelivered): under the message the other side did not take. */
+.ic-undelivered { align-self: flex-end; display: flex; align-items: center; gap: 5px; font: 600 12.5px/1.3 var(--sans); color: var(--fire-ink); }
+
+/* Boards ChatBlocked, DeskChatBlocked: the line above the composer, and the composer that takes nothing. */
+.ic-blocked { display: flex; align-items: center; gap: 12px; padding: 10px 14px 0; background: var(--paper-3); border-top: 1px solid var(--line); }
+.ic-blocked-text { flex: 1; font: 400 13px/1.4 var(--sans); color: var(--sumi-3); }
+.ic-blocked ::deep .ic-unblock { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; font: 700 14px/1.3 var(--sans); color: var(--take-ink); }
+.ic-input--blocked { border-top: 0; }
+.ic-field:disabled { background: transparent; border: var(--disabled-border); color: var(--sumi-3); }
+.ic-tpl:disabled { cursor: default; }
+
+/* A long press opens the message's menu, so a finger must not start a selection instead. */
+.ic-msg[data-message-menu]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+@media (hover: none) {
+    .ic-msg[data-message-menu] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+@media (min-width: 1024px) {
+    .ic-blocked { padding-inline: clamp(14px, 8vw, 134px); }
+}

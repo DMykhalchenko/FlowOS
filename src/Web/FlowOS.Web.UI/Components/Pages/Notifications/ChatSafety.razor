@@ -1,0 +1,355 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #14135 — what a person can do about the other side of a conversation: «Поскаржитися» and «Заблокувати в повідомленнях». The key «⋯» of the head; a sheet on a phone (boards ChatMore, ChatMessageMore) and a menu
+   from 1024 px (DeskChatMore, DeskChatMessageMore); then the steps of one sheet: the block (ChatBlock, ChatBlockSpace), the complaint (ChatReport) and «Скаргу надіслано» (ChatReported). A block stops messages only. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.Conversations.Domain.Aggregates
+@using FlowOS.Modules.Conversations.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
+@inject IConversationsClient Conversations
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject ILogger<ChatSafety> Logger
+@implements IAsyncDisposable
+
+<span class="csf-anchor" @ref="_anchor">
+    <FlowButton Class="csf-key" Style="FlowButtonStyle.Ghost" Icon="dots" AriaLabel="@Localizer["StudentMore.Label"]" AriaHasPopup="menu"
+                AriaExpanded="@(_step == Step.More || (_menu && _message is null))" Click="OpenMoreAsync" />
+</span>
+
+@if (_menu)
+{
+    <div class="csf-menu" popover="manual" role="menu" aria-label="@Localizer["StudentMore.Label"]" @ref="_panel">
+        <FlowButton Class="csf-item" Style="FlowButtonStyle.Ghost" Role="menuitem" Text="@Localizer["Chat.Report"]" Click="StartReport" />
+        @if (OffersBlock && _message is null)
+        {
+            <FlowButton Class="csf-item csf-item--danger" Style="FlowButtonStyle.Ghost" Role="menuitem" Text="@Localizer["Chat.Block"]" Click="StartBlock" />
+        }
+    </div>
+}
+
+@if (_step != Step.None)
+{
+    <FlowSheet LabelledBy="@TitleId" HidesDock="true" OnClose="Close" CssClass="csf-sheet">
+        <div class="csf" data-step="@_step">
+            @switch (_step)
+            {
+                case Step.More:
+                    <h2 class="csf-title" id="@TitleId" tabindex="-1">@Name</h2>
+                    <div class="csf-rows">
+                        <div class="csf-row">
+                            <FlowButton Class="csf-link" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.Report"]" Click="StartReport" />
+                            <span class="csf-hint">@Localizer["Chat.ReportHint"]</span>
+                        </div>
+                        @if (OffersBlock)
+                        {
+                            <div class="csf-row">
+                                <FlowButton Class="csf-link csf-link--danger" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.Block"]" Click="StartBlock" />
+                                <span class="csf-hint">@Localizer["Chat.BlockHint", Subject]</span>
+                            </div>
+                        }
+                    </div>
+                    break;
+
+                case Step.Message:
+                    <h2 class="csf-title" id="@TitleId" tabindex="-1">@Localizer["Chat.MessageTitle"]</h2>
+                    @Quote
+                    <div class="csf-rows">
+                        <div class="csf-row">
+                            <FlowButton Class="csf-link" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.Report"]" Click="StartReport" />
+                            <span class="csf-hint">@Localizer["Chat.ReportHint"]</span>
+                        </div>
+                    </div>
+                    break;
+
+                case Step.Block:
+                    <h2 class="csf-title" id="@TitleId" tabindex="-1">@Localizer["Chat.BlockTitle"]</h2>
+                    <p class="csf-text">@(IsSpace ? Localizer["Chat.BlockTextSpace"] : Localizer["Chat.BlockText", Subject])</p>
+                    @Failure
+                    <FlowButton Class="csf-wide csf-wide--danger" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.BlockConfirm"]" Disabled="_busy" Click="BlockAsync" />
+                    <FlowButton Class="csf-wide" Style="FlowButtonStyle.Ghost" Text="@Localizer["Common.Cancel"]" Disabled="_busy" Click="Close" />
+                    break;
+
+                case Step.Report:
+                    <div class="csf-eyebrow">@Localizer["Chat.ReportEyebrow", Name]</div>
+                    <h2 class="csf-title csf-title--report" id="@TitleId" tabindex="-1">@Localizer["Chat.ReportTitle"]</h2>
+                    @Quote
+                    <div class="csf-reasons" role="radiogroup" aria-label="@Localizer["Chat.ReportReasons"]">
+                        @foreach (var reason in Enum.GetValues<MessageReportReason>())
+                        {
+                            <FlowRadio Class="csf-reason" name="@ReasonGroup" value="@reason" Checked="_reason == reason" Disabled="_busy" OnSelect="() => _reason = reason">
+                                <span>@Localizer[$"ChatReport.Reason.{reason}"]</span>
+                            </FlowRadio>
+                        }
+                    </div>
+                    <FlowTextarea Label="@Localizer["Chat.ReportDetails"]" Name="chat-report-details" Rows="3" Disabled="_busy" maxlength="@MessageReport.MaxDetailsLength" @bind-Value="_details" />
+                    <p class="csf-note">@Localizer[_message is null ? "Chat.ReportNotePerson" : "Chat.ReportNoteMessage", Subject]</p>
+                    @Failure
+                    @* Below 1024 px the two actions are the round keys of the sheet's own foot, for the dock is not drawn on a conversation (as TemplatesPanel does); from there they are the last rows of the panel. *@
+                    <div class="csf-foot"><ActionRow Keys="ReportKeys" Variant="foot" Label="@Localizer["Chat.Report"]" /></div>
+                    <div class="csf-desk">
+                        <FlowButton Class="csf-wide csf-wide--go" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.ReportSend"]" Disabled="@(_busy || _reason is null)" Click="ReportAsync" />
+                        <FlowButton Class="csf-wide" Style="FlowButtonStyle.Ghost" Text="@Localizer["Common.Cancel"]" Disabled="_busy" Click="Close" />
+                    </div>
+                    break;
+
+                case Step.Sent:
+                    <h2 class="csf-title" id="@TitleId" tabindex="-1">@Localizer["Chat.SentTitle"]</h2>
+                    <p class="csf-text">@Localizer["Chat.SentText"]</p>
+                    <a class="csf-open" href="/me/messages/c/@_supportThread" data-testid="chat-report-thread">@Localizer["Chat.SentOpen"]</a>
+                    @if (OffersBlock)
+                    {
+                        <FlowButton Class="csf-wide csf-wide--danger" Style="FlowButtonStyle.Ghost" Text="@Localizer["Chat.Block"]" Click="StartBlock" />
+                    }
+                    <FlowButton Class="csf-wide" Style="FlowButtonStyle.Ghost" Text="@Localizer["Common.Done"]" Click="Close" />
+                    break;
+            }
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    private enum Step { None, More, Message, Block, Report, Sent }
+
+    private const string TitleId = "chat-safety-title";
+    private const string ReasonGroup = "chat-report-reason";
+
+    [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
+
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    /// <summary>The conversation that is open: who is on the other side, which space the reader acts for, and whether it is blocked already.</summary>
+    [Parameter, EditorRequired] public ConversationRow Header { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<ConversationMessage> Messages { get; set; } = [];
+
+    /// <summary>The counterpart as the head of the conversation names it.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>The other side was blocked: the conversation and the list beside it are read again.</summary>
+    [Parameter] public EventCallback OnBlocked { get; set; }
+
+    private readonly string _token = Guid.NewGuid().ToString("N");
+    private Step _step;
+    private bool _menu;
+    private bool _placeMenu;
+    private bool _focusTitle;
+    private MenuPoint? _point;
+    private ConversationMessage? _message;
+    private MessageReportReason? _reason;
+    private string? _details;
+    private Guid _supportThread;
+    private bool _busy;
+    private string? _failure;
+    private ElementReference _anchor;
+    private ElementReference _panel;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ChatSafety>? _self;
+    private Guid _shownFor;
+
+    private sealed record MenuPoint(double X, double Y);
+
+    private bool IsSpace => Header.CounterpartKind == ConversationCounterpartKind.Space;
+
+    private bool OffersBlock => !Header.IsBlockedByMe && !Header.IsReadOnly;
+
+    // Who the sentences speak of: a person by their first name, a space as «Простір», nobody known as «Людина».
+    private string Subject =>
+        IsSpace ? Localizer["Chat.SubjectSpace"].Value
+        : string.IsNullOrWhiteSpace(Header.CounterpartName) ? Localizer["Chat.SubjectPerson"].Value
+        : Header.CounterpartName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0];
+
+    private RenderFragment Quote => @<text>@if (_message is { } quoted)
+        {
+            <div class="csf-quote"><span class="csf-quote-text">@quoted.Text</span><span class="csf-quote-time">@StudioTime.ToDisplay(quoted.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)</span></div>
+        }</text>;
+
+    private RenderFragment Failure => @<text>@if (_failure is { Length: > 0 })
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="chat-safety-error">@_failure</p>
+        }</text>;
+
+    private IReadOnlyList<DockKey> ReportKeys =>
+    [
+        new(Localizer["Common.Cancel"].Value, "close", EventCallback.Factory.Create(this, Close), Enabled: !_busy),
+        new(Localizer["Chat.ReportSend"].Value, "check", EventCallback.Factory.Create(this, ReportAsync), DockKeyKind.Primary, Enabled: !_busy && _reason is not null),
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The pane is reused for the next conversation: a sheet of the previous one must not act on it.
+        if (_shownFor == Header.ConversationId)
+            return;
+
+        _shownFor = Header.ConversationId;
+        await CloseMenu();
+        Close();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await OptionalJsModule.ImportAsync(JS, "chat-menu", Logger);
+            _self = DotNetObjectReference.Create(this);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _token, _anchor, _self);
+        }
+
+        if (_placeMenu && _menu)
+        {
+            _placeMenu = false;
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "openMenu", _token, _panel, _anchor, _point, _self);
+        }
+
+        if (_focusTitle)
+        {
+            _focusTitle = false;
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "focusTitle", TitleId);
+        }
+    }
+
+    private async Task OpenMoreAsync()
+    {
+        if (_menu)
+        {
+            await CloseMenu();
+            return;
+        }
+
+        // With no script there is no width to ask for, and the sheet serves every screen.
+        Open(null, await OptionalJsModule.InvokeAsync<bool>(_module, Logger, "wide"), null);
+    }
+
+    /// <summary>Called by js/chat-menu.js once per long press, right button or Enter on a message of the other side.</summary>
+    [JSInvokable]
+    public Task OpenMessageMenu(string messageId, bool wide, double x, double y) => InvokeAsync(() =>
+    {
+        if (_busy || !Guid.TryParse(messageId, out var id) || Messages.FirstOrDefault(m => m.Id == id) is not { FromMySide: false, IsRedacted: false } message)
+            return;
+
+        Open(message, wide, new MenuPoint(x, y));
+        StateHasChanged();
+    });
+
+    private void Open(ConversationMessage? message, bool wide, MenuPoint? point)
+    {
+        _message = message;
+        _point = point;
+        _menu = wide;
+        _placeMenu = wide;
+        _step = wide ? Step.None : message is null ? Step.More : Step.Message;
+    }
+
+    /// <summary>Called by js/chat-menu.js on a press outside the menu, Escape and a resize.</summary>
+    [JSInvokable]
+    public Task CloseMenu() => InvokeAsync(async () =>
+    {
+        if (!_menu)
+            return;
+
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "closeMenu", _token);
+        _menu = false;
+        StateHasChanged();
+    });
+
+    private async Task StartReport()
+    {
+        _reason = null;
+        _details = null;
+        await CloseMenu();
+        GoTo(Step.Report);
+    }
+
+    private async Task StartBlock()
+    {
+        await CloseMenu();
+        GoTo(Step.Block);
+    }
+
+    private void GoTo(Step step)
+    {
+        // The first step is focused by the sheet itself (sheet-focus.js).
+        _focusTitle = _step != Step.None;
+        _failure = null;
+        _step = step;
+    }
+
+    private void Close()
+    {
+        _step = Step.None;
+        _message = null;
+        _failure = null;
+    }
+
+    private Task BlockAsync() => ActAsync(async asked =>
+    {
+        var result = await Conversations.SetBlockedAsync(ActorId, asked.ActingForSpaceId, asked.ConversationId, true, CancellationToken.None);
+        if (!Accepted(asked, result))
+            return;
+
+        Close();
+        await OnBlocked.InvokeAsync();
+    });
+
+    private Task ReportAsync() => _reason is not { } reason ? Task.CompletedTask : ActAsync(async asked =>
+    {
+        var result = await Conversations.ReportAsync(ActorId, asked.ActingForSpaceId, asked.ConversationId, _message?.Id, reason, _details, CancellationToken.None);
+        if (!Accepted(asked, result))
+            return;
+
+        _supportThread = result.Value;
+        GoTo(Step.Sent);
+    });
+
+    // False also when the person has moved to another conversation while the answer was on its way: it is not about what is on the screen now.
+    private bool Accepted<T>(ConversationRow asked, ConversationsResult<T> result)
+    {
+        if (asked.ConversationId != Header.ConversationId)
+            return false;
+
+        if (result.Kind == ConversationsResultKind.Success)
+            return true;
+
+        _failure = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Common.UnexpectedError"].Value;
+        return false;
+    }
+
+    private async Task ActAsync(Func<ConversationRow, Task> act)
+    {
+        if (_busy)
+            return;
+
+        var asked = Header;
+        _busy = true;
+        _failure = null;
+        try
+        {
+            await act(asked);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "Blocking or reporting the other side of the conversation {Conversation} failed", asked.ConversationId);
+            if (asked.ConversationId == Header.ConversationId)
+                _failure = Localizer["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        if (_module is null)
+            return;
+
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "detach", _token);
+        await JsInteropTeardown.DisposeQuietlyAsync(async () => await _module.DisposeAsync());
+    }
+}

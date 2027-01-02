@@ -7275,4 +7275,79 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="ChatReport.Reason.Other" xml:space="preserve">
     <value>Other</value>
   </data>
+  <data name="Chat.Report" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="Chat.ReportHint" xml:space="preserve">
+    <value>Only FlowOS Support reads the report.</value>
+  </data>
+  <data name="Chat.Block" xml:space="preserve">
+    <value>Block in messages</value>
+  </data>
+  <data name="Chat.BlockHint" xml:space="preserve">
+    <value>{0} will not be able to write to you.</value>
+  </data>
+  <data name="Chat.SubjectSpace" xml:space="preserve">
+    <value>The space</value>
+  </data>
+  <data name="Chat.SubjectPerson" xml:space="preserve">
+    <value>This person</value>
+  </data>
+  <data name="Chat.MessageTitle" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Chat.BlockTitle" xml:space="preserve">
+    <value>Block in messages?</value>
+  </data>
+  <data name="Chat.BlockText" xml:space="preserve">
+    <value>{0} will not be able to write to you and will not learn about the block. Your shared class bookings stay. You can unblock in this conversation.</value>
+  </data>
+  <data name="Chat.BlockTextSpace" xml:space="preserve">
+    <value>The space will not be able to write to you. Notifications about your bookings, including a cancelled class, will keep coming. You can unblock in this conversation.</value>
+  </data>
+  <data name="Chat.BlockConfirm" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Chat.BlockedLine" xml:space="preserve">
+    <value>You blocked this conversation. New messages do not come to it.</value>
+  </data>
+  <data name="Chat.Unblock" xml:space="preserve">
+    <value>Unblock</value>
+  </data>
+  <data name="Chat.NotDelivered" xml:space="preserve">
+    <value>Not delivered</value>
+  </data>
+  <data name="Chat.ReportEyebrow" xml:space="preserve">
+    <value>Report · {0}</value>
+  </data>
+  <data name="Chat.ReportTitle" xml:space="preserve">
+    <value>What is wrong?</value>
+  </data>
+  <data name="Chat.ReportReasons" xml:space="preserve">
+    <value>Reason for the report</value>
+  </data>
+  <data name="Chat.ReportDetails" xml:space="preserve">
+    <value>Details, if needed</value>
+  </data>
+  <data name="Chat.ReportNoteMessage" xml:space="preserve">
+    <value>FlowOS Support will see this message and who it is from. {0} will not learn about the report.</value>
+  </data>
+  <data name="Chat.ReportNotePerson" xml:space="preserve">
+    <value>FlowOS Support will see who the report is about. {0} will not learn about the report.</value>
+  </data>
+  <data name="Chat.ReportSend" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Chat.SentTitle" xml:space="preserve">
+    <value>Report sent</value>
+  </data>
+  <data name="Chat.SentText" xml:space="preserve">
+    <value>The answer will come to the conversation “FlowOS Support”.</value>
+  </data>
+  <data name="Chat.SentOpen" xml:space="preserve">
+    <value>Open the conversation ›</value>
+  </data>
+  <data name="Inbox.Row.Blocked" xml:space="preserve">
+    <value>blocked</value>
+  </data>
 </root>
