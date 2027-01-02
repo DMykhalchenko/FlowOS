@@ -24,6 +24,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     private static readonly DateTimeOffset Ahead = Now.AddHours(7);
 
     private readonly ISpacePageReader _pages = Substitute.For<ISpacePageReader>();
+    private readonly ISpaceRequestSender _sender = Substitute.For<ISpaceRequestSender>();
     private readonly ILearningPlanOffersClient _plans = Substitute.For<ILearningPlanOffersClient>();
     private readonly PlatformActorId _actor = new(Guid.NewGuid());
     private readonly List<Guid> _booked = [];
@@ -32,6 +33,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     public SpacePageBodyTests()
     {
         Services.AddSingleton(_pages);
+        Services.AddSingleton(_sender);
         Services.AddSingleton(_plans);
         var clock = new FixedClock(Now);
         Services.AddSingleton<TimeProvider>(clock);
@@ -41,7 +43,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     private static SpacePage Page(string slug, bool? favorite = false) => new(
         new("Space " + slug, slug, "вул. Прикладна, 1", "Київ", null, null, [new(Guid.NewGuid(), "Hatha", Ahead, Ahead.AddHours(1), 10, 4)],
             [new(Guid.NewGuid(), "Олена", null, "/media/face.jpg", "olena")], [], LogoRef: "logo.webp", GalleryImages: ["/media/one.jpg"]),
-        null, [], HasLearning: false, SeekOn: false, CanPropose: true, null, null, favorite);
+        null, [], HasLearning: false, SeekOn: false, ProposeTo: [new(Guid.NewGuid(), "Олена")], null, null, favorite);
 
     private void Answers(SpacePage page) => _pages.ReadAsync(page.Home!.Slug, _actor, Arg.Any<CancellationToken>()).Returns(page);
 
@@ -129,6 +131,31 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
         Assert.Equal(1, _left);
     }
 
+    // #14074 (board SpacePropose) — a link of the site opens the same sheet, and it is there only for who has the space «В обраному».
+    [Fact]
+    public async Task TheRequestForAClass_OpensFromItsAddress_AndIsSentToTheTeacherOfThePage()
+    {
+        var page = Page("lotus", favorite: true) with { SeekOn = true };
+        Answers(page);
+        _sender.SendAsync(default!, default, default!, default).ReturnsForAnyArgs(true);
+
+        var cut = Draw("lotus", sheet: "propose");
+        Assert.Equal("propose", cut.Find(".shs-layer[data-open=true]").GetAttribute("data-sheet"));
+        cut.Find("input[name='request-what']").Change("Інь-йога");
+        cut.FindAll(".whc-day")[1].Click();
+        cut.FindAll(".whc-part")[2].Click();
+        await cut.Find(".srs-send").ClickAsync(new());
+
+        await _sender.Received(1).SendAsync("lotus", _actor, Arg.Is<SpaceRequestDraft>(d => d.Whom == page.ProposeTo[0].Key && d.What == "Інь-йога"), Arg.Any<CancellationToken>());
+        Assert.NotEmpty(cut.FindAll(".srs-done"));
+
+        foreach (var none in new[] { Page("lily"), Page("rose", favorite: null), Page("iris", favorite: true) with { ProposeTo = [] } })
+        {
+            Answers(none);
+            Assert.Empty(Draw(none.Home!.Slug, sheet: "propose").FindAll("[data-sheet=propose]"));
+        }
+    }
+
     [Fact]
     public async Task Favourite_IsOnePress_TheKeySaysWhatIsSoNow_AndTheOfferOfAClassComesWithIt()
     {
@@ -181,7 +208,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     public async Task ASwitchedOffSpace_SaysSo_AndLeadsBack()
     {
         _pages.ReadAsync(default!, default, default).ReturnsForAnyArgs(new SpacePage(
-            null, new("Лотос", "+380 44 000 00 00", null, null, null), [], HasLearning: false, SeekOn: false, CanPropose: false, null, null, Favorite: null));
+            null, new("Лотос", "+380 44 000 00 00", null, null, null), [], HasLearning: false, SeekOn: false, ProposeTo: [], null, null, Favorite: null));
 
         var cut = Draw("lotus");
 
