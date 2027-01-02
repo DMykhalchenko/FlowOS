@@ -22,9 +22,10 @@ public readonly record struct SealedPresence(Guid AttendanceId, TrustSubjectRef 
 /// <summary>
 /// #8656 — one draw that did not happen. <paramref name="ReasonCode"/> is the dot-namespaced domain error the draw threw
 /// (<c>membership.expired</c>, ...) or <see cref="Unknown"/> when it threw anything else; the seal handlers record each on the
-/// sealed occurrence so the studio is told, instead of the failure living in one log line.
+/// sealed occurrence so its seller is told, instead of the failure living in one log line. <paramref name="TeachersAbonement"/> (#14057) says
+/// the abonement is the class owner's own, sold by a teacher, and not a studio's.
 /// </summary>
-public readonly record struct FailedVisitDraw(Guid AttendanceId, Guid MembershipId, string ReasonCode, DateTimeOffset FailedAt)
+public readonly record struct FailedVisitDraw(Guid AttendanceId, Guid MembershipId, string ReasonCode, DateTimeOffset FailedAt, bool TeachersAbonement = false)
 {
     public const string Unknown = "attendance.visit_draw_failed";
 }
