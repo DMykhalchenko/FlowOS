@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -235,12 +236,13 @@ public sealed class PublicScheduleClientInstructorTests
 
     private static Tenant ActiveTenant() => Tenant.Create(TenantId.New(), "Синтез", Slug);
 
-    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId? instructorId, SlotOwner? ownedBy = null)
+    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId? instructorId, SlotOwner? ownedBy = null, ClassFormat format = ClassFormat.InPerson, ScheduleEventType eventType = ScheduleEventType.Class)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var slot = ScheduleSlot.Create(
             tenantId, "Ранкова практика", new TimeRange(start, start.AddHours(1)),
-            capacity: 10, "yoga", hallId: null, instructorId: instructorId, ownedBy: ownedBy);
+            capacity: eventType == ScheduleEventType.Individual ? 1 : 10, "yoga", hallId: format == ClassFormat.InPerson ? null : HallId.New(), instructorId: instructorId, ownedBy: ownedBy, eventType: eventType,
+            format: format, meetingLink: format == ClassFormat.InPerson ? null : "https://zoom.us/j/123456789");
         // Create() leaves a slot Draft; GetSlotDetailAsync refuses anything not IsBookableAt, so a
         // Draft fixture would return a null Detail for a reason that has nothing to do with instructors.
         slot.OpenBooking(silent: true);
@@ -253,7 +255,9 @@ public sealed class PublicScheduleClientInstructorTests
         IReadOnlyList<StudioInstructor>? roster = null,
         IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
         FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors? hidden = null,
-        FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hiddenFromCatalogue = null) => new(tenant, slots, roster, profiles, hidden, hiddenFromCatalogue);
+        FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hiddenFromCatalogue = null,
+        int confirmed = 0,
+        int inTheHall = 0) => new(tenant, slots, roster, profiles, hidden, hiddenFromCatalogue, confirmed, inTheHall);
 
     // The client resolves everything from a child scope (ADR-0014), so the doubles are wired through a
     // real ServiceProvider and it is handed the scope factory — the pattern StudioPublicHomeClientTests
@@ -270,7 +274,9 @@ public sealed class PublicScheduleClientInstructorTests
             IReadOnlyList<StudioInstructor>? roster,
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
             FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors? hidden = null,
-            FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hiddenFromCatalogue = null)
+            FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hiddenFromCatalogue = null,
+            int confirmed = 0,
+            int inTheHall = 0)
         {
             var tenants = Substitute.For<ITenantRepository>();
             tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -309,7 +315,10 @@ public sealed class PublicScheduleClientInstructorTests
             var bookings = Substitute.For<IBookingRepository>();
             bookings.CountConfirmedForSlotAsync(
                     Arg.Any<TenantId>(), Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult(0));
+                .Returns(Task.FromResult(confirmed));
+            bookings.CountConfirmedInPersonForSlotsAsync(Arg.Any<IReadOnlyCollection<BookingSlotId>>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(
+                    ((IReadOnlyCollection<BookingSlotId>)call[0]).ToDictionary(id => id, _ => inTheHall)));
 
             var halls = Substitute.For<IHallRepository>();
 
@@ -337,6 +346,22 @@ public sealed class PublicScheduleClientInstructorTests
         }
 
         public void Dispose() => _provider.Dispose();
+    }
+
+    // #14109 / DEC-233 — the page books the hall of a hybrid class: whoever attends online takes none of its seats.
+    [Theory]
+    [InlineData(ClassFormat.Hybrid, ScheduleEventType.Class, 10, 8)]
+    [InlineData(ClassFormat.InPerson, ScheduleEventType.Class, 10, 0)]
+    // An individual class is one person: booked online, it is taken.
+    [InlineData(ClassFormat.Hybrid, ScheduleEventType.Individual, 1, 0)]
+    public async Task SlotDetail_CountsTheSeatsTheBookingWouldTake(ClassFormat format, ScheduleEventType eventType, int confirmed, int available)
+    {
+        var tenant = ActiveTenant();
+        var slot = Slot(tenant.Id, instructorId: null, format: format, eventType: eventType);
+
+        using var harness = Build(tenant, slots: [slot], confirmed: confirmed, inTheHall: eventType == ScheduleEventType.Individual ? 0 : 2);
+
+        Assert.Equal(available, (await DetailAsync(harness, slot)).Available);
     }
 
     // #8104 — seats left are the capacity less the confirmed bookings, never below zero, and none for a slot with no capacity.
