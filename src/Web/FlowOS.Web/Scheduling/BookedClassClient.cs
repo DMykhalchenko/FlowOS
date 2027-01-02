@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Payments;
 
@@ -56,7 +57,7 @@ internal sealed class BookedClassClient(
         return [.. (await moves.GetCandidateSlotsAsync(mine.Space, slotId, now, now + MoveWindow, cancellationToken).ConfigureAwait(false))
             .OrderBy(s => s.StartUtc)
             .Select(s => new BookingMoveTarget(
-                s.Id, s.Title, s.StartUtc, s.HallName, s.Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online), s.Capacity, s.Confidential ? null : s.Capacity - s.Available,
+                s.Id, s.Title, s.StartUtc, s.HallName, s.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online), s.Capacity, s.Confidential ? null : s.Capacity - s.Available,
                 onMembership ? 0 : (s.PriceKopecks ?? 0) - (mine.Model.PriceKopecks ?? 0)))];
     }
 

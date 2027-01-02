@@ -2,7 +2,7 @@
 /* Boards EventMoveOwn, EventMoveOwnLate. */
 .mbs-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
 .mbs ::deep .mbs-back { justify-self: start; min-height: 44px; padding: 0; color: var(--sumi); font: 700 15px/1.2 var(--sans); }
-.mbs-title { margin: 0; font: 600 26px/1.1 var(--serif); text-align: center; color: var(--sumi); }
+.mbs-title { margin: 0; font: 600 26px/1.1 var(--display); text-align: center; color: var(--sumi); }
 .mbs-own { margin: 10px 0 0; font-size: 14px; color: var(--sumi-2); }
 .mbs-lead { margin: 6px 0 12px; font-size: 14px; line-height: 1.4; color: var(--sumi); }
 .mbs-late { margin: 0 0 12px; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--ouchre-ink); }

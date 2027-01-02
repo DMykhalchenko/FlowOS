@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
