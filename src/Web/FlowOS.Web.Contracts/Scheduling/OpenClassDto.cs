@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Booking;
+using FlowOS.Web.Relationships;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -82,4 +83,6 @@ public sealed record OpenClassDto(
     OpenClassQueue? Queue = null,
     OpenClassOffer? Offer = null,
     // Where the online half of a hybrid class meets («Zoom», «GoogleMeet», …); null for any other class and when no provider is chosen.
-    string? MeetingProvider = null);
+    string? MeetingProvider = null,
+    // #14117 — the dates of the class's series that still have a place, this one among them while it has; null when there is no other.
+    IReadOnlyList<SeriesDateRow>? SeriesDates = null);

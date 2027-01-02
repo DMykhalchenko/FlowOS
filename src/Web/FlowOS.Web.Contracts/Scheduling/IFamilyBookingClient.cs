@@ -11,7 +11,8 @@ public sealed record FamilyChild(Guid ClientId, string Name, Guid? BookingId);
 /// <param name="Total">What the membership was issued with.</param>
 /// <param name="OwnDrawsHere">The viewer's own booking of this class draws on this membership, so it is counted in «Лишиться».</param>
 /// <param name="CanBook">The class still takes bookings (open and not begun), so a child not on it has «Записатися».</param>
-public sealed record FamilyBooking(string PlanName, int Visits, int Total, bool Unlimited, bool OwnDrawsHere, IReadOnlyList<FamilyChild> Children, bool CanBook = false);
+/// <param name="Here">The bookings of this membership that stand on this class, whoever holds them (another adult member too); each takes a visit.</param>
+public sealed record FamilyBooking(string PlanName, int Visits, int Total, bool Unlimited, bool OwnDrawsHere, IReadOnlyList<FamilyChild> Children, bool CanBook = false, int Here = 0);
 
 public interface IFamilyBookingClient
 {

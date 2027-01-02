@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Усі дати» of a class of a series (boards DetailSeriesDates, DeskDetailSeriesDates; D52-X63q item 7): the dates that still have a place, five rows, then «Ще N» (D52-L0). The content of the class's sheet
+   on both hosts (#14117). No «Назад»: the sheet closes by swipe, scrim, Esc or system back (D52-E2). *@
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+
+<section class="ev-sdates" aria-label="@Localizer["Detail.SeriesAllDates"]">
+    <h2 class="ev-sdates-title">@Localizer["Detail.SeriesAllDates"]</h2>
+    <p class="ev-sdates-sub">@Title</p>
+    <p class="ev-sdates-hint">@Localizer["Detail.SeriesDatesHint"]</p>
+    <div class="ev-sdates-list">
+        @foreach (var row in _all ? Dates : Dates.Take(First))
+        {
+            <a class="ev-sdate" href="@($"/me/event/{row.SlotId}")" data-testid="ev-series-date" @onclick="() => OnOpen.InvokeAsync(row.SlotId)" @onclick:preventDefault="OnOpen.HasDelegate">@Date(row)</a>
+        }
+        @if (!_all && Dates.Count > First)
+        {
+            <button type="button" class="ev-sdate ev-sdate--more" name="series-more" @onclick="() => _all = true">
+                <span class="ev-sdate-more">@string.Format(Localizer["Detail.SeriesMore"].Value, Dates.Count - First)</span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    private const int First = 5;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public IReadOnlyList<SeriesDateRow> Dates { get; set; } = [];
+
+    /// <summary>A row opens the class of that date in the host's own sheet (the app). Unset = the row is a link to its address.</summary>
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    private bool _all;
+
+    private RenderFragment Date(SeriesDateRow row) => @<text>
+        <span class="ev-sdate-when">
+            <span class="ev-sdate-day">@StudioTime.ToDisplay(row.StartUtc).ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+            <span class="ev-sdate-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(row.EndUtc).ToString("HH:mm")</span>
+        </span>
+        <span class="ev-sdate-free">@(row.FreePlaces is { } free ? string.Format(Localizer["Detail.SeriesFree"].Value, free) : Localizer["Detail.SeriesPlaces"].Value)</span>
+        <FlowIcon Name="chevron-right" Size="16" />
+    </text>;
+}
