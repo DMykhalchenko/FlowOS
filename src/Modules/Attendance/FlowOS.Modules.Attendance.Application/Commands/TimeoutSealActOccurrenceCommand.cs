@@ -67,8 +67,7 @@ public sealed class TimeoutSealActOccurrenceHandler
             .ConfigureAwait(false);
 
         // #8656 — after the closing prompt, so a failure to record cannot drop it: the seal and the prompt stand either way.
-        if (command.TenantId is { } failedTenant)
-            await FailedVisitDraws.RecordAsync(_repository, occurrence, failedTenant, failedDraws, cancellationToken).ConfigureAwait(false);
+        await FailedVisitDraws.RecordAsync(_repository, occurrence, command.TenantId, failedDraws, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ActOccurrence> SealAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)

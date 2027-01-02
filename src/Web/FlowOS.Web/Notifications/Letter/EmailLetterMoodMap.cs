@@ -147,6 +147,7 @@ internal static class EmailLetterMoodMap
 
         // #8656 — a duty for the studio (a visit was not drawn and nothing retries it), no CTA by rule: same shape as the pair above.
         ["attendance.host_visit_not_drawn"] = EmailLetterMood.Queue,
+        ["attendance.teacher_visit_not_drawn"] = EmailLetterMood.Queue,
 
         // #5624 — close the class before OccurrenceTimeoutService resolves it silently: a duty with a
         // clock someone else (the timeout sweep) set, same shape as the privacy overdue-escalation pair.
