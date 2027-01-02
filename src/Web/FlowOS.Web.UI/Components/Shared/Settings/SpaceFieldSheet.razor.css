@@ -10,6 +10,12 @@
 
 .sfs-foot { display: none; }
 
+/* A host with no dock (KeysInside): the keys are the foot of the sheet on a phone. From 1024px the rules below hold, as for every sheet of this kind. */
+@media (max-width: 1023.98px) {
+    .sfs--keys { padding-bottom: 12px; }
+    .sfs--keys .sfs-foot { display: block; margin-top: 20px; }
+}
+
 /* From 1024px the sheet is a side panel (FlowSheet's default panel) that carries the board's own insets (26px 28px), so the body adds none, and the keys are the
    panel's foot — the last row, pinned, with the hairline above it (FlowPanelActions' foot, drawn here because the page's own foot lies under the panel). */
 @media (min-width: 1024px) {
