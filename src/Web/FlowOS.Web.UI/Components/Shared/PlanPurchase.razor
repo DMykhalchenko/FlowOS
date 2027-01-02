@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Buying a plan of a space, for oneself or as a gift (#14033): the app's half of what the web does in /s/{slug}/buy/{plan} (net11 3.9z, #14003; boards BuyPlan, BuyPlanTerms).
-   «На місці» ends here. A card is paid on the site's page, which also continues a payment that was begun; what came of it is read from the server when the person returns, never guessed from the return itself. *@
+   «На місці» ends here. A card is taken on the page of the payment provider (#14114), a gift's on the site's page; what came of it is read from the server when the person returns, never guessed from the return itself. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Memberships.Domain.Aggregates
@@ -65,8 +65,14 @@
     else if (offer.Attempt is { CardBegun: true } begun)
     {
         <PlanPurchaseCard Purchase="begun.Purchase" />
+        @* Back from the provider's page: the bank may not have answered yet, or the page was closed unpaid, and nobody can tell the two apart. The same payment is continued, so the key stays. *@
+        @if (_sentToPay)
+        {
+            <p class="mp-remark" role="status">@Localizer["Purchase.Settling"]</p>
+        }
         <div class="mp-foot">
-            <button type="button" class="mp-buy" @onclick="PayOnWebAsync">@Localizer["Purchase.PayNow", PublicPriceDisplay.Format(begun.Purchase.PriceKopecks)]</button>
+            @Refused
+            <button type="button" class="mp-buy" disabled="@_busy" @onclick="PayByCardAsync">@(_busy ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PublicPriceDisplay.Format(begun.Purchase.PriceKopecks)])</button>
         </div>
     }
     else if (!offer.Plan.IsActive)
@@ -83,14 +89,7 @@
     {
         <PlanOfferView SpaceName="@offer.SpaceName" Plan="offer.Plan" BuyerName="@offer.BuyerName" BuyerPhoneMasked="@offer.BuyerPhoneMasked"
                        Card="offer.AcceptsCard" AtTheSpace="offer.AcceptsAtTheSpace" @bind-AtTheSpaceChosen="_atTheSpace"
-                       ActiveUntilUtc="offer.ActiveUntilUtc" Busy="_busy" Tabs="Tabs(offer)" OnBuy="BuyAsync">
-            <Refusal>
-                @if (_refusal is { } why)
-                {
-                    <div class="mp-error-box" role="alert"><p>@why</p></div>
-                }
-            </Refusal>
-        </PlanOfferView>
+                       ActiveUntilUtc="offer.ActiveUntilUtc" Busy="_busy" Tabs="Tabs(offer)" Refusal="Refused" OnBuy="BuyAsync" />
     }
 </PurchaseShell>
 
@@ -110,6 +109,9 @@
     /// <summary>Opens a page of the site over the app.</summary>
     [Parameter, EditorRequired] public EventCallback<string> OnWeb { get; set; }
 
+    /// <summary>Opens the page of the payment provider over the app.</summary>
+    [Parameter, EditorRequired] public EventCallback<string> OnPayUrl { get; set; }
+
     [CascadingParameter] private ScreenFailure? OnFailure { get; set; }
 
     [CascadingParameter] private ScreenReturn? Return { get; set; }
@@ -128,6 +130,7 @@
     private string? _refusal;
     private bool _sentToPay;
     private int _returns;
+    private bool _cardNotOpened;
 
     // The attempts that had ended before the person came here are not news: the plan is offered anew.
     private Guid? _past;
@@ -152,6 +155,7 @@
         _typed = new GiftForm(Localizer);
         _sentToPay = false;
         _returns++;
+        _cardNotOpened = false;
         _atTheSpace = false;
         _refusal = null;
         _read = false;
@@ -163,11 +167,18 @@
     {
         null => null,
         { Purchase.Status: nameof(MembershipPurchaseStatus.Requested) } open => open.CardBegun
-            ? _sentToPay || open.Paid ? open : null
-            // A space that takes only a card has no desk to pay at: the payment was never opened, and the plan is offered again.
-            : offer.AcceptsAtTheSpace ? open : null,
+            ? open.Paid ? open : null
+            // A space that takes only a card has no desk to pay at, and a card whose payment could not be opened is not a choice of the desk: the plan is offered again.
+            : offer.AcceptsAtTheSpace && !_cardNotOpened ? open : null,
         { } ended => ended.Purchase.Id == _past ? null : ended,
     };
+
+    private RenderFragment Refused => @<text>
+        @if (_refusal is { } why)
+        {
+            <div class="mp-error-box" role="alert"><p>@why</p></div>
+        }
+    </text>;
 
     private RenderFragment? Tabs(PlanOfferDto offer) => !offer.IsGiftable ? null : @<PurchaseTabs Gift="_asGift" GiftChanged="SwitchAsync" />;
 
@@ -267,11 +278,45 @@
 
     private void OfferAgain() => _past = _offer?.Attempt?.Purchase.Id;
 
-    private Task PayOnWebAsync()
+    // The purchase and its payment are opened by this press, so the card is taken without the same key again on a page of the site.
+    private async Task PayByCardAsync()
     {
-        _sentToPay = true;
+        if (_busy)
+            return;
+
         _returns++;
-        return OnWeb.InvokeAsync(Page);
+        _busy = true;
+        _refusal = null;
+        PlanCheckoutDto? checkout = null;
+        string? refused = null;
+        try
+        {
+            checkout = await Offers.PayByCardAsync(new PlatformActorId(ActorId), Space, PlanId, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The payment of the plan could not be opened.");
+            refused = PlanPurchaseText.Refusal(e.Message, Localizer);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (checkout?.PayUrl is { } address)
+        {
+            _sentToPay = true;
+            await OnPayUrl.InvokeAsync(address);
+            return;
+        }
+
+        // Paid meanwhile, withdrawn, or refused: the screen says how things stand.
+        _cardNotOpened = refused is not null;
+        await LoadAsync();
+        _refusal = refused;
     }
 
     private async Task BuyAsync()
@@ -282,7 +327,7 @@
         _refusal = null;
         if (offer.AcceptsCard && !(offer.AcceptsAtTheSpace && _atTheSpace))
         {
-            await PayOnWebAsync();
+            await PayByCardAsync();
             return;
         }
 
@@ -290,6 +335,7 @@
         try
         {
             _offer = await Offers.BuyAtTheSpaceAsync(new PlatformActorId(ActorId), Space, PlanId, CancellationToken.None);
+            _cardNotOpened = false;
         }
         catch (Exception e)
         {
