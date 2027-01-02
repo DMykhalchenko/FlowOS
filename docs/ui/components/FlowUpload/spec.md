@@ -93,7 +93,7 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
      refuses reproduces #2651 one layer further in, where it is harder to see.
    - **No external cropper library and no inline `style`/`on*`** — CSP (`script-src 'self'`,
      `style-src 'self'`) silently drops both (#602). Interaction is delegated listeners in
-     `wwwroot/js/app.js`; the chrome is a scoped `.razor.css`.
+     `wwwroot/js/photo-crop.js`; the chrome is a scoped `.razor.css`.
    - **On a phone the editor is a bottom sheet, not a dialog** (§1), with the confirm key in the thumb
      zone — cropping is a two-handed gesture and the decision that follows it must not be at the top.
    - **It is a `FlowSheet` (component-canon §4d, #6851) — and that is not a stylistic choice either.**

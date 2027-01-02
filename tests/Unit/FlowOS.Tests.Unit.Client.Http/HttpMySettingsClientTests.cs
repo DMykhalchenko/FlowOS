@@ -33,6 +33,26 @@ public sealed class HttpMySettingsClientTests
     }
 
     [Fact]
+    public async Task ThePhoto_GoesOutAsAFile_AndComesBackOnTheServersHost()
+    {
+        var (client, server) = Build(new PhotoSaved("/media/new"));
+
+        Assert.Equal(new PhotoSaved("https://flowos.in.ua/media/new"), await client.SavePhotoAsync(Anyone, "image/jpeg", "face"u8.ToArray(), CancellationToken.None));
+        Assert.Equal((HttpMethod.Put, "/api/me/settings/photo", "face"), (server.Seen.Single().Method, server.Seen.Single().Path, server.Seen.Single().Body));
+    }
+
+    [Fact]
+    public async Task ARemovedPhoto_LeavesNone_AndARefusalKeepsTheOneThatStands()
+    {
+        var (client, server) = Build(new PhotoSaved(null));
+        Assert.Equal(new PhotoSaved(null), await client.RemovePhotoAsync(Anyone, CancellationToken.None));
+        Assert.Equal((HttpMethod.Delete, "/api/me/settings/photo"), (server.Seen.Single().Method, server.Seen.Single().Path));
+
+        var (refusing, _) = Build(new PhotoSaved("/media/old", "Завелике фото."));
+        Assert.Equal(new PhotoSaved("https://flowos.in.ua/media/old", "Завелике фото."), await refusing.SavePhotoAsync(Anyone, "image/png", [1], CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ARefusedName_IsAnAnswer()
     {
         var (client, server) = Build(new SettingSaved("Марія", "Введіть ім’я."));

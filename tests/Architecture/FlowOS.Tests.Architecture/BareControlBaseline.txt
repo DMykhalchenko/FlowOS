@@ -250,7 +250,8 @@ src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor	15
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/PaymentsCashAndRefundGroup.razor	3	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor	6	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor	3	0	0
-src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor	3	0	0
+src/Web/FlowOS.Web.UI/Components/Shared/Settings/PersonAvatarSheet.razor	1	0	0
+src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor	2	0	0
 src/Web/FlowOS.Web/Components/Shared/Settings/PlanComparisonBody.razor	2	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/ProfileChecklistSheet.razor	1	0	0
 src/Web/FlowOS.Web.UI/Components/Shared/Settings/ProfileGalleryEditBody.razor	1	0	0
