@@ -353,8 +353,8 @@
                 @* Board FavoritesEmpty (D52-X55, D52-X55a, D52-X55b, #11967, #11982): «Обране» is not a feed, so it does not say «Ваша стрічка ще порожня». One quiet row and a hint that names «Дії» in the dock; no group headers and no key. *@
                 <div class="fd-fav-empty" data-testid="favorites-empty">
                     <p class="fd-fav-empty-line">@Localizer["Feed.Favorites.EmptyLine"]</p>
-                    @* D52-X55b: the hint names the key where it is — «Дії» in the phone dock, «Знайти заняття» in the head from 1024 px (board DeskFavoritesEmpty). *@
-                    <p class="fd-fav-empty-hint fd-fav-empty-hint--narrow">@Localizer["Feed.Favorites.EmptyHint"]</p>
+                    @* D52-X55b: the hint names the key where it is — «Знайти» in the phone dock (D52-X55c; «Дії» while D52-K22 is off), «Знайти заняття» in the head from 1024 px (board DeskFavoritesEmpty). *@
+                    <p class="fd-fav-empty-hint fd-fav-empty-hint--narrow">@Localizer[PrimaryInDock ? "Feed.Favorites.EmptyHintFind" : "Feed.Favorites.EmptyHint"]</p>
                     <p class="fd-fav-empty-hint fd-fav-empty-hint--wide">@Localizer["Feed.Favorites.EmptyHintWide"]</p>
                 </div>
             }
@@ -4114,6 +4114,9 @@
     // Following people who are quiet keeps the assist phrase «Зараз нічого немає» (#2781).
     private bool FollowsNoOne => _active?.Role == FeedRole.Favorites && _emptyReason == FeedEmptyReason.NoSources;
 
+    // D52-K22: below 1024 px the dock's fourth key is the screen's primary action, and there is no «Дії».
+    private bool PrimaryInDock => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDockPrimaryAction);
+
     private bool FavoritesReasonPending => _active?.Role == FeedRole.Favorites && _emptyReason == FeedEmptyReason.Unknown;
 
     // The cards whose title is a sentence about the cell, not a verb: it becomes the empty message and its key is the plain move.
@@ -4144,7 +4147,12 @@
         {
             var isCreate = card.Icon == "add";
             var label = PhraseCards.Contains(card.TitleKey) ? AssistHeadLabel(card) : card.Title;
-            actions.Add(new DockPageAction(label, isCreate ? "plus" : card.Icon, Create: isCreate, Href: card.Href, HeadLabel: AssistHeadLabel(card)));
+            // D52-X55c (board FavoritesEmpty): with nobody followed, finding someone is what the screen is for — the dock's key, with the compass of «Знайти».
+            actions.Add(new DockPageAction(label, isCreate ? "plus" : card.Icon, Create: isCreate, Href: card.Href, HeadLabel: AssistHeadLabel(card))
+            {
+                Primary = FollowsNoOne,
+                CompactIcon = FollowsNoOne ? "compass" : null,
+            });
         }
 
         if (!string.IsNullOrWhiteSpace(assist.LinkText) && !string.IsNullOrWhiteSpace(assist.LinkHref))
@@ -4207,7 +4215,7 @@
             return;
         }
 
-        DockActions.Set(this, $"{_activeId}|{actions.Count}|{_onlineProviderConnected}|{_inviteLinkCopied}|{_trustHasLedger}|{_trustOpening}|{choice}", new DockPageActions(actions, filter));
+        DockActions.Set(this, $"{_activeId}|{actions.Count}|{actions.Any(a => a.IsPrimary)}|{_onlineProviderConnected}|{_inviteLinkCopied}|{_trustHasLedger}|{_trustOpening}|{choice}", new DockPageActions(actions, filter));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

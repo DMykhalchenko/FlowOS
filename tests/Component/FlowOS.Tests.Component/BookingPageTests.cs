@@ -26,6 +26,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Telegram;
 using FlowOS.Web.Components;
@@ -176,7 +177,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null,
         StudioNapProfile? napProfile = null, bool interactive = true,
         IsActorSlotInstructorHandler? slotInstructor = null, ITenantStatusQuery? tenantStatus = null,
-        IPhoneVerificationCodeRepository? phoneCodes = null)
+        IPhoneVerificationCodeRepository? phoneCodes = null, IMembershipRepository? guestMemberships = null)
     {
         AddSpacePageServices();
         // #9152 — the Telegram row of the sheet of ways is behind this flag; the tests of that row are the lit path (last registration wins).
@@ -269,7 +270,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(bookingLookup ?? Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new UsableMembershipLookup(
-            new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
+            new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(guestMemberships ?? Substitute.For<IMembershipRepository>())),
             Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>(), FixedSlotFormat.Group));
 
         // [SupplyParameterFromQuery] reads the address, so a query-carrying start is a navigation.
@@ -678,6 +679,154 @@ public sealed class BookingPageTests : FlowOSTestContext
         await eventDetail.Received(1).InitiateGuestBookingPaymentAsync(
             "issued-token", Arg.Any<string>(), Arg.Any<string>(),
             Arg.Is<string>(u => u.EndsWith("/b/return/return-key-1", StringComparison.Ordinal) && !u.Contains("issued-token", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
+    }
+
+    // #14170 — the account switch off: the page books by itself after the code, and the order of a card-only class is written by an outbox handler.
+    // Without the drain the checkout finds no order and the guest is sent to the personal link, past the payment screen.
+    [Fact]
+    public async Task GuestWithoutAnAccount_CardOnlySpace_TheOutboxIsDrainedBeforeTheCheckoutOpens()
+    {
+        await using var outboxDb = new OutboxDbContext(new DbContextOptionsBuilder<OutboxDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options);
+        outboxDb.Messages.Add(OutboxMessage.For(Tenant, "test.marker", "{}", TimeProvider.System.GetUtcNow()));
+        await outboxDb.SaveChangesAsync();
+        var drained = new SpyOutboxHandler("test.marker");
+        Services.AddScoped(_ => new OutboxDrainer(outboxDb, [drained], TimeProvider.System, NullLogger<OutboxDrainer>.Instance));
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.InitiateGuestBookingPaymentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => drained.Invoked ? new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice") : null);
+        _trialPolicy = null;
+
+        var cut = await ConfirmGuestByCodeAsync(new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required), eventDetail: eventDetail);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.bk-confirm-btn[href=\"https://pay.example/invoice\"]")));
+    }
+
+    // The page's inline drain returns empty when the background worker has already claimed the booking's event (#10305): the order, and with it the discounted price of a
+    // first class, lands a moment later and the checkout is refused until then.
+    [Fact]
+    public async Task GuestWithoutAnAccount_TheWorkerWritesTheOrderAMomentLater_StillReachesThePaymentScreen()
+    {
+        var wait = BookingPage.ResumeOrderPollInterval;
+        BookingPage.ResumeOrderPollInterval = TimeSpan.FromMilliseconds(1);
+        try
+        {
+            var asked = 0;
+            var eventDetail = Substitute.For<IEventDetailClient>();
+            eventDetail.InitiateGuestBookingPaymentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(_ => ++asked < 3 ? null : new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+            _trialPolicy = null;
+
+            var cut = await ConfirmGuestByCodeAsync(new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required), eventDetail: eventDetail);
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.bk-confirm-btn[href=\"https://pay.example/invoice\"]")));
+        }
+        finally
+        {
+            BookingPage.ResumeOrderPollInterval = wait;
+        }
+    }
+
+    // #14170 — the confirmation asks for money only when money is owed.
+    [Fact]
+    public async Task GuestConfirmation_OfAPricedClassNothingCovers_AsksForPaymentAtTheSpace()
+    {
+        _trialPolicy = null;
+
+        var cut = await ConfirmGuestByCodeAsync();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-status"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuestConfirmation_WhenAMembershipCoversTheVisit_AsksForNoPayment(bool cardOnly)
+    {
+        _trialPolicy = null;
+
+        var cut = await ConfirmGuestByCodeAsync(
+            cardOnly ? new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required) : null, memberships: MembershipOfWhoeverAsks());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+    }
+
+    [Fact]
+    public async Task GuestConfirmation_OfAFreeFirstClass_AsksForNoPayment()
+    {
+        _trialPolicy = Policy(TrialPricingMode.Free);
+
+        var cut = await ConfirmGuestByCodeAsync();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+    }
+
+    // Without a code the typed number is not proven: dropping the line would tell a stranger that somebody's number holds a membership.
+    [Fact]
+    public async Task ConfirmationWithoutACode_SaysTheSameWhetherOrNotAMembershipCovers()
+    {
+        _trialPolicy = null;
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), tenantStatus: tenantStatus, guestMemberships: MembershipOfWhoeverAsks());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237601", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-nocode button")));
+
+        await cut.Find(".bk-nocode button").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-status"));
+    }
+
+    private static IMembershipRepository MembershipOfWhoeverAsks()
+    {
+        var memberships = Substitute.For<IMembershipRepository>();
+        memberships.GetByClientAsync(Tenant, Arg.Any<MembershipClientId>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => [Membership.Create(
+                Tenant, call.Arg<MembershipClientId>(), "Monthly", visits: 8, TimeProvider.System.GetUtcNow().AddDays(-1), TimeProvider.System.GetUtcNow().AddMonths(1), scope: PlanScope.Group)]);
+        return memberships;
+    }
+
+    // The account switch off: the phone, the code, and the page books by itself.
+    private async Task<IRenderedComponent<BookingPage>> ConfirmGuestByCodeAsync(
+        IPaymentProviderConnectionsClient? payments = null, IEventDetailClient? eventDetail = null, IMembershipRepository? memberships = null)
+    {
+        var phone = AccountPhoneKey.TryCreate("+380671237555", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            eventDetail: eventDetail, payments: payments, tenantStatus: tenantStatus, phoneCodes: codes, guestMemberships: memberships);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237555", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+        return cut;
+    }
+
+    private sealed class SpyOutboxHandler(string eventType) : IOutboxEventHandler
+    {
+        public bool Invoked { get; private set; }
+
+        public string EventType { get; } = eventType;
+
+        public Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+        {
+            Invoked = true;
+            return Task.CompletedTask;
+        }
     }
 
     // Prod 2026-11-25 — on a space with an accent colour the pay step («Місце заброньовано. Сплатіть …») painted the accent over the whole page: its key carried the accent

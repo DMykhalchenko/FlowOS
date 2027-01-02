@@ -14,7 +14,7 @@
 @if (_read is { } read)
 {
     <ContentPageView Page="read.Page" Eyebrow="@Localizer[Address.OfTeacher ? "ContentPage.EyebrowPractitioner" : "ContentPage.EyebrowSpace"]"
-                     CanonicalUrl="@(Site.Origin(Navigation.BaseUri) + Address.Path)" BackHref="@Address.AuthorPath" BackLabel="@read.Author" OnBack="OnAuthor" MediaHost="@MediaHost" Frames="false" />
+                     CanonicalUrl="@(Site.Origin(Navigation.BaseUri) + Address.Path)" BackHref="@Address.AuthorPath" BackLabel="@read.Author" OnBack="OnAuthor" MediaHost="@MediaHost" />
 }
 else
 {

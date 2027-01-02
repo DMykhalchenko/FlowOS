@@ -20,7 +20,7 @@ A **published Content Hub page authored by a practitioner** (page-canon §6 "Con
 ## Domain grounding (do not invent entities)
 
 - Backing query: `IPublicPlatformContentClient.GetPublishedPageAsync(PlatformActorId, PageSlug)`, resolved via `IPractitionerClient.GetPublicProfileBySlugAsync(ActorSlug)` first (two-step: slug → actor → page).
-- Content is **block-based** (page-canon §8a "block editor": Heading · RichText · Cta · Embed · Image · Gallery), rendered read-only here — authoring lives in the Content Hub management surface, out of scope for this public route.
+- Content is **block-based** (page-canon §8a "block editor": Heading · RichText · Cta · Embed · Image · Gallery), rendered read-only here — authoring lives in the Content Hub management surface, out of scope for this public route. A video is shown in the player of YouTube (`youtube-nocookie.com`) or Vimeo, and a new one is taken from those two only; an address of any other site that was saved before is a link (#14085).
 - `RichText` blocks render through `ContentMarkdown.ToSafeHtml` — sanitized HTML, not raw markup (see recent PR #1866/#1871 "render RichText Markdown to sanitized HTML" — this page already reflects that).
 
 ## Component inventory

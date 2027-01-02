@@ -411,7 +411,7 @@ else if (_state == BookState.GuestConfirmed)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
-            @if (IsPriced)
+            @if (IsPriced && !_guestOwesNothing)
             {
                 <p class="bk-pay-status" role="status">@Localizer["Booking.Guest.PayAtStudio"]</p>
             }
@@ -1013,6 +1013,10 @@ else
     // #9046 layer 3 — a guest has no account, so the booking is theirs by this token alone (BookingPersonalLink). Null if
     // issuing failed: the confirmation then simply draws no cancel line, rather than refusing a booking that stands.
     private string? _guestLinkToken;
+
+    // #14170 — a membership covers the visit, or the first class is free. Said only for a number proven by a code: to a stranger who types somebody's number it would tell
+    // that the number holds a membership.
+    private bool _guestOwesNothing;
 
     private async Task<string?> IssueGuestLinkAsync(Guid bookingId)
     {
@@ -2771,16 +2775,28 @@ else
             // #9365 (DEC-396) — a space that takes only a card is paid now, by the same checkout a signed-in student gets, and the
             // provider returns the guest to the personal link: it is the only key to the booking they hold.
             var charge = trial.TrialApplies ? (trial.IsDiscounted ? trial.DiscountedPriceKopecks : 0) : Slot.PriceKopecks;
-            if (PayFlow == BookingPayFlow.OnlineRequired && charge is > 0 && _guestLinkToken is not null)
+            _guestOwesNothing = phoneConfirmed && (membershipId is not null || charge is not > 0);
+            if (PayFlow == BookingPayFlow.OnlineRequired && charge is > 0 && !_guestOwesNothing && _guestLinkToken is not null)
             {
+                // #14170 — the order of a card-only class is written by the booking's outbox handler: without the drain the checkout finds none.
+                await DrainOutboxNowAsync();
                 var baseUrl = PublicSite.Origin(Nav.BaseUri);
                 var returnKey = await PersonalLink.IssueReturnKeyAsync(_guestLinkToken, CancellationToken.None);
-                _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
-                    _guestLinkToken,
-                    callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
-                    monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
-                    returnUrl: $"{baseUrl}/b/return/{Uri.EscapeDataString(returnKey)}",
-                    CancellationToken.None);
+                // #10305 — the inline drain returns empty when the background worker has already claimed the event, so the order may land a moment later. A discounted first
+                // class is refused until it does (the order carries the price): ask a few times before falling back to the personal link.
+                for (var attempt = 0; ; attempt++)
+                {
+                    _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
+                        _guestLinkToken,
+                        callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                        monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
+                        returnUrl: $"{baseUrl}/b/return/{Uri.EscapeDataString(returnKey)}",
+                        CancellationToken.None);
+                    if (_checkout is not null || attempt >= ResumeOrderAttempts)
+                        break;
+                    await Task.Delay(ResumeOrderPollInterval, Time);
+                }
+
                 if (_checkout is not null)
                 {
                     _checkoutKopecks = charge;
@@ -2788,7 +2804,7 @@ else
                     return;
                 }
 
-                // The order is not provisioned yet (the booking's outbox event has not drained): the personal link offers the card key.
+                // No checkout (the order is still not there, or the provider refused): the personal link offers the card key.
                 Nav.NavigateTo(PersonalLinkPath);
                 return;
             }
