@@ -352,6 +352,7 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
     [Theory]
     [InlineData("link", "+380671237021")]
     [InlineData("instagram", "+380671237022")]
+    [InlineData("story", "+380671237023")]
     public async Task AGuestWhoCameByAMarkedLink_IsBookedWithItsMark(string mark, string phone)
     {
         var key = AccountPhoneKey.Create(phone);

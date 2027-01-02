@@ -66,6 +66,7 @@ public sealed class BookingSourceTests
     [InlineData("qr", null, "qr · flowos")]
     [InlineData("qr", "spring", "qr · flowos · spring")]
     [InlineData("maps", null, "maps · flowos")]
+    [InlineData("story", null, "story · flowos")]
     public void AFlowOSEntryPoint_SaysSo(string source, string? campaign, string expected) =>
         Assert.Equal(expected, BookingSource.Describe(AttributionInfo.Capture(source, "flowos", campaign, null, null, null)));
 
