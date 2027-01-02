@@ -247,7 +247,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("crm.client_erased");
         if (string.IsNullOrWhiteSpace(firstName))
             throw new InvalidOperationException("crm.client_name_required");
-        if (string.IsNullOrWhiteSpace(lastName))
+        // #14178 — a card that never had a last name may be saved without one; a last name that is there is not lost by a blank field.
+        if (string.IsNullOrWhiteSpace(lastName) && !string.IsNullOrWhiteSpace(LastName))
             throw new InvalidOperationException("crm.client_name_required");
 
         var normalizedPhone = NormalizePhone(phone);
@@ -256,7 +257,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         var parsedEmail = LinkedActorId is null ? ParseOptionalEmail(email, normalizedPhone) : ParseOptionalEmail(email);
 
         FirstName = firstName.Trim();
-        LastName = lastName.Trim();
+        LastName = lastName?.Trim() ?? string.Empty;
         Email = parsedEmail;
         // A number the space typed or changed is the space's own from here on; the same number left as it was keeps its source.
         if (normalizedPhone != Phone)
