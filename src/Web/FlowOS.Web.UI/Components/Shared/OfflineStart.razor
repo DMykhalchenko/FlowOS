@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @inject IStringLocalizer<SharedResource> Shared
-@* #14129 — the app opened with no network (board Offline). It goes by itself when the network is back; the key asks at once. *@
+@* #14129 — the app opened with no network (board Offline), with the saved schedule under it when the person keeps one (#14130, board OfflineSnapshot). It goes by itself when the network is back; the key asks at once. *@
 <div class="ofs-page" data-testid="offline-start">
     <div class="ofs-top">
         <FlowWordmark Size="FlowWordmarkSize.Nav" />
@@ -14,9 +14,16 @@
         <p class="ofs-lede">@Shared["App.Offline.Lede"]</p>
     </div>
     <p class="ofs-kept"><FlowIcon Name="check" Size="20" Decorative="true" /><span>@Shared["App.Offline.Kept"]</span></p>
+    @if (ShowSaved)
+    {
+        <SavedScheduleBlock />
+    }
     <button type="button" class="ofs-retry" @onclick="OnRetry">@Shared["App.Offline.Retry"]</button>
 </div>
 
 @code {
     [Parameter, EditorRequired] public EventCallback OnRetry { get; set; }
+
+    /// <summary>A person signed in before and the app could not ask whether they still are: their saved schedule is shown, when there is one.</summary>
+    [Parameter] public bool ShowSaved { get; set; }
 }

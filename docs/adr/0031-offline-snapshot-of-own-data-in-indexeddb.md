@@ -30,6 +30,8 @@ What an offline copy can and cannot be here. FlowOS is Blazor Server: every scre
 
 9. **Gated and staged.** The implementation is one Task filed after acceptance, behind a default-off release flag (`Release.Pwa.OfflineSnapshot`), delivered as a stack: the setting and the writer with its cleaning; the offline page and the band wording; the help article. It is not filed by this ADR.
 
+10. **The app too (owner, 2027-01-02, #14130).** The Android app keeps the same copy under the same rules and the same flag, in IndexedDB of its own web view, and shows it on its first screen when the phone has no network. Item 2's list, the term and every cleaning event are unchanged; «sign-out» there is any moment the app knows that nobody is signed in.
+
 ## Consequences
 
 - The guarantee of #3839 is unchanged for Cache Storage and gains a precise companion: the only user data on the device outside the browser's own session is this snapshot, in IndexedDB, off by default, with the content, term and cleaning above. A test per rule (what is never written, the term, each cleaning event, the actor mismatch) is part of the implementation Task.

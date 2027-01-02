@@ -15,4 +15,15 @@ public sealed class ShellReleaseFlagGateTests
 
         Assert.Equal([ReleaseFlags.HelpChoice, ReleaseFlags.ShellDockPrimaryAction], ReleaseFlags.All.Where(gate.IsEnabled));
     }
+
+    // #14130 — the saved schedule follows the flag of the server.
+    [Fact]
+    public void TheSavedSchedule_IsOn_OnlyWhenTheServerSaysSo()
+    {
+        var gate = new ShellReleaseFlagGate { SavedSchedule = true };
+        Assert.True(gate.IsEnabled(ReleaseFlags.PwaOfflineSnapshot));
+
+        gate.SavedSchedule = false;
+        Assert.False(gate.IsEnabled(ReleaseFlags.PwaOfflineSnapshot));
+    }
 }

@@ -113,6 +113,9 @@
     /// <summary>«Як пройшло?» was pressed: the finished class it asks about. Unset = the question is a page of the web.</summary>
     [Parameter] public EventCallback<Guid> OnReflect { get; set; }
 
+    /// <summary>The classes have been read, the first time or again.</summary>
+    [Parameter] public EventCallback OnRead { get; set; }
+
     private readonly CancellationTokenSource _gone = new();
     private List<FeedEventItemDto>? _rows;
     private NextClass? _next;
@@ -205,6 +208,7 @@
             _next = OnOpen.HasDelegate && !upcoming.Any(b => b.Status == Confirmed && !b.SlotCancelled) ? await ReadNextAsync() : null;
             _rows = [.. upcoming.Where(b => b.Status == Confirmed).OrderBy(b => b.StartUtc).Select(b => StudentBookingRow.From(b, b.Payment))];
             _mixesStudios = FeedEyebrowPolicy.MixesStudios(_rows);
+            await OnRead.InvokeAsync();
         }
         catch (OperationCanceledException) when (_gone.IsCancellationRequested)
         {

@@ -66,6 +66,8 @@ else
             @ShareRows(security, TeacherContactDisclosureKind.Email)
         }
         <p class="msec-rule">@Localizer[security.Primary is null ? "SecuritySettings.MethodsRule" : "SecuritySettings.MethodsRulePrimary"]</p>
+        @* ADR-0031 (#14130, board SecurityFullDevice): drawn only while the server has the feature on. *@
+        <OfflineSnapshotSetting />
         <div class="msec-privacy">
             <AssistRow Variant="Settings" Icon="lock" Title="@Localizer["SecuritySettings.SectionPrivacy"]" Detail="@Localizer["SecuritySettings.PrivacyDetail"]"
                        Href="@("/settings?active=" + SettingsTree.Privacy)" />

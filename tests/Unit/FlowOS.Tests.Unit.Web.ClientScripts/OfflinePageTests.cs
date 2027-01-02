@@ -103,6 +103,27 @@ public sealed class OfflinePageTests
         Assert.Equal("Завтра", js.Evaluate("m.groups[0].label").AsString());
     }
 
+    // #14130 — the app loads the same file beside its own page: it gives the words and touches nothing.
+    [Fact]
+    public void InTheApp_TheFileLeavesThePageAlone_AndGivesTheWords_OrNothing()
+    {
+        var engine = new Engine();
+        engine.Execute(Prelude + "var touched = 0; var window = { addEventListener: function () { touched++; } }; var document = { cookie: '', querySelector: function () { return null; } };"
+            + "window.document = document;" + ReadShipped() + "function at(day) { window.flowosOfflineSnapshot = { read: function () { return Promise.resolve(day ? snap([entry(12, 19, 0, { startUtc: new Date(Date.now() + day * 86400000).toISOString() })]) : null); } }; }");
+        Assert.Equal(0, engine.Evaluate("touched").AsNumber());
+
+        engine.Execute("var out; at(3); window.flowosOfflinePage.saved('uk').then(function (m) { out = m; });");
+        engine.Advanced.ProcessTasks();
+        Assert.Equal("Mat Pilates", engine.Evaluate("out.groups[0].rows[0].title").AsString());
+
+        foreach (var nothing in new[] { "at(0)", "at(-1)", "delete window.flowosOfflineSnapshot" })
+        {
+            engine.Execute($"out = 'unset'; {nothing}; window.flowosOfflinePage.saved('uk').then(function (m) {{ out = m; }});");
+            engine.Advanced.ProcessTasks();
+            Assert.True(engine.Evaluate("out === null").AsBoolean(), nothing);
+        }
+    }
+
     private static Engine Load()
     {
         var engine = new Engine();

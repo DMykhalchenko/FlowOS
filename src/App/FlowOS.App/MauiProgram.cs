@@ -47,7 +47,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<ShellCulture>();
         builder.Services.AddSingleton<ICultureSource, ShellCultureSource>();
         builder.Services.AddSingleton<ILanguageSwitch, ShellLanguageSwitch>();
-        builder.Services.AddSingleton<IReleaseFlagGate, ShellReleaseFlagGate>();
+        builder.Services.AddSingleton<ShellReleaseFlagGate>();
+        builder.Services.AddSingleton<IReleaseFlagGate>(sp => sp.GetRequiredService<ShellReleaseFlagGate>());
 
         // What an open sheet tells the shell: its keys and what is said aloud after an action (scoped: the navigation they read belongs to the web view).
         builder.Services.AddScoped<ShellDockState>();
@@ -149,6 +150,7 @@ public static class MauiProgram
         builder.Services.AddScoped<FlowOS.Web.LiveSignals.CircuitLiveSignals>();
         builder.Services.AddScoped<FlowOS.Web.Notifications.NotificationReadSignal>();
         builder.Services.AddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
+        builder.Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, FlowOS.Web.Offline.OfflineSnapshotStore>();
         builder.Services.AddSingleton<FlowOS.Web.Notifications.IMyActionsClient>(sp => new HttpMyActionsClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Student.ITrustReflectionClient>(sp => new HttpTrustReflectionClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Feed.IMyCalendarClient>(sp => new HttpMyCalendarClient(sp.GetRequiredService<AuthenticatedHttp>().Client));

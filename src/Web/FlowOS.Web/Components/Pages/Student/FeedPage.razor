@@ -100,7 +100,7 @@
     @* #11319 / ADR-0031 — draws nothing: refreshes the on-device snapshot of the person's own schedule when they switched it on. *@
     @if (_actorId is { } snapshotActor)
     {
-        <OfflineSnapshotWriter ActorId="snapshotActor.Value" Scope="@($"{ViewFacet}|{_tenantId?.Value}")" />
+        <OfflineSnapshotWriter ActorId="snapshotActor.Value" Scope="@($"{ViewFacet}|{_tenantId?.Value}")" SignedInFor="FlowOS.Web.Account.SessionLifetime.Duration" />
     }
     @* #13127 (boards ActualActions*): the request keys of «Актуальне» open the form in place — a student's «Шукаю» (the sheet of «Мої запити», #13062) and a teacher's «Шукаю зал» —
        as a sheet of this page, so the key does not take the person away. The sheet is a URL place (`?seek=`). *@

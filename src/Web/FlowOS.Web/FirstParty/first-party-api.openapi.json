@@ -260,6 +260,10 @@
                     "device_id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "saved_schedule": {
+                      "type": "boolean",
+                      "description": "Whether the app may offer to keep the person's schedule on the device (ADR-0031, Release.Pwa.OfflineSnapshot)."
                     }
                   }
                 }

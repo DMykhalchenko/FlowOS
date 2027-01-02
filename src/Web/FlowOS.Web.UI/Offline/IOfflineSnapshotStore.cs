@@ -20,6 +20,12 @@ public interface IOfflineSnapshotStore
     // Another actor than the stored one, or another scope (a switch of the space or the facet), removes what is stored.
     ValueTask SyncAsync(Guid actorId, string scope);
 
+    // The person is signed out of this device: what was written goes, the choice stays (as on the site's sign-out).
+    ValueTask ClearSnapshotAsync();
+
+    // What may be drawn with no connection, in words; null with no copy, a copy past its term or nothing ahead in it.
+    ValueTask<SavedSchedule?> ReadAsync(string language);
+
     // Erasure of the account on this device: the snapshot and the choice with it.
     ValueTask ClearAllAsync();
 }

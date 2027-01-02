@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -89,10 +90,16 @@ public static class FirstPartyApiEndpoints
         return app;
     }
 
-    private static async Task<IResult> ReadMeAsync(HttpContext http, ResolveFirstPartyCallerHandler callers, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    private static async Task<IResult> ReadMeAsync(HttpContext http, ResolveFirstPartyCallerHandler callers, IReleaseFlagGate release, PublicApiLimits ipLimits, FirstPartyLimits limits)
     {
         var (caller, refusal) = await AuthorizeAsync(http, callers, ipLimits, limits);
-        return caller is null ? refusal! : Results.Json(new Dictionary<string, object> { ["actor_id"] = caller.ActorId.Value, ["device_id"] = caller.SessionId });
+        return caller is null ? refusal! : Results.Json(new Dictionary<string, object>
+        {
+            ["actor_id"] = caller.ActorId.Value,
+            ["device_id"] = caller.SessionId,
+            // ADR-0031 (#14130): the app keeps the schedule on the phone under the flag of the site.
+            ["saved_schedule"] = release.IsEnabled(ReleaseFlags.PwaOfflineSnapshot),
+        });
     }
 
     // The card «я» of the shell (#13842): the caller's own name, photo and address, never another person's.

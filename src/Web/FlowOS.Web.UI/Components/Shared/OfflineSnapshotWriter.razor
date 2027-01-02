@@ -4,7 +4,6 @@
    previous one left. Best-effort: a failure here must never reach the screen it sits on. *@
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Web.Account
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Offline
 @inject IOfflineSnapshotStore Snapshot
@@ -21,9 +20,15 @@
     // The active facet and space of the screen; a change of either removes the snapshot written for the previous one.
     [Parameter] public string Scope { get; set; } = string.Empty;
 
+    // How long the sign-in lasts from now: the copy is never kept past it.
+    [Parameter, EditorRequired] public TimeSpan SignedInFor { get; set; }
+
+    // Raised by a screen that reads its schedule again in place: the copy is written again.
+    [Parameter] public int Reading { get; set; }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var key = $"{ActorId:D}|{Scope}";
+        var key = $"{ActorId:D}|{Scope}|{Reading}";
         if (_written == key || !ReleaseGate.IsEnabled(ReleaseFlags.PwaOfflineSnapshot))
             return;
         _written = key;
@@ -37,7 +42,7 @@
             var now = Clock.GetUtcNow();
             var rows = await Bookings.GetUpcomingBookingsAsync(new PlatformActorId(ActorId), CancellationToken.None);
             var entries = rows.Select(b => OfflineSnapshotEntry.From(b, now)).OfType<OfflineSnapshotEntry>().ToList();
-            await Snapshot.WriteAsync(ActorId, Scope, entries, now + SessionLifetime.Duration);
+            await Snapshot.WriteAsync(ActorId, Scope, entries, now + SignedInFor);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

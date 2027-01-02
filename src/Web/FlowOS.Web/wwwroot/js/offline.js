@@ -70,8 +70,18 @@
         return { title: t.title, note: t.note, when: when, groups: groups };
     }
 
-    root.flowosOfflinePage = { buildModel: buildModel };
-    if (!root.document) return;
+    // The app draws the same block in its own page (#14130), so it takes the words from here: null when there is nothing to show.
+    function saved(language) {
+        if (!root.flowosOfflineSnapshot) return Promise.resolve(null);
+        return root.flowosOfflineSnapshot.read().then(function (snapshot) {
+            var model = buildModel(snapshot, Date.now(), language);
+            return model.groups.length === 0 ? null : model;
+        });
+    }
+
+    root.flowosOfflinePage = { buildModel: buildModel, saved: saved };
+    // Everything below is the page offline.html itself; the app loads this file for its words only.
+    if (!root.document || !root.document.querySelector('.offline-card')) return;
 
     var doc = root.document;
     var lang = 'uk';

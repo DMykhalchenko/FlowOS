@@ -84,6 +84,7 @@
         </CascadingValue></CascadingValue>
     }
     <FlowNotices />
+    <OfflineSnapshotEnd SignedOut="@(_actor is null && !Session.Asking && !Session.RestoreUnanswered)" />
 </div>
 
 @code {

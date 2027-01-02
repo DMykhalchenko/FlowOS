@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace FlowOS.Web.Offline;
 
-internal sealed class OfflineSnapshotStore(IJSRuntime js, ILogger<OfflineSnapshotStore> logger) : IOfflineSnapshotStore
+public sealed class OfflineSnapshotStore(IJSRuntime js, ILogger<OfflineSnapshotStore> logger) : IOfflineSnapshotStore
 {
     public async ValueTask<bool> IsEnabledAsync(Guid actorId) =>
         await TryAsync(() => js.InvokeAsync<bool>("flowosOfflineSnapshot.isEnabled", actorId.ToString("D")));
@@ -22,6 +22,20 @@ internal sealed class OfflineSnapshotStore(IJSRuntime js, ILogger<OfflineSnapsho
 
     public async ValueTask ClearAllAsync() =>
         await TryAsync(() => js.InvokeAsync<bool>("flowosOfflineSnapshot.clearAll"));
+
+    public async ValueTask ClearSnapshotAsync() =>
+        await TryAsync(() => js.InvokeAsync<bool>("flowosOfflineSnapshot.clearSnapshot"));
+
+    public async ValueTask<SavedSchedule?> ReadAsync(string language)
+    {
+        SavedSchedule? saved = null;
+        await TryAsync(async () =>
+        {
+            saved = await js.InvokeAsync<SavedSchedule?>("flowosOfflinePage.saved", language);
+            return true;
+        });
+        return saved;
+    }
 
     // The snapshot is a convenience, never a reason to take a circuit down (same stance as DraftStore).
     private async ValueTask<bool> TryAsync(Func<ValueTask<bool>> call)

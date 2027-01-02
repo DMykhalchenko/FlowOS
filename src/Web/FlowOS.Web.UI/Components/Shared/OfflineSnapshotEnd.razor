@@ -1,0 +1,21 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ADR-0031 item 6 in the app (#14130) — draws nothing: once the host knows that nobody is signed in, the saved schedule is deleted. The web does it by the address after a sign-out. *@
+@using FlowOS.Web.Offline
+@inject IOfflineSnapshotStore Snapshot
+
+@code {
+    private bool _deleted;
+
+    /// <summary>Nobody is signed in on this device. Not yet asked, or asked with no answer, is not that.</summary>
+    [Parameter, EditorRequired] public bool SignedOut { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_deleted == SignedOut)
+            return;
+
+        _deleted = SignedOut;
+        if (SignedOut)
+            await Snapshot.ClearSnapshotAsync();
+    }
+}
