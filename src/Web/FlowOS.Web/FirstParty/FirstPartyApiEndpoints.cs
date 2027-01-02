@@ -192,6 +192,10 @@ public static class FirstPartyApiEndpoints
             return Refused("invalid_request", StatusCodes.Status400BadRequest);
 
         var outcome = await events.RegisterAsync(request.SlotId, caller.ActorId, BookingPayTiming.PayAfter, http.RequestAborted);
+        // #14071 — pressed again after an answer that was lost: the seat is already theirs, and that is what they are told.
+        if (outcome == RegisterOutcome.Failed && await events.GetMyBookingIdAsync(request.SlotId, caller.ActorId, http.RequestAborted) is { } held)
+            outcome = await events.GetBookingPaymentStateAsync(request.SlotId, held, http.RequestAborted) is { OwesPayment: true } ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
+
         return outcome switch
         {
             RegisterOutcome.Booked => Results.Json(new Dictionary<string, object> { ["status"] = "booked", ["payment_due"] = false }, statusCode: StatusCodes.Status201Created),

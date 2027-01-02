@@ -179,6 +179,10 @@ public static class ShellTarget
         return BookingOf(href) ?? PlanOf(href);
     }
 
+    /// <summary>The same for the person the app has: the class of a teacher with no space, which the site books on a page of its own (#14071), opens in the app only for a signed-in one. A guest books it on the site with a phone and a code.</summary>
+    public static string? InApp(bool signedIn, string href) =>
+        InApp(href) ?? (signedIn && PathOf(href).Split('/') is ["", "events", var of, Booking] && Guid.TryParse(of, out var slot) ? $"/me/feed?event={slot}" : null);
+
     // The web books a class over the page of a teacher (`?book=`) and of a space (`/s/{slug}/book/{class}`); the app opens the class there.
     private static string? BookingOf(string href) =>
         PathOf(href).Split('/') is ["", "s", { Length: > 0 } space, Booking, var of] && Guid.TryParse(of, out var held) ? $"{Space}{space}?event={held}"

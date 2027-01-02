@@ -318,10 +318,7 @@
     }
 
     @* What the sheet has to say about the viewer's last action (a refused booking, a place in the queue): the dock acts whatever body is drawn, so its answer must be seen. *@
-    @if (!string.IsNullOrWhiteSpace(Notice))
-    {
-        <p class="flow-inline-message" role="status">@Notice</p>
-    }
+    <FlowRevealedMessage Text="@Notice" Class="flow-inline-message" Sequence="NoticeSequence" />
 
     @* #11012 (boards DetailGateClosed, DeskDetailGateClosed) — the space's booking gate is still closed: no «Записатися» key and no disabled one, and in the dock's place, centred, ONE passive line
        that says when booking opens. It is the reason, not a control (#3812). *@
@@ -431,6 +428,9 @@
     [Parameter] public string? Nearby { get; set; }
     [Parameter] public string? CancelLine { get; set; }
     [Parameter] public string? Notice { get; set; }
+
+    /// <summary>Counts the answers the host has set, so each new one is brought into view over the dock. 0 = drawn where it stands.</summary>
+    [Parameter] public int NoticeSequence { get; set; }
 
     // D52-V2 — «Простір … і <викладач> побачать ваш телефон · Змінити», and the optional «Телефон для простору».
     [Parameter] public string? ContactLine { get; set; }
