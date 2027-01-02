@@ -62,6 +62,24 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         Assert.True(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, renter.Value, CancellationToken.None));
     }
 
+    // #14063 — with no teacher named DEC-147's fallback is not the hall's: the renter conducts their own class.
+    [Fact]
+    public async Task WithNoTeacherNamed_ARentersClass_IsConductedByTheRenter_AndNotByTheHallsHost()
+    {
+        var host = PlatformActorId.New();
+        var renter = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        h.RentTheHallTo(renter);
+        var occ = h.Occurrence(host, conductor: null);
+
+        var refused = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, host.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", refused.ErrorCode);
+        Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.False(await h.Client.ActsAsHostAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+        Assert.True((await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, renter.Value, CancellationToken.None)).IsSuccess);
+    }
+
     [Fact]
     public async Task SomeoneWhoIsNeitherTeacherNorHost_CannotAddAWalkIn()
     {

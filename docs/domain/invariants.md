@@ -824,7 +824,7 @@ This is a source of truth for:
 - Context: Attendance — conduct (DEC-147, proposed)
 - Aggregate: ActOccurrence
 - Rule: When a conductor is named (`Conductor` — the class's teacher at the start, with a platform account), every conduct write — the nine that call `EnsureConductor`: `RecordTeacherPresent`, `RecordStudentPresent`, `RecordAllStudentsPresent`, `AttachConfirmedWalkIn`, `RemoveWalkInPart`, `RecordOwnPaymentRequested`, `RecordPartNotFulfilled`, `HostResolvePresence` and `Seal(sealedBy, …)` — refuses any other actor, the host included. The corrections of a sealed roster are the same rule with the studio owner added (INV-ACT-015). With none named the aggregate refuses nobody and the Web client restricts conduct to a Host of the studio. The participant's own acts and the clock's `SealOnTimeout` are not conduct.
-- Amendment (DEC-458): a Host of the studio passes the same check beside the named conductor. Who is a Host is Identity's fact, so the caller states it (`actingAsHost`); the aggregate ignores it for a class with no studio. The caller does not claim it for a class a practitioner holds in the studio's hall under a named teacher (D50-E6).
+- Amendment (DEC-458): a Host of the studio passes the same check beside the named conductor. Who is a Host is Identity's fact, so the caller states it (`actingAsHost`); the aggregate ignores it for a class with no studio. The caller does not claim it for a class a practitioner holds in the studio's hall (D50-E6); with no teacher named it is that practitioner who conducts it (#14063).
 - Severity: Critical
 - Error Code: `act.not_conductor`
 
