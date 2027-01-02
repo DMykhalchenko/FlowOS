@@ -7251,4 +7251,28 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Wizard.Created.MessageCopied" xml:space="preserve">
     <value>Message copied</value>
   </data>
+  <data name="ChatReport.ThreadMessage" xml:space="preserve">
+    <value>Complaint about a message</value>
+  </data>
+  <data name="ChatReport.ThreadPerson" xml:space="preserve">
+    <value>Complaint</value>
+  </data>
+  <data name="ChatReport.Reason.Insult" xml:space="preserve">
+    <value>Insults</value>
+  </data>
+  <data name="ChatReport.Reason.Threat" xml:space="preserve">
+    <value>Threats</value>
+  </data>
+  <data name="ChatReport.Reason.Spam" xml:space="preserve">
+    <value>Spam</value>
+  </data>
+  <data name="ChatReport.Reason.Fraud" xml:space="preserve">
+    <value>Fraud</value>
+  </data>
+  <data name="ChatReport.Reason.Obscene" xml:space="preserve">
+    <value>Obscene</value>
+  </data>
+  <data name="ChatReport.Reason.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
 </root>

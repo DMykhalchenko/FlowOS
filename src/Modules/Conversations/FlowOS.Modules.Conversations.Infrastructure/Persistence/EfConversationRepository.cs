@@ -232,6 +232,49 @@ public sealed class EfConversationRepository : IConversationRepository
         return Task.CompletedTask;
     }
 
+    public Task<Message?> FindMessageAsync(ConversationId conversation, MessageId id, CancellationToken cancellationToken) =>
+        _db.Messages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id && m.ConversationId == conversation, cancellationToken);
+
+    public Task AddReportAsync(MessageReport report, CancellationToken cancellationToken)
+    {
+        _db.MessageReports.Add(report);
+        _pending.Add(report);
+        return Task.CompletedTask;
+    }
+
+    public async Task<IReadOnlyDictionary<ConversationId, MessageReport>> GetNewestReportsAsync(
+        IReadOnlyCollection<ConversationId> supportThreads, CancellationToken cancellationToken)
+    {
+        if (supportThreads.Count == 0)
+            return new Dictionary<ConversationId, MessageReport>();
+
+        var ids = supportThreads.Select(c => c.Value).ToArray();
+        var rows = await _db.MessageReports
+            .FromSql(
+                $"""
+                 SELECT DISTINCT ON (support_thread_id) *
+                 FROM conversations.message_reports
+                 WHERE support_thread_id = ANY({ids})
+                 ORDER BY support_thread_id, created_at DESC, id DESC
+                 """)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.ToDictionary(r => r.SupportThreadId);
+    }
+
+    public async Task<IReadOnlyList<MessageReport>> GetReportsByAsync(PlatformActorId person, CancellationToken cancellationToken) =>
+        await _db.MessageReports
+            .AsNoTracking()
+            .Where(r => r.ActorId == person)
+            .OrderBy(r => r.CreatedAt)
+            .ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public Task<int> RemoveReportsByAsync(PlatformActorId person, CancellationToken cancellationToken) =>
+        _db.MessageReports.Where(r => r.ActorId == person).ExecuteDeleteAsync(cancellationToken);
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         // The outbox interceptor drains the aggregates' events into OutboxMessage rows DURING SaveChanges and clears them off
