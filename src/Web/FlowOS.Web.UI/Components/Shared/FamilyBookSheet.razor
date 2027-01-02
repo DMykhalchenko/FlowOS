@@ -29,11 +29,11 @@
 
         @if (Short)
         {
-            <p class="fbs-note fbs-note--short" role="alert" data-testid="family-short">@Localizer[Family.Visits == 0 ? "Family.Who.None" : "Family.Who.Short", Family.Visits, Drawn]</p>
+            <p class="fbs-note fbs-note--short" role="alert" data-testid="family-short">@Localizer[Free == 0 ? "Family.Who.None" : "Family.Who.Short", Free, Drawn]</p>
         }
         else if (!Family.Unlimited && Drawn > 0)
         {
-            <p class="fbs-note" data-testid="family-note">@Localizer[Drawn == 1 ? "Family.Who.DrawOne" : "Family.Who.Draw", Drawn, Family.Visits - Drawn, Family.Total]</p>
+            <p class="fbs-note" data-testid="family-note">@Localizer[Drawn == 1 ? "Family.Who.DrawOne" : "Family.Who.Draw", Drawn, Free - Drawn, Family.Total]</p>
         }
 
         <div class="fbs-foot" data-testid="family-book">
@@ -65,7 +65,10 @@
     // The viewer's own booking takes a visit of this membership only when it is the one their own booking would draw on.
     private int Drawn => _children.Count + (_self && Family.OwnDrawsHere ? 1 : 0);
 
-    private bool Short => !Family.Unlimited && Drawn > Family.Visits;
+    // #14110 — a visit of everyone this membership already holds on this class is spoken for too, as the booked class counts it.
+    private int Free => Math.Max(0, Family.Visits - Family.Here);
+
+    private bool Short => !Family.Unlimited && Drawn > Free;
 
     private string KeyLabel => Picked switch
     {

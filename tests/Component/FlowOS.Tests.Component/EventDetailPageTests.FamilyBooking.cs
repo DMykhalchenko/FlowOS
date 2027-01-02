@@ -19,7 +19,7 @@ public sealed partial class EventDetailPageTests
     private static readonly Guid FamilyChildId = Guid.NewGuid();
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, IFamilyBookingClient Households, FakeEventDetailClient Client) RenderFamily(
-        Guid? childBooking = null, Guid? ownBooking = null, int visits = 5, int? hybridHallBooked = null)
+        Guid? childBooking = null, Guid? ownBooking = null, int visits = 5, int? hybridHallBooked = null, int otherMembers = 0)
     {
         var id = Guid.NewGuid();
         var model = new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000);
@@ -28,7 +28,8 @@ public sealed partial class EventDetailPageTests
             myBooking: ownBooking, hasMembership: true);
         var households = Substitute.For<IFamilyBookingClient>();
         households.GetAsync(id, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
-            .Returns(new FamilyBooking("Family 8", visits, 8, Unlimited: false, OwnDrawsHere: true, [new FamilyChild(FamilyChildId, "Марко", childBooking)]));
+            .Returns(new FamilyBooking("Family 8", visits, 8, Unlimited: false, OwnDrawsHere: true, [new FamilyChild(FamilyChildId, "Марко", childBooking)],
+                Here: (childBooking is null ? 0 : 1) + (ownBooking is null ? 0 : 1) + otherMembers));
         households.BookAsync(id, Arg.Any<PlatformActorId>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(1);
 
         Services.AddScoped<IEventDetailClient>(_ => client);
@@ -96,7 +97,39 @@ public sealed partial class EventDetailPageTests
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Book");
     }
 
+    // #14110 — the child already on the class has their visit spoken for: 5 held, one for them, one for the owner now.
+    [Fact]
+    public async Task WithTheChildAlreadyOnTheClass_WhoToBook_PromisesWhatIsLeftAfterBoth()
+    {
+        var (cut, _, _) = RenderFamily(childBooking: Guid.NewGuid());
+
+        await cut.Find("[data-testid='family-add'] button").ClickAsync();
+
+        cut.WaitForElement("[data-testid='family-sheet']");
+        Assert.Contains("3 of 8", cut.Find("[data-testid='family-note']").TextContent);
+    }
+
     // #14109 — a child is booked into a hall seat: a hybrid class offers them one while the hall has it, whoever is booked online, and not when it has none.
+    // #14110 — another adult member of the membership books for themself; the sheet knows them only by the count of the class.
+    [Fact]
+    public async Task WithAnotherMemberOnTheClass_WhoToBook_CountsTheirVisitToo()
+    {
+        var (cut, _, _) = RenderFamily(otherMembers: 1);
+
+        await PressDock(cut, "Book");
+
+        Assert.Contains("2 of 8", cut.Find("[data-testid='family-note']").TextContent);
+    }
+
+    [Fact]
+    public void TheBookedList_LeavesOutEveryVisitOfTheClass()
+    {
+        var (cut, _, _) = RenderFamily(childBooking: Guid.NewGuid(), otherMembers: 1);
+
+        var note = cut.Find("[data-testid='family-drawn']").TextContent;
+        Assert.Contains("3 of 8", note);
+    }
+
     [Theory]
     [InlineData(4, 1)]
     [InlineData(8, 0)]
