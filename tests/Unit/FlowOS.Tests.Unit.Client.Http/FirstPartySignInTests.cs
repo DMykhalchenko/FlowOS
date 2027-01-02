@@ -197,6 +197,21 @@ public sealed class FirstPartySignInTests
         Assert.Null(store.Current);
     }
 
+    [Fact]
+    public async Task AfterASignOut_TheSignInAsksWho_UntilOneSucceeds()
+    {
+        var (signIn, store, pending, browser, _) = Build(_ => new HttpResponseMessage(HttpStatusCode.OK), _ => ScriptedServer.Tokens("fos_ft_b", "fos_fr_b"));
+        await store.WriteAsync(new FirstPartyTokens("fos_ft_a", "fos_fr_a", Now.AddMinutes(30)), CancellationToken.None);
+        await signIn.SignOutAsync(CancellationToken.None);
+
+        await signIn.BeginAsync(CancellationToken.None);
+        await signIn.BeginAsync(CancellationToken.None);
+        await signIn.CompleteAsync(CallbackFor(pending.Read()!.State), Device, CancellationToken.None);
+        await signIn.BeginAsync(CancellationToken.None);
+
+        Assert.Equal(["login", "login", null], browser.Opened.Select(a => System.Web.HttpUtility.ParseQueryString(a.Query)["prompt"]));
+    }
+
     private sealed class Offline(bool timedOut) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

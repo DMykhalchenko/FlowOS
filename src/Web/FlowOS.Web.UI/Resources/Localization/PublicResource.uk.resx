@@ -3615,7 +3615,7 @@
     <value>Запрошення для {0}</value>
   </data>
   <data name="Invite.Teacher.Calendar" xml:space="preserve">
-    <value>Її заняття — у вашому Календарі, запис у два дотики</value>
+    <value>Заняття викладача — у вашому Календарі, запис у два дотики</value>
   </data>
   <data name="Invite.Teacher.Write" xml:space="preserve">
     <value>Можете писати одне одному у FlowOS</value>
