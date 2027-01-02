@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="xunit.v3" />
+      <ProjectReference Include="..\..\FlowOS.Tests.TestKit\FlowOS.Tests.TestKit.csproj" />
+</ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
+    <ProjectReference Include="..\..\..\src\Client\FlowOS.Client.Http\FlowOS.Client.Http.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- #11155 — what the web integration assemblies share is linked, not referenced: a collection
+         definition is found only in the assembly that declares it, and the factories stay internal. -->
+    <Compile Include="..\Web.Shared\*.cs" />
+    <Content Include="..\Web.Shared\xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
