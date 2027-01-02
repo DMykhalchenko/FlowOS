@@ -12,7 +12,7 @@ public enum OpenClassAction
     /// <summary>One press books it (POST /api/me/bookings).</summary>
     Book = 1,
 
-    /// <summary>The booking asks for a choice only the web page has: the hall or online, for whom.</summary>
+    /// <summary>The booking asks for a choice only the web page has: for whom.</summary>
     BookOnWeb = 2,
 
     /// <summary>Full; one press joins the queue (POST /api/me/classes/{slotId}/queue).</summary>
@@ -83,4 +83,6 @@ public sealed record OpenClassDto(
     string? PhoneSeenBySpace = null,
     string? PhoneSeenByTeacher = null,
     OpenClassQueue? Queue = null,
-    OpenClassOffer? Offer = null);
+    OpenClassOffer? Offer = null,
+    // Where the online half of a hybrid class meets («Zoom», «GoogleMeet», …); null for any other class and when no provider is chosen.
+    string? MeetingProvider = null);

@@ -1,8 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* A class the person has not booked, as the sheet over the list (boards Detail, DetailPayOnSite, DetailGateClosed, DetailContactLine, EventStudentCancelled / Ongoing / Past) — the app's half of what
-   the web draws in EventDetail (net11 3.9c, #13836). «Записатися» books in one press; what asks for a choice only the web has (the hall or online, for whom) opens the class there.
-   A full class is queued for here, and a seat held for the person is taken or declined (boards EventQueue, TakeSeat, #14073). *@
+   the web draws in EventDetail (net11 3.9c, #13836). «Записатися» books in one press; a hybrid class asks the hall or online first (board OnlineHyb); what asks for a choice only the web has (for whom) opens the class there.
+   A full class is queued for here, and a seat held for the person is taken or declined (boards EventQueue, TakeSeat, #14073): of a hybrid class it is the hall while it has a seat, as on the web. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using Microsoft.Extensions.DependencyInjection
@@ -68,6 +69,14 @@ else
                       ContactLine="@(booking ? OpenClassText.PhoneLine(class_, Localizer) : null)" ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
                       OnContactChange="@(() => OnWeb.InvokeAsync("/settings?active=security"))"
                       Notice="@_notice" NoticeSequence="_noticeSequence">
+        <AttendanceChoice>
+            @if (class_.IsHybrid && booking)
+            {
+                <FlowOS.Web.Components.Shared.AttendanceChoice Online="@Online(class_)" OnlineChanged="@(online => _online = online)"
+                                                               HallSeatsLeft="@HallSeatsLeft(class_)" HallName="@class_.HallName"
+                                                               Address="@class_.Address" MeetingProvider="@class_.MeetingProvider" />
+            }
+        </AttendanceChoice>
         <PayChoice>
             @if (class_.MembershipNotCovering)
             {
@@ -101,6 +110,7 @@ else
     private bool _loading = true;
     private bool _failed;
     private bool _busy;
+    private bool _online;
     private string? _notice;
     private int _noticeSequence;
     private int? _dock;
@@ -116,6 +126,7 @@ else
         _shown = SlotId;
         _notice = null;
         _leaving = false;
+        _online = false;
         await LoadAsync();
     }
 
@@ -149,6 +160,11 @@ else
         }
     }
 
+    private static int HallSeatsLeft(OpenClassDto open) => Math.Max(0, open.Capacity - open.Booked);
+
+    // The hall is the choice while it has a seat; a full hall leaves only online, as on the web.
+    private bool Online(OpenClassDto open) => _online || HallSeatsLeft(open) == 0;
+
     private void EnterDock()
     {
         LeaveDock();
@@ -165,7 +181,7 @@ else
             [
                 new DockKey(Localizer["Detail.TakeSeat.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy),
                 // The hall or online is still asked on the web.
-                new DockKey(Localizer["Detail.TakeSeat.Take"].Value, "check", open.IsHybrid ? EventCallback.Factory.Create(this, GoToWebAsync) : EventCallback.Factory.Create(this, BookAsync),
+                new DockKey(Localizer["Detail.TakeSeat.Take"].Value, "check", EventCallback.Factory.Create(this, BookAsync),
                     DockKeyKind.Primary, Enabled: !_busy),
             ],
             _ => [],
@@ -200,7 +216,8 @@ else
         RegisterOutcome outcome;
         try
         {
-            outcome = await Events.RegisterAsync(open.SlotId, new PlatformActorId(ActorId), BookingPayTiming.PayAfter, CancellationToken.None);
+            AttendanceMode? attendance = !open.IsHybrid ? null : Online(open) ? AttendanceMode.Online : AttendanceMode.InPerson;
+            outcome = await Events.RegisterAsync(open.SlotId, new PlatformActorId(ActorId), BookingPayTiming.PayAfter, attendance, CancellationToken.None);
         }
         catch (Exception e)
         {

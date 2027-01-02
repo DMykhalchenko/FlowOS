@@ -29,7 +29,8 @@ internal sealed class OpenClassClient(
             string.IsNullOrWhiteSpace(model.InstructorDisplayName) ? null : model.InstructorDisplayName,
             model.Disciplines, model.IsIndividual, model.Capacity, model.IsHybrid ? model.HallBooked : model.Booked, model.PriceKopecks,
             FreeCancelUntilUtc: model.CancellationWindow > TimeSpan.Zero ? model.StartUtc - model.CancellationWindow : null,
-            Offer: offer is null ? null : new OpenClassOffer(offer.EntryId, offer.ExpiresAtUtc));
+            Offer: offer is null ? null : new OpenClassOffer(offer.EntryId, offer.ExpiresAtUtc),
+            MeetingProvider: model.IsHybrid ? model.MeetingProvider : null);
 
         // What a place costs is also said to a person who waits for one, and to one who is offered one.
         if (queued is not null)
@@ -75,7 +76,7 @@ internal sealed class OpenClassClient(
         if (model.IsFull)
             return Plain(model.IsIndividual ? OpenClassAction.None : OpenClassAction.Queue);
 
-        return Plain(model.IsHybrid || await families.GetAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null
+        return Plain(await families.GetAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null
             ? OpenClassAction.BookOnWeb
             : OpenClassAction.Book);
 
