@@ -1183,6 +1183,30 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(0, after.RootElement.GetArrayLength());
     }
 
+    // #14075 — a hybrid class with no space keeps the way of attending the person picked: online is taken while the hall is full.
+    [Fact]
+    public async Task AHybridClassWithNoSpace_IsBookedOnline_WhileTheHallIsFull()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        var slotId = await ATeachersClassAsync(factory, published: true);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var schedule = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>();
+            Assert.Equal(1, await schedule.Database.ExecuteSqlAsync($"UPDATE scheduling.schedule_slots SET format = 'Hybrid', capacity = 1, meeting_link = 'https://meet.google.com/abc-defg-hij' WHERE id = {slotId}"));
+        }
+
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", other.Access, $$"""{"slot_id":"{{slotId}}","attendance":"InPerson"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $$"""{"slot_id":"{{slotId}}","attendance":"Online"}""")).StatusCode);
+
+        using var after = factory.Services.CreateScope();
+        var bookings = after.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>();
+        var kept = await bookings.Database.SqlQuery<int>($"SELECT attendance_mode AS \"Value\" FROM booking.bookings WHERE slot_id = {slotId} ORDER BY attendance_mode").ToListAsync();
+        Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.InPerson, (int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept.Order());
+    }
+
     private static async Task<Guid> ATeachersClassAsync(FirstPartyHost factory, bool published)
     {
         await using var scope = factory.Services.CreateAsyncScope();

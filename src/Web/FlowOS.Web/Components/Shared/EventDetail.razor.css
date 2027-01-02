@@ -753,7 +753,6 @@
     .ev-shell:has(.esv) { padding-left: 9px; padding-right: 25px; }
 }
 
-/* #7377 / D17-O7 (board OnlineHyb) — the hybrid class asks how the student attends: the segment, then the row that follows the choice. */
 /* D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader's «Не зможете прийти?» row under the numbers, and the step after its link. */
 .ev-cannot-come {
     display: flex;
