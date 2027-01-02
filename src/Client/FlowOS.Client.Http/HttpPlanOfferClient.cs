@@ -16,6 +16,9 @@ public sealed class HttpPlanOfferClient(HttpClient http) : IPlanOfferClient
     public Task<PlanOfferDto?> BuyAtTheSpaceAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken) =>
         AskAsync<PlanOfferDto>(HttpMethod.Post, PathOf(space, planId) + "/purchase", body: null, cancellationToken);
 
+    public Task<PlanCheckoutDto?> PayByCardAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken) =>
+        AskAsync<PlanCheckoutDto>(HttpMethod.Post, PathOf(space, planId) + "/card", body: null, cancellationToken);
+
     public Task<PlanGiftDto?> BuyAsGiftAsync(PlatformActorId actor, string space, Guid planId, string recipientName, string? wish, CancellationToken cancellationToken) =>
         AskAsync<PlanGiftDto>(HttpMethod.Post, PathOf(space, planId) + "/gift", JsonContent.Create(new PlanGiftRequest(recipientName, wish), options: FirstPartyJson.Options), cancellationToken);
 

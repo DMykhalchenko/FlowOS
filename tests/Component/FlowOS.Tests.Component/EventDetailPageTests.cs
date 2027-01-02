@@ -6061,11 +6061,13 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         }
         // #11046 — the acquirer the payer chose (null when the sheet offered no choice).
         public FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? ChosenProvider { get; private set; }
+        public string? ReturnUrl { get; private set; }
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? provider, CancellationToken ct)
         {
             ChosenProvider = provider;
+            ReturnUrl = returnUrl;
             return InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, ct);
         }
         // #4776 — the fake still exposes a plain bool at its constructor (every call site only cares whether
@@ -9088,6 +9090,48 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Null(client.ChosenProvider);
         Assert.Contains("encoded-data", cut.Markup);
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
+    }
+
+    // #14114 — the app's «Оплатити» opens /me/feed?event=…&pay={booking}: the ways are open at once, nothing is charged by the address, and the provider sends the payer back to the class alone.
+    // A debt already settled, or the booking of somebody else, leaves the class as it is.
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task ThePayLinkOfMyOwnBooking_OpensTheWaysToPay(bool mine, bool owes, bool opens)
+    {
+        var (id, bookingId) = (Guid.NewGuid(), Guid.NewGuid());
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: bookingId)
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: owes),
+            Checkout = FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult.FromLiqPay(
+                new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId)),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo($"/me/feed?event={id}&pay={bookingId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)
+                .Add(p => p.Intent, EventDetailIntent.AcceptPayment).Add(p => p.IntentBookingId, mine ? bookingId : Guid.NewGuid())));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        cut.WaitForAssertion(() => Assert.Equal(opens, cut.FindAll(".pw-way").Count > 0));
+        Assert.False(client.PaymentInitiated);
+        if (!opens)
+            return;
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.EndsWith($"/me/feed?event={id}", client.ReturnUrl, StringComparison.Ordinal);
     }
 
     // #11046 (board PayTwoOnline) — a space with BOTH online acquirers connected: one row each (monobank first, preselected), the payer picks one, and that one reaches the checkout.
