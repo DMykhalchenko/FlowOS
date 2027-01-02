@@ -37,6 +37,7 @@ else if (_failed)
         <div class="cc-nothing" role="alert">
             <p class="cc-nothing-line">@Localizer["ContentPage.LoadError"]</p>
             <button type="button" class="cc-key" @onclick="ReadAsync">@Localizer["Directory.TryAgain"]</button>
+            <ConnectionRetry OnReturn="ReadAsync" />
         </div>
     </div>
 }

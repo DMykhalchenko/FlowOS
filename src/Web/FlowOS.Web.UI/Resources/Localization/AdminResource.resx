@@ -13901,4 +13901,37 @@
   <data name="MyPayments.Order.Keep" xml:space="preserve">
     <value>Keep it</value>
   </data>
+  <data name="SupportInbox.ReportEyebrow" xml:space="preserve">
+    <value>Complaint · {0}</value>
+  </data>
+  <data name="SupportInbox.ReportKind" xml:space="preserve">
+    <value>complaint about a message</value>
+  </data>
+  <data name="SupportInbox.FactReport" xml:space="preserve">
+    <value>Complaint</value>
+  </data>
+  <data name="SupportInbox.ReportMessageOf" xml:space="preserve">
+    <value>Message · {0}</value>
+  </data>
+  <data name="SupportInbox.ReportOnlyThis" xml:space="preserve">
+    <value>only this message of the conversation is open</value>
+  </data>
+  <data name="SupportInbox.ReportNoText" xml:space="preserve">
+    <value>The message has been deleted.</value>
+  </data>
+  <data name="SupportInbox.ReportNote" xml:space="preserve">
+    <value>The operator does not open a conversation between two people, only the message complained about. The person complained about does not know. Without a reason the keys are inactive.</value>
+  </data>
+  <data name="SupportInbox.ReportKindOther" xml:space="preserve">
+    <value>complaint</value>
+  </data>
+  <data name="SupportInbox.ReportLast" xml:space="preserve">
+    <value>Complaint: “{0}”</value>
+  </data>
+  <data name="SupportInbox.ReportOfPeople" xml:space="preserve">
+    <value>a conversation of two people</value>
+  </data>
+  <data name="SupportInbox.ReportOfSpace" xml:space="preserve">
+    <value>a conversation with a space</value>
+  </data>
 </root>

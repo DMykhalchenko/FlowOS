@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.Components;
 using FlowOS.Web.Conversations;
@@ -21,6 +22,7 @@ internal static class FirstPartyConversationEndpoints
         app.MapPost("/api/me/conversations/{id:guid}/read", MarkReadAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPut("/api/me/conversations/{id:guid}/block", BlockAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/conversations/{id:guid}/block", UnblockAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost("/api/me/conversations/{id:guid}/reports", ReportAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/people/{personId:guid}/conversation", PrepareWithPersonAsync).AllowAnonymous();
         app.MapPost("/api/me/people/{personId:guid}/messages", SendToPersonAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/spaces/{spaceId:guid}/conversation", PrepareWithSpaceAsync).AllowAnonymous();
@@ -133,6 +135,20 @@ internal static class FirstPartyConversationEndpoints
     {
         var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
         return caller is null ? refusal! : AnswerNothing(await conversations.SetBlockedAsync(caller.ActorId.Value, null, id, blocked, http.RequestAborted));
+    }
+
+    // The words of the complaint are written into the person's conversation with support, in their language.
+    private static async Task<IResult> ReportAsync(
+        Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+        if (await FirstPartyApiEndpoints.BodyAsync<ReportRequest>(http) is not { Reason: { } reason } report)
+            return InvalidRequest();
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return AnswerId(await conversations.ReportAsync(caller.ActorId.Value, null, id, report.MessageId, reason, report.Details, http.RequestAborted));
     }
 
     // «Написати» (#13941): as themselves, never for a space. Someone the person has no basis to write to answers as one that does not exist.
@@ -280,6 +296,8 @@ internal static class FirstPartyConversationEndpoints
     private static IResult InvalidRequest() => FirstPartyApiEndpoints.Refused("invalid_request", StatusCodes.Status400BadRequest);
 
     private sealed record TextRequest(string? Text);
+
+    private sealed record ReportRequest(Guid? MessageId, MessageReportReason? Reason, string? Details);
 
     private sealed record ReadRequest(DateTimeOffset? UpTo);
 

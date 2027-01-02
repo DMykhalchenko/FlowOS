@@ -8,12 +8,14 @@ public partial class App : Application
     private readonly IServiceProvider _services;
     private readonly ShellBrowser _browser;
     private readonly ShellLiveSignals _live;
+    private readonly ShellConnection _connection;
 
     public App(IServiceProvider services)
     {
         _services = services;
         _browser = services.GetRequiredService<ShellBrowser>();
         _live = services.GetRequiredService<ShellLiveSignals>();
+        _connection = services.GetRequiredService<ShellConnection>();
         InitializeComponent();
         ShellThemePreference.Apply(this);
     }
@@ -37,6 +39,7 @@ public partial class App : Application
         window.Stopped += (_, _) => _live.ToBack();
         window.Resumed += (_, _) =>
         {
+            _connection.Check();
             _live.ToFront();
             _browser.Resumed();
         };

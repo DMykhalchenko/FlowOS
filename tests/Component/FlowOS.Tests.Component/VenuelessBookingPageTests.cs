@@ -78,6 +78,55 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("already started", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
+    // #14158 — the door and the aggregate take no booking once the class has begun, so the page offers none either.
+    [Fact]
+    public void AClassUnderWay_RendersAlreadyStarted()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero)) with { EndUtc = FutureStart };
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.Contains("already started", cut.Markup, StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(cut.FindAll(".vlb-btn"));
+    }
+
+    // #14158 (board EventBookCancelled): the link of a cancelled class says so and leads to the other classes, whoever opens it.
+    [Theory]
+    [InlineData(false, "olena-koval", "/p/olena-koval")]
+    [InlineData(true, "olena-koval", "/p/olena-koval")]
+    [InlineData(false, null, "/practitioners")]
+    public void ACancelledClass_SaysSo_AndOffersNoBooking(bool signedIn, string? profile, string other)
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart, teacher: "Олена Коваль") with
+        {
+            Status = "Cancelled",
+            InstructorProfileSlug = profile,
+            PriceKopecks = 35000,
+            Location = "Маріїнський парк",
+        };
+
+        var cut = RenderPage(signedIn);
+
+        cut.WaitForAssertion(() => Assert.Equal("Cancelled", cut.Find(".vlb-sheet-eyebrow").TextContent));
+        Assert.Equal("This class will not take place.", cut.Find(".vlb-sheet-off").TextContent);
+        Assert.Contains("Олена Коваль", cut.Find(".vlb-sheet-sub").TextContent);
+        Assert.Equal(other, Assert.Single(cut.FindAll(".vlb-btn")).GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".vlb-sheet input, .vlb-sheet button, .vlb-sheet-price, .vlb-sheet-place"));
+    }
+
+    [Theory]
+    [InlineData("Draft")]
+    [InlineData("Paused")]
+    public void AClassThatTakesNoBookings_IsNotFound(string status)
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart) with { Status = status };
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.Contains("not found", cut.Markup, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("Ранкова практика в парку", cut.Markup);
+    }
+
     // #7319 3c-1 (EventBook, D52-S12): a guest meets the sheet with «Вже є акаунт? Увійти ›» under the fields.
     [Fact]
     public void AnonymousVisitor_MeetsTheSheetWithTheSignInLine()

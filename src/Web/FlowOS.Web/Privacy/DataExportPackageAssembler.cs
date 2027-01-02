@@ -241,6 +241,14 @@ public sealed class DataExportPackageAssembler
             text = m.Text,
             sent_at = m.SentAt,
         }),
+        reports = (export.Reports ?? []).Select(r => new
+        {
+            conversation_id = r.ConversationId.Value,
+            message_id = r.MessageId?.Value,
+            about = new { kind = r.Reported.Kind.ToString(), id = r.Reported.Id },
+            reason = r.Reason.ToString(),
+            sent_at = r.CreatedAt,
+        }),
         templates = export.Templates.Select(t => new
         {
             id = t.Id.Value,
