@@ -31,7 +31,15 @@ a teacher's advertising, if you did not switch it off.
 **Devices you sign in from:** to tell you about a sign-in from a new device, the platform sets a known-device cookie (a random number) in your browser and keeps, for each device, a hash of that number, a «browser · system» name read from the browser, the way you signed in, and the dates of the first and the latest sign-in. The IP address and the place of the sign-in are not stored. The first sign-in after registration is not counted as new.
 
 **What you do in the product:** the classes you book, whether you attended, memberships you hold, and
-the notifications sent to you.
+the notifications sent to you. Also what you add yourself: notes to bookings, requests for a class, your
+city, answers after a class and feedback about FlowOS.
+
+**Messages:** if you write to a person, to a studio or in the "FlowOS support" conversation, the platform
+stores the text, the time, the author and whether the message was read. It is seen by whoever you wrote
+to: a conversation with a studio is read by its owner and administrators, a studio's team chat by its
+members, a request to support by the operator of FlowOS. If a message is reported, FlowOS support
+reads it too: that message only, not the whole conversation. The notification of a new message holds your name
+and the start of the text.
 
 **News of a space or a teacher:** a booking form has a "News" switch. For a visitor from a known
 country outside the European Economic Area, the United Kingdom and Switzerland it starts on, for
@@ -97,8 +105,9 @@ it, ask the space or write to us at the address on the [contacts page](/contacts
 
 ## The mobile app
 
-The FlowOS app for Android shows the classes of your account. Sign-in, payment and settings open on the
-FlowOS website in your phone's browser, and everything in this policy applies to them.
+In the FlowOS app for Android you find classes, book them, write messages and change the details of your
+profile. Sign-in, payment and a part of the settings open on the FlowOS website in your phone's browser.
+Everything in this policy applies to the app and to the website.
 
 **What the app sends to the platform:**
 
@@ -107,7 +116,11 @@ FlowOS website in your phone's browser, and everything in this policy applies to
   number, the model name, the time of the sign-in and the time of the latest request. This is needed to
   keep you signed in and to end the sign-in when you sign out. The app does not read the number of the
   device itself (IMEI) or an advertising identifier.
-- **What you do:** bookings and their cancellations.
+- **What you do:** bookings, moves and cancellations, your place in a waiting list, the teachers and
+  studios you follow, steps of learning plans, answers after a class and the words you search for.
+- **What you write and add:** messages and their templates, notes to bookings, requests for a class,
+  feedback about FlowOS, your name, city and profile picture, and the name of a child you add to a family
+  membership.
 - **An address for notifications (a push token):** Google Firebase Cloud Messaging gives it to the
   phone, so that notifications about your classes can reach this phone.
 
@@ -115,8 +128,8 @@ FlowOS website in your phone's browser, and everything in this policy applies to
 you chose, and the same random number. The sign-in keys are erased when you sign out. The rest goes
 with the app when you remove it.
 
-**What the app does not have:** ads, analytics, or access to your location, contacts, camera, photos or
-files. Card details are not entered in it.
+**What the app does not have:** ads, analytics, or access to your location, contacts, camera or files.
+Of your photos it receives only the one you chose for your profile. Card details are not entered in it.
 
 ## Cookies and local storage
 
@@ -205,6 +218,9 @@ product.
 you sign out, the sign-in ends and the push token is deleted from the platform. Records of sign-ins from
 the app and push tokens are deleted together with the account. The installation number that Firebase
 creates is kept by Google.
+
+**Messages** are kept while your account exists. When you delete it, the texts of the messages you wrote on
+your own behalf are erased. The other side's messages stay with them.
 
 Your account data is kept while your account exists. Records of payments are kept for as long as
 accounting and tax obligations require, which is longer than the rest. Booking and attendance
