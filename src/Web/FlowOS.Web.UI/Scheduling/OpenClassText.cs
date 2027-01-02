@@ -31,6 +31,29 @@ internal static class OpenClassText
         _ => null,
     };
 
+    // What the place costs this person without a membership (board EventQueue).
+    public static long? OwnPriceKopecks(OpenClassDto open) => open.FirstPriceKopecks ?? open.Coupon?.PriceKopecks ?? open.PriceKopecks;
+
+    // Board TakeSeat: «до 18:00», with the day when it is not today.
+    public static string HeldUntil(OpenClassOffer offer, StudioTime time, IStringLocalizer<PublicResource> localizer)
+    {
+        var until = time.ToDisplay(offer.ExpiresAtUtc);
+        return string.Format(CultureInfo.CurrentUICulture, localizer["Detail.TakeSeat.Until"].Value, until.ToString(until.Date == time.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentUICulture));
+    }
+
+    public static string ShortDay(DateTimeOffset at, StudioTime time, IStringLocalizer<PublicResource> localizer) =>
+        time.ToDisplay(at) is var day && day.Date == time.Today ? localizer["Detail.JoinToday"].Value : day.ToString("ddd, d MMM", CultureInfo.CurrentUICulture);
+
+    // The way the booking will be settled; the app holds the seat and the payment follows, so a choice is «після».
+    public static string? SeatPay(OpenClassDto open, IStringLocalizer<PublicResource> localizer) => open.Payment switch
+    {
+        OpenClassPayment.None => null,
+        OpenClassPayment.Membership => localizer["Detail.PayFromMembership"].Value,
+        OpenClassPayment.FirstFree => localizer["Detail.PayFactTrial"].Value,
+        OpenClassPayment.Online => localizer["Detail.PayNow"].Value,
+        _ => localizer["Detail.PayAfter"].Value,
+    };
+
     // Board DetailContactLine: who will see the phone after the booking.
     public static string? PhoneLine(OpenClassDto open, IStringLocalizer<PublicResource> localizer)
     {

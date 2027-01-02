@@ -8025,6 +8025,9 @@
   <data name="Detail.TakeSeat.Take" xml:space="preserve">
     <value>Взяти місце</value>
   </data>
+  <data name="Detail.TakeSeat.RanOut" xml:space="preserve">
+    <value>Час, на який ми тримали місце, вийшов.</value>
+  </data>
   <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
     <value>Не вдалося відмовитись від місця. Спробуйте ще раз.</value>
   </data>
