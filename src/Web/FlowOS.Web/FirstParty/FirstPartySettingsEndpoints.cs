@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Media;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Web.Settings;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace FlowOS.Web.FirstParty;
 
@@ -18,6 +21,8 @@ internal static class FirstPartySettingsEndpoints
         app.MapGet("/api/me/settings/profile", ReadProfileAsync).AllowAnonymous();
         app.MapPut("/api/me/settings/name", SaveNameAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPut("/api/me/settings/city", SaveCityAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPut("/api/me/settings/photo", SavePhotoAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/settings/photo", RemovePhotoAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/settings/notices", ReadNoticesAsync).AllowAnonymous();
         app.MapPost("/api/me/settings/notices/link", ConnectAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPut("/api/me/settings/quiet-hours", SaveQuietHoursAsync).AllowAnonymous().DisableAntiforgery();
@@ -55,6 +60,42 @@ internal static class FirstPartySettingsEndpoints
 
         FirstPartyApiEndpoints.SpeakAsAsked(http);
         return Answer(await settings.SaveCityAsync(caller.ActorId, city, http.RequestAborted));
+    }
+
+    // The body is the photo itself. Its size and its kind are the upload policy's to judge, so what it refuses comes back in its words.
+    private static async Task<IResult> SavePhotoAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IMySettingsClient settings, IOptions<MediaUploadPolicy> policy, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        var kind = MediaTypeHeaderValue.TryParse(http.Request.ContentType, out var type) ? type.MediaType.ToString() : string.Empty;
+        var photo = await ReadUpToAsync(http.Request.Body, policy.Value.MaxSizeBytes + 1, http.RequestAborted);
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return Answer(await settings.SavePhotoAsync(caller.ActorId, kind, photo, http.RequestAborted));
+    }
+
+    private static async Task<IResult> RemovePhotoAsync(
+        HttpContext http, ResolveFirstPartyCallerHandler callers, IMySettingsClient settings, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        return Answer(await settings.RemovePhotoAsync(caller.ActorId, http.RequestAborted));
+    }
+
+    // One byte past the limit is enough to know it was passed; the rest of a larger body is never held.
+    private static async Task<byte[]> ReadUpToAsync(Stream body, long most, CancellationToken cancellationToken)
+    {
+        using var held = new MemoryStream();
+        var part = new byte[81920];
+        int read;
+        while (held.Length < most && (read = await body.ReadAsync(part.AsMemory(0, (int)Math.Min(part.Length, most - held.Length)), cancellationToken)) > 0)
+            held.Write(part, 0, read);
+        return held.ToArray();
     }
 
     private static async Task<IResult> ReadNoticesAsync(

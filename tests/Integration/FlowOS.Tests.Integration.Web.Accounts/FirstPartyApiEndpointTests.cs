@@ -82,6 +82,8 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "GET", "/api/me/settings/profile" },
         { "PUT", "/api/me/settings/name" },
         { "PUT", "/api/me/settings/city" },
+        { "PUT", "/api/me/settings/photo" },
+        { "DELETE", "/api/me/settings/photo" },
         { "GET", "/api/me/settings/notices?zone=Europe/Kyiv" },
         { "POST", "/api/me/settings/notices/link" },
         { "PUT", "/api/me/settings/quiet-hours" },
@@ -3019,6 +3021,54 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             using var answer = await Json(await SendAsync(client, "GET", "/api/me/settings/profile", token));
             return (answer.RootElement.GetProperty("name").GetString(), answer.RootElement.GetProperty("city").GetString());
         }
+    }
+
+    // #14123 — the photo of the token's person: kept, refused in words with the old one left standing, and taken away.
+    [Fact]
+    public async Task ThePhoto_IsTheCallersOwn_AndWhatIsRefusedLeavesTheOldOne()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var person = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        byte[] face = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+
+        var (kept, none) = await ChangeAsync(person.Access, HttpMethod.Put, face, "image/jpeg");
+        Assert.StartsWith("/media/", kept, StringComparison.Ordinal);
+        Assert.Null(none);
+        Assert.Equal(kept, await ReadPhotoAsync(person.Access));
+        Assert.Null(await ReadPhotoAsync(other.Access));
+
+        foreach (var (bytes, kind) in new[] { (face, "application/pdf"), (face, null), ([], "image/jpeg"), (new byte[(10 * 1024 * 1024) + 1], "image/jpeg") })
+        {
+            var (stands, refusal) = await ChangeAsync(person.Access, HttpMethod.Put, bytes, kind);
+            Assert.Equal(kept, stands);
+            Assert.False(string.IsNullOrWhiteSpace(refusal));
+        }
+
+        Assert.Equal((null, null), await ChangeAsync(person.Access, HttpMethod.Delete, null, null));
+        Assert.Null(await ReadPhotoAsync(person.Access));
+
+        async Task<(string? Photo, string? Refusal)> ChangeAsync(string token, HttpMethod method, byte[]? bytes, string? kind)
+        {
+            var request = new HttpRequestMessage(method, "/api/me/settings/photo") { Content = bytes is null ? null : new ByteArrayContent(bytes) };
+            if (kind is not null)
+                request.Content!.Headers.ContentType = new MediaTypeHeaderValue(kind);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.AcceptLanguage.ParseAdd("uk");
+            var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var answer = await Json(response);
+            return (Text(answer, "photoSrc"), Text(answer, "refusal"));
+        }
+
+        async Task<string?> ReadPhotoAsync(string token)
+        {
+            using var answer = await Json(await SendAsync(client, "GET", "/api/me/settings/profile", token));
+            return Text(answer, "photoSrc");
+        }
+
+        static string? Text(JsonDocument answer, string name) => answer.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
     }
 
     [Fact]

@@ -82,7 +82,7 @@ public sealed class FirstPartyTokenHandler(IFirstPartyTokenStore store, IOptions
         }
     }
 
-    // A request message can be sent once. The ones the shell makes carry JSON or nothing, so a copy of the body is enough.
+    // A request message can be sent once. The ones the shell makes carry JSON, a photo or nothing, all of it in memory, so a copy of the body is enough.
     private static async Task<HttpRequestMessage> CloneAsync(HttpRequestMessage original, CancellationToken cancellationToken)
     {
         var copy = new HttpRequestMessage(original.Method, original.RequestUri) { Version = original.Version };
@@ -96,6 +96,8 @@ public sealed class FirstPartyTokenHandler(IFirstPartyTokenStore store, IOptions
 
         foreach (var header in original.Headers)
             copy.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        foreach (var (key, value) in original.Options)
+            ((IDictionary<string, object?>)copy.Options)[key] = value;
         return copy;
     }
 }
