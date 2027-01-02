@@ -63,7 +63,8 @@ public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
                 return;
             }
 
-            await RequestAsync(null, TeacherTemplateKey, slot.Owner.Id, payload.AttendanceId, message, cancellationToken).ConfigureAwait(false);
+            var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slotId.Value) };
+            await RequestAsync(null, TeacherTemplateKey, slot.Owner.Id, parameters, payload.AttendanceId, message, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -81,11 +82,12 @@ public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
             return;
         }
 
-        await RequestAsync(tenantId, TemplateKey, resolved.Value.ActorId.Value, payload.AttendanceId, message, cancellationToken).ConfigureAwait(false);
+        await RequestAsync(tenantId, TemplateKey, resolved.Value.ActorId.Value, [], payload.AttendanceId, message, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RequestAsync(
-        TenantId? tenantId, string templateKey, Guid actorId, Guid attendanceId, OutboxMessage message, CancellationToken cancellationToken)
+        TenantId? tenantId, string templateKey, Guid actorId, Dictionary<string, string> parameters, Guid attendanceId, OutboxMessage message,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -96,7 +98,7 @@ public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
                     templateKey,
                     RecipientRef.ForActor(actorId).ToString(),
                     attendanceId.ToString(),
-                    new Dictionary<string, string>(),
+                    parameters,
                     IsRequeue: message.WasRequeued),
                 cancellationToken).ConfigureAwait(false);
         }

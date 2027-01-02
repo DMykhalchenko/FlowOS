@@ -26,11 +26,13 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
 
     private sealed record Built(
         VisitDrawFailedHostAlertHandler Handler,
-        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey)> Attempted);
+        List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey)> Attempted,
+        List<IReadOnlyDictionary<string, string>> Parameters);
 
     private static Built Build(PlatformActorId? hostFallback, bool duplicate = false, ScheduleSlot? slot = null)
     {
         var attempted = new List<(NotificationChannel, string, string, string)>();
+        var parameters = new List<IReadOnlyDictionary<string, string>>();
 
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -51,6 +53,7 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
             {
                 var request = ci.ArgAt<NotificationRequest>(0);
                 attempted.Add((request.Channel, request.RecipientRef, request.TemplateKey, request.CorrelationKey));
+                parameters.Add(request.Parameters);
                 return Task.FromResult(true);
             });
 
@@ -69,7 +72,7 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
             request,
             NullLogger<VisitDrawFailedHostAlertHandler>.Instance);
 
-        return new Built(handler, attempted);
+        return new Built(handler, attempted, parameters);
     }
 
     private static OutboxMessage AMessage(TenantId tenantId, Guid attendanceId) =>
@@ -133,6 +136,8 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
         var attempt = Assert.Single(built.Attempted);
         Assert.Equal($"actor:{teacher.Value}", attempt.RecipientRef);
         Assert.Equal(VisitDrawFailedHostAlertHandler.TeacherTemplateKey, attempt.TemplateKey);
+        // The letter opens the class, where the teacher sees who was there.
+        Assert.Equal($"/me/event/{slot.Id.Value}", Assert.Single(built.Parameters)[NotificationParameterKeys.TargetRoute]);
         Assert.Equal(attendanceId.ToString(), attempt.CorrelationKey);
     }
 
