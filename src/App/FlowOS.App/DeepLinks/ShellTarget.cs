@@ -64,7 +64,7 @@ public static class ShellTarget
         if (IsPurchase(address))
             return !Query(address).Any(p => s_overPurchase.Contains(p.Split('=')[0]));
 
-        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsInvite(address) || IsSeek(address) || IsHelp(address))
+        if (IsSpaceClasses(address) || IsShop(address) || IsGift(address) || IsInvite(address) || IsSeek(address) || IsHelp(address) || IsWritten(address))
             return true;
 
         if (!IsConversation(path))
@@ -120,8 +120,8 @@ public static class ShellTarget
         && path[Space.Length..].Split('/') is [{ Length: > 0 }, var last] && last.Equals(page, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A gift, a plan given as one and the link of a request are mostly opened by somebody new, and the sign-in of the app does not come back to a link: for a signed-out person the site's page keeps either through its own sign-in (boards GiftRedeemSignIn, TeacherBuyPlanGift, SeekFormGuestSheet).
-    /// The help is public on the site, and the app reads it as the person, so a signed-out one is shown the site's (#14041).</summary>
-    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsInvite(address) || IsGiftOfTeacher(address) || IsSeek(address) || IsHelp(address)));
+    /// The help and the pages teachers and spaces write are public on the site, and the app reads them as the person, so a signed-out one is shown the site's (#14041, #14059).</summary>
+    public static bool DrawsFor(bool signedIn, string address) => Draws(address) && (signedIn || !(IsGift(address) || IsInvite(address) || IsGiftOfTeacher(address) || IsSeek(address) || IsHelp(address) || IsWritten(address)));
 
     /// <summary>The address is of the form «Шукаю» (#14038): of a space, of a teacher or of nobody. A public page, so it has the head of the public site (boards SeekForm, SeekFormTeacher, SeekFormGeneral).</summary>
     public static bool IsSeek(string address) => PathOf(address).Split('/') switch
@@ -138,6 +138,14 @@ public static class ShellTarget
 
     /// <summary>The address is of the help, the list or an article: a reading page with its own «‹» and no head or dock of the app (boards HelpIndex, HelpArticle).</summary>
     public static bool IsHelp(string address) => PathOf(address).Equals(Help, StringComparison.OrdinalIgnoreCase) || IsPageOf(Help + "/", address);
+
+    /// <summary>The address is of a page a teacher or a space wrote (#14059): a reading page like an article of the help (board ContentPage).</summary>
+    public static bool IsWritten(string address) => PathOf(address).Split('/') switch
+    {
+        ["", var root, { Length: > 0 }, var pages, { Length: > 0 }] => root.Equals("p", StringComparison.OrdinalIgnoreCase) && pages.Equals("pages", StringComparison.OrdinalIgnoreCase),
+        ["", var root, { Length: > 0 }, { Length: > 0 }] => root.Equals("pages", StringComparison.OrdinalIgnoreCase),
+        _ => false,
+    };
 
     /// <summary>The address is of activating a gift by its link (#14024): a step of its own, like buying a plan (boards GiftRedeem*).</summary>
     public static bool IsGift(string address) => IsPageOf("/gift/", address);
