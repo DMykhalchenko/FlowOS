@@ -7899,20 +7899,20 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.Correct.MarkPresent" xml:space="preserve">
     <value>Mark as there</value>
   </data>
-  <data name="Detail.Correct.Lock.TrustMoved" xml:space="preserve">
-    <value>Trust has already changed, so this mark cannot be corrected.</value>
+  <data name="Detail.Correct.Lock.Answered" xml:space="preserve">
+    <value>The person has already answered about the class, so this mark cannot be corrected.</value>
   </data>
-  <data name="Detail.Correct.Lock.VisitDrawn" xml:space="preserve">
-    <value>A visit has already been drawn from the membership, so this mark cannot be corrected.</value>
+  <data name="Detail.Correct.VisitReturns" xml:space="preserve">
+    <value>A visit was drawn from the membership. It goes back if you take the mark off.</value>
+  </data>
+  <data name="Detail.Correct.VisitReturns.Short" xml:space="preserve">
+    <value>The visit goes back to the membership</value>
   </data>
   <data name="Detail.Correct.Lock.Payment" xml:space="preserve">
     <value>Payment has already been asked of this person, so this mark cannot be corrected.</value>
   </data>
-  <data name="Detail.Correct.Chip.TrustMoved" xml:space="preserve">
-    <value>Trust already changed</value>
-  </data>
-  <data name="Detail.Correct.Chip.VisitDrawn" xml:space="preserve">
-    <value>Visit drawn from membership</value>
+  <data name="Detail.Correct.Chip.Answered" xml:space="preserve">
+    <value>Already answered</value>
   </data>
   <data name="Detail.Correct.Chip.Payment" xml:space="preserve">
     <value>Payment already asked</value>

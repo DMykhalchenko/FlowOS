@@ -7902,20 +7902,20 @@
   <data name="Detail.Correct.MarkPresent" xml:space="preserve">
     <value>Позначити, що була</value>
   </data>
-  <data name="Detail.Correct.Lock.TrustMoved" xml:space="preserve">
-    <value>Довіру вже змінено, тому відмітку не можна виправити.</value>
+  <data name="Detail.Correct.Lock.Answered" xml:space="preserve">
+    <value>Людина вже відповіла про заняття, тому відмітку не можна виправити.</value>
   </data>
-  <data name="Detail.Correct.Lock.VisitDrawn" xml:space="preserve">
-    <value>З абонемента вже списано візит, тому відмітку не можна виправити.</value>
+  <data name="Detail.Correct.VisitReturns" xml:space="preserve">
+    <value>Візит списано з абонемента. Якщо зняти відмітку, він повернеться.</value>
+  </data>
+  <data name="Detail.Correct.VisitReturns.Short" xml:space="preserve">
+    <value>Візит повернеться в абонемент</value>
   </data>
   <data name="Detail.Correct.Lock.Payment" xml:space="preserve">
     <value>Для цієї людини вже запитано оплату, тому відмітку не можна виправити.</value>
   </data>
-  <data name="Detail.Correct.Chip.TrustMoved" xml:space="preserve">
-    <value>Довіру вже змінено</value>
-  </data>
-  <data name="Detail.Correct.Chip.VisitDrawn" xml:space="preserve">
-    <value>З абонемента списано візит</value>
+  <data name="Detail.Correct.Chip.Answered" xml:space="preserve">
+    <value>Людина вже відповіла</value>
   </data>
   <data name="Detail.Correct.Chip.Payment" xml:space="preserve">
     <value>Оплату вже запитано</value>
