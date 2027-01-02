@@ -1022,7 +1022,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AMessageTheOtherSideDoesNotTake_StaysOnTheScreenAsNotDelivered_WithNoTick_AndNoReason()
+    public async Task AMessageTheOtherSideDoesNotTake_StaysOnTheScreenAsNotDelivered_WithNoTick_AndNoReason()
     {
         Thread(Header(), Msg("a"));
         _client.SendResult = ConversationsResult<Guid>.Refused("conversations.not_delivered");
@@ -1043,7 +1043,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
         });
 
         // A message that came in the meantime re-reads the conversation: what was not delivered is still said.
-        _broker.Publish(PlatformActorId.From(Actor), LiveSignalKind.ConversationMessage);
+        await SignalAsync();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=chat-not-delivered]")));
     }
 

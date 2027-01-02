@@ -215,6 +215,15 @@
         _checkout = null;
         _restored = false;
         _state = !gift && _context is { IsBookingOpen: false } ? PurchaseState.GateClosed : PurchaseState.Ready;
+
+        // #14120 — a page opened on the gift has not looked at their own unpaid purchase: «Собі» continues it instead of opening another.
+        if (!gift && _state == PurchaseState.Ready && _context is not null && AuthenticationStateTask is not null
+            && ReadIdentity(await AuthenticationStateTask) is { } identity)
+        {
+            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, identity, CancellationToken.None);
+            if (await OwedAsync(clientId, gift: false) is { } own)
+                await TryResumeAsync(own);
+        }
     }
 
     private async Task<bool> IsSignedInAsync()
@@ -499,7 +508,7 @@
             return false;
 
         var owned = await Purchases.GetLatestPurchaseForPlanAsync(
-            _context.TenantId, clientId, PlanId, CancellationToken.None);
+            _context.TenantId, clientId, PlanId, gift: false, CancellationToken.None);
 
         // Both checks in one comparison: the client's own newest attempt at THIS plan is the only purchase
         // whose id this route will read. A purchase belonging to someone else, or to another plan, cannot
@@ -536,18 +545,25 @@
     // page on an old completed purchase would forbid exactly what that ruling allows.
     private async Task<bool> TryResumeOwedCheckoutAsync(Guid clientId)
     {
+        // #14120 — their own purchase and the gift they began are read apart: either can be the newer one. On «Собі» their own goes first;
+        // on «У подарунок» only the gift is continued there. With the sale hidden there is nowhere to resume a gift into.
+        if (!_asGift && await OwedAsync(clientId, gift: false) is { } own && await TryResumeAsync(own))
+            return true;
+
+        return Giftable && await OwedAsync(clientId, gift: true) is { } given && await TryResumeAsync(given);
+    }
+
+    private async Task<MembershipPurchaseDto?> OwedAsync(Guid clientId, bool gift)
+        => _context is not null
+           && await Purchases.GetLatestPurchaseForPlanAsync(_context.TenantId, clientId, PlanId, gift, CancellationToken.None) is { } latest
+           && latest.Status == nameof(MembershipPurchaseStatus.Requested)
+            ? latest
+            : null;
+
+    // An unfinished GIFT payment is resumed on «У подарунок» with its own words — never as a membership for the buyer.
+    private async Task<bool> TryResumeAsync(MembershipPurchaseDto latest)
+    {
         if (_context is null)
-            return false;
-
-        var latest = await Purchases.GetLatestPurchaseForPlanAsync(
-            _context.TenantId, clientId, PlanId, CancellationToken.None);
-
-        if (latest is null || latest.Status != nameof(MembershipPurchaseStatus.Requested))
-            return false;
-
-        // An unfinished GIFT payment is resumed on «У подарунок» with its own words — never as a membership for the buyer. With the sale
-        // hidden there is nowhere to resume it into.
-        if (latest.Gift is not null && !Giftable)
             return false;
 
         var baseUrl = PublicSite.Origin(Nav.BaseUri);

@@ -338,4 +338,66 @@ public sealed partial class MembershipPurchasePageTests
             return ValueTask.CompletedTask;
         }
     }
+
+    // #14120 — their own unpaid purchase is not hidden by a gift begun after it.
+    [Fact]
+    public void WithANewerGiftUnpaid_TheirOwnPaymentIsTheOneContinued()
+    {
+        GiftSaleSetUp();
+        var own = Purchase(MembershipPurchaseStatus.Requested);
+        var client = new FakePurchaseClient
+        {
+            Plan = GiftPlan(),
+            LatestPurchase = own,
+            LatestGift = GiftPurchase(MembershipPurchaseStatus.Requested),
+            ResumeResult = new LiqPayCheckoutResult("resumed-data", "resumed-signature", Guid.NewGuid()),
+        };
+
+        var (cut, _) = RenderGiftPage(client, SignedInClient(), query: "");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action*='liqpay']")));
+        Assert.Equal($"membership-purchase-{own.Id}", client.ResumedOrderId);
+    }
+
+    [Fact]
+    public void BackFromTheBank_WithANewerGift_TheirOwnPurchaseIsToldBought()
+    {
+        GiftSaleSetUp();
+        var own = Purchase(MembershipPurchaseStatus.Completed, membershipId: Guid.NewGuid());
+        var client = new FakePurchaseClient
+        {
+            Plan = GiftPlan(),
+            LatestPurchase = own,
+            LatestGift = GiftPurchase(MembershipPurchaseStatus.Requested),
+            PurchaseById = own,
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: own.Id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-onward")));
+        Assert.Empty(cut.FindAll(".mp-buy"));
+    }
+
+    // Opened on the gift, the page has not looked at their own purchase yet: «Собі» continues it instead of opening another.
+    [Fact]
+    public void FromTheGiftTab_MyOwnUnpaidPurchaseIsContinued_NotBoughtAgain()
+    {
+        GiftSaleSetUp();
+        var own = Purchase(MembershipPurchaseStatus.Requested);
+        var client = new FakePurchaseClient
+        {
+            Plan = GiftPlan(),
+            LatestPurchase = own,
+            ResumeResult = new LiqPayCheckoutResult("resumed-data", "resumed-signature", Guid.NewGuid()),
+        };
+        var (cut, _) = RenderGiftPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=gift-recipient]")));
+        Assert.Null(client.ResumedOrderId);
+
+        cut.FindAll(".mp-tabs [role=radio]")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action*='liqpay']")));
+        Assert.Equal($"membership-purchase-{own.Id}", client.ResumedOrderId);
+        Assert.Null(client.StartedOrderId);
+    }
 }

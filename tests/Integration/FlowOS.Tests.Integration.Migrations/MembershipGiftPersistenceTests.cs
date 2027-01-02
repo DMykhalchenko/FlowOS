@@ -52,6 +52,26 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         return await new MembershipGiftsEmptinessProbe(ctx).ProbeAsync(actor, CancellationToken.None);
     }
 
+    // #14120 — their own purchase and the gift they began are read apart; only a server proves the filter on the buyer translates.
+    [Fact]
+    public async Task TheLatestOwnPurchase_AndTheLatestGift_AreReadApart()
+    {
+        var plan = MembershipPlan.Create(TenantId.New(), "8 visits", 8, false, 60, 160_000, giftValidMonths: 6);
+        var client = MembershipClientId.New();
+        var own = MembershipPurchase.Request(plan, client, Now.AddDays(-2));
+        var gift = MembershipPurchase.RequestGift(plan, client, PlatformActorId.New(), "Марія", null, Now);
+        await using (var ctx = new MembershipsDbContext(Options()))
+        {
+            ctx.AddRange(plan, own, gift);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var check = new MembershipsDbContext(Options());
+        var purchases = new MembershipPurchaseRepository(check);
+        Assert.Equal(own.Id, (await purchases.FindLatestForPlanAsync(plan.TenantId, client, plan.Id, gift: false, CancellationToken.None))!.Id);
+        Assert.Equal(gift.Id, (await purchases.FindLatestForPlanAsync(plan.TenantId, client, plan.Id, gift: true, CancellationToken.None))!.Id);
+    }
+
     [Fact]
     public async Task TheGiftAndItsPurchase_RoundTrip_AndTheProbeFindsTheBuyer()
     {
