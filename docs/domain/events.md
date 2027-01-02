@@ -598,11 +598,11 @@ the latter.
 
 ### VisitDrawFailed
 - Classification: Domain Event
-- Description: A present student's visit was not drawn from their membership when the class sealed (#8656, AUD-MEMB-005). The seal is already durable and nothing retries the draw, so this is the studio's durable trace of a visit it is owed. ReasonCode is the dot-namespaced error the draw threw (`membership.expired`, ...) or `attendance.visit_draw_failed`.
+- Description: A present student's visit was not drawn from their membership when the class sealed (#8656, AUD-MEMB-005). The seal is already durable and nothing retries the draw, so this is the seller's durable trace of a visit they are owed. `TeachersAbonement` marks a draw from the class owner's own abonement, sold by a teacher (#14057). ReasonCode is the dot-namespaced error the draw threw (`membership.expired`, ...) or `attendance.visit_draw_failed`.
 - Producer Context: Attendance (`ActOccurrence.RecordVisitDrawFailed`, recorded by both seal handlers)
-- Consumer Contexts: Notifications (`VisitDrawFailedHostAlertHandler` — an email to the studio's host)
-- Required Data: TenantId, OccurrenceId, SlotId, AttendanceId, MembershipId, ReasonCode, OccurredAtUtc
-- Tenant Requirements: TenantId required (a studio-less class draws nothing, so it cannot fail a draw)
+- Consumer Contexts: Notifications (`VisitDrawFailedHostAlertHandler` — an email to the studio's host, or, for a teacher's own abonement, to the teacher who owns the class)
+- Required Data: TenantId (null for a class with no studio, DEC-364), OccurrenceId, SlotId, AttendanceId, MembershipId, ReasonCode, OccurredAtUtc, TeachersAbonement
+- Tenant Requirements: TenantId required for a studio's abonement; null for a teacher's own abonement at a class with no studio. The teacher's alert carries no tenant even in a rented hall (D50-E6)
 - Idempotency Considerations: the alert is keyed on AttendanceId, so a redelivery does not send twice
 
 ### ParticipantRemovedAfterSeal

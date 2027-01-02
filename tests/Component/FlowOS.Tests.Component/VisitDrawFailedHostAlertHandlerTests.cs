@@ -28,13 +28,15 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
         VisitDrawFailedHostAlertHandler Handler,
         List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey)> Attempted);
 
-    private static Built Build(PlatformActorId? hostFallback, bool duplicate = false)
+    private static Built Build(PlatformActorId? hostFallback, bool duplicate = false, ScheduleSlot? slot = null)
     {
         var attempted = new List<(NotificationChannel, string, string, string)>();
 
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<ScheduleSlot?>(null));
+        slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(slot));
         var instructors = Substitute.For<IStudioInstructorRepository>();
         var hostResolver = Substitute.For<ITenantHostResolver>();
         hostResolver.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -63,6 +65,7 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
 
         var handler = new VisitDrawFailedHostAlertHandler(
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
+            slots,
             request,
             NullLogger<VisitDrawFailedHostAlertHandler>.Instance);
 
@@ -101,6 +104,36 @@ public sealed class VisitDrawFailedHostAlertHandlerTests
         await built.Handler.HandleAsync(AMessage(TenantId.New(), Guid.NewGuid()), CancellationToken.None);
 
         Assert.Empty(built.Attempted);
+    }
+
+    // #14057 — the teacher's own abonement: told to the teacher, never to the host of the hall the class is in.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HandleAsync_TheTeachersOwnAbonement_TellsTheTeacherByEmail(bool inAHall)
+    {
+        var teacher = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        TenantId? hall = inAHall ? TenantId.New() : null;
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.Create(
+            hall, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha",
+            hallId: inAHall ? HallId.New() : null, location: inAHall ? null : "Park", ownedBy: SlotOwner.Practitioner(teacher));
+        var built = Build(host, slot: slot);
+        var attendanceId = Guid.NewGuid();
+        var message = OutboxMessage.For(
+            hall,
+            typeof(VisitDrawFailed).FullName!,
+            JsonSerializer.Serialize(new VisitDrawFailed(
+                ActOccurrenceId.New(), new SlotId(slot.Id.Value), hall, attendanceId, Guid.NewGuid(), "membership.expired", At, TeachersAbonement: true)),
+            At);
+
+        await built.Handler.HandleAsync(message, CancellationToken.None);
+
+        var attempt = Assert.Single(built.Attempted);
+        Assert.Equal($"actor:{teacher.Value}", attempt.RecipientRef);
+        Assert.Equal(VisitDrawFailedHostAlertHandler.TeacherTemplateKey, attempt.TemplateKey);
+        Assert.Equal(attendanceId.ToString(), attempt.CorrelationKey);
     }
 
     // At-least-once delivery: the redelivered event collides with the row the first attempt wrote and ends quietly.

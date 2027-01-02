@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -13,6 +14,7 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Adapters;
@@ -31,21 +33,23 @@ internal sealed class TeacherVisitRedemption
     private readonly IReleaseFlagGate _flags;
     private readonly StudioTime _studioTime;
     private readonly ILogger<TeacherVisitRedemption> _logger;
+    private readonly TimeProvider _time;
 
     public TeacherVisitRedemption(
-        IServiceScopeFactory scopeFactory, IReleaseFlagGate flags, StudioTime studioTime, ILogger<TeacherVisitRedemption> logger)
+        IServiceScopeFactory scopeFactory, IReleaseFlagGate flags, StudioTime studioTime, ILogger<TeacherVisitRedemption> logger, TimeProvider time)
     {
         _scopeFactory = scopeFactory;
         _flags = flags;
         _studioTime = studioTime;
         _logger = logger;
+        _time = time;
     }
 
-    public async Task RedeemAsync(Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> uncovered, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<FailedVisitDraw>> RedeemAsync(Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> uncovered, CancellationToken cancellationToken)
     {
         var students = uncovered.Where(p => p.Subject.IsPlatformRooted).ToList();
         if (students.Count == 0 || !_flags.IsEnabled(ReleaseFlags.MembershipsTeacherSales))
-            return;
+            return [];
 
         PlatformActorId teacher;
         Dictionary<Guid, Guid> bookedOn;
@@ -54,7 +58,7 @@ internal sealed class TeacherVisitRedemption
             var slot = await scope.ServiceProvider.GetRequiredService<IScheduleSlotRepository>()
                 .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
             if (slot is null || slot.Owner.Kind != SlotOwnerKind.Practitioner)
-                return;
+                return [];
 
             teacher = new PlatformActorId(slot.Owner.Id);
             var bookings = await scope.ServiceProvider.GetRequiredService<IBookingRepository>()
@@ -66,6 +70,7 @@ internal sealed class TeacherVisitRedemption
         }
 
         var day = DateOnly.FromDateTime(_studioTime.ToDisplay(classEndedAt).Date);
+        var failed = new List<FailedVisitDraw>();
         foreach (var presence in students)
         {
             if (!bookedOn.TryGetValue(presence.Subject.Opaque, out var membershipId))
@@ -78,15 +83,28 @@ internal sealed class TeacherVisitRedemption
                     .HandleAsync(new RedeemTeacherMembershipVisitCommand(teacher, new MembershipId(membershipId), presence.AttendanceId, day), cancellationToken)
                     .ConfigureAwait(false);
             }
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+            {
+                _logger.LogInformation(
+                    "Sealed teacher class {SlotId}: the visit for attendance {AttendanceId} on abonement {MembershipId} was already drawn.",
+                    slotId, presence.AttendanceId, membershipId);
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogError(
+                _logger.Log(
+                    VisitDrawRefusal.LevelOf(ex),
                     ex,
                     "Sealed teacher class {SlotId}: FAILED to draw a visit from teacher abonement {MembershipId} for attendance {AttendanceId}. "
                     + "Nothing will retry this. Manual repair required.",
                     slotId, membershipId, presence.AttendanceId);
+
+                // #14057 — recorded on the sealed occurrence by the caller, so the teacher is told.
+                failed.Add(new FailedVisitDraw(
+                    presence.AttendanceId, membershipId, SealedVisitConsumptionAdapter.ReasonOf(ex), _time.GetUtcNow(), TeachersAbonement: true));
             }
         }
+
+        return failed;
     }
 
     // The pick a booking records (TeacherAbonementForBooking): valid by the same rule the aggregate checks before a draw

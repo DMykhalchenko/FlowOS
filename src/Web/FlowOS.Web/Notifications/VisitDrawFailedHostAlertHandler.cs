@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 
@@ -17,20 +18,27 @@ namespace FlowOS.Web.Notifications;
 // Email only, on purpose: the studio-side alert needs to reach a host who has connected nothing (the same floor as
 // HostChannelReachability's "email is never filtered out"). The correlation key is the attendance — one student's visit —
 // so an at-least-once redelivery collides with the row the first attempt wrote instead of sending twice.
+//
+// #14057 — a teacher's own abonement is told to the teacher, the class owner, with no studio on the request: the hall of a rented
+// class has no part in it (D50-E6), and a class with no studio has no tenant to name (DEC-364).
 public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
 {
     public const string TemplateKey = "attendance.host_visit_not_drawn";
+    public const string TeacherTemplateKey = "attendance.teacher_visit_not_drawn";
 
     private readonly BookingHostRecipientResolver _recipients;
+    private readonly IScheduleSlotRepository _slots;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger<VisitDrawFailedHostAlertHandler> _logger;
 
     public VisitDrawFailedHostAlertHandler(
         BookingHostRecipientResolver recipients,
+        IScheduleSlotRepository slots,
         RequestNotificationHandler requestNotification,
         ILogger<VisitDrawFailedHostAlertHandler> logger)
     {
         _recipients = recipients;
+        _slots = slots;
         _requestNotification = requestNotification;
         _logger = logger;
     }
@@ -42,10 +50,27 @@ public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<VisitDrawFailedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.visit_draw_failed_unreadable");
 
-        var tenantId = new TenantId(payload.TenantId.Value);
+        var slotId = new ScheduleSlotId(payload.SlotId.Value);
+
+        if (payload.TeachersAbonement)
+        {
+            var slot = await _slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false);
+            if (slot is not { Owner.Kind: SlotOwnerKind.Practitioner })
+            {
+                _logger.LogWarning(
+                    "No teacher to tell about the visit not drawn for attendance {AttendanceId}: slot {SlotId} is gone or is not a teacher's. Not retried.",
+                    payload.AttendanceId, slotId.Value);
+                return;
+            }
+
+            await RequestAsync(null, TeacherTemplateKey, slot.Owner.Id, payload.AttendanceId, message, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var tenantId = new TenantId((payload.TenantId ?? throw new InvalidOperationException("outbox.visit_draw_failed_unreadable")).Value);
 
         var resolved = await _recipients
-            .ResolveAsync(tenantId, new ScheduleSlotId(payload.SlotId.Value), cancellationToken)
+            .ResolveAsync(tenantId, slotId, cancellationToken)
             .ConfigureAwait(false);
         if (resolved is null)
         {
@@ -56,15 +81,21 @@ public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
             return;
         }
 
+        await RequestAsync(tenantId, TemplateKey, resolved.Value.ActorId.Value, payload.AttendanceId, message, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RequestAsync(
+        TenantId? tenantId, string templateKey, Guid actorId, Guid attendanceId, OutboxMessage message, CancellationToken cancellationToken)
+    {
         try
         {
             await _requestNotification.HandleAsync(
                 new RequestNotificationCommand(
                     tenantId,
                     NotificationChannel.Email,
-                    TemplateKey,
-                    RecipientRef.ForActor(resolved.Value.ActorId.Value).ToString(),
-                    payload.AttendanceId.ToString(),
+                    templateKey,
+                    RecipientRef.ForActor(actorId).ToString(),
+                    attendanceId.ToString(),
                     new Dictionary<string, string>(),
                     IsRequeue: message.WasRequeued),
                 cancellationToken).ConfigureAwait(false);
@@ -77,12 +108,12 @@ public sealed class VisitDrawFailedHostAlertHandler : IOutboxEventHandler
             _logger.LogWarning(
                 "Domain refused the {TemplateKey} notification for outbox message {OutboxId}: {Code}. " +
                 "Not retried — a rejection does not become acceptance.",
-                TemplateKey, message.Id, ex.Message);
+                templateKey, message.Id, ex.Message);
         }
     }
 
     // Value objects serialise as { "Value": "<guid>" }.
-    private sealed record VisitDrawFailedPayload(GuidValue TenantId, GuidValue SlotId, Guid AttendanceId);
+    private sealed record VisitDrawFailedPayload(GuidValue? TenantId, GuidValue SlotId, Guid AttendanceId, bool TeachersAbonement = false);
 
     private sealed record GuidValue(Guid Value);
 }

@@ -50,6 +50,21 @@ public sealed class VisitDrawFailedTests
         Assert.Throws<ArgumentException>(() => occurrence.RecordVisitDrawFailed(Guid.NewGuid(), Guid.NewGuid(), " ", Now));
     }
 
+    // #14057 — a class with no studio draws its teacher's own abonement, so a refused draw is recorded there too.
+    [Fact]
+    public void AStudioLessOccurrence_RecordsTheTeachersFailedDraw_WithNoTenant()
+    {
+        var occurrence = ActOccurrence.Open(null, SlotId.New(), ASubject(), Now);
+        occurrence.SealOnTimeout(new AlwaysAssembles());
+        occurrence.ClearDomainEvents();
+
+        occurrence.RecordVisitDrawFailed(Guid.NewGuid(), Guid.NewGuid(), "membership.expired", Now, teachersAbonement: true);
+
+        var failed = Assert.Single(occurrence.DomainEvents.OfType<VisitDrawFailed>());
+        Assert.Null(failed.TenantId);
+        Assert.True(failed.TeachersAbonement);
+    }
+
     private static ActOccurrence Sealed(TenantId tenant)
     {
         var occurrence = ActOccurrence.Open(tenant, SlotId.New(), ASubject(), Now);

@@ -80,7 +80,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         else
             uncovered.AddRange(present);
 
-        await _teacherDraw.RedeemAsync(slotId, classEndedAt, uncovered, cancellationToken).ConfigureAwait(false);
+        failed.AddRange(await _teacherDraw.RedeemAsync(slotId, classEndedAt, uncovered, cancellationToken).ConfigureAwait(false));
         return failed;
     }
 
@@ -246,6 +246,6 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         }
     }
 
-    private static string ReasonOf(Exception ex)
+    internal static string ReasonOf(Exception ex)
         => ex is InvalidOperationException && DomainErrorLocalizer.IsDomainErrorCode(ex.Message) ? ex.Message : FailedVisitDraw.Unknown;
 }
