@@ -117,7 +117,7 @@ public sealed class SealedVisitConsumptionAdapterTests
     private static FlowOS.Web.Adapters.TeacherVisitRedemption NoTeacherDraw(IServiceProvider provider) => new(
         provider.GetRequiredService<IServiceScopeFactory>(), new OffReleaseFlagGate(),
         new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
-        NullLogger<FlowOS.Web.Adapters.TeacherVisitRedemption>.Instance);
+        NullLogger<FlowOS.Web.Adapters.TeacherVisitRedemption>.Instance, TimeProvider.System);
 
     private static BookingDto AConfirmedBooking(Guid clientId, Guid? membershipId) => new(
         Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, Guid.NewGuid(), "Confirmed",

@@ -10,8 +10,10 @@
 @using FlowOS.Web.Media
 @using FlowOS.Web.Scheduling
 @using FlowOS.BuildingBlocks.Domain.Media
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @implements IDisposable
 @inject IMyTeachersClient Client
+@inject IDisciplineTaxonomyReader Taxonomy
 @inject IMyTeachersPageReader Page
 @inject ShellActionsState DockActions
 @inject IJSRuntime JS
@@ -113,7 +115,7 @@
                                             <span class="mtv-sub mtv-sub--rows">@subLine</span>
                                         }
                                     </span>
-                                    <span class="mtv-col">@(teacher.Disciplines is { Count: > 0 } disc ? string.Join(" · ", disc) : null)</span>
+                                    <span class="mtv-col">@(teacher.Disciplines is { Count: > 0 } disc ? Listed(disc) : null)</span>
                                     <span class="mtv-col">@PlaceOf(teacher)</span>
                                     @if (teacher.NextClassUtc is { } next)
                                     {
@@ -220,7 +222,7 @@
                     }
                     else if (plain.Disciplines.Count > 0)
                     {
-                        <span class="mtv-sub">@string.Join(" · ", plain.Disciplines)</span>
+                        <span class="mtv-sub">@Listed(plain.Disciplines)</span>
                     }
                 </div>
             </div>
@@ -269,7 +271,7 @@
                         </h2>
                         @if (row.Disciplines is { Count: > 0 } cardDisciplines)
                         {
-                            <span class="mtv-sub">@string.Join(" · ", cardDisciplines)</span>
+                            <span class="mtv-sub">@Listed(cardDisciplines)</span>
                         }
                     </div>
                 </div>
@@ -491,9 +493,14 @@
     // Boards MyTeacherCardPublic / MyTeacherCardSpace (#13436): under the week count stand the directions (a person's also «онлайн»), under the next class its place and whether there is room.
     private (Guid Id, bool IsSpace)? ScheduleSubject => Plain is { } plain ? (plain.Id, plain.IsSpace) : Selected is { } row ? (row.ActorId.Value, false) : null;
 
-    private string PlainScheduleSub(PlainSubject plain) => plain.IsSpace ? string.Join(" · ", plain.Disciplines) : ScheduleSub(plain.Disciplines);
+    private string PlainScheduleSub(PlainSubject plain) => plain.IsSpace ? Listed(plain.Disciplines) : ScheduleSub(plain.Disciplines);
 
-    private string ScheduleSub(IReadOnlyList<string> disciplines) => string.Join(" · ", disciplines.Concat(_plainSchedule is { HasOnline: true } ? [Localizer["Teachers.Online"].Value] : []));
+    // The client carries the taxonomy's keys, which the filter matches on; a person reads the name (#14089).
+    private string Named(string key) => DisciplineDisplayName.Resolve(key, Taxonomy.GetAll());
+
+    private string Listed(IEnumerable<string> keys) => string.Join(" · ", keys.Select(Named));
+
+    private string ScheduleSub(IReadOnlyList<string> disciplines) => string.Join(" · ", disciplines.Select(Named).Concat(_plainSchedule is { HasOnline: true } ? [Localizer["Teachers.Online"].Value] : []));
 
     private RenderFragment ScheduleFact(string href, string sub) => Fact("schedule", Localizer["Teachers.Card.Schedule"], href,
         _plainSchedule is { ThisWeek: > 0 } week ? UkrainianPlurals.Plural(Localizer, "Teachers.Card.Week", week.ThisWeek) : Localizer["Teachers.Card.ScheduleOpen"].Value, sub);
@@ -840,7 +847,7 @@
                 _ => (_data?.Teachers ?? []).SelectMany(t => t.Disciplines ?? []),
             };
             var direction = new FilterCategory("direction", Localizer["Teachers.Filter.Direction"], "filter", FilterCategoryKind.Multi,
-                [.. names.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(n => new FilterOption(n, n))], _directions);
+                [.. names.Distinct(StringComparer.OrdinalIgnoreCase).Select(n => new FilterOption(n, Named(n))).OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)], _directions);
             if (Tab == TabFollowed)
                 return [search, direction];
 
@@ -931,7 +938,7 @@
             : Matching((_data?.Spaces ?? []).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), s => s.Name);
 
     // «хатха · Простір Дихання», «хатха · онлайн» — the phone row's second line; the desk table has a column for each part.
-    private string? SubLine(MyTeacherRowDto t) => string.Join(" · ", new[] { t.Disciplines is { Count: > 0 } d ? string.Join(" · ", d) : null, PlaceOf(t) }.Where(x => !string.IsNullOrEmpty(x)));
+    private string? SubLine(MyTeacherRowDto t) => string.Join(" · ", new[] { t.Disciplines is { Count: > 0 } d ? Listed(d) : null, PlaceOf(t) }.Where(x => !string.IsNullOrEmpty(x)));
 
     // A teacher met at a class with no space has an empty space name: the place of the next class stands there.
     private string? PlaceOf(MyTeacherRowDto t) => t.ViaSpace is { Length: > 0 } space ? space : (t.NextClassOnline && string.IsNullOrWhiteSpace(t.NextClassPlace) ? Localizer["Teachers.Online"].Value : t.NextClassPlace);
@@ -960,7 +967,7 @@
                 <span class="mtv-name">@row.DisplayName</span>
                 @if (row.Disciplines is { Count: > 0 } disciplines)
                 {
-                    <span class="mtv-sub">@string.Join(" · ", disciplines)</span>
+                    <span class="mtv-sub">@Listed(disciplines)</span>
                 }
             </span>
         </button>
@@ -968,7 +975,7 @@
 
     private RenderFragment NearbyRowView(TeacherNearbyDto row) => __builder =>
     {
-        var direction = row.IsSpace ? Localizer["Teachers.SpaceKind"].Value : string.Join(" · ", row.Disciplines);
+        var direction = row.IsSpace ? Localizer["Teachers.SpaceKind"].Value : Listed(row.Disciplines);
         var place = row.Online && string.IsNullOrWhiteSpace(row.Place) ? Localizer["Teachers.Online"].Value : row.Place;
         var sub = string.Join(" · ", new[] { direction, place }.Where(x => !string.IsNullOrEmpty(x)));
         <button type="button" class="mtv-row @(PersonParam == row.Id ? "mtv-row--on" : null)" data-person="@row.Id" aria-current="@(PersonParam == row.Id ? "true" : null)" @onclick="() => OpenPerson(row.Id)">

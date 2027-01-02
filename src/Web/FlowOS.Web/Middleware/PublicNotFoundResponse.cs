@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Net;
 using FlowOS.Web.Components;
 using FlowOS.Web.Localization;
@@ -21,20 +22,22 @@ internal static class PublicNotFoundResponse
         context.Response.ContentType = "text/html; charset=utf-8";
         // TryAdd: a stricter value set earlier in the pipeline (the phone-slug profile's «noindex, nofollow», #9974) stays.
         context.Response.Headers.TryAdd("X-Robots-Tag", "noindex");
-        await context.Response.WriteAsync(Render(localizer), context.RequestAborted).ConfigureAwait(false);
+        await context.Response.WriteAsync(Render(localizer, ThemeCookie.Resolve(context)), context.RequestAborted).ConfigureAwait(false);
     }
 
-    private static string Render(IStringLocalizer<PublicResource> localizer)
+    private static string Render(IStringLocalizer<PublicResource> localizer, string theme)
     {
         var title = WebUtility.HtmlEncode(localizer["PublicNotFound.PageTitle"].Value);
         var body = WebUtility.HtmlEncode(localizer["PublicNotFound.Body"].Value);
         var backHome = WebUtility.HtmlEncode(localizer["PublicNotFound.BackHome"].Value);
         var themeVersion = AssetVersion.Of("css/radzen-theme.css");
         var appVersion = AssetVersion.Of("css/app.css");
+        var scriptVersion = AssetVersion.OfScript("theme");
+        var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
         return $$"""
             <!doctype html>
-            <html>
+            <html lang="{{language}}" data-theme="{{theme}}">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -63,6 +66,7 @@ internal static class PublicNotFoundResponse
                 <p>{{body}}</p>
                 <a href="/">{{backHome}}</a>
               </div>
+              <script src="/js/theme.js?v={{scriptVersion}}"></script>
             </body>
             </html>
             """;

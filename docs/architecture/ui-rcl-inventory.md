@@ -710,6 +710,13 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The app.** `SpaceClassesBody` reads and shows; `SpaceClassesPage.razor` opens a class over the schedule (`?event=`) and counts the places anew after a booking, in the period, the day and the filter the person left. `?view=` and `?month=` of a link are read as on the site. A failed read says so and offers to repeat it, also while paging: the head and the keys of the period stay.
 - **The screen** is the whole phone (`ShellTarget.IsSpaceClasses`, `sh--public sh--inset`): «‹» and «Поділитися» of the frame, under the status bar. With no map the row under the schedule has the link to Google Maps.
 
+## Joining a shared membership in the app (net11 3.9am, #14072)
+
+- **One view, two hosts.** `MembershipJoinView` draws every state of `/m/{code}` from a `MembershipInviteSheet`. The page of the site keeps the sign-in, the limit of lookups across the prerender and the release flag; the app's half is `MembershipJoining`.
+- **The read and the press.** `IMembershipInviteClient` (its contract is in `FlowOS.Web.Contracts` now); over HTTP it is `GET /api/me/m/{code}` and `POST …/joining`. The person is the token's, never a parameter.
+- **The code is a credential**, and the segment before it is called `m`, as on the site, so the masks of the logs and of the traces cover it with no rule of their own. Looks and presses spend the count of the gift links (429 `gift_lookups_spent`).
+- **The flag.** With `Release.Memberships.Shared` off the API answers 404 before it looks the code up, and the screen shows «Запрошення не знайдено», as the site does.
+
 ## The pages teachers and spaces write, in the app (net11 3.9ag, #14059)
 
 - **One view, two hosts.** `PlatformContentPublicPage` and `PublicContentPage` left the library for the host (two pages of one address stop the app at start) and keep the address, the head of the document and their own reading. The article is `ContentPageView` of the library for both; the app gives it the site for the pictures (`MediaHost`) and the way back (`OnBack`).

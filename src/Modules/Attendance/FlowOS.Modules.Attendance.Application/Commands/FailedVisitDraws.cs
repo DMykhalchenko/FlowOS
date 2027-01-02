@@ -26,7 +26,7 @@ internal static class FailedVisitDraws
                 ?? throw new InvalidOperationException("act.occurrence_not_found");
 
             foreach (var failure in failures)
-                occurrence.RecordVisitDrawFailed(failure.AttendanceId, failure.MembershipId, failure.ReasonCode, failure.FailedAt);
+                occurrence.RecordVisitDrawFailed(failure.AttendanceId, failure.MembershipId, failure.ReasonCode, failure.FailedAt, failure.TeachersAbonement);
 
             await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return occurrence;

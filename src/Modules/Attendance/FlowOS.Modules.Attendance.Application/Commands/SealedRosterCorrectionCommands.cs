@@ -140,7 +140,7 @@ public sealed class CorrectPresenceAfterSealHandler
 internal static class SealedRosterCorrection
 {
     // The visit the seal did not draw because the person was not Present then. Best-effort-once like every draw (see
-    // ISealedVisitConsumptionPort): a failure is recorded on the occurrence for the studio, never undone with the correction.
+    // ISealedVisitConsumptionPort): a failure is recorded on the occurrence, never undone with the correction.
     public static async Task DrawVisitAsync(
         IActOccurrenceRepository repository,
         ISealedVisitConsumptionPort visitConsumption,
@@ -157,9 +157,8 @@ internal static class SealedRosterCorrection
             .ConsumeAsync(tenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, presences, cancellationToken)
             .ConfigureAwait(false);
 
-        // A class with no studio records nothing (DEC-364): the draw there is the teacher's own abonement (#12666), whose failures are logged.
-        if (tenantId is { } studio)
-            await FailedVisitDraws.RecordAsync(repository, occurrence, studio, failedDraws, cancellationToken).ConfigureAwait(false);
+        // A class with no studio records it too: the teacher's own abonement is drawn there, and the teacher is told (#14057).
+        await FailedVisitDraws.RecordAsync(repository, occurrence, tenantId, failedDraws, cancellationToken).ConfigureAwait(false);
     }
 
     // Only a person with an account has a letter to receive: a phone-only walk-in has no actor to address.
