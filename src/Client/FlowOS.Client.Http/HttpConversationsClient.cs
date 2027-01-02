@@ -57,6 +57,16 @@ public sealed class HttpConversationsClient(HttpClient http) : IConversationsCli
         return await ConversationAnswers.ReadDoneAsync(response, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<ConversationsResult<bool>> SetBlockedAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken)
+    {
+        if (actingForSpaceId is not null)
+            return await NoRoute<ConversationsResult<bool>>().ConfigureAwait(false);
+
+        using var request = new HttpRequestMessage(blocked ? HttpMethod.Put : HttpMethod.Delete, Address(conversationId, "/block"));
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return await ConversationAnswers.ReadDoneAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)
     {
         if (actingForSpaceId is not null)

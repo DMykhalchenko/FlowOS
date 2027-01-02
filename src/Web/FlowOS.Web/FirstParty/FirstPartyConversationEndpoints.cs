@@ -19,6 +19,8 @@ internal static class FirstPartyConversationEndpoints
         app.MapPost("/api/me/conversations/{id:guid}/search", SearchAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/conversations/{id:guid}/messages", SendAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/conversations/{id:guid}/read", MarkReadAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPut("/api/me/conversations/{id:guid}/block", BlockAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapDelete("/api/me/conversations/{id:guid}/block", UnblockAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/people/{personId:guid}/conversation", PrepareWithPersonAsync).AllowAnonymous();
         app.MapPost("/api/me/people/{personId:guid}/messages", SendToPersonAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet("/api/me/spaces/{spaceId:guid}/conversation", PrepareWithSpaceAsync).AllowAnonymous();
@@ -115,6 +117,22 @@ internal static class FirstPartyConversationEndpoints
             return Answer(thread);
 
         return AnswerNothing(await conversations.MarkReadAsync(actor, opened.Header.ActingForSpaceId, id, upTo, http.RequestAborted));
+    }
+
+    private static Task<IResult> BlockAsync(
+        Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits) =>
+        SetBlockedAsync(id, true, http, callers, conversations, ipLimits, limits);
+
+    private static Task<IResult> UnblockAsync(
+        Guid id, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits) =>
+        SetBlockedAsync(id, false, http, callers, conversations, ipLimits, limits);
+
+    // As themselves (#14135): a space's conversation opens on the web, and so does its block.
+    private static async Task<IResult> SetBlockedAsync(
+        Guid id, bool blocked, HttpContext http, ResolveFirstPartyCallerHandler callers, IConversationsClient conversations, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        return caller is null ? refusal! : AnswerNothing(await conversations.SetBlockedAsync(caller.ActorId.Value, null, id, blocked, http.RequestAborted));
     }
 
     // «Написати» (#13941): as themselves, never for a space. Someone the person has no basis to write to answers as one that does not exist.

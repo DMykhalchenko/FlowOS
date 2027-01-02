@@ -49,6 +49,7 @@
 | **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351); **page → sheet, route removed (#6368)** |
 
 > **Data and the app (#13900):** the sheet draws what `IMenuReader` answers (`PersonMenu`) and searches through `IMenuSearch`; the web answers in the circuit, the app over `/api/me/menu…`. The app gives its own person's part (`PersonPart`). When a read fails, the host is asked first (`ScreenFailure`): a spent session is its own to end.
+> **A result of the search in the app (#14125):** a found class, «Як пройшло?», followed teacher or learning plan opens its own page, and «усі ›» shows the other rows of the cell in place (the head of a group with nothing more to show is not a key). A teacher's and a space's rows lead to the cell on the site; on the site every result does.
 
 ## What this is
 

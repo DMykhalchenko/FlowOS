@@ -12,7 +12,8 @@ public sealed record ExportedConversation(
     ConversationId Id,
     ConversationParty Counterpart,
     DateTimeOffset StartedAt,
-    bool IsReadOnly);
+    bool IsReadOnly,
+    bool IsBlockedByPerson = false);
 
 /// <summary>A message the person wrote — on their own behalf or for a space. The counterpart's messages are not theirs to take.</summary>
 public sealed record ExportedMessage(
@@ -66,7 +67,8 @@ public sealed class ExportConversationsHandler
                 c.Id,
                 c.PartyA == party ? c.PartyB : c.PartyA,
                 c.StartedAt,
-                c.IsReadOnly)));
+                c.IsReadOnly,
+                c.IsBlockedBy(party))));
             if (page.Count < PageSize)
                 break;
         }

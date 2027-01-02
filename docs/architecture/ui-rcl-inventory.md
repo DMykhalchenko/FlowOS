@@ -30,24 +30,24 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Measure | Count |
 |---|---|
-| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 280 |
-| Injections in total | 1495 |
-| a · framework-neutral (Razor class library has them) | 4 types, 620 injections |
-| a · UI service declared in Web | 64 types, 285 injections |
-| b · platform / host | 13 types, 121 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 199 types, 469 injections |
-| `I*Client` interfaces declared in Web | 62 |
-| `I*Client` injected at least once | 47 |
-| `I*Client` whose interface body names a module type | 15 |
+| Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 286 |
+| Injections in total | 1493 |
+| a · framework-neutral (Razor class library has them) | 4 types, 619 injections |
+| a · UI service declared in Web | 68 types, 287 injections |
+| b · platform / host | 13 types, 122 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 201 types, 465 injections |
+| `I*Client` interfaces declared in Web | 61 |
+| `I*Client` injected at least once | 45 |
+| `I*Client` whose interface body names a module type | 16 |
 | `I*Client` whose interface body names only Web and shared-kernel types | 2 |
-| `I*Client` whose interface body names neither | 45 |
+| `I*Client` whose interface body names neither | 43 |
 | Modules named by at least one client interface | 9 |
 | … of those, module types named come from: Application | 9 |
 | … of those, module types named come from: Application + Domain | 4 |
-| … of those, module types named come from: Domain | 2 |
-| Distinct module types named in client signatures (Domain / Application) | 32 |
+| … of those, module types named come from: Domain | 3 |
+| Distinct module types named in client signatures (Domain / Application) | 33 |
 | … Application record | 12 |
-| … Domain enum | 7 |
+| … Domain enum | 8 |
 | … Application class | 6 |
 | … Domain class | 3 |
 | … Domain record | 3 |
@@ -55,27 +55,27 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | … of those, an aggregate or tenant-owned type (`ActOccurrence, Client, StudioInstructor`) | 3 |
 | `I*Client` interfaces whose body names one of those aggregate types | 2 (IAttendanceAdminClient, IInstructorInvitationClient)  |
 | Module or shared-kernel Domain/Application projects with a `FrameworkReference` (``) | 0 |
-| Files using the JS runtime: razor / other C# | 36 / 5 |
-| `wwwroot/js/*.js` files | 78 |
-| … loaded by a `<script src>` in a razor file (host shell, not the component) | 39 |
-| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 19 |
+| Files using the JS runtime: razor / other C# | 34 / 6 |
+| `wwwroot/js/*.js` files | 81 |
+| … loaded by a `<script src>` in a razor file (host shell, not the component) | 41 |
+| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 18 |
 | … imported only by another JS file | 0 |
-| … named nowhere in razor, C# or JS (`address-map-picker.js, calendar-prefs.js, chat-search.js, confirm-step.js, conversion-form.js, feedback-form.js, flow-calendar.js, flow-swipe-row.js, key-menu.js, key-row-fit.js, motion.js, offline.js, opt-overflow.js, option-popover.js, panel-focus.js, schedule-days.js, sheet-focus.js, slf-face.js, submit-form.js, team-mention.js`) | 20 |
+| … named nowhere in razor, C# or JS (`address-map-picker.js, calendar-prefs.js, chat-search.js, confirm-step.js, conversion-form.js, feedback-form.js, flow-calendar.js, flow-swipe-row.js, form-order.js, key-menu.js, key-row-fit.js, motion.js, offline.js, opt-overflow.js, option-popover.js, panel-focus.js, reveal.js, schedule-days.js, sheet-focus.js, slf-face.js, submit-form.js, team-mention.js`) | 22 |
 
 ### a-neutral (generated)
 
 | Type | Injections | Declared in |
 |---|---|---|
 | `IStringLocalizer` | 354 | framework |
-| `ILogger` | 132 | framework |
-| `NavigationManager` | 92 | framework |
-| `TimeProvider` | 42 | framework |
+| `ILogger` | 134 | framework |
+| `NavigationManager` | 94 | framework |
+| `TimeProvider` | 37 | framework |
 
 ### a-ui (generated)
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `StudioTime` | 79 | web |
+| `StudioTime` | 71 | web |
 | `ShellDockState` | 54 | web |
 | `ShellNotices` | 16 | web |
 | `IPlatformAdminGate` | 13 | web |
@@ -83,18 +83,22 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
 | `IAccountIdentityReader` | 6 | web |
+| `IAdConversions` | 4 | web |
 | `IOfflineSnapshotStore` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
-| `IGuideCatalogue` | 3 | web |
 | `IViewportProbe` | 3 | web |
+| `NewsSwitchDefault` | 3 | web |
 | `ShellGateState` | 3 | web |
+| `AdPrivacyDoor` | 2 | web |
 | `ConsentClient` | 2 | web |
 | `GiftLinkRateLimiter` | 2 | web |
 | `IActiveFeedStore` | 2 | web |
 | `IClassCatalogueLinks` | 2 | web |
 | `IDraftStore` | 2 | web |
 | `IFeedReadState` | 2 | web |
+| `IGuideCatalogue` | 2 | web |
+| `IHelpCatalogue` | 2 | web |
 | `ISignInProviderAvailability` | 2 | web |
 | `PhotonGeoSuggestionProvider` | 2 | web |
 | `PractitionerGateState` | 2 | web |
@@ -109,8 +113,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `EventWizardSession` | 1 | web |
 | `HttpRequestContext` | 1 | web |
 | `IAttributionReader` | 1 | web |
-| `IClassCataloguePeers` | 1 | web |
-| `IClassCatalogueResolver` | 1 | web |
+| `IChangelogSource` | 1 | web |
 | `IClientNoteAccess` | 1 | web |
 | `IClientPermissionCheck` | 1 | web |
 | `IClientStorage` | 1 | web |
@@ -137,6 +140,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `ShellAccountSignal` | 1 | web |
 | `SupportContactResolver` | 1 | web |
 | `TeacherInvitationRateLimiter` | 1 | web |
+| `TeacherPageReader` | 1 | web |
 | `TrialEligibilityLookup` | 1 | web |
 | `UsableMembershipLookup` | 1 | web |
 
@@ -144,10 +148,10 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IJSRuntime` | 35 | framework |
-| `IPublicOrigin` | 33 | web |
+| `IPublicOrigin` | 35 | web |
+| `IJSRuntime` | 33 | framework |
 | `IOptions` | 13 | framework |
-| `IServiceProvider` | 9 | framework |
+| `IServiceProvider` | 10 | framework |
 | `IDataProtectionProvider` | 6 | framework |
 | `PublicBookingCircuitClientIp` | 6 | web |
 | `AuthenticationStateProvider` | 4 | framework |
@@ -163,9 +167,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Type | Injections | Declared in |
 |---|---|---|
 | `IReleaseFlagGate` | 49 | buildingblocks |
-| `IDisciplineTaxonomyReader` | 16 | buildingblocks |
-| `ICatalogueReader` | 12 | buildingblocks |
-| `ICityReference` | 12 | buildingblocks |
+| `IDisciplineTaxonomyReader` | 15 | buildingblocks |
+| `ICityReference` | 11 | buildingblocks |
+| `ICatalogueReader` | 10 | buildingblocks |
 | `SendPhoneVerificationCodeHandler` | 2 | module:Platform |
 | `CreateBookingHandler` | 1 | module:Booking |
 | `GenerateOnlineCheckoutHandler` | 1 | module:Payments |
@@ -189,7 +193,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Module | Clients naming it |
 |---|---|
-| CRM | 4 |
+| CRM | 5 |
 | Platform | 3 |
 | Practitioner | 3 |
 | Relationships | 3 |
@@ -219,18 +223,17 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IOnlineJoinClient` | Booking/IOnlineJoinClient.cs | 0 | Booking | 0 |
 | `IOwnClassAddClient` | Booking/OwnClassAddClient.cs | 0 | — | 0 |
 | `IOwnClassRosterClient` | Booking/OwnClassRosterClient.cs | 1 | — | 0 |
-| `IClassCatalogueClient` | ClassCatalogue/ClassCatalogueClient.cs | 3 | — | 0 |
+| `IClassCatalogueClient` | ClassCatalogue/ClassCatalogueClient.cs | 1 | — | 0 |
 | `IClientAwaitingPaymentClient` | CRM/ClientAwaitingPaymentClient.cs | 0 | CRM | 1 |
 | `IClientMembershipsClient` | CRM/ClientMembershipsClient.cs | 0 | CRM | 0 |
-| `IWidgetBookingClient` | Embed/WidgetBookingClient.cs | 1 | — | 0 |
+| `IWidgetBookingClient` | Embed/WidgetBookingClient.cs | 1 | CRM | 0 |
 | `IWaiterHintClient` | Feed/WaiterHintClient.cs | 1 | — | 0 |
 | `IViewerProfileCityClient` | Geo/ViewerProfileCityClient.cs | 0 | — | 0 |
+| `IAdPrivacyClient` | Integrations/IAdPrivacyClient.cs | 3 | — | 0 |
 | `IPlanSeriesClient` | LearningPaths/PlanSeriesClient.cs | 1 | — | 0 |
 | `IFindHallClient` | Leasing/FindHallClient.cs | 1 | — | 0 |
 | `IHallRentClient` | Leasing/HallRentClient.cs | 1 | — | 0 |
 | `IHallSeekMatchCardClient` | Leasing/HallSeekMatchCardClient.cs | 1 | — | 0 |
-| `IGiftRedemptionClient` | Memberships/GiftRedemptionClient.cs | 1 | — | 0 |
-| `IMembershipInviteClient` | Memberships/MembershipInviteClient.cs | 1 | — | 0 |
 | `IMembershipUsageClient` | Memberships/MembershipUsageClient.cs | 1 | — | 0 |
 | `IMessengerConnectClient` | Messenger/MessengerConnectClient.cs | 0 | — | 0 |
 | `IClassMoneyClient` | Notifications/ActionItems/ClassMoneyClient.cs | 1 | — | 0 |
@@ -248,7 +251,7 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `IPlatformOutboxAdminClient` | Platform/PlatformOutboxAdminClient.cs | 1 | — | 1 |
 | `IPlatformProvidersClient` | Platform/PlatformProvidersClient.cs | 1 | Platform | 1 |
 | `IPlatformWeekClient` | Platform/PlatformWeekClient.cs | 3 | — | 0 |
-| `IConductedClassesClient` | Practitioner/ConductedClassesClient.cs | 1 | — | 0 |
+| `IConductedClassesClient` | Practitioner/ConductedClassesClient.cs | 0 | — | 0 |
 | `IInstructorInvitationClient` | Practitioner/InstructorInvitationClient.cs | 2 | Practitioner, Scheduling | 0 |
 | `IPractitionerGoogleCalendarClient` | Practitioner/IPractitionerGoogleCalendarClient.cs | 1 | — | 0 |
 | `IPractitionerDisciplineDetailClient` | Practitioner/PractitionerClient.cs | 1 | Practitioner | 0 |
@@ -390,7 +393,8 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The facts.** `IBookedClassClient` answers the person's own booking of a class or nothing. The server's own implementation reads the same clients as `EventDetail`; the app's is `GET /api/me/classes/{slotId}/booking`, 404 for a class the caller holds no booking of. The cancellation is the existing `DELETE /api/me/bookings/{bookingId}`.
 - **The sheet.** `BookedClass` (library) is the app's host of that view, with its loading, not-found and error states, the key that opens the confirmation step and the step itself. A link `/me/event/{SlotId}` becomes `/me/feed?event={SlotId}` in `ShellDeepLink`, before the router: the library's page of that address is drawn in the web's `MainLayout`, whose services the app does not have; the sheet lies over the list; the phone's «back» closes it.
 - **A link at a cold start.** `ShellLinks` keeps the link until the launch knows who the person is and the router is drawn (`SetRouterReady`, from `Routes`); the push token is asked for behind the person (`ShellSession.RegisterPushAsync`), so neither the first screen nor the link waits for it.
-- **Not in the app.** The other dates and a copy for offline: their keys are not drawn. Paying opens the site at the choice of the way to pay for that booking (`/me/feed?event=…&pay={booking}`, #14114). Writing, moving and the note came later (#14101, below).
+- **The dates of a series.** «Усі дати ›» and the dates are `SeriesDatesList` (library), drawn by both hosts. They come with the class (`seriesDates` of both reads), behind the flag of the site (`Release.Relationships.Seek`). A date opens in the same sheet and takes the place of the class in the history (#14117).
+- **Not in the app.** A copy for offline: its key is not drawn. Paying opens the site at the choice of the way to pay for that booking (`/me/feed?event=…&pay={booking}`, #14114). Writing, moving and the note came later (#14101, below).
 - **Scripts.** The confirmation step, the sheet's focus and its swipe import three host scripts by name; the app links those files from the web host, as it does the fonts.
 
 ## The card «я» behind the avatar (net11 3.9d, #13842)
@@ -452,7 +456,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 
 ## The person's settings in the app (net11 3.9i, #13890)
 
-- **What the app draws.** Its own page `/settings` (`SettingsPage`) over new parts of the library, `Components/Shared/Settings`: `MySettingsHead`, `MyProfileFields`, `MyNotices`, `QuietHoursSheet`. The web's bodies (`PersonalInfoSettingsBody`, `NotificationsSettingsBody`) stay in the host: they carry the crop editor, Google Places and the browser's push.
+- **What the app draws.** Its own page `/settings` (`SettingsPage`) over new parts of the library, `Components/Shared/Settings`: `MySettingsHead`, `MyProfileFields`, `MyNotices`, `QuietHoursSheet`. The web's bodies (`PersonalInfoSettingsBody`, `NotificationsSettingsBody`) stay in the host: they carry Google Places and the browser's push. The sheet «Аватар» is one for both (`PersonAvatarSheet`, #14123): each host says how a photo is kept. Its crop editor is `js/photo-crop.js`, which the app packs with `crop-geometry.js`.
 - **The client.** `IMySettingsClient`: `MySettingsClient` in the host (the same clients and rules the web's bodies use) and `HttpMySettingsClient` over `/api/me/settings/…`. The person is the one of the token; no request names one. A space named for a Telegram link is held to those the person learns at.
 - **A read makes no link.** A Telegram link is made when «Підключити» is pressed, never by opening the page: a new one ends the one the person may be on the way with.
 - **The push of this phone** is asked of the system (`IShellNotificationPermission`, the rule in `ShellNotificationRule`): allowed, not asked yet, refused. A build without push has no such row.
@@ -464,7 +468,8 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What moved.** The sheet read its places from eleven services itself. That reading is now `MenuReader` and `MenuSearchReader` behind `IMenuReader` and `IMenuSearch` (`FlowOS.Web.Contracts/Feed`): plain rows with their words, addresses and counts (`PersonMenu`). The sheet only draws. The web runs the same readers inside the circuit.
 - **The client.** `HttpMenuClient` over `GET /api/me/menu`, `GET /api/me/menu/cells` and `POST /api/me/menu/search` (the words of a search stay out of the address). The person is the one of the token. The words are the server's, in the language the app asks for; so are the release flags: a row behind a flag is in the answer or is not.
 - **The person's part.** The app signs out by its own means, so it hands its `PersonCard` to the sheet (`FlowDock.MenuPerson` → `LauncherSheet.PersonPart`). It is drawn from 1024 px; on a phone the person is behind the photo in the header, as before.
-- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, without a search, so `/me/feed?group=…` of any other cell and a result of the search (`q=`) are the web's.
+- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, without a search, so `/me/feed?group=…` of any other cell is the web's.
+- **A result of the search (#14125).** The app has no filtered cell, so the first-party answer carries up to 50 rows of a cell with the page of each (`MenuSearchRow.Href`, `FoundRowHref`): a class, «Як пройшло?», a followed teacher, a learning plan. A row opens its page and «усі ›» shows the rest in place. A row without a page (what a teacher leads, everything of a space) leads to its cell on the web. The web's own menu gets no pages and opens the cells as before.
 - **«Назад».** `FlowDock.OnColumn` speaks of the menu too, and `StepBack` closes an opened tile, then the menu.
 - **What is kept.** `LauncherMenuCache` holds the last menu, so the next opening has it at once; the layout drops it when the person changes.
 

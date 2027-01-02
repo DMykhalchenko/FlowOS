@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using System.Resources;
 using Bunit;
 using Bunit.TestDoubles;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Account;
 using FlowOS.Web.Components.Pages.Account;
+using FlowOS.Web.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -47,6 +50,15 @@ public sealed class InvitationAcceptanceTests : FlowOSTestContext
 
         Assert.EndsWith("/me/feed", Address, StringComparison.Ordinal);
         Assert.Single(_invitations.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(IInvitationClient.AcceptAsync));
+    }
+
+    // #14131 — the line of the board Invite: the page does not know who the teacher is, so it does not say «її».
+    [Fact]
+    public void TheClassesOfATeacher_AreTheTeachers_NotHers()
+    {
+        var uk = new ResourceManager("FlowOS.Web.Resources.Localization.PublicResource", typeof(PublicResource).Assembly).GetString("Invite.Teacher.Calendar", new CultureInfo("uk"));
+
+        Assert.Equal("Заняття викладача — у вашому Календарі, запис у два дотики", uk);
     }
 
     [Fact]

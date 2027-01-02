@@ -2,7 +2,7 @@
 @* The one slider (D52-K7, board KeyStyleControls): a native range input with a recessed 10 px groove, the filled
    part in --cta-fill and a raised round thumb of 32. The value is shown by the caller as a caption beside it.
    A native input keeps keyboard, touch and the form semantics. The filled part is the custom property
-   --flow-slider-fill, which app.js writes (WebKit has no pseudo-element for it, and CSP forbids an inline style). *@
+   --flow-slider-fill, which photo-crop.js writes (WebKit has no pseudo-element for it, and CSP forbids an inline style). *@
 <input type="range" class="flow-slider" min="@Min" max="@Max" step="@Step" value="@Value" @attributes="Merged" />
 
 @code {
@@ -16,7 +16,7 @@
 
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
-    // A caller's own class (fu-zoom-range, which app.js finds the rail by) rides along with the component's.
+    // A caller's own class (fu-zoom-range, which photo-crop.js finds the rail by) rides along with the component's.
     private Dictionary<string, object> Merged
     {
         get

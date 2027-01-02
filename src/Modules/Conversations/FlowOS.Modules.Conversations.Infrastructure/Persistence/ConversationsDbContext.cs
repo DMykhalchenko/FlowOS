@@ -61,6 +61,8 @@ public sealed class ConversationsDbContext : DbContext
             b.Property(c => c.ReadUpToB).HasColumnName("read_up_to_b");
             b.Property(c => c.ErasedA).HasColumnName("erased_a");
             b.Property(c => c.ErasedB).HasColumnName("erased_b");
+            b.Property(c => c.BlockedAtA).HasColumnName("blocked_at_a");
+            b.Property(c => c.BlockedAtB).HasColumnName("blocked_at_b");
             b.Property(c => c.SupportClosedAt).HasColumnName("support_closed_at");
             b.Property(c => c.SupportTaskNumber).HasColumnName("support_task_number");
 

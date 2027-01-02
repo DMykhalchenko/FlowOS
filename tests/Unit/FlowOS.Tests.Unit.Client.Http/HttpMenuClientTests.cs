@@ -42,11 +42,11 @@ public sealed class HttpMenuClientTests
     [Fact]
     public async Task TheWordsOfASearch_StayOutOfTheAddress()
     {
-        var (client, server) = Build(HttpStatusCode.OK, Sent(new[] { new MenuSearchHit("payments", "Оплати", 1, [new("Йога", DateTimeOffset.UnixEpoch, true)], "all") }));
+        var (client, server) = Build(HttpStatusCode.OK, Sent(new[] { new MenuSearchHit("payments", "Оплати", 1, [new("Йога", DateTimeOffset.UnixEpoch, true, "/me/event/1")], "all") }));
 
         var hit = Assert.Single(await client.SearchAsync(Anyone, "йога", CancellationToken.None));
 
-        Assert.Equal(("payments", "Оплати", 1, "all", "Йога"), (hit.GroupId, hit.Name, hit.Count, hit.ViewId, hit.Top[0].Title));
+        Assert.Equal(("payments", "Оплати", 1, "all", "Йога", "/me/event/1"), (hit.GroupId, hit.Name, hit.Count, hit.ViewId, hit.Top[0].Title, hit.Top[0].Href));
         Assert.Equal("/api/me/menu/search", server.Seen.Single().Path);
     }
 

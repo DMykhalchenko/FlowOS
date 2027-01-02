@@ -56,7 +56,7 @@ public sealed class PlanOfferClientTests
     {
         var purchase = new MembershipPurchaseDto(Guid.NewGuid(), status, "Абонемент 8", 8, false, 30, 240_000, membership, Gift: gift);
         _purchases.FindClientIdAsync(_space, _actor, Arg.Any<CancellationToken>()).Returns(_client);
-        _purchases.GetLatestPurchaseForPlanAsync(_space, _client, _plan, Arg.Any<CancellationToken>()).Returns(purchase);
+        _purchases.GetLatestPurchaseForPlanAsync(_space, _client, _plan, gift is not null, Arg.Any<CancellationToken>()).Returns(purchase);
         return purchase;
     }
 
@@ -162,6 +162,25 @@ public sealed class PlanOfferClientTests
         Bought("Requested", gift: new MembershipPurchaseGiftDto("Оля", null, 6));
 
         Assert.Null((await Read())!.Attempt);
+    }
+
+    // #14120 — the gift was begun after their own purchase: both are told, and the paid one stays told as bought.
+    [Theory]
+    [InlineData("Requested")]
+    [InlineData("Completed")]
+    public async Task ANewerGift_DoesNotHideTheirOwnPurchase(string status)
+    {
+        Space();
+        var own = Bought(status);
+        if (status == "Requested")
+            Owe(own, checkoutOpened: true);
+        var given = Bought("Requested", gift: new MembershipPurchaseGiftDto("Оля", null, 6));
+        Owe(given, checkoutOpened: true);
+
+        var offer = await Read(ReleaseFlags.MembershipsGift);
+
+        Assert.Equal(own.Id, offer!.Attempt!.Purchase.Id);
+        Assert.Equal(given.Id, offer.Gift!.Purchase.Id);
     }
 
     [Fact]

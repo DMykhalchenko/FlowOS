@@ -500,8 +500,7 @@ function Invoke-MarkdownLint {
 # the config is itself tracked YAML and the glob below lints it rather than needing a stated
 # exclusion for it.
 #
-# actionlint is deliberately not part of this gate — this repo has no .github/workflows at all, by
-# design (deployment is command-driven, not GitHub Actions).
+# actionlint is not part of this gate: the workflows are covered by this linter and by WorkflowActionsAllowlistGuardTests.
 #
 # --strict (Zenbook, PR review #4246): without it, yamllint exits 0 on every WARNING-level default
 # rule (truthy, comments, comments-indentation, document-start) — only errors fail the process. So a

@@ -11084,6 +11084,7 @@ broken one (#4788).
 - Next Action: Task «Web: the page «Поділитися й вбудувати» — the link, the QR, the poster, the button with a Pro mark» (P3, depends on the Pro check of the button); Task «Web: the QR endpoints SVG and PNG for `/s` and a class on `Net.Codecrete.QrCodeGenerator`, with a cache» (P3); Task «Web: the A5 print page» (P3).
 
 ## DEC-341
+- Supplemented: **#14115 (owner 2027-01-02, boards PR #14116):** one more mark, `story` — the link a teacher puts on the sticker of an Instagram or Facebook story. It is counted in the channel `Social`, because the product cannot know which of the two it went to.
 - Title: The entry-point mark is carried in the UTM fields — `utm_source` is `qr`, `button`, `widget`, `maps`, `tg` or `link`, `utm_medium` is `flowos`; the owner's own UTM wins; `AttributionInfo` is not changed (D43 S1, K-3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D43-S1 and §5a (3).
 - Owner: Danylo
@@ -13099,3 +13100,19 @@ broken one (#4788).
 - Amends: DEC-390 (items 3 and 4: what locks a part is the person's own answer or their own payment).
 - Consequences: a drawn visit is no longer a reason to refuse; `act.correction_trust_moved` and `act.correction_visit_drawn` are replaced by `act.correction_person_answered`.
 - Impacted Docs: `invariants.md` (INV-ACT-015), `commands-and-queries.md`, the boards `AttendSealed`, `AttendSealedDark`, `DeskAttendSealed`.
+
+## DEC-460
+
+- Title: A person blocks the other side of a conversation and reports a message to FlowOS Support (#14135)
+- Status: Decided (owner, 2027-01-02, on #14135): items 1-3. Item 4 is the author's reading; the owner's approving review of the boards (PR #14142) covers what it shows
+- Priority: P1
+- Owner: Brushka
+- Related: #14135, DEC-257, DEC-262, DEC-416, DEC-425, INV-PRIV-003
+- Context: Google Play asks an app where people write to each other for a way to block a person and to report a message. Messages had neither.
+- Decision:
+  1. A block stops messages only. Shared bookings stay.
+  2. A space can be blocked too: what it writes, to one person or to everyone booked on a class, does not arrive. Notices about the person's own bookings, a cancelled class among them, still come.
+  3. Reports are read only by FlowOS Support. Neither the space nor the person complained about learns of one.
+  4. A block belongs to one conversation and to the side that set it. The other side is told only that the message is not delivered. The conversation with FlowOS Support cannot be blocked.
+- Consequences: a class message written by hand does not reach a person who blocked the space; what must reach them is a notice of their booking.
+- Impacted Docs: `aggregates.md`, `commands-and-queries.md`.

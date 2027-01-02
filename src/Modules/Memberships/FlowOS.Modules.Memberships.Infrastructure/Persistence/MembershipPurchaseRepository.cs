@@ -17,9 +17,9 @@ public sealed class MembershipPurchaseRepository : IMembershipPurchaseRepository
         => _db.MembershipPurchases.FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, cancellationToken);
 
     public Task<MembershipPurchase?> FindLatestForPlanAsync(
-        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, CancellationToken cancellationToken)
+        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, bool gift, CancellationToken cancellationToken)
         => _db.MembershipPurchases
-            .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId)
+            .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId && (p.GiftBuyer != null) == gift)
             .OrderByDescending(p => p.RequestedAt)
             .FirstOrDefaultAsync(cancellationToken);
 

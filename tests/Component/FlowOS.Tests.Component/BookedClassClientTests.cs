@@ -33,7 +33,7 @@ public sealed class BookedClassClientTests
     private readonly Guid _booking = Guid.NewGuid();
 
     private BookedClassClient Client() => new(
-        _events, Substitute.For<IEventAccessClient>(), Substitute.For<IStudentMembershipsClient>(), Substitute.For<IReleaseFlagGate>(), _notes, _moves, new StoppedClock(), NullLogger<BookedClassClient>.Instance);
+        _events, Substitute.For<IEventAccessClient>(), Substitute.For<IStudentMembershipsClient>(), Substitute.For<IReleaseFlagGate>(), _notes, _moves, new ClassSeriesDates(new EmptySeriesDatesClient(), new OffReleaseFlagGate(), NullLogger<ClassSeriesDates>.Instance), new StoppedClock(), NullLogger<BookedClassClient>.Instance);
 
     private EventDetailViewModel Class(Guid slot, Guid? space, int booked = 2, double startsInHours = 30, long? price = 30000) =>
         new(slot, "Vinyasa flow", Now.AddHours(startsInHours), Now.AddHours(startsInHours + 1), "Простір Дихання", space, "Марія Бондар", Guid.NewGuid(), 10, booked, "BookingOpen", "Зала 1", price);

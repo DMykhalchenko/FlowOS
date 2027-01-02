@@ -3,12 +3,17 @@
 # vulnerable/outdated NuGet packages, which then run through the daemon CI (flowos/ci) like any other PR.
 # This complements the in-repo `dotnet list package --vulnerable` gate (`./dev.ps1 security`) — Dependabot
 # is the standing scheduled scan; the dev.ps1 target is the on-demand/local one.
+#
+# `cooldown`: a version is proposed seven days after its release. A compromised release is usually found and pulled in its first days.
+# It holds version updates only; a security update is opened at once.
 version: 2
 updates:
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     ignore:
       # From 3.2 the build needs a paid Six Labors license (FlowOS.UI.E2E.Tests.csproj); #13460 failed on it.
@@ -37,6 +42,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns:
@@ -55,6 +62,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     ignore:
       # The runtime major moves with the SDK and FlowOsTfm, by hand, on purpose (DEC-440).
       # The SDK is not bumped by a PR at all: its tag must equal global.json (rollForward: disable), so a PR that moves only the
@@ -73,6 +82,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     ignore:
       # A major needs a data migration and moves by hand together with staging, production and the test container (#13456).
       - dependency-name: "postgres"
@@ -90,6 +101,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       # stylelint-config-standard pins its stylelint major as a peer, so the two must move in one PR: apart, each

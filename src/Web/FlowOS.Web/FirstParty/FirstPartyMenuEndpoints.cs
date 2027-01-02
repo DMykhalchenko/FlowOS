@@ -41,7 +41,7 @@ internal static class FirstPartyMenuEndpoints
     }
 
     private static async Task<IResult> SearchAsync(
-        HttpContext http, ResolveFirstPartyCallerHandler callers, IMenuSearch search, IPersonPrincipalReader principals, PublicApiLimits ipLimits, FirstPartyLimits limits)
+        HttpContext http, ResolveFirstPartyCallerHandler callers, MenuSearchReader search, IPersonPrincipalReader principals, PublicApiLimits ipLimits, FirstPartyLimits limits)
     {
         var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
         if (caller is null)
@@ -50,7 +50,7 @@ internal static class FirstPartyMenuEndpoints
             return FirstPartyApiEndpoints.Refused("invalid_request", StatusCodes.Status400BadRequest);
 
         FirstPartyApiEndpoints.SpeakAsAsked(http);
-        return Results.Json(await principals.ReadAsync(caller.ActorId) is { } person ? await search.SearchAsync(person, query, http.RequestAborted) : [], FirstPartyJson.Options);
+        return Results.Json(await principals.ReadAsync(caller.ActorId) is { } person ? await search.SearchRowsAsync(person, query, http.RequestAborted) : [], FirstPartyJson.Options);
     }
 
     private sealed record SearchRequest(string? Query);

@@ -4,9 +4,9 @@ Trace ID: TRC-PROC-FEATURE-FLAGS-001
 
 ## Purpose
 
-State **when** behaviour must sit behind a flag, and the lifecycle a flag follows — so the weekly
-release window (`project-management/release-windows.md`) can promote `main` on schedule without ever
-choosing between shipping broken behaviour and slipping.
+State **when** behaviour must sit behind a flag, and the lifecycle a flag follows — so a
+release (`project-management/release-windows.md`) can promote `main` on any day without ever
+choosing between shipping broken behaviour and waiting.
 
 This is the **policy**. The **mechanism** — scopes, the provider rules, `IsProAsync` plan gating — is
 `docs/architecture/feature-flags.md` (TRC-FEATURE-FLAGS-001). Policy says *what and when*; architecture
@@ -183,12 +183,12 @@ rot behind the flag.
 A hotfix (`release-windows.md` → *Hotfix lane*) must work **regardless of any release flag being on or
 off**. An emergency fix is never gated behind a flag that must first be flipped, and never assumes a flag
 has already flipped. If a fix's correctness depends on a flag's position, it is not a hotfix — it is a
-feature enable, and it rides a window. This keeps the emergency path free of the one kind of state most
+feature enable, and it goes with an ordinary release. This keeps the emergency path free of the one kind of state most
 likely to be wrong at 3 a.m.
 
 ## References
 
 - `docs/architecture/feature-flags.md` — the mechanism (scopes, `ExternalCapability`, `IsProAsync`), TRC-FEATURE-FLAGS-001
-- `project-management/release-windows.md` — why unfinished work must be flag-gated so the window never slips
+- `project-management/release-windows.md` — why unfinished work must be flag-gated so a release never waits for it
 - `definition-of-done.md` — the flag DoD item and the live-verification requirement enabling relies on
 - `#6980` — the release-flag mechanism this policy depends on (`IReleaseFlagGate`, `ReleaseFlags`)

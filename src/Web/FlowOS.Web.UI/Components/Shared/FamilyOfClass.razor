@@ -1,0 +1,297 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #14075, DEC-451 — the children of a shared membership on one class, for the app's two sheets (booked and not booked): «Записані», «Кого записати?» and a child's cancellation
+   (boards EventStudentBookedFamily, EventStudentChildBooked, MembershipBookWho). It wraps the sheet, so it outlives the turn of «not booked» into «booked»; the view on screen takes it by cascade, places the list and answers as IFamilyView. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<FamilyOfClass> Logger
+@implements IDisposable
+
+<CascadingValue Value="this" IsFixed="true">
+    @* Kept, not drawn, while a cancellation stands instead: the view keeps what it has read. *@
+    <div class="foc" hidden="@(_cancel is not null)">
+        @ChildContent
+    </div>
+</CascadingValue>
+
+@* It stands after the whole sheet, so it is brought into view: else the press looks like it did nothing. *@
+@if (_notice is not null)
+{
+    <div class="foc-note" data-testid="family-notice">
+        <FlowRevealedMessage Text="@_notice" Class="foc-notice" Sequence="_noticeSequence" />
+    </div>
+}
+
+@if (_cancel is { } child && View?.FamilyFacts is { } facts)
+{
+    var late = facts.FreeUntilUtc is { } free && Clock.GetUtcNow() > free;
+    <FlowConfirmStep Question="@Localizer["Detail.CancelBookingQuestion"]" ConfirmLabel="@Localizer[late ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"]" ConfirmIcon="cancel"
+                     ShowBack="false" DoneAnnouncement="@Localizer[late ? "Detail.CancelledNoRefund" : "Detail.Cancelled"]"
+                     OnConfirm="CancelAsync" OnBack="Back" Notice="@_cancelNotice">
+        <Facts>
+            <strong>@facts.Title</strong>
+            <div>@Localizer["Family.Who.Child", child.Name]</div>
+            <div>@ClassLine(facts)</div>
+        </Facts>
+        <Consequences>@Localizer[late ? "Detail.CancelBookingLatePlanConsequence" : "Detail.CancelBookingFreePlanConsequence", StudioTime.ToDisplay(facts.FreeUntilUtc ?? facts.StartUtc).ToString("HH:mm")]</Consequences>
+    </FlowConfirmStep>
+}
+else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
+{
+    <FamilyBookSheet Family="family" ClassLine="@ClassLine(picking)" OwnBooked="@picking.OwnBooked" Busy="@_busy" OnClose="Close" OnConfirm="ConfirmAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The sheet that holds this part.</summary>
+    [Parameter] public IFamilyView? Host { get; set; }
+
+    private IFamilyView? _guest;
+
+    // The not-booked sheet stands inside the booked one: while it is there it is the one on screen.
+    private IFamilyView? View => _guest ?? Host;
+
+    private readonly CancellationTokenSource _gone = new();
+    private Guid _shown;
+    private Task _loaded = Task.CompletedTask;
+    private FamilyChild? _cancel;
+    private string? _notice;
+    private int _noticeSequence;
+    private string? _cancelNotice;
+    private bool _sheet;
+    private bool _busy;
+
+    public FamilyBooking? Family { get; private set; }
+
+    public bool ChildBooked => Family?.Children.Any(c => c.BookingId is not null) == true;
+
+    /// <summary>«Записано · Марко · через 45 хв» — the head of a class only the children are on (board EventStudentChildBooked).</summary>
+    public string ChildEyebrow(DateTimeOffset startUtc, DateTimeOffset endUtc)
+    {
+        var names = string.Join(", ", Family?.Children.Where(c => c.BookingId is not null).Select(c => c.Name) ?? []);
+        var when = new BookedClassText(new BookedClassDto(Guid.Empty, SlotId, string.Empty, startUtc, endUtc, startUtc), StudioTime, Localizer, Clock.GetUtcNow()).When;
+        return Localizer["Family.Booked.Eyebrow", names, when].Value;
+    }
+
+    /// <summary>«Записані»; drawn once somebody of the membership, the viewer included, is on the class.</summary>
+    // hallFull: of a hybrid class only online is left, so no child is offered and the person's own «Book» books them at once.
+    public RenderFragment? List(bool ownBooked, DateTimeOffset startUtc, bool full, bool hallFull = false) => Family is not { } family || !(ChildBooked || ownBooked) ? null : __builder =>
+    {
+        <FamilyBookedList Family="family" OwnBooked="ownBooked" CanBook="@(family.CanBook && !full)" HallFull="hallFull" CanCancel="@(Clock.GetUtcNow() < startUtc)"
+                          OnBook="@(() => BookFromListAsync(hallFull))" OnCancel="AskCancel" />
+    };
+
+    private async Task BookFromListAsync(bool hallFull)
+    {
+        if (!hallFull)
+            Open();
+        else if (View is { } view)
+            await view.BookSelfAsync();
+    }
+
+    public void Attach(IFamilyView view) => _guest = view;
+
+    public void Detach(IFamilyView view)
+    {
+        if (ReferenceEquals(_guest, view))
+            _guest = null;
+    }
+
+    private string ClassLine(FamilyViewFacts facts)
+        => string.Join(" · ", new[] { facts.Title, StudioTime.ToDisplay(facts.StartUtc).ToString("ddd d MMM · HH:mm"), facts.SpaceName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (SlotId == _shown)
+            return Task.CompletedTask;
+
+        _shown = SlotId;
+        _notice = null;
+        _sheet = false;
+        _cancel = null;
+        Family = null;
+        return ReloadAsync();
+    }
+
+    public Task ReloadAsync() => ReadAsync();
+
+    private Task<bool> ReadAsync()
+    {
+        var read = LoadAsync();
+        _loaded = read;
+        return read;
+    }
+
+    // A part of the sheet, not the sheet: a read that fails leaves the booking as it is for a person with no such membership.
+    private async Task<bool> LoadAsync()
+    {
+        if (Services.GetService<IFamilyBookingClient>() is not { } families)
+            return false;
+
+        var asked = SlotId;
+        try
+        {
+            var family = await families.GetAsync(asked, new PlatformActorId(ActorId), _gone.Token);
+            if (asked != _shown || _gone.IsCancellationRequested)
+                return false;
+
+            Family = family;
+            StateHasChanged();
+            View?.FamilyRead();
+            return true;
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The sheet was closed; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) != true)
+                Logger.LogWarning(e, "The family of the class could not be read.");
+        }
+
+        return false;
+    }
+
+    /// <summary>True = the press is answered by «Кого записати?»: the membership holds a child who can come. Waits for the read, so a fast press books nobody alone.</summary>
+    public async Task<bool> AskWhoAsync()
+    {
+        await _loaded;
+        if (Family?.Children.Any(c => c.BookingId is null) != true)
+            return false;
+
+        Open();
+        return true;
+    }
+
+    private void Open()
+    {
+        _notice = null;
+        _sheet = true;
+        View?.Cover(true);
+#pragma warning disable BL0012 // also asked for by the view's own press, which does not re-render this component
+        StateHasChanged();
+#pragma warning restore BL0012
+    }
+
+    private void Close()
+    {
+        _sheet = false;
+        View?.Cover(false);
+#pragma warning disable BL0012 // ConfirmAsync closes the sheet before it books the person and reads again
+        StateHasChanged();
+#pragma warning restore BL0012
+    }
+
+    private async Task ConfirmAsync((bool Self, IReadOnlyList<Guid> Children) picked)
+    {
+        if (_busy || View is not { } view)
+            return;
+
+        _busy = true;
+        var failed = false;
+        try
+        {
+            if (picked.Children.Count > 0 && Services.GetService<IFamilyBookingClient>() is { } families)
+                failed = await families.BookAsync(SlotId, new PlatformActorId(ActorId), picked.Children, CancellationToken.None) < picked.Children.Count;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The children could not be booked.");
+            failed = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        Close();
+        // Only the answer may have been lost: what the membership holds now says who is in.
+        if (await ReadAsync() && Family is { } now)
+            failed = picked.Children.Any(id => !now.Children.Any(c => c.ClientId == id && c.BookingId is not null));
+        if (picked.Self)
+            await view.BookSelfAsync();
+        else if (picked.Children.Count > 0)
+            await view.ChildrenChangedAsync();
+
+        _notice = failed ? Localizer["Family.Booked.PartialFailed"].Value : null;
+        _noticeSequence++;
+    }
+
+    private void AskCancel(FamilyChild child)
+    {
+        _notice = null;
+        _cancelNotice = null;
+        _cancel = child;
+        View?.Cover(true);
+    }
+
+    private void Back()
+    {
+        _cancel = null;
+        View?.Cover(false);
+#pragma warning disable BL0012 // also called by CancelAsync, which the confirm step calls as a Func: nothing else re-renders
+        StateHasChanged();
+#pragma warning restore BL0012
+    }
+
+    private async Task<bool> CancelAsync()
+    {
+        if (_cancel is not { BookingId: { } booking } child || Services.GetService<IFamilyBookingClient>() is not { } families)
+            return false;
+
+        _cancelNotice = null;
+        CancelOutcome outcome;
+        try
+        {
+            outcome = await families.CancelAsync(SlotId, new PlatformActorId(ActorId), booking, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return false;
+
+            Logger.LogWarning(e, "The child's booking could not be cancelled.");
+            outcome = CancelOutcome.Failed;
+        }
+
+        // A cancellation whose answer was lost is refused when repeated, as the booking is gone already.
+        if (outcome == CancelOutcome.Failed && await ReadAsync() && Family?.Children.Any(c => c.ClientId == child.ClientId && c.BookingId is null) == true)
+            outcome = CancelOutcome.Cancelled;
+
+        if (outcome is not (CancelOutcome.Cancelled or CancelOutcome.CancelledWithoutRefund))
+        {
+            _cancelNotice = Localizer[outcome == CancelOutcome.ClassStarted ? "Detail.CancelWindowClosed" : "Detail.CancelFailed"].Value;
+            StateHasChanged();
+            return false;
+        }
+
+        var view = View;
+        await ReloadAsync();
+        Back();
+        if (view is not null)
+            await view.ChildrenChangedAsync();
+        return true;
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}
