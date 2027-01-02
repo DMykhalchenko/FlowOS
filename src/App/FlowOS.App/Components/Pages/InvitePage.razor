@@ -1,0 +1,24 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Accepting an invitation in the app (net11 3.9an, #14077), at the site's own address, in the site's view and frame (boards Invite, InstructorInvite, LinkExpired, InviteTooMany): a step with no head and no dock. *@
+@page "/invite/{Token}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inherits SheetPage
+@using FlowOS.Web.Components.Layout
+@using FlowOS.Web.Components.Pages.Account
+
+@if (Actor is { } actor)
+{
+    <AccountLayout>
+        <Body>
+            <InvitationAcceptance ActorId="actor" Token="@Token" />
+        </Body>
+    </AccountLayout>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+
+    protected override string Address => $"/invite/{Token}";
+
+    protected override bool SheetOpen => false;
+}
