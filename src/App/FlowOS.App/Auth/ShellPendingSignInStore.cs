@@ -10,6 +10,7 @@ internal sealed class ShellPendingSignInStore(IShellKeyValueStore store) : IPend
 {
     private const string StateKey = "flowos.signin.state";
     private const string VerifierKey = "flowos.signin.verifier";
+    private const string AsksWhoKey = "flowos.signin.askswho";
 
     public PendingSignIn? Read() =>
         store.Get(StateKey) is { Length: > 0 } state && store.Get(VerifierKey) is { Length: > 0 } verifier ? new PendingSignIn(state, verifier) : null;
@@ -24,5 +25,17 @@ internal sealed class ShellPendingSignInStore(IShellKeyValueStore store) : IPend
     {
         store.Remove(StateKey);
         store.Remove(VerifierKey);
+    }
+
+    public bool AsksWho
+    {
+        get => store.Get(AsksWhoKey) is { Length: > 0 };
+        set
+        {
+            if (value)
+                store.Set(AsksWhoKey, "1");
+            else
+                store.Remove(AsksWhoKey);
+        }
     }
 }

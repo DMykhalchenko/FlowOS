@@ -2,9 +2,11 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.DeviceSessions;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
 using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace FlowOS.Web.FirstParty;
@@ -16,19 +18,36 @@ public static class FirstPartyAuthEndpoints
 {
     public static WebApplication MapFirstPartyAuthEndpoints(this WebApplication app)
     {
-        app.MapGet("/connect/authorize", AuthorizeAsync).RequireAuthorization();
+        app.MapGet("/connect/authorize", AuthorizeAsync).AllowAnonymous();
         app.MapPost("/connect/token", IssueTokenAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/connect/revoke", RevokeAsync).AllowAnonymous().DisableAntiforgery();
         return app;
     }
 
-    private static async Task<IResult> AuthorizeAsync(HttpContext http, AuthorizeFirstPartyHandler handler, PublicApiLimits limits)
+    private static async Task<IResult> AuthorizeAsync(
+        HttpContext http, AuthorizeFirstPartyHandler handler, IFirstPartyClientRegistry clients, SignInManager<FlowOSUser> signInManager, PublicApiLimits limits)
     {
         if (!limits.TakeForAddress(SecurityExtensions.ResolveClientIp(http), 1))
             return Refused("rate_limited", StatusCodes.Status429TooManyRequests);
 
         var query = http.Request.Query;
         http.Response.Headers.CacheControl = "no-store";
+
+        // The person signed out in the app (#14112): this browser may still remember them, so its session ends and the sign-in page asks. The address it returns to carries no
+        // prompt, or it would ask for ever. Only for a registered client and its address, as for a code; both are public, so a link of another page can end a session too, but it gives nobody access.
+        if (query["prompt"] == "login")
+        {
+            if (!clients.IsRegistered(query["client_id"].ToString(), query["redirect_uri"].ToString()))
+                return Refused("invalid_request", StatusCodes.Status400BadRequest);
+
+            await signInManager.SignOutAsync();
+            var again = http.Request.Path + QueryString.Create(query.Where(p => p.Key != "prompt"));
+            return Results.Redirect(QueryHelpers.AddQueryString("/account/sign-in", "returnUrl", again));
+        }
+
+        if (http.User.Identity?.IsAuthenticated != true)
+            return Results.Challenge();
+
         if (query["response_type"] != "code" || query["code_challenge_method"] != "S256"
             || !Guid.TryParse(
                 (http.User.FindFirst(FlowClaimTypes.PlatformActorId) ?? http.User.FindFirst(ClaimTypes.NameIdentifier))?.Value, out var actor))

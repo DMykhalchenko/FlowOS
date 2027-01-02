@@ -68,6 +68,40 @@ public sealed class FirstPartyConnectEndpointTests
         var anonymous = await client.GetAsync(AuthorizeUrl(Redirect, state: null));
         Assert.NotEqual(HttpStatusCode.OK, anonymous.StatusCode);
         Assert.DoesNotContain("code=", anonymous.Headers.Location?.OriginalString ?? string.Empty);
+        Assert.NotEqual(HttpStatusCode.BadRequest, anonymous.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authorize_WithPromptLogin_EndsTheBrowsersSession_AndAsksOnce_OnlyForARegisteredAddress()
+    {
+        await using var factory = await FirstPartyHost.StartAsync();
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var userId = await SeedUserAsync(factory);
+
+        foreach (var signedIn in new[] { true, false })
+        {
+            var asked = await PromptAsync(Redirect, signedIn);
+            Assert.Equal(HttpStatusCode.Redirect, asked.StatusCode);
+            Assert.Contains(asked.Headers.GetValues("Set-Cookie"), c => c.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase));
+            var location = new Uri(new Uri("https://localhost"), asked.Headers.Location!);
+            Assert.Equal("/account/sign-in", location.AbsolutePath);
+            var back = System.Web.HttpUtility.ParseQueryString(location.Query)["returnUrl"]!;
+            Assert.StartsWith("/connect/authorize?", back);
+            var carried = System.Web.HttpUtility.ParseQueryString(back[back.IndexOf('?', StringComparison.Ordinal)..]);
+            Assert.Equal((Redirect, Challenge, "xyz", null), (carried["redirect_uri"], carried["code_challenge"], carried["state"], carried["prompt"]));
+        }
+
+        var refused = await PromptAsync("https://evil.example/cb", signedIn: true);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.False(refused.Headers.Contains("Set-Cookie"));
+
+        Task<HttpResponseMessage> PromptAsync(string redirect, bool signedIn)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, AuthorizeUrl(redirect, "xyz") + "&prompt=login");
+            if (signedIn)
+                request.Headers.Add(FirstPartyTestAuth.Header, userId.ToString());
+            return client.SendAsync(request);
+        }
     }
 
     [Fact]

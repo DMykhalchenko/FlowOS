@@ -10,6 +10,7 @@
 @implements IDisposable
 @inject IPlanOfferClient Offers
 @inject StudioTime StudioTime
+@inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<PlanPurchase> Logger
@@ -128,6 +129,7 @@
     private bool _atTheSpace;
     private string? _refusal;
     private bool _sentToPay;
+    private int _returns;
     private bool _cardNotOpened;
 
     // The attempts that had ended before the person came here are not news: the plan is offered anew.
@@ -152,6 +154,7 @@
         _asGift = AsGift;
         _typed = new GiftForm(Localizer);
         _sentToPay = false;
+        _returns++;
         _cardNotOpened = false;
         _atTheSpace = false;
         _refusal = null;
@@ -235,9 +238,36 @@
             return;
         }
 
+        var thisReturn = ++_returns;
+        var gone = _gone.Token;
         await LoadAsync();
         StateHasChanged();
+        try
+        {
+            for (var look = 0; look < PaymentWait.Looks && AwaitsTheBank; look++)
+            {
+                await Task.Delay(PaymentWait.Pause, Clock, gone);
+                if (thisReturn != _returns)
+                    return;
+
+                await LoadAsync(quietly: true);
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (thisReturn != _returns)
+            return;
+
+        _sentToPay = false;
+        StateHasChanged();
     });
+
+    private bool AwaitsTheBank => _sentToPay && !_failed
+        && _offer?.Attempt is { CardBegun: true, Paid: false, Purchase.Status: nameof(MembershipPurchaseStatus.Requested) };
 
     /// <summary>The app is in front again, from the bank's app or from anywhere else: a purchase that waits for its payment may be paid by now.</summary>
     public void LookAgain()
@@ -254,6 +284,7 @@
         if (_busy)
             return;
 
+        _returns++;
         _busy = true;
         _refusal = null;
         PlanCheckoutDto? checkout = null;
