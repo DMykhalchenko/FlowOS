@@ -37,6 +37,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_client);
+        Services.AddSingleton(Substitute.For<IDeviceCalendar>());
         Services.AddSingleton(Substitute.For<IEventDetailClient>());
         _client.GetMoveTargetsAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns([_near, _dearer]);
     }
@@ -71,7 +72,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
     public void TheKeys_StandAsTheBoardsDrawThem()
     {
         Draw(Booked());
-        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        Assert.Equal(["Save as", "Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
     }
 
     [Fact]
@@ -111,7 +112,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         Assert.Equal(2, rows.Count);
         Assert.Contains("Зала 1", rows[0].TextContent);
         Assert.Contains("6 of 12", rows[0].TextContent);
-        Assert.Contains("50", rows[1].TextContent);
+        Assert.Contains("50 ₴", rows[1].TextContent);
         Assert.Contains("other price", rows[1].TextContent);
         Assert.Contains("the payment moves with the booking", cut.Markup);
         Assert.Empty(cut.FindAll("[data-testid=move-late]"));
@@ -192,8 +193,43 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         await Press(cut, "Reschedule here");
 
         Assert.Contains("The answer did not come", cut.Markup);
+        Assert.Equal(1, cut.FindComponent<FlowRevealedMessage>().Instance.Sequence);   // below the fold on a phone, so it is brought into view
         Assert.DoesNotContain("unchanged", cut.Markup);
-        await _client.Received(2).GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>());
+        await _client.Received(3).GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>());
+    }
+
+    // The answer was lost after the move was made: the booking stands at the other class, and that one is shown.
+    [Fact]
+    public async Task ALostAnswer_OfAMoveThatWasMade_ShowsTheNewClass()
+    {
+        _client.MoveAsync(default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("no network"));
+        var cut = await OpenMoveAsync();
+        PickFirst(cut);
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns((BookedClassDto?)null);
+        _client.GetAsync(new PlatformActorId(_actor), _near.SlotId, Arg.Any<CancellationToken>()).Returns(Booked() with { SlotId = _near.SlotId });
+
+        await Press(cut, "Reschedule here");
+
+        Assert.Equal([_near.SlotId], _shown);
+        Assert.Equal("Booking moved.", Services.GetRequiredService<ShellNotices>().Announcement);
+    }
+
+    // Neither class has the booking: what is drawn instead of it does not come without a word.
+    [Fact]
+    public async Task ALostAnswer_WithNoBookingLeft_IsSaidOverWhatIsDrawnInstead()
+    {
+        _client.MoveAsync(default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("no network"));
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns(Booked());
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.NotBooked, "<p>not booked</p>")
+            .Add(x => x.OnMoved, EventCallback.Factory.Create<Guid>(this, _shown.Add)));
+        await Press(cut, "Reschedule");
+        PickFirst(cut);
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns((BookedClassDto?)null);
+
+        await Press(cut, "Reschedule here");
+
+        Assert.Contains("The answer did not come", cut.Find("[data-testid=move-unknown]").TextContent);
+        Assert.Contains("not booked", cut.Markup);
     }
 
     [Fact]
@@ -214,7 +250,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         cut.Find(".mbs-back").Click();
 
         Assert.Empty(cut.FindAll(".mbs"));
-        Assert.Equal(2, Keys().Count);
+        Assert.Equal(3, Keys().Count);
     }
 
     [Fact]
@@ -223,6 +259,8 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         _client.SetNoteAsync(new PlatformActorId(_actor), _slot, "Буду трохи раніше", Arg.Any<CancellationToken>()).Returns(true);
         var cut = Draw(Booked());
         cut.Find("[data-testid=esv-note] button").Click();
+        // The app draws no dock under a sheet, so the keys stand in the sheet itself.
+        Assert.Equal(2, cut.FindAll(".sfs--keys .sfs-foot button").Count);
         cut.Find("textarea").Input("Буду трохи раніше");
         Assert.Contains("17 of 500", cut.Find("[data-testid=note-count]").TextContent);
 
@@ -230,7 +268,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("textarea"));
         Assert.Contains("Буду трохи раніше", cut.Find("[data-testid=esv-note]").TextContent);
-        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        Assert.Equal(["Save as", "Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
     }
 
     [Fact]
@@ -241,7 +279,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         await Press(cut, "Cancel");
 
         Assert.Empty(cut.FindAll("textarea"));
-        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        Assert.Equal(["Save as", "Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
         await _client.DidNotReceiveWithAnyArgs().SetNoteAsync(default, default, default!, default);
     }
 
