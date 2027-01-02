@@ -12,6 +12,9 @@
   GHCR image storage is currently free with no significant limit; on GitHub Pro this removes
   the main objection to a registry. §3 and §4 revised: build off-prod → push to
   `ghcr.io/<owner>/flowos-web`, VPS pull-based deploy, promotion-by-digest.
+- Amended: 2027-01-02 — records what has run since #11466: GitHub Actions builds the web image once per push to `main`
+  (`.github/workflows/image.yml`) and signs its provenance. «No GitHub Actions» below now holds for **deployment** only: the
+  daemon decides what reaches staging, and the owner what reaches production.
 
 ## Context
 
