@@ -340,6 +340,59 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.MessageReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Reported")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("reported");
+
+                    b.Property<Guid>("SupportMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("support_message_id");
+
+                    b.Property<Guid>("SupportThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("support_thread_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId")
+                        .HasDatabaseName("ix_message_reports_actor_id");
+
+                    b.HasIndex("SupportThreadId", "CreatedAt")
+                        .HasDatabaseName("ix_message_reports_support_thread");
+
+                    b.ToTable("message_reports", "conversations");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamChatNotificationSetting", b =>
                 {
                     b.Property<Guid>("ActorId")

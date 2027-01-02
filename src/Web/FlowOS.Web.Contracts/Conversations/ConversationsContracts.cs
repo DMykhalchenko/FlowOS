@@ -99,6 +99,10 @@ public interface IConversationsClient
     Task<ConversationsResult<bool>> SetBlockedAsync(
         Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken);
 
+    // #14135 — a complaint to «Підтримка FlowOS» about a message of the other side, or with no message about the other side itself. The answer is the support conversation: the reply comes there.
+    Task<ConversationsResult<Guid>> ReportAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, MessageReportReason reason, string? details, CancellationToken cancellationToken);
+
     // #7450 slice 3 — «Написати» from a card: what the screen needs to start a conversation that may not exist yet. `actingForSpaceId` is only
     // a HINT from the URL: a space the reader is not an owner or administrator of, a counterpart who is the reader, and a pair with no basis
     // to write and no thread are ONE answer, NotFound (INV-PRIV-003) — nothing says whether the person exists. A pair that already has a thread

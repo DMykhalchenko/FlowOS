@@ -93,6 +93,21 @@ public interface IConversationRepository
 
     Task AddMessageAsync(Message message, CancellationToken cancellationToken);
 
+    /// <summary>A message of this conversation, or null.</summary>
+    Task<Message?> FindMessageAsync(ConversationId conversation, MessageId id, CancellationToken cancellationToken);
+
+    /// <summary>A complaint (#14135): added with the message that carries its words and discarded with it when the save loses the race on the pair.</summary>
+    Task AddReportAsync(MessageReport report, CancellationToken cancellationToken);
+
+    /// <summary>The newest complaint written into each of these support threads; a thread with none is absent.</summary>
+    Task<IReadOnlyDictionary<ConversationId, MessageReport>> GetNewestReportsAsync(IReadOnlyCollection<ConversationId> supportThreads, CancellationToken cancellationToken);
+
+    /// <summary>The complaints a person sent, oldest first — what they may take with them.</summary>
+    Task<IReadOnlyList<MessageReport>> GetReportsByAsync(PlatformActorId person, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the complaints a person sent: part of their erasure. Idempotent.</summary>
+    Task<int> RemoveReportsByAsync(PlatformActorId person, CancellationToken cancellationToken);
+
     /// <summary>
     /// Stores what was added. When another writer stored the same pair first, the unique index on the canonical pair fires
     /// and this throws <see cref="ConversationPairAlreadyExistsException"/> **after discarding everything this save was about to
