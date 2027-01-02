@@ -224,6 +224,8 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         _client.SetNoteAsync(new PlatformActorId(_actor), _slot, "Буду трохи раніше", Arg.Any<CancellationToken>()).Returns(true);
         var cut = Draw(Booked());
         cut.Find("[data-testid=esv-note] button").Click();
+        // The app draws no dock under a sheet, so the keys stand in the sheet itself.
+        Assert.Equal(2, cut.FindAll(".sfs--keys .sfs-foot button").Count);
         cut.Find("textarea").Input("Буду трохи раніше");
         Assert.Contains("17 of 500", cut.Find("[data-testid=note-count]").TextContent);
 

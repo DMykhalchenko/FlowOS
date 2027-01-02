@@ -83,7 +83,7 @@ else
 }
 @if (_note is not null)
 {
-    <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNote" CanSave="!_noteSaving">
+    <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNote" CanSave="!_noteSaving" KeysInside="true">
         <FlowTextarea Label="" aria-label="@Localizer["EventStudent.NoteTitle"].Value" Name="booking-note" Rows="4" maxlength="500" Value="@_note"
                       oninput="@(EventCallback.Factory.Create<ChangeEventArgs>(this, args => _note = args.Value?.ToString() ?? string.Empty))" />
         <p class="bc-hint">@Localizer["EventStudent.NotePrivateLead"]</p>
