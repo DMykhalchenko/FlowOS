@@ -21,11 +21,13 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
     private readonly Guid _plan = Guid.NewGuid();
     private readonly List<string> _web = [];
     private readonly ScreenReturn _return = new();
+    private readonly InstantClock _clock = new();
 
     public PlanGiftPurchaseTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(_client);
+        Services.AddSingleton<TimeProvider>(_clock);
     }
 
     private string Page => $"/s/lotus/buy/{_plan}?gift=1";
@@ -119,6 +121,54 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-bought]")));
         Assert.EndsWith("/gift/GIFT-CODE", cut.FindComponent<GiftLinkPanel>().Instance.Link);
         Assert.DoesNotContain("GIFT-CODE", cut.Markup);
+    }
+
+    [Fact]
+    public void AGiftLeftUnpaid_IsAwaitedForAMoment_ThenContinuedWithItsWords()
+    {
+        var begun = Gift();
+        Sells(begun);
+        var cut = Draw(Offer());
+        Type(cut, "Оля", "З днем народження");
+        cut.Find(".mp-foot .mp-buy").Click();
+        Now(begun);
+        cut.InvokeAsync(_return.Tell);
+        cut.WaitForAssertion(() => Assert.Equal(1, _clock.Waits));
+        Assert.NotEmpty(cut.FindAll("[data-testid=gift-paying]"));
+
+        _clock.Run();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]")));
+        Assert.Equal("Оля", cut.Find("[name=gift-recipient]").GetAttribute("value"));
+        cut.Find(".mp-foot .mp-buy").Click();
+        Assert.Equal([Page, Page], _web);
+        _client.ReceivedWithAnyArgs(1).BuyAsGiftAsync(default, default!, default, default!, default, default);
+    }
+
+    [Fact]
+    public async Task AGiftPaidAfterTheWaitHasEnded_IsReadyOnTheNextReturn_AndOneStillUnpaidStaysToBeContinued()
+    {
+        var begun = Gift();
+        Sells(begun);
+        var cut = Draw(Offer());
+        Type(cut, "Оля", "З днем народження");
+        cut.Find(".mp-foot .mp-buy").Click();
+        Now(begun);
+        _ = cut.InvokeAsync(_return.Tell);
+        cut.WaitForAssertion(() => Assert.Equal(1, _clock.Waits));
+        _clock.Run();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]")));
+        _client.ClearReceivedCalls();
+
+        await cut.InvokeAsync(_return.Tell);
+        _ = _client.Received(1).GetGiftAsync(_actor, "lotus", _plan, begun.Purchase.Id, Arg.Any<CancellationToken>());
+        Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]"));
+        Assert.Empty(cut.FindAll("[data-testid=gift-paying]"));
+
+        Now(begun with { Purchase = begun.Purchase with { Status = "Completed" }, CardBegun = false, Code = "GIFT-CODE", ValidUntilUtc = Now().AddMonths(6) });
+        _ = cut.InvokeAsync(_return.Tell);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-bought]")));
     }
 
     [Theory]

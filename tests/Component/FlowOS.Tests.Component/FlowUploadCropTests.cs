@@ -296,6 +296,29 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     // express: it asked for `OnUpload` unconditionally, so it warned the crop-only callers about a callback
     // they must NOT wire while saying nothing about `OnCropped`, which they must. An unwired destination is
     // a trigger that opens a picker and drops the file — #2666 and #3033 both wore that shape.
+    // #14115 — the photo of a story stays in the browser: nothing but its name crosses the circuit.
+    [Fact]
+    public void AKeptPhoto_IsNotSentToTheServer()
+    {
+        JSInterop.Setup<string?>("flowosCrop.keep", _ => true).SetResult("kept");
+        var kept = 0;
+        var cropped = 0;
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.CropShape, CropShape.Story)
+            .Add(c => c.KeepAs, "story-1.1")
+            .Add(c => c.OnKept, () => kept++)
+            .Add(c => c.OnCropped, _ => cropped++));
+        Pick(cut);
+
+        cut.FindAll(".fu-crop-acts button")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, kept));
+        Assert.Equal(0, cropped);
+        Assert.Equal("story-1.1", Assert.Single(JSInterop.Invocations["flowosCrop.keep"]).Arguments[1]);
+        Assert.Empty(JSInterop.Invocations["flowosCrop.apply"]);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(CropShape.Square)]
@@ -328,6 +351,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     [InlineData(CropShape.Square, "1")]
     [InlineData(CropShape.Wide, "16 / 9")]
     [InlineData(CropShape.Portrait, "3 / 4")]
+    [InlineData(CropShape.Story, "9 / 16")]
     [InlineData(CropShape.Free, null)]
     public void TheStageDeclaresTheDestinationsAspect_SoFramingAndResultAreTheSamePicture(CropShape shape, string? expected)
     {

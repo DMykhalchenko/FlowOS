@@ -29,6 +29,7 @@ public sealed class ConversationsDbContext : DbContext
 
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<MessageReport> MessageReports => Set<MessageReport>();
     public DbSet<UserMessageTemplate> UserMessageTemplates => Set<UserMessageTemplate>();
     public DbSet<TeamConversation> TeamConversations => Set<TeamConversation>();
     public DbSet<TeamMessage> TeamMessages => Set<TeamMessage>();
@@ -61,6 +62,8 @@ public sealed class ConversationsDbContext : DbContext
             b.Property(c => c.ReadUpToB).HasColumnName("read_up_to_b");
             b.Property(c => c.ErasedA).HasColumnName("erased_a");
             b.Property(c => c.ErasedB).HasColumnName("erased_b");
+            b.Property(c => c.BlockedAtA).HasColumnName("blocked_at_a");
+            b.Property(c => c.BlockedAtB).HasColumnName("blocked_at_b");
             b.Property(c => c.SupportClosedAt).HasColumnName("support_closed_at");
             b.Property(c => c.SupportTaskNumber).HasColumnName("support_task_number");
 
@@ -71,6 +74,25 @@ public sealed class ConversationsDbContext : DbContext
             b.HasIndex(c => new { c.PartyA, c.PartyB }).IsUnique().HasDatabaseName(PairIndexName);
             // «The conversations this party is in» is asked from either side of the pair; the unique index serves side A.
             b.HasIndex(c => c.PartyB).HasDatabaseName("ix_conversations_party_b");
+        });
+
+        builder.Entity<MessageReport>(b =>
+        {
+            b.ToTable("message_reports", "conversations");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id).HasConversion(id => id.Value, raw => new MessageReportId(raw)).HasColumnName("id");
+            b.Property(r => r.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(r => r.ConversationId).HasConversion(id => id.Value, raw => new ConversationId(raw)).HasColumnName("conversation_id");
+            b.Property(r => r.MessageId).HasConversion(id => id!.Value.Value, raw => new MessageId(raw)).HasColumnName("message_id");
+            b.Property(r => r.Reported).HasConversion(PartyColumn.Converter).HasColumnName("reported").HasMaxLength(PartyColumn.MaxLength);
+            // By name, so a reason appended later never relabels a row.
+            b.Property(r => r.Reason).HasConversion<string>().HasMaxLength(32).HasColumnName("reason");
+            b.Property(r => r.SupportThreadId).HasConversion(id => id.Value, raw => new ConversationId(raw)).HasColumnName("support_thread_id");
+            b.Property(r => r.SupportMessageId).HasConversion(id => id.Value, raw => new MessageId(raw)).HasColumnName("support_message_id");
+            b.Property(r => r.CreatedAt).HasColumnName("created_at");
+
+            b.HasIndex(r => new { r.SupportThreadId, r.CreatedAt }).HasDatabaseName("ix_message_reports_support_thread");
+            b.HasIndex(r => r.ActorId).HasDatabaseName("ix_message_reports_actor_id");
         });
 
         builder.Entity<UserMessageTemplate>(b =>

@@ -65,6 +65,8 @@ internal sealed class FakeConversationRepository : IConversationRepository
     private readonly List<Message> _messages = [];
     private readonly List<Conversation> _pendingConversations = [];
     private readonly List<Message> _pendingMessages = [];
+    private readonly List<MessageReport> _reports = [];
+    private readonly List<MessageReport> _pendingReports = [];
 
     /// <summary>When set, the NEXT save stores this conversation as the winner of the race and refuses the pending pair.</summary>
     public Conversation? WinnerOfTheNextRace { get; set; }
@@ -77,6 +79,8 @@ internal sealed class FakeConversationRepository : IConversationRepository
     public IReadOnlyList<Conversation> StoredConversations => _conversations;
 
     public IReadOnlyList<Message> StoredMessages => _messages;
+
+    public IReadOnlyList<MessageReport> StoredReports => _reports;
 
     public Task<Conversation?> FindByPairAsync(ConversationParty one, ConversationParty other, CancellationToken cancellationToken) =>
         Task.FromResult(_conversations.FirstOrDefault(c => c.Includes(one) && c.Includes(other)));
@@ -184,6 +188,27 @@ internal sealed class FakeConversationRepository : IConversationRepository
     public Task<bool> HasMessageOfKindAsync(ConversationId id, MessageKind kind, CancellationToken cancellationToken) =>
         Task.FromResult(_messages.Any(m => m.ConversationId == id && m.Kind == kind));
 
+    public Task<Message?> FindMessageAsync(ConversationId conversation, MessageId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_messages.FirstOrDefault(m => m.Id == id && m.ConversationId == conversation));
+
+    public Task AddReportAsync(MessageReport report, CancellationToken cancellationToken)
+    {
+        _pendingReports.Add(report);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyDictionary<ConversationId, MessageReport>> GetNewestReportsAsync(IReadOnlyCollection<ConversationId> supportThreads, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<ConversationId, MessageReport>>(_reports
+            .Where(r => supportThreads.Contains(r.SupportThreadId))
+            .GroupBy(r => r.SupportThreadId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id.Value).First()));
+
+    public Task<IReadOnlyList<MessageReport>> GetReportsByAsync(PlatformActorId person, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MessageReport>>([.. _reports.Where(r => r.ActorId == person).OrderBy(r => r.CreatedAt)]);
+
+    public Task<int> RemoveReportsByAsync(PlatformActorId person, CancellationToken cancellationToken) =>
+        Task.FromResult(_reports.RemoveAll(r => r.ActorId == person));
+
     public Task AddAsync(Conversation conversation, CancellationToken cancellationToken)
     {
         _pendingConversations.Add(conversation);
@@ -206,6 +231,7 @@ internal sealed class FakeConversationRepository : IConversationRepository
             _conversations.Add(winner);
             _pendingConversations.Clear();
             _pendingMessages.Clear();
+            _pendingReports.Clear();
             throw new ConversationPairAlreadyExistsException();
         }
 
@@ -225,6 +251,8 @@ internal sealed class FakeConversationRepository : IConversationRepository
 
         _conversations.AddRange(_pendingConversations);
         _messages.AddRange(_pendingMessages);
+        _reports.AddRange(_pendingReports);
+        _pendingReports.Clear();
         _pendingConversations.Clear();
         _pendingMessages.Clear();
         return Task.CompletedTask;

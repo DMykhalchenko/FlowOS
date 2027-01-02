@@ -10,8 +10,8 @@ namespace FlowOS.Web.Scheduling;
 // #13836 — a class the person has not booked, for a caller that is not a page (the first-party API). It asks what EventDetail asks and walks the rules of its dock (RefreshDock, PayTimings);
 // each client opens its own scope per call (ADR-0014). The refusals are the booking's own: this only says beforehand what it would answer.
 internal sealed class OpenClassClient(
-    IEventDetailClient events, IEventAccessClient access, IFamilyBookingClient families, IBookingContactClient contacts, ITelegramConnectClient telegram,
-    TimeProvider clock, ILogger<OpenClassClient> logger) : IOpenClassClient
+    IEventDetailClient events, IEventAccessClient access, IBookingContactClient contacts, ITelegramConnectClient telegram,
+    ClassSeriesDates series, TimeProvider clock, ILogger<OpenClassClient> logger) : IOpenClassClient
 {
     public async Task<OpenClassDto?> GetAsync(PlatformActorId actor, Guid slotId, CancellationToken cancellationToken)
     {
@@ -30,7 +30,8 @@ internal sealed class OpenClassClient(
             model.Disciplines, model.IsIndividual, model.Capacity, model.IsHybrid ? model.HallBooked : model.Booked, model.PriceKopecks,
             FreeCancelUntilUtc: model.CancellationWindow > TimeSpan.Zero ? model.StartUtc - model.CancellationWindow : null,
             Offer: offer is null ? null : new OpenClassOffer(offer.EntryId, offer.ExpiresAtUtc),
-            MeetingProvider: model.IsHybrid ? model.MeetingProvider : null);
+            MeetingProvider: model.IsHybrid ? model.MeetingProvider : null,
+            SeriesDates: await series.ReadAsync(slotId, booked: false, cancellationToken).ConfigureAwait(false));
 
         // What a place costs is also said to a person who waits for one, and to one who is offered one.
         if (queued is not null)
@@ -76,9 +77,7 @@ internal sealed class OpenClassClient(
         if (model.IsFull)
             return Plain(model.IsIndividual ? OpenClassAction.None : OpenClassAction.Queue);
 
-        return Plain(await families.GetAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null
-            ? OpenClassAction.BookOnWeb
-            : OpenClassAction.Book);
+        return Plain(OpenClassAction.Book);
 
         static (OpenClassAction, StudentQueuedEntryDto?, StudentSeatOfferDto?) Plain(OpenClassAction action) => (action, null, null);
     }

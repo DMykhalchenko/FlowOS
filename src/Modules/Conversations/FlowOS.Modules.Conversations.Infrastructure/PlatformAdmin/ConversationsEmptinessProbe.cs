@@ -41,6 +41,10 @@ public sealed class ConversationsEmptinessProbe : IEmptinessProbe
         if (await _db.TeamChatSettings.AnyAsync(s => s.ActorId == actorId, cancellationToken).ConfigureAwait(false))
             return ProbeAnswer.NonZero;
 
+        // The complaints the person sent (#14135) go with their erasure.
+        if (await _db.MessageReports.AnyAsync(r => r.ActorId == actorId, cancellationToken).ConfigureAwait(false))
+            return ProbeAnswer.NonZero;
+
         var party = await _db.Conversations
             .AnyAsync(c => (c.PartyA == person && !c.ErasedA) || (c.PartyB == person && !c.ErasedB), cancellationToken)
             .ConfigureAwait(false);

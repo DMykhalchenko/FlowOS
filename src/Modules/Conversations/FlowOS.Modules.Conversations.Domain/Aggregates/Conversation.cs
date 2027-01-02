@@ -50,6 +50,14 @@ public sealed class Conversation : IHasDomainEvents
 
     public bool ErasedB { get; private set; }
 
+    /// <summary>
+    /// When party A stopped the messages of party B (#14135), or null. One mark per party, like the read mark: each side blocks for itself, and
+    /// taking one off never takes off the other. It stops messages only — bookings and the notices about them are not this module's.
+    /// </summary>
+    public DateTimeOffset? BlockedAtA { get; private set; }
+
+    public DateTimeOffset? BlockedAtB { get; private set; }
+
     /// <summary>Once either party is erased the conversation is read-only for good.</summary>
     public bool IsReadOnly => ErasedA || ErasedB;
 
@@ -64,6 +72,10 @@ public sealed class Conversation : IHasDomainEvents
 
     public bool IsErased(ConversationParty party) =>
         party == PartyA ? ErasedA : party == PartyB && ErasedB;
+
+    /// <summary>Whether <paramref name="party"/> itself stopped the other side's messages. False for a stranger.</summary>
+    public bool IsBlockedBy(ConversationParty party) =>
+        party == PartyA ? BlockedAtA is not null : party == PartyB && BlockedAtB is not null;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -125,9 +137,15 @@ public sealed class Conversation : IHasDomainEvents
         if ((basis == WriteBasis.Support) != IsSupport)
             throw new InvalidOperationException("conversations.basis_mismatch");
 
+        var recipient = onBehalfOf == PartyA ? PartyB : PartyA;
+        // Whoever blocked writes again only after taking the block off; the other side is told that the message did not arrive, and not why.
+        if (IsBlockedBy(onBehalfOf))
+            throw new InvalidOperationException("conversations.blocked_by_you");
+        if (IsBlockedBy(recipient))
+            throw new InvalidOperationException("conversations.not_delivered");
+
         var messageText = MessageText.Create(text);
 
-        var recipient = onBehalfOf == PartyA ? PartyB : PartyA;
         LastMessageAt = now;
         // D52-X41: the counterpart writing again reopens a thread an operator closed; the operator writing into it does not.
         if (IsSupport && !onBehalfOf.IsPlatform)
@@ -195,6 +213,32 @@ public sealed class Conversation : IHasDomainEvents
             ReadUpToB = readUpTo;
 
         _domainEvents.Add(new ConversationRead(Id, party, readUpTo, now));
+    }
+
+    /// <summary><paramref name="party"/> stops the messages of the other side (#14135). Idempotent: the first block keeps its time. Nobody blocks «Підтримка FlowOS».</summary>
+    public void Block(ConversationParty party, DateTimeOffset now)
+    {
+        if (!Includes(party))
+            throw new InvalidOperationException("conversations.not_a_participant");
+        if (IsSupport)
+            throw new InvalidOperationException("conversations.support_cannot_be_blocked");
+
+        if (party == PartyA)
+            BlockedAtA ??= now;
+        else
+            BlockedAtB ??= now;
+    }
+
+    /// <summary>Takes off the block <paramref name="party"/> set; a block of the other side stays. Idempotent.</summary>
+    public void Unblock(ConversationParty party)
+    {
+        if (!Includes(party))
+            throw new InvalidOperationException("conversations.not_a_participant");
+
+        if (party == PartyA)
+            BlockedAtA = null;
+        else
+            BlockedAtB = null;
     }
 
     /// <summary>One participant deleted their account (D24-Q7): the thread stays readable and takes no new message.</summary>

@@ -3615,7 +3615,7 @@
     <value>Запрошення для {0}</value>
   </data>
   <data name="Invite.Teacher.Calendar" xml:space="preserve">
-    <value>Її заняття — у вашому Календарі, запис у два дотики</value>
+    <value>Заняття викладача — у вашому Календарі, запис у два дотики</value>
   </data>
   <data name="Invite.Teacher.Write" xml:space="preserve">
     <value>Можете писати одне одному у FlowOS</value>
@@ -5337,6 +5337,9 @@
   </data>
   <data name="VenuelessBooking.NotFound" xml:space="preserve">
     <value>Такої події немає.</value>
+  </data>
+  <data name="VenuelessBooking.Cancelled" xml:space="preserve">
+    <value>Це заняття не відбудеться.</value>
   </data>
   <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
     <value>Ця подія вже почалася.</value>

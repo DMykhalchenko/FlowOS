@@ -7,6 +7,7 @@
         class="@CssClass"
         disabled="@Disabled"
         aria-label="@AriaLabel"
+        aria-expanded="@(AriaExpanded switch { true => "true", false => "false", _ => null })"
         @onclick="Click">
     @if (!string.IsNullOrWhiteSpace(Icon))
     {
@@ -16,6 +17,7 @@
     {
         <span class="flow-button-label">@Text</span>
     }
+    @ChildContent
 </button>
 
 @code {
@@ -25,9 +27,17 @@
     [Parameter]
     public string? Icon { get; set; }
 
+    /// <summary>What stands inside instead of an icon and a label: a row that opens a surface, with a picture and two lines (#14115, board EventCreated). Its look is the caller's <see cref="Class"/>.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     // D33-I5 — a button with only an icon is named here, in words, on the button; its icon is hidden.
     [Parameter]
     public string? AriaLabel { get; set; }
+
+    // #14115 — a button that opens a part of the page says whether it is open; null for every other button.
+    [Parameter]
+    public bool? AriaExpanded { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }

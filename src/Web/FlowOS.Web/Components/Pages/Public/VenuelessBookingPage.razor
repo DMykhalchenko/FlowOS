@@ -21,6 +21,7 @@
 @inject IEventDetailClient EventDetail
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IVenuelessBookingClient BookingClient
+@inject FlowOS.Web.PlatformServices.IAttributionReader AttributionReader
 @inject FlowOS.Web.Booking.NewsSwitchDefault NewsDefault
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
@@ -54,7 +55,7 @@
    title, the teacher, the time as a range, the place and its route, one action. A signed-in visitor books with no fields; a guest meets
    «Вже є акаунт? Увійти ›», the sheet of ways to sign in that returns here (the phone-and-code path of a guest is layer 3c-2). The
    confirmation, the not-found and the already-started states keep the page card. *@
-@if (_model is not null && (_state == BookState.Ready || _state == BookState.SignInRequired))
+@if (_model is not null && _state is BookState.Ready or BookState.SignInRequired or BookState.Cancelled)
 {
     <div class="vlb-sheet-page">
         <a class="vlb-sheet-scrim" href="@BackHref" aria-label="@Localizer["Detail.Close"]">
@@ -67,115 +68,129 @@
         <section class="vlb-sheet" aria-labelledby="vlb-sheet-title">
             <div class="vlb-sheet-grip" aria-hidden="true"></div>
             <a class="vlb-sheet-close" href="@BackHref" aria-label="@Localizer["Detail.Close"]">×</a>
+            @if (_state == BookState.Cancelled)
+            {
+                <p class="vlb-sheet-eyebrow">@Localizer["Detail.CancelledEyebrow"]</p>
+            }
             <h1 class="vlb-sheet-title" id="vlb-sheet-title">@_model.Title</h1>
             @if (!string.IsNullOrWhiteSpace(_model.InstructorDisplayName))
             {
-                <p class="vlb-sheet-sub vlb-teacher">@_model.InstructorDisplayName</p>
+                <p class="vlb-sheet-sub @(_state == BookState.Cancelled ? null : "vlb-teacher")">@_model.InstructorDisplayName</p>
             }
             <div class="vlb-sheet-when">
                 <span class="vlb-sheet-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm")</span>
                 <span class="vlb-sheet-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
-            @if (_model.IsOnline)
+            @if (_state == BookState.Cancelled)
             {
-                <p class="vlb-sheet-place">@Localizer["Detail.FactOnline"]</p>
+                <p class="vlb-sheet-off">@Localizer["VenuelessBooking.Cancelled"]</p>
+                <div class="vlb-sheet-keys">
+                    <a class="vlb-btn" href="@BackHref">@Localizer["Booking.Cancelled.Other"]</a>
+                </div>
             }
-            else if (PlaceText is { } place)
+            else
             {
-                <p class="vlb-sheet-place">@place@if (FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(place) is { } route)
-                {<text> · <a href="@route" target="_blank" rel="noopener noreferrer">@Localizer["VenuelessBooking.Route"]</a></text>}</p>
-            }
-
-            @* #7319 3e (EventBook, owner 28.10): the price, when one is set — the class is paid at the place, there is no payment step here. *@
-            @if (_model.PriceKopecks is > 0 and var kopecks)
-            {
-                <p class="vlb-sheet-price">@Localizer["VenuelessBooking.PriceAtPlace", PublicPriceDisplay.Format(kopecks)]</p>
-            }
-
-            @if (!string.IsNullOrWhiteSpace(_message))
-            {
-                <p class="@MessageClass" role="status">@_message</p>
-            }
-
-            <div class="vlb-sheet-keys">
-                @if (_model.IsFull)
+                if (_model.IsOnline)
                 {
-                    <p class="vlb-sheet-full">@Localizer["Feed.Full"]</p>
+                    <p class="vlb-sheet-place">@Localizer["Detail.FactOnline"]</p>
                 }
-                else if (_state == BookState.SignInRequired)
+                else if (PlaceText is { } place)
                 {
-                    @* #7319 3c-2 (EventBook, D52-S12): the guest's own path — name and phone, then the code from the SMS; the account is made at the door
-                       (`/public/events/book/register`), which signs the visitor in, books the seat and brings them back here with `?booked=`. *@
-                    @if (_guestStep == GuestStep.Phone)
+                    <p class="vlb-sheet-place">@place@if (FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(place) is { } route)
+                    {<text> · <a href="@route" target="_blank" rel="noopener noreferrer">@Localizer["VenuelessBooking.Route"]</a></text>}</p>
+                }
+
+                @* #7319 3e (EventBook, owner 28.10): the price, when one is set — the class is paid at the place, there is no payment step here. *@
+                if (_model.PriceKopecks is > 0 and var kopecks)
+                {
+                    <p class="vlb-sheet-price">@Localizer["VenuelessBooking.PriceAtPlace", PublicPriceDisplay.Format(kopecks)]</p>
+                }
+
+                if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="@MessageClass" role="status">@_message</p>
+                }
+
+                <div class="vlb-sheet-keys">
+                    @if (_model.IsFull)
                     {
-                        <div class="vlb-guest">
-                            @if (_guestErrorKey is not null)
-                            {
-                                <div class="vlb-guest-error @(_guestErrorKey == "phone_claim_sent" ? "vlb-guest-error--info" : "")" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
-                                    <p>
-                                        @GuestErrorMessage
-                                        @if (GuestRefusalSignInUrl is { } refusalSignIn)
-                                        {
-                                            @(" ")<a href="@refusalSignIn">@Localizer["Booking.SignInCta"]</a>
-                                        }
-                                    </p>
+                        <p class="vlb-sheet-full">@Localizer["Feed.Full"]</p>
+                    }
+                    else if (_state == BookState.SignInRequired)
+                    {
+                        @* #7319 3c-2 (EventBook, D52-S12): the guest's own path — name and phone, then the code from the SMS; the account is made at the door
+                           (`/public/events/book/register`), which signs the visitor in, books the seat and brings them back here with `?booked=`. *@
+                        @if (_guestStep == GuestStep.Phone)
+                        {
+                            <div class="vlb-guest">
+                                @if (_guestErrorKey is not null)
+                                {
+                                    <div class="vlb-guest-error @(_guestErrorKey == "phone_claim_sent" ? "vlb-guest-error--info" : "")" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
+                                        <p>
+                                            @GuestErrorMessage
+                                            @if (GuestRefusalSignInUrl is { } refusalSignIn)
+                                            {
+                                                @(" ")<a href="@refusalSignIn">@Localizer["Booking.SignInCta"]</a>
+                                            }
+                                        </p>
+                                    </div>
+                                }
+                                <div class="vlb-guest-pair">
+                                    <FlowLineField Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text"
+                                                   Autocomplete="name" MaxLength="200" @bind-Value="_guestFullName" />
+                                    <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
+                                                   Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
                                 </div>
-                            }
-                            <div class="vlb-guest-pair">
-                                <FlowLineField Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text"
-                                               Autocomplete="name" MaxLength="200" @bind-Value="_guestFullName" />
-                                <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
-                                               Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
+                                <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
+                                    @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
+                                </button>
+                                @* D28, DEC-457: the teacher is followed only when this is on — on by default, and the visitor may turn it off. *@
+                                <div class="vlb-follow">
+                                    <span class="vlb-follow-tx">
+                                        <span class="vlb-follow-name">@Localizer["VenuelessBooking.FollowLabel"]</span>
+                                        <span class="vlb-follow-hint">@Localizer["VenuelessBooking.FollowHint"]</span>
+                                    </span>
+                                    <FlowSwitch Checked="FollowOn" aria-label="@Localizer["VenuelessBooking.FollowLabel"]" OnToggle="() => _newsChoice = !FollowOn" />
+                                </div>
+                                <button type="button" class="vlb-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
+                                    @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Sheet.Book"])
+                                </button>
+                                <p class="vlb-consent">@((MarkupString)Localizer["VenuelessBooking.ConsentLine", "/terms", "/privacy", TeacherWord].Value)<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" /></p>
                             </div>
-                            <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
-                                @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
-                            </button>
-                            @* D28, DEC-457: the teacher is followed only when this is on — on by default, and the visitor may turn it off. *@
-                            <div class="vlb-follow">
-                                <span class="vlb-follow-tx">
-                                    <span class="vlb-follow-name">@Localizer["VenuelessBooking.FollowLabel"]</span>
-                                    <span class="vlb-follow-hint">@Localizer["VenuelessBooking.FollowHint"]</span>
-                                </span>
-                                <FlowSwitch Checked="FollowOn" aria-label="@Localizer["VenuelessBooking.FollowLabel"]" OnToggle="() => _newsChoice = !FollowOn" />
-                            </div>
-                            <button type="button" class="vlb-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
-                                @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Sheet.Book"])
-                            </button>
-                            <p class="vlb-consent">@((MarkupString)Localizer["VenuelessBooking.ConsentLine", "/terms", "/privacy", TeacherWord].Value)<AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Sentence" /></p>
-                        </div>
+                        }
+                        else
+                        {
+                            <form method="post" action="/public/events/book/register" class="vlb-guest">
+                                <input type="hidden" name="SlotId" value="@SlotId" />
+                                <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
+                                @* A sign-in posts NO name (an empty one is how the door and this page tell it from a registration); still posted empty — the binder 400s a missing field. *@
+                                <input type="hidden" name="FullName" value="@(_guestStanding == PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
+                                <input type="hidden" name="FollowTeacher" value="@FlowOS.Web.Booking.NewsSwitch.Posted(_newsChoice, NewsDefault.On)" />
+                                <AdClickField Page="AdPage" />
+
+                                <p class="vlb-code-prompt">@CodeSentPrompt</p>
+                                @if (_guestErrorKey is not null)
+                                {
+                                    <div class="vlb-guest-error" role="alert"><p>@GuestErrorMessage</p></div>
+                                }
+                                <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
+                                               Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
+                                               @bind-Value="_guestCode" />
+                                <button type="submit" class="vlb-btn" disabled="@GuestCodeLocked">@Localizer["Booking.Guest.Confirm"]</button>
+                                <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
+                                <button type="button" class="vlb-back" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                            </form>
+                        }
                     }
                     else
                     {
-                        <form method="post" action="/public/events/book/register" class="vlb-guest">
-                            <input type="hidden" name="SlotId" value="@SlotId" />
-                            <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
-                            @* A sign-in posts NO name (an empty one is how the door and this page tell it from a registration); still posted empty — the binder 400s a missing field. *@
-                            <input type="hidden" name="FullName" value="@(_guestStanding == PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
-                            <input type="hidden" name="FollowTeacher" value="@FlowOS.Web.Booking.NewsSwitch.Posted(_newsChoice, NewsDefault.On)" />
-                            <AdClickField Page="AdPage" />
-
-                            <p class="vlb-code-prompt">@CodeSentPrompt</p>
-                            @if (_guestErrorKey is not null)
-                            {
-                                <div class="vlb-guest-error" role="alert"><p>@GuestErrorMessage</p></div>
-                            }
-                            <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
-                                           Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
-                                           @bind-Value="_guestCode" />
-                            <button type="submit" class="vlb-btn" disabled="@GuestCodeLocked">@Localizer["Booking.Guest.Confirm"]</button>
-                            <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
-                            <button type="button" class="vlb-back" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
-                        </form>
+                        <AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Alone" />
+                        <button type="button" class="vlb-btn" disabled="@_isBooking" @onclick="ConfirmAsync">
+                            @(_isBooking ? Localizer["VenuelessBooking.Booking"].Value : Localizer["VenuelessBooking.Confirm"].Value)
+                        </button>
                     }
-                }
-                else
-                {
-                    <AdPrivacyLink Page="AdPage" Place="AdPrivacyPlace.Alone" />
-                    <button type="button" class="vlb-btn" disabled="@_isBooking" @onclick="ConfirmAsync">
-                        @(_isBooking ? Localizer["VenuelessBooking.Booking"].Value : Localizer["VenuelessBooking.Confirm"].Value)
-                    </button>
-                }
-            </div>
+                </div>
+            }
         </section>
 
         @if (_waysOpen)
@@ -411,7 +426,7 @@ else
         }
     }
 
-    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, SignInRequired, Success }
+    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Cancelled, SignInRequired, Success }
 
     private BookState _state = BookState.Loading;
     private bool _waysOpen;
@@ -456,7 +471,14 @@ else
 
         _model = model;
 
-        if (model.EndUtc <= DateTimeOffset.UtcNow)
+        // #14158 (board EventBookCancelled): the link outlives the class. A cancelled one says so; any other status that takes no booking is not named to a holder of the link.
+        if (model.Status != nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen))
+        {
+            _state = model.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled) ? BookState.Cancelled : BookState.NotFound;
+            return;
+        }
+
+        if (model.StartUtc <= Time.GetUtcNow())
         {
             _state = BookState.AlreadyStarted;
             return;
@@ -522,7 +544,8 @@ else
         _message = null;
         try
         {
-            var booking = await BookingClient.BookAsync(SlotId, actorId.Value, BookingAuthor.Person, attribution: null, CancellationToken.None);
+            var booking = await BookingClient.BookAsync(SlotId, actorId.Value, BookingAuthor.Person, await AttributionReader.ReadFirstAsync(), CancellationToken.None,
+                lastTouch: await AttributionReader.ReadLastAsync());
             await AdConversions.BookedAsync(SlotId, booking.Id);
             _state = BookState.Success;
         }

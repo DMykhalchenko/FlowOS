@@ -35,6 +35,42 @@ public sealed class HttpConversationsClientTests
         Assert.Equal(ConversationsResultKind.NotFound, missing.Kind);
     }
 
+    [Fact]
+    public async Task ABlock_IsPut_AndTakenOffByDelete()
+    {
+        var asked = new List<string>();
+        var server = new ScriptedServer(request =>
+        {
+            asked.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+
+        Assert.Equal(ConversationsResultKind.Success, (await Build(server).SetBlockedAsync(Me, null, Id, true, CancellationToken.None)).Kind);
+        Assert.Equal(ConversationsResultKind.Success, (await Build(server).SetBlockedAsync(Me, null, Id, false, CancellationToken.None)).Kind);
+
+        Assert.Equal([$"PUT /api/me/conversations/{Id}/block", $"DELETE /api/me/conversations/{Id}/block"], asked);
+    }
+
+    [Fact]
+    public async Task AComplaint_CarriesTheReasonByName_AndAnswersTheSupportConversation()
+    {
+        var (message, thread) = (Guid.NewGuid(), Guid.NewGuid());
+        string? asked = null, body = null;
+        var server = new ScriptedServer(request =>
+        {
+            asked = $"{request.Method} {request.RequestUri!.PathAndQuery}";
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{{\"id\":\"{thread}\"}}", System.Text.Encoding.UTF8, "application/json") };
+        });
+
+        var sent = await Build(server).ReportAsync(Me, null, Id, message, FlowOS.Modules.Conversations.Domain.ValueObjects.MessageReportReason.Threat, "again", CancellationToken.None);
+
+        Assert.Equal((ConversationsResultKind.Success, thread), (sent.Kind, sent.Value));
+        Assert.Equal($"POST /api/me/conversations/{Id}/reports", asked);
+        using var json = JsonDocument.Parse(body!);
+        Assert.Equal((message, "Threat", "again"), (json.RootElement.GetProperty("messageId").GetGuid(), json.RootElement.GetProperty("reason").GetString(), json.RootElement.GetProperty("details").GetString()));
+    }
+
     // The shell opens the web for this one; the screen must not take it for a refusal it can say in words.
     [Fact]
     public async Task AConversationOfTheWeb_IsAFailureWithItsOwnWord()

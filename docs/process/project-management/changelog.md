@@ -4,8 +4,8 @@ Trace ID: TRC-PROC-RELEASE-WINDOW-001
 
 ## Purpose
 
-Users should learn what changed without reading an engineering feed. Each weekly release window
-(`release-windows.md`) publishes one changelog: short, user-facing sentences, grouped by who they matter to.
+Users should learn what changed without reading an engineering feed. Each week
+of releases (`release-windows.md` → *Work that repeats weekly*) publishes one changelog: short, user-facing sentences, grouped by who they matter to.
 This document fixes **what an entry is, where it comes from, and where it lives**. The page that shows it
 is `docs/ui/pages/whats-new/spec.md`; the notification that points at it is #6976.
 
@@ -51,8 +51,8 @@ generator reads the line wherever it appears in the body.
 
 ## Where it lives
 
-One file per window: `docs/changelog/<YYYY>-W<WW>.md`, where the window id is the **ISO week of the
-Thursday** the window promotes on.
+One file per window: `docs/changelog/<YYYY>-W<WW>.md`, where the id is the **ISO week** the changes reached
+production in.
 
 ```markdown
 # 2026-W41
@@ -81,12 +81,11 @@ Thursday** the window promotes on.
 2. **Review.** The file goes through an ordinary PR. A human reads every sentence: the tool selects, a
    person decides what a user should read.
 3. **Published** means **the file is in `main` and in the deployed image**. Staging shows it on merge;
-   production shows it when the window's image is promoted. Nothing publishes it separately.
-4. **Announce.** When the window closes, the release marker raises `ReleaseNotePublished` (#6976), whose
+   production shows it with the next release. Nothing publishes it separately.
+4. **Announce.** When the week's first release carries the file, the release marker raises `ReleaseNotePublished` (#6976), whose
    payload carries the **released issue numbers** of the window so a consumer does not re-parse the file.
 
 ## What this does not decide
 
 - Whether a user may hide or filter by audience beyond the page's own filter — see the page spec.
-- Releases made outside a window (a hotfix): they are entries of the window in which they are promoted.
 - The in-app notification text and its audience scoping — #6976.

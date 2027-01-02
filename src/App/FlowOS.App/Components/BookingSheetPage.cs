@@ -57,6 +57,9 @@ public abstract class BookingSheetPage : SheetPage
         await ReloadListAsync();
     }
 
+    // Another date of the series takes the place of this class in the history, so closing it leads to the list.
+    protected void ShowDate(Guid slot) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("event", slot), replace: true);
+
     // A class was paid or booked on the web, or nothing at all: only the server knows.
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {

@@ -223,6 +223,7 @@ public sealed class DataExportPackageAssembler
             with = new { kind = c.Counterpart.Kind.ToString(), id = c.Counterpart.Id },
             started_at = c.StartedAt,
             read_only = c.IsReadOnly,
+            blocked_by_me = c.IsBlockedByPerson,
         }),
         messages = export.Messages.Select(m => new
         {
@@ -239,6 +240,14 @@ public sealed class DataExportPackageAssembler
             on_behalf_of_space = m.OnBehalfOfSpace,
             text = m.Text,
             sent_at = m.SentAt,
+        }),
+        reports = (export.Reports ?? []).Select(r => new
+        {
+            conversation_id = r.ConversationId.Value,
+            message_id = r.MessageId?.Value,
+            about = new { kind = r.Reported.Kind.ToString(), id = r.Reported.Id },
+            reason = r.Reason.ToString(),
+            sent_at = r.CreatedAt,
         }),
         templates = export.Templates.Select(t => new
         {

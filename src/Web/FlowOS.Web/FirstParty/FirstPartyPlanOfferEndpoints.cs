@@ -6,7 +6,7 @@ using FlowOS.Web.Memberships;
 
 namespace FlowOS.Web.FirstParty;
 
-// Buying a plan of a space in the shell (#14003). The buyer is the token's, and a purchase of anybody else is never read. A card is paid on the site's page.
+// Buying a plan of a space in the shell (#14003). The buyer is the token's, and a purchase of anybody else is never read. A card is taken on the provider's page.
 internal static class FirstPartyPlanOfferEndpoints
 {
     private const string Route = "/api/me/studios/{slug}/plans/{planId:guid}";
@@ -15,6 +15,7 @@ internal static class FirstPartyPlanOfferEndpoints
     {
         app.MapGet(Route, ReadAsync).AllowAnonymous();
         app.MapPost(Route + "/purchase", BuyAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost(Route + "/card", PayByCardAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost(Route + "/gift", BuyGiftAsync).AllowAnonymous().DisableAntiforgery();
         app.MapGet(Route + "/gift/{purchaseId:guid}", ReadGiftAsync).AllowAnonymous();
     }
@@ -36,6 +37,24 @@ internal static class FirstPartyPlanOfferEndpoints
         try
         {
             return Answer(await offers.BuyAtTheSpaceAsync(caller.ActorId, slug, planId, http.RequestAborted));
+        }
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
+        {
+            return FirstPartyApiEndpoints.Refused(e.Message, StatusCodes.Status409Conflict);
+        }
+    }
+
+    // #14114 — the address the card is taken at is answered, never followed here.
+    private static async Task<IResult> PayByCardAsync(
+        string slug, Guid planId, HttpContext http, ResolveFirstPartyCallerHandler callers, IPlanOfferClient offers, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+
+        try
+        {
+            return Answer(await offers.PayByCardAsync(caller.ActorId, slug, planId, http.RequestAborted));
         }
         catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
         {

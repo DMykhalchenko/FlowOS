@@ -34,6 +34,13 @@ public sealed record PlanAttemptDto(
     // The money landed and the membership is not given yet: there is nothing left to pay.
     bool Paid = false);
 
+/// <summary>#14114 — the payment provider's page of a purchase. No address = the money has landed already and nothing is left to pay.</summary>
+public sealed record PlanCheckoutDto(string? PayUrl)
+{
+    // A record writes out every member, and whoever holds the address can open the payment: it must not reach a log.
+    public override string ToString() => nameof(PlanCheckoutDto);
+}
+
 /// <summary>#14033 — a gift the person buys: the purchase with its words, and once the money landed the gift itself.</summary>
 public sealed record PlanGiftDto(
     MembershipPurchaseDto Purchase,

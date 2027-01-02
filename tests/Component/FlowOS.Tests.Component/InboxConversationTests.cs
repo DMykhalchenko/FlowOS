@@ -1386,6 +1386,18 @@ public sealed class InboxConversationTests : FlowOSTestContext
             return Task.FromResult(SendResult ?? ConversationsResult<Guid>.Success(Guid.NewGuid()));
         }
 
+        public List<(Guid? Space, bool Blocked)> Blocks { get; } = [];
+
+        public Task<ConversationsResult<Guid>> ReportAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, FlowOS.Modules.Conversations.Domain.ValueObjects.MessageReportReason reason, string? details, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
+        public Task<ConversationsResult<bool>> SetBlockedAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken)
+        {
+            Blocks.Add((actingForSpaceId, blocked));
+            return Task.FromResult(ConversationsResult<bool>.Success(true));
+        }
+
         public Task<ConversationsResult<bool>> MarkReadAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken)
         {
             Marks.Add((actingForSpaceId, readUpTo));

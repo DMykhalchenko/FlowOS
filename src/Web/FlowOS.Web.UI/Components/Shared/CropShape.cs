@@ -17,7 +17,10 @@ public enum CropShape
 
     /// 3:4, the portrait frame of the profile hero — the cover of the gallery (DEC-177, boards GalleryEditCrop, DeskGalleryEditCrop). A fixed frame with a
     /// thirds grid; the photo moves behind it, as for the other fixed shapes.
-    Portrait
+    Portrait,
+
+    /// 9:16, the frame of a story (#14115, board EventStoryPhoto), with the same thirds grid.
+    Story
 }
 
 /// The result of a crop: bytes that never existed as a file on disk.

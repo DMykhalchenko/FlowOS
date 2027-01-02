@@ -92,7 +92,11 @@
                                         <span class="si-main">
                                             <span class="si-who">@row.Who.Name</span>
                                             <span class="si-meta">
-                                                @Localizer[KindKey(row.Who)]<span class="si-sep" aria-hidden="true">·</span>@AgeText(row.LastAt)<span class="si-sep" aria-hidden="true">·</span><span class="@StateClass(row.State)">@Localizer[StateKey(row.State)]</span>
+                                                @Localizer[KindKey(row.Who)]<span class="si-sep" aria-hidden="true">·</span>@if (row.LastIsReport)
+                                                {
+                                                    @Localizer[row.ReportedText is null ? "SupportInbox.ReportKindOther" : "SupportInbox.ReportKind"]<span class="si-sep" aria-hidden="true">·</span>
+                                                }
+                                                @AgeText(row.LastAt)<span class="si-sep" aria-hidden="true">·</span><span class="@StateClass(row.State)">@Localizer[StateKey(row.State)]</span>
                                             </span>
                                         </span>
                                         <span class="si-msg">@LastLine(row)</span>
@@ -113,7 +117,7 @@
                 <Card>
                     @if (_detail is { } thread)
                     {
-                        <PlatformCard Eyebrow="@Eyebrow(thread)" Title="@thread.Who.Name">
+                        <PlatformCard Eyebrow="@Eyebrow(thread)" EyebrowAlert="@(FreshComplaint is not null)" Title="@thread.Who.Name">
                             <Before>
                                 <button type="button" class="si-panel-back" @onclick="Unpick">
                                     <FlowIcon Name="chevron-left" Size="16" />@Localizer["SupportInbox.PanelBack"]
@@ -135,6 +139,16 @@
                                             }
                                         </dd>
                                     </div>
+                                    @if (thread.Complaint is { } complaint)
+                                    {
+                                        <div class="si-fact">
+                                            <dt>@Localizer["SupportInbox.FactReport"]</dt>
+                                            <dd>
+                                                @Shared["ChatReport.Reason." + complaint.Reason] · @complaint.About.Name
+                                                <small>@Localizer[IsOfPeople(thread, complaint) ? "SupportInbox.ReportOfPeople" : "SupportInbox.ReportOfSpace"] · @AgeText(complaint.At)</small>
+                                            </dd>
+                                        </div>
+                                    }
                                     @if (thread.Feedback is { } report)
                                     {
                                         <div class="si-fact">
@@ -166,6 +180,14 @@
                                     }
                                 </dl>
 
+                                @if (thread.Complaint is { NamesMessage: true } about)
+                                {
+                                    <div class="si-line si-reported">
+                                        <div class="si-bubble"><b class="si-bubble-of">@string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.ReportMessageOf"], about.About.Name)</b>@(about.Text ?? Localizer["SupportInbox.ReportNoText"].Value)</div>
+                                        <span class="si-cap">@Localizer["SupportInbox.ReportOnlyThis"]</span>
+                                    </div>
+                                }
+
                                 <ol class="si-thread" aria-label="@Localizer["SupportInbox.ThreadName"]">
                                     @foreach (var line in thread.Lines)
                                     {
@@ -196,7 +218,7 @@
                                     <FlowFieldError Id="si-reason-err" Text="@(_reasonTried && NoReason ? Localizer["Platform.Reason.Missing"].Value : null)" />
                                     <small class="si-reason-hint">@Localizer["SupportInbox.ReasonHint"]</small>
                                 </div>
-                                <p class="si-note">@Localizer["SupportInbox.Note"]</p>
+                                <p class="si-note">@Localizer[thread.Complaint is null ? "SupportInbox.Note" : "SupportInbox.ReportNote"]</p>
 
                                 @if (_editingTask)
                                 {
@@ -317,7 +339,8 @@
         ? _inbox.Items
         : [.. _inbox.Items.Where(i =>
             i.Who.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            || i.LastText.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+            || i.LastText.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || i.ReportedText?.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase) == true)];
 
     private async Task SetFilterAsync(SupportInboxFilter filter)
     {
@@ -490,10 +513,18 @@
         state is SupportThreadState.New or SupportThreadState.Waiting ? "si-status-new" : "si-status-wip";
 
     private string LastLine(SupportInboxItem row) =>
-        row.LastFromPlatform ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.LastYou"], row.LastText) : row.LastText;
+        row.ReportedText is { } reported ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.ReportLast"], reported)
+        : row.LastFromPlatform ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.LastYou"], row.LastText) : row.LastText;
 
-    private string Eyebrow(SupportThreadDetail thread) =>
-        string.Format(CultureInfo.CurrentCulture, "{0} · {1}", Localizer[KindKey(thread.Who)], Localizer[StateKey(thread.State)]);
+    // The open thread's last word is a complaint: once answered, or once the person writes about something else, the card is an ordinary one again and only the fact stays.
+    private SupportInboxItem? FreshComplaint => _inbox.Items.FirstOrDefault(i => i.Id == _selectedId && i.LastIsReport);
+
+    private static bool IsOfPeople(SupportThreadDetail thread, SupportThreadComplaint complaint) =>
+        thread.Who.Kind == ConversationPartyKind.Person && complaint.About.Kind == ConversationPartyKind.Person;
+
+    private string Eyebrow(SupportThreadDetail thread) => FreshComplaint is { } fresh
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.ReportEyebrow"], Localizer[StateKey(thread.State)].Value + " · " + AgeText(fresh.LastAt))
+        : string.Format(CultureInfo.CurrentCulture, "{0} · {1}", Localizer[KindKey(thread.Who)], Localizer[StateKey(thread.State)]);
 
     private string OperatorLine => string.IsNullOrWhiteSpace(_operatorName)
         ? Localizer["SupportInbox.PlatformName"]

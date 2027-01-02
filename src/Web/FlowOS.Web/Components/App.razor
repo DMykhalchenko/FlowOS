@@ -150,8 +150,9 @@
         @* #5619 — same reason as install-prompt.js above: reads consent.js's decided-state before
            PasskeyPrompt.razor reveals itself, so the two bottom-anchored banners never stack. *@
         <script src="js/passkey-prompt.js?v=@FlowOS.Web.AssetVersion.OfScript("passkey-prompt")"></script>
-        @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
+        @* #3078 — before photo-crop.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
         <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.OfScript("crop-geometry")"></script>
+        <script src="js/photo-crop.js?v=@FlowOS.Web.AssetVersion.OfScript("photo-crop")"></script>
         @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@
         <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.OfScript("dialog")"></script>
         @* #5322 — the sign-in door's remembered number. ORDERED BEFORE phone-format.js and that is the

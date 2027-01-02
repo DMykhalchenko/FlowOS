@@ -141,6 +141,29 @@ public sealed class ShellConnectionTests
         Assert.Equal(0, _returns);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void AShortDropRightAfterTheReturn_DoesNotCancelWhatIsStillToBeRead(int alreadyRead)
+    {
+        _network.Gone();
+        var connection = Start();
+        _network.Gone(false);
+        for (var i = 0; i < alreadyRead; i++)
+            _clock.Tick();
+
+        _network.Gone();
+        _network.Gone(false);
+
+        Assert.False(connection.IsLost);
+        Assert.True(connection.IsReturning);
+        Assert.Equal(ShellConnection.ReadAgainAfter[0], _clock.Due);
+        _clock.Tick();
+        _clock.Tick();
+        Assert.Equal(alreadyRead + 2, _returns);
+        Assert.False(connection.IsReturning);
+    }
+
     [Fact]
     public void AChangeThePhoneDidNotTell_IsFoundWhenAsked()
     {

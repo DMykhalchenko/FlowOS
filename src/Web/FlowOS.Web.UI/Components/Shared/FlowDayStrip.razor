@@ -1,0 +1,35 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+
+@* #14115 (board EventQuick) — one day chosen from a week: the name of the day over its number in seven equal parts, a 1 px line under the row and the 2 px --take line under the chosen one, as in FlowSegmented's form
+   toggle. A day before First is unavailable, not hidden. The caller owns the days and the choice. *@
+<div class="flow-daystrip" role="radiogroup" aria-labelledby="@LabelledBy">
+    @foreach (var day in Days)
+    {
+        var d = day;
+        var on = Selected == d;
+        <button type="button" role="radio" class="@DayClass(d, on)" aria-checked="@(on ? "true" : "false")" aria-label="@d.ToString("D", CultureInfo.CurrentUICulture)"
+                disabled="@(d < First)" @onclick="() => OnPicked.InvokeAsync(d)">
+            <span class="flow-daystrip__name">@d.ToString("ddd", CultureInfo.CurrentUICulture)</span>
+            <span class="flow-daystrip__number">@d.Day</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DateOnly> Days { get; set; } = [];
+
+    [Parameter, EditorRequired] public DateOnly Selected { get; set; }
+
+    /// <summary>The first day that can be chosen.</summary>
+    [Parameter, EditorRequired] public DateOnly First { get; set; }
+
+    /// <summary>Id of the element that names the row.</summary>
+    [Parameter, EditorRequired] public string LabelledBy { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<DateOnly> OnPicked { get; set; }
+
+    private static string DayClass(DateOnly day, bool on) =>
+        "flow-daystrip__day" + (on ? " flow-daystrip__day--on" : string.Empty)
+        + (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? " flow-daystrip__day--weekend" : string.Empty);
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using System.Net.Http.Json;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Web.Conversations;
 using FlowOS.Web.FirstParty;
 
@@ -55,6 +56,31 @@ public sealed class HttpConversationsClient(HttpClient http) : IConversationsCli
     {
         using var response = await PostAsync(Address(conversationId, "/read"), new { upTo = readUpTo }, cancellationToken).ConfigureAwait(false);
         return await ConversationAnswers.ReadDoneAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<bool>> SetBlockedAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken)
+    {
+        if (actingForSpaceId is not null)
+            return await NoRoute<ConversationsResult<bool>>().ConfigureAwait(false);
+
+        using var request = new HttpRequestMessage(blocked ? HttpMethod.Put : HttpMethod.Delete, Address(conversationId, "/block"));
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return await ConversationAnswers.ReadDoneAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<Guid>> ReportAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, MessageReportReason reason, string? details, CancellationToken cancellationToken)
+    {
+        if (actingForSpaceId is not null)
+            return await NoRoute<ConversationsResult<Guid>>().ConfigureAwait(false);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, Address(conversationId, "/reports"))
+        {
+            Content = JsonContent.Create(new { messageId, reason, details }, options: FirstPartyJson.Options),
+        };
+        request.Headers.AcceptLanguage.ParseAdd(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return await ConversationAnswers.ReadIdAsync(response, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)

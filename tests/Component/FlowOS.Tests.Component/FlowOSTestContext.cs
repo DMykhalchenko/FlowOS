@@ -191,6 +191,7 @@ public abstract class FlowOSTestContext : BunitContext
         calendarPrefs.SetupVoid("setFilter", _ => true).SetVoidResult();
         // SocialLinks (#7051) asks for focus on the field a key click just opened; any body that hosts it (the personal
         // and studio profile) would otherwise fail on an unplanned import the moment a test opens a key.
+        JSInterop.SetupModule($"./js/story-card.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
         JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
         // Radzen 13 creates a data grid through a script call that hands back a JS object.
         JSInterop.SetupModule(invocation => invocation.Identifier == "Radzen.createDataGrid").Mode = JSRuntimeMode.Loose;
@@ -2039,6 +2040,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> SendAsync(
             Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, FlowOS.Web.Conversations.ConversationContextRef? context, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> ReportAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, FlowOS.Modules.Conversations.Domain.ValueObjects.MessageReportReason reason, string? details, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> SetBlockedAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<bool>.NotFound());
 
         public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> MarkReadAsync(
             Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken) =>

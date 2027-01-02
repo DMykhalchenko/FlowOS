@@ -31,11 +31,11 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Measure | Count |
 |---|---|
 | Distinct injected types (`@inject` and `[Inject]` in `src/Web/FlowOS.Web`) | 285 |
-| Injections in total | 1484 |
-| a · framework-neutral (Razor class library has them) | 4 types, 615 injections |
-| a · UI service declared in Web | 68 types, 286 injections |
-| b · platform / host | 13 types, 121 injections |
-| c · data (`I*Client` or a module / shared-kernel type) | 200 types, 462 injections |
+| Injections in total | 1499 |
+| a · framework-neutral (Razor class library has them) | 4 types, 621 injections |
+| a · UI service declared in Web | 68 types, 291 injections |
+| b · platform / host | 13 types, 124 injections |
+| c · data (`I*Client` or a module / shared-kernel type) | 200 types, 463 injections |
 | `I*Client` interfaces declared in Web | 61 |
 | `I*Client` injected at least once | 45 |
 | `I*Client` whose interface body names a module type | 16 |
@@ -55,10 +55,10 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | … of those, an aggregate or tenant-owned type (`ActOccurrence, Client, StudioInstructor`) | 3 |
 | `I*Client` interfaces whose body names one of those aggregate types | 2 (IAttendanceAdminClient, IInstructorInvitationClient)  |
 | Module or shared-kernel Domain/Application projects with a `FrameworkReference` (``) | 0 |
-| Files using the JS runtime: razor / other C# | 34 / 5 |
-| `wwwroot/js/*.js` files | 81 |
-| … loaded by a `<script src>` in a razor file (host shell, not the component) | 41 |
-| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 18 |
+| Files using the JS runtime: razor / other C# | 36 / 5 |
+| `wwwroot/js/*.js` files | 83 |
+| … loaded by a `<script src>` in a razor file (host shell, not the component) | 42 |
+| … imported as a module by C# (`js/<name>` or `OptionalJsModule.ImportAsync` with the bare name, no script tag) | 19 |
 | … imported only by another JS file | 0 |
 | … named nowhere in razor, C# or JS (`address-map-picker.js, calendar-prefs.js, chat-search.js, confirm-step.js, conversion-form.js, feedback-form.js, flow-calendar.js, flow-swipe-row.js, form-order.js, key-menu.js, key-row-fit.js, motion.js, offline.js, opt-overflow.js, option-popover.js, panel-focus.js, reveal.js, schedule-days.js, sheet-focus.js, slf-face.js, submit-form.js, team-mention.js`) | 22 |
 
@@ -66,9 +66,9 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IStringLocalizer` | 353 | framework |
-| `ILogger` | 132 | framework |
-| `NavigationManager` | 94 | framework |
+| `IStringLocalizer` | 356 | framework |
+| `ILogger` | 134 | framework |
+| `NavigationManager` | 95 | framework |
 | `TimeProvider` | 36 | framework |
 
 ### a-ui (generated)
@@ -76,23 +76,24 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | Type | Injections | Declared in |
 |---|---|---|
 | `StudioTime` | 71 | web |
-| `ShellDockState` | 55 | web |
-| `ShellNotices` | 16 | web |
+| `ShellDockState` | 56 | web |
+| `ShellNotices` | 18 | web |
 | `IPlatformAdminGate` | 13 | web |
 | `IRequestContext` | 13 | web |
 | `ActiveFacetRoles` | 11 | web |
 | `IPlatformRoleGate` | 8 | web |
 | `IAccountIdentityReader` | 6 | web |
 | `IAdConversions` | 4 | web |
+| `IViewportProbe` | 4 | web |
 | `ShellActionsState` | 4 | web |
 | `ShellSpaceNameState` | 4 | web |
-| `IViewportProbe` | 3 | web |
 | `NewsSwitchDefault` | 3 | web |
 | `ShellGateState` | 3 | web |
 | `AdPrivacyDoor` | 2 | web |
 | `ConsentClient` | 2 | web |
 | `GiftLinkRateLimiter` | 2 | web |
 | `IActiveFeedStore` | 2 | web |
+| `IAttributionReader` | 2 | web |
 | `IClassCatalogueLinks` | 2 | web |
 | `IDraftStore` | 2 | web |
 | `IFeedReadState` | 2 | web |
@@ -112,7 +113,6 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 | `EmbedCircuitCulture` | 1 | web |
 | `EventWizardSession` | 1 | web |
 | `HttpRequestContext` | 1 | web |
-| `IAttributionReader` | 1 | web |
 | `IChangelogSource` | 1 | web |
 | `IClientNoteAccess` | 1 | web |
 | `IClientPermissionCheck` | 1 | web |
@@ -148,8 +148,8 @@ Without `-Out` the tables go to the terminal. It takes a few seconds and reads o
 
 | Type | Injections | Declared in |
 |---|---|---|
-| `IPublicOrigin` | 35 | web |
-| `IJSRuntime` | 33 | framework |
+| `IPublicOrigin` | 36 | web |
+| `IJSRuntime` | 35 | framework |
 | `IOptions` | 13 | framework |
 | `IServiceProvider` | 10 | framework |
 | `IDataProtectionProvider` | 6 | framework |
@@ -393,7 +393,8 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **The facts.** `IBookedClassClient` answers the person's own booking of a class or nothing. The server's own implementation reads the same clients as `EventDetail`; the app's is `GET /api/me/classes/{slotId}/booking`, 404 for a class the caller holds no booking of. The cancellation is the existing `DELETE /api/me/bookings/{bookingId}`.
 - **The sheet.** `BookedClass` (library) is the app's host of that view, with its loading, not-found and error states, the key that opens the confirmation step and the step itself. A link `/me/event/{SlotId}` becomes `/me/feed?event={SlotId}` in `ShellDeepLink`, before the router: the library's page of that address is drawn in the web's `MainLayout`, whose services the app does not have; the sheet lies over the list; the phone's «back» closes it.
 - **A link at a cold start.** `ShellLinks` keeps the link until the launch knows who the person is and the router is drawn (`SetRouterReady`, from `Routes`); the push token is asked for behind the person (`ShellSession.RegisterPushAsync`), so neither the first screen nor the link waits for it.
-- **Not in the app.** The other dates and a copy for offline: their keys are not drawn. Paying opens the site. Writing, moving and the note came later (#14101, below).
+- **The dates of a series.** «Усі дати ›» and the dates are `SeriesDatesList` (library), drawn by both hosts. They come with the class (`seriesDates` of both reads), behind the flag of the site (`Release.Relationships.Seek`). A date opens in the same sheet and takes the place of the class in the history (#14117).
+- **Not in the app.** A copy for offline: its key is not drawn. Paying opens the site at the choice of the way to pay for that booking (`/me/feed?event=…&pay={booking}`, #14114). Writing, moving and the note came later (#14101, below).
 - **Scripts.** The confirmation step, the sheet's focus and its swipe import three host scripts by name; the app links those files from the web host, as it does the fonts.
 
 ## The card «я» behind the avatar (net11 3.9d, #13842)
@@ -455,7 +456,7 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 
 ## The person's settings in the app (net11 3.9i, #13890)
 
-- **What the app draws.** Its own page `/settings` (`SettingsPage`) over new parts of the library, `Components/Shared/Settings`: `MySettingsHead`, `MyProfileFields`, `MyNotices`, `QuietHoursSheet`. The web's bodies (`PersonalInfoSettingsBody`, `NotificationsSettingsBody`) stay in the host: they carry the crop editor, Google Places and the browser's push.
+- **What the app draws.** Its own page `/settings` (`SettingsPage`) over new parts of the library, `Components/Shared/Settings`: `MySettingsHead`, `MyProfileFields`, `MyNotices`, `QuietHoursSheet`. The web's bodies (`PersonalInfoSettingsBody`, `NotificationsSettingsBody`) stay in the host: they carry Google Places and the browser's push. The sheet «Аватар» is one for both (`PersonAvatarSheet`, #14123): each host says how a photo is kept. Its crop editor is `js/photo-crop.js`, which the app packs with `crop-geometry.js`.
 - **The client.** `IMySettingsClient`: `MySettingsClient` in the host (the same clients and rules the web's bodies use) and `HttpMySettingsClient` over `/api/me/settings/…`. The person is the one of the token; no request names one. A space named for a Telegram link is held to those the person learns at.
 - **A read makes no link.** A Telegram link is made when «Підключити» is pressed, never by opening the page: a new one ends the one the person may be on the way with.
 - **The push of this phone** is asked of the system (`IShellNotificationPermission`, the rule in `ShellNotificationRule`): allowed, not asked yet, refused. A build without push has no such row.
@@ -467,7 +468,8 @@ There was never an `IExternalNavigator`, `IShareService` or `IPushRegistration` 
 - **What moved.** The sheet read its places from eleven services itself. That reading is now `MenuReader` and `MenuSearchReader` behind `IMenuReader` and `IMenuSearch` (`FlowOS.Web.Contracts/Feed`): plain rows with their words, addresses and counts (`PersonMenu`). The sheet only draws. The web runs the same readers inside the circuit.
 - **The client.** `HttpMenuClient` over `GET /api/me/menu`, `GET /api/me/menu/cells` and `POST /api/me/menu/search` (the words of a search stay out of the address). The person is the one of the token. The words are the server's, in the language the app asks for; so are the release flags: a row behind a flag is in the answer or is not.
 - **The person's part.** The app signs out by its own means, so it hands its `PersonCard` to the sheet (`FlowDock.MenuPerson` → `LauncherSheet.PersonPart`). It is drawn from 1024 px; on a phone the person is behind the photo in the header, as before.
-- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, without a search, so `/me/feed?group=…` of any other cell and a result of the search (`q=`) are the web's.
+- **Where a row opens.** On the screen of the app when there is one (`ShellTarget.Draws`), else on the web over the app. The app's feed is «Актуальне» only, without a search, so `/me/feed?group=…` of any other cell is the web's.
+- **A result of the search (#14125).** The app has no filtered cell, so the first-party answer carries up to 50 rows of a cell with the page of each (`MenuSearchRow.Href`, `FoundRowHref`): a class, «Як пройшло?», a followed teacher, a learning plan. A row opens its page and «усі ›» shows the rest in place. A row without a page (what a teacher leads, everything of a space) leads to its cell on the web. The web's own menu gets no pages and opens the cells as before.
 - **«Назад».** `FlowDock.OnColumn` speaks of the menu too, and `StepBack` closes an opened tile, then the menu.
 - **What is kept.** `LauncherMenuCache` holds the last menu, so the next opening has it at once; the layout drops it when the person changes.
 
@@ -652,7 +654,7 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The same parts, two screens.** The page of the site keeps the sign-in and the checkout. What a person buys for themselves is drawn from the library on both: `PurchaseShell` (the top row «‹ Назад» and the styles of everything inside), `PlanOfferView` with `PlanOfferHead`, `PlanSpaceTerms`, `PurchaseWays` and `PurchaseConsent`, and `PlanPurchaseCard`. The words are in `PlanPurchaseText`.
 - **The app's half.** `PlanPurchase` reads `IPlanOfferClient`; over HTTP it is `GET /api/me/studios/{slug}/plans/{planId}` and `POST …/purchase`. The host's `PlanOfferClient` asks the same `IMembershipPurchaseClient` as the page, so the refusals and the terms are the site's. Reading makes no card of a client in the space.
 - **«На місці» ends in the app.** An unfinished purchase is answered as it stands, so a repeated press buys once. A purchase waiting for the desk is shown as such whenever the screen is opened.
-- **A card is paid on the site's page**, opened over the app. `CardBegun` is a pending payment under the order of the purchase: such a purchase is continued there at the price agreed. On the return the app reads the server and says bought, being settled or cancelled. The same is asked when the app comes to the front with a purchase that waits. A begun payment is handed back by `CheckoutResumption` whichever provider holds it, so a second purchase is not offered beside it. When every payment of the purchase was refused by the bank or expired, the server tells no attempt and the plan is offered again with both ways to pay, as on the site (#14012).
+- **A card is taken on the provider's own page**, opened over the app (#14114). `POST …/card` makes the purchase, opens its payment and answers the address (`PlanCheckoutDto`, which never writes it out), so the key is pressed once; whoever comes back with the payment unfinished finds the key again, for the same payment; the refusal of the provider is told beside the key. A purchase begun in the app sends no «purchase requested» conversion; the site does. `CardBegun` is a pending payment under the order of the purchase: such a purchase is continued by the same call at the price agreed. On the return the app reads the server and says bought, being settled or cancelled. The same is asked when the app comes to the front with a purchase that waits. A begun payment is handed back by `CheckoutResumption` whichever provider holds it, so a second purchase is not offered beside it. When every payment of the purchase was refused by the bank or expired, the server tells no attempt and the plan is offered again with both ways to pay, as on the site (#14012).
 - **A gift (#14033).** `?gift=1` and the tab «У подарунок» open `PlanGiftPurchase` in the app. The form (`PlanGiftOffer` over `GiftFields` and `GiftForm`) and what came of it (`PlanGiftState`) are the library's, drawn by the page of the site too. `POST …/gift` makes the purchase with its words and opens the payment; an unfinished gift is answered as it stands, so a repeated press buys once. The card is taken on the site's page at `?gift=1`, which continues that payment. `GET …/gift/{purchase}` says paying, not paid or ready to its buyer only; the code is in that answer and nowhere else (`PlanGiftDto.ToString` leaves it out). A gift begun in the app sends no «purchase requested» conversion; the site does.
 - **What stays on the web.** The address a payment returns to (`?purchase=`, which may be a gift): `ShellTarget` sends it to the browser.
 - **The screen** is a step of its own: no head and no dock of the app (`ShellTarget.IsPurchase`, `sh--step`). «‹ Назад» is the step back; opened by a link, it leads to «Мої абонементи».

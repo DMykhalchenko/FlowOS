@@ -792,6 +792,14 @@ public static class DomainErrorCodes
         public const string TemplateLimitReached = "conversations.template_limit_reached";
         public const string TemplateNotFound = "conversations.template_not_found";
         public const string NoBasis = "conversations.no_basis";
+        // #14135 — the writer blocked the other side; the other side blocked the writer, who learns only that the message did not arrive; «Підтримка FlowOS» is nobody's to block.
+        public const string BlockedByYou = "conversations.blocked_by_you";
+        public const string NotDelivered = "conversations.not_delivered";
+        public const string SupportCannotBeBlocked = "conversations.support_cannot_be_blocked";
+        // #14135 — a complaint is about a message of the other side, or about the other side itself.
+        public const string ReportInvalid = "conversations.report_invalid";
+        public const string ReportReasonRequired = "conversations.report_reason_required";
+        public const string ReportDetailsTooLong = "conversations.report_details_too_long";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
         public const string NotASupportThread = "conversations.not_a_support_thread";

@@ -56,6 +56,8 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<CloseSupportThreadHandler>();
         services.AddScoped<LinkSupportTaskHandler>();
         services.AddScoped<MarkConversationReadHandler>();
+        services.AddScoped<SetConversationBlockHandler>();
+        services.AddScoped<ReportConversationHandler>();
         services.AddScoped<ListConversationsHandler>();
         services.AddScoped<GetMessagesHandler>();
         services.AddScoped<SearchMessagesHandler>();

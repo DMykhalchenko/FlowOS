@@ -39,6 +39,9 @@ public sealed class ErasePersonHandler
 
         await _conversations.RedactMessagesOnBehalfOfAsync(party, cancellationToken).ConfigureAwait(false);
 
+        // The complaints they sent (#14135): the words stood in their support thread and are redacted with it.
+        await _conversations.RemoveReportsByAsync(command.Person, cancellationToken).ConfigureAwait(false);
+
         // The team chats of every space (DEC-397): their words there are redacted — the thread stays for the others, with a name that no longer has a person — and their read marks go.
         if (_teamChats is not null)
         {

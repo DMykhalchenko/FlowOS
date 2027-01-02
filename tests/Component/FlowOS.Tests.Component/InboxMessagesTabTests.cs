@@ -732,6 +732,13 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         public List<(Guid? Space, Guid Conversation, DateTimeOffset UpTo)> Marked { get; } = [];
 
+        public Task<ConversationsResult<Guid>> ReportAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, Guid? messageId, FlowOS.Modules.Conversations.Domain.ValueObjects.MessageReportReason reason, string? details, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
+        public Task<ConversationsResult<bool>> SetBlockedAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<bool>.NotFound());
+
         public Task<ConversationsResult<bool>> MarkReadAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken)
         {
             Marked.Add((actingForSpaceId, conversationId, readUpTo));

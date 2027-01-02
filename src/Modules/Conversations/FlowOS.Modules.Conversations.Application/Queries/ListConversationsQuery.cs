@@ -31,7 +31,8 @@ public sealed record ConversationSummary(
     DateTimeOffset? LastMessageAt,
     int UnreadCount,
     bool IsReadOnly,
-    LastMessage? Last = null);
+    LastMessage? Last = null,
+    bool IsBlockedByReader = false);
 
 public sealed class ListConversationsHandler
 {
@@ -71,9 +72,11 @@ public sealed class ListConversationsHandler
                 conversation.Id,
                 counterpart,
                 conversation.LastMessageAt,
-                unread.GetValueOrDefault(conversation.Id),
+                // A conversation the reader blocked asks for nothing: it is in the list, and out of every count.
+                conversation.IsBlockedBy(query.As) ? 0 : unread.GetValueOrDefault(conversation.Id),
                 conversation.IsReadOnly,
-                last.TryGetValue(conversation.Id, out var message) ? Preview(message) : null));
+                last.TryGetValue(conversation.Id, out var message) ? Preview(message) : null,
+                conversation.IsBlockedBy(query.As)));
         }
 
         return summaries;

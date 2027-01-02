@@ -607,8 +607,9 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - no message without a basis for the right to write (`conversations.no_basis`); the basis is decided by the caller from the two kernel contracts, by the kinds of the parties
   - an erased participant makes the thread read-only, checked before the basis (`conversations.participant_deleted`, D24-Q7)
   - the read mark moves forward only; for a space it is one mark for the space (Q2)
+  - each party may block the other side for itself (#14135, DEC-460): the other side's message is refused as `conversations.not_delivered`, the blocker's own as `conversations.blocked_by_you`, both after the basis; «Підтримка FlowOS» is not blocked (`conversations.support_cannot_be_blocked`)
 - Behaviors:
-  - start; send (returns the stored `Message`); mark read; mark a participant erased
+  - start; send (returns the stored `Message`); mark read; block / unblock the other side; mark a participant erased
 - Events:
   - ConversationStarted
   - ConversationRead
@@ -617,6 +618,14 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 - A party is **one column**, `Kind:Id` (`Person:…` / `Space:…`), not a complex property: EF cannot index the members of a complex property, and «one conversation per unordered pair» is a **unique index on `(party_a, party_b)`** the model snapshot can see, with the pair stored in the canonical order.
 - A first send that loses the race on that index throws `ConversationPairAlreadyExistsException` after discarding what the save was about to write — the pending rows **and the outbox rows the interceptor drained for them** — and the caller sends into the winner.
 - `messages.text` is unbounded `text`; the limit lives in the domain. A page is «newest first, strictly older than a cursor `(sent_at, id)`»; the outbox event of a conversation carries no tenant (a marker-less aggregate, DEC-360).
+
+### Aggregate: MessageReport
+- Purpose: a complaint of a person about a message, or about the other side of a conversation (#14135, DEC-460). Scope: `IPlatformOwned` — it belongs to the person who sent it, also when they acted for a space.
+- Invariants:
+  - only a party complains (`conversations.not_a_participant`), only about the other side, never about its own message, a message of another conversation or «Підтримка FlowOS» (`conversations.report_invalid`)
+  - a reason from the list (`conversations.report_reason_required`); details up to 1000 characters (`conversations.report_details_too_long`), written into the support thread and not kept here
+  - it holds no copy of the message: an erased message is gone from the desk too
+- It never changes and raises no event; the message it writes into the support thread does. Erasing the person deletes the complaints they sent; the export lists them.
 
 ### Aggregate: Message
 - Purpose: one message, its own root because a thread is read a page at a time (A0 note, 4.1).

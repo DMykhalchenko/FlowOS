@@ -12,7 +12,8 @@ public sealed record ExportedConversation(
     ConversationId Id,
     ConversationParty Counterpart,
     DateTimeOffset StartedAt,
-    bool IsReadOnly);
+    bool IsReadOnly,
+    bool IsBlockedByPerson = false);
 
 /// <summary>A message the person wrote — on their own behalf or for a space. The counterpart's messages are not theirs to take.</summary>
 public sealed record ExportedMessage(
@@ -29,13 +30,17 @@ public sealed record ExportedTemplate(UserMessageTemplateId Id, string Title, st
 /// <summary>A message the person wrote in the team chat of a space (DEC-397) — as themselves or, for an owner or administrator, for the space. Other members' messages are not theirs to take.</summary>
 public sealed record ExportedTeamMessage(MessageId Id, Guid SpaceId, bool OnBehalfOfSpace, string Text, DateTimeOffset SentAt, MessageContext? Context = null);
 
+/// <summary>A complaint the person sent (#14135). Who it was about is named by party only; what they wrote with it is a message of their support thread.</summary>
+public sealed record ExportedReport(ConversationId ConversationId, MessageId? MessageId, ConversationParty Reported, MessageReportReason Reason, DateTimeOffset CreatedAt);
+
 public sealed record ConversationsExport(
     IReadOnlyList<ExportedConversation> Conversations,
     IReadOnlyList<ExportedMessage> Messages,
     IReadOnlyList<ExportedTemplate> Templates,
-    IReadOnlyList<ExportedTeamMessage>? TeamMessages = null)
+    IReadOnlyList<ExportedTeamMessage>? TeamMessages = null,
+    IReadOnlyList<ExportedReport>? Reports = null)
 {
-    public bool IsEmpty => Conversations.Count == 0 && Messages.Count == 0 && Templates.Count == 0 && (TeamMessages?.Count ?? 0) == 0;
+    public bool IsEmpty => Conversations.Count == 0 && Messages.Count == 0 && Templates.Count == 0 && (TeamMessages?.Count ?? 0) == 0 && (Reports?.Count ?? 0) == 0;
 }
 
 public sealed class ExportConversationsHandler
@@ -66,7 +71,8 @@ public sealed class ExportConversationsHandler
                 c.Id,
                 c.PartyA == party ? c.PartyB : c.PartyA,
                 c.StartedAt,
-                c.IsReadOnly)));
+                c.IsReadOnly,
+                c.IsBlockedBy(party))));
             if (page.Count < PageSize)
                 break;
         }
@@ -101,6 +107,10 @@ public sealed class ExportConversationsHandler
             }
         }
 
-        return new ConversationsExport(threads, messages, templates, teamMessages);
+        var reports = (await _conversations.GetReportsByAsync(query.Person, cancellationToken).ConfigureAwait(false))
+            .Select(r => new ExportedReport(r.ConversationId, r.MessageId, r.Reported, r.Reason, r.CreatedAt))
+            .ToList();
+
+        return new ConversationsExport(threads, messages, templates, teamMessages, reports);
     }
 }

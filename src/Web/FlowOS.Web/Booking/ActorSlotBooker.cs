@@ -60,10 +60,12 @@ public sealed class ActorSlotBooker
         ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
         => BookAsync(slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), cancellationToken);
 
-    // #7558 — a guest door that shows the consent line: the booking records the editions in force (DEC-281).
+    // #7558 — a guest door that shows the consent line: the booking records the editions in force (DEC-281). #14115 — and the touches it read: both are asked for, not
+    // defaulted, because a door that left them out lost where the guest came from and nothing said so.
     public Task<VenuelessBookingDto> BookWithConsentAsync(
-        ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, ConsentRecord? consent, CancellationToken cancellationToken, string? studentNote = null)
-        => BookAsync(slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution: null, cancellationToken, consent, studentNote: studentNote);
+        ScheduleSlot slot, PlatformActorId actorId, BookingAuthor author, bool bookerIsSlotInstructor, ConsentRecord? consent,
+        AttributionInfo? attribution, AttributionInfo? lastTouch, CancellationToken cancellationToken, string? studentNote = null)
+        => BookAsync(slot, actorId, author, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution, cancellationToken, consent, lastTouch, studentNote);
 
     // #7377 — the student's own choice, from the booking sheet of a hybrid class.
     public Task<VenuelessBookingDto> BookAsync(

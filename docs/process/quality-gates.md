@@ -157,8 +157,8 @@ FlowOS quality-tool chain roles:
     what makes it matter, and it stays off to keep the step's own output free of a convention this
     corpus never uses). Every other default rule stays on; `empty-lines` caught a real defect (a
     redundant trailing blank line in five of the nine non-config files), fixed rather than excluded.
-  - `actionlint` is deliberately out of scope — this repo has no `.github/workflows` at all, by
-    design (deployment is command-driven, not GitHub Actions).
+  - `actionlint` is not part of this gate. The workflows in `.github/workflows` are covered by yamllint and by
+    `WorkflowActionsAllowlistGuardTests` (every action listed and pinned to a commit); none of them deploys.
   - installed via `pipx install yamllint` (also works via `apt-get install -y yamllint` / `pip
     install yamllint`), not pinned via a repo-local manifest — there is no Python `devDependency`
     equivalent here the way `package.json` pins the Node-based linters. pipx over a bare `pip
@@ -678,13 +678,15 @@ exits.
   Integration.Web 188/203 s → 179/180 s (its time is dominated by building a host per fixture, not by
   migrations). Pinned by `TemplateDatabaseTests` (`tests/Integration/FlowOS.Tests.Integration.TestKit/`).
 
-## Web integration tests: three assemblies (#11155)
+## Web integration tests: four assemblies (#11155, #14095)
 
-`Integration.Web.Accounts` holds sign-in, accounts, phone, social and Telegram doors; `Integration.Web.Studio` holds studio
+`Integration.Web.Accounts` holds sign-in, accounts, phone, social and Telegram doors; `Integration.Web.FirstParty` the API of the app and its sign-in; `Integration.Web.Studio` holds studio
 integrations, permissions, conversations, the operator and the public API; `Integration.Web` holds the rest. A test goes where
-the factories and fakes it uses live. What all three share is in `tests/Integration/Web.Shared/` and is compiled into each
+the factories and fakes it uses live. What all of them share is in `tests/Integration/Web.Shared/` and is compiled into each
 (a collection definition is found only in the assembly that declares it). The shared `xunit.runner.json` runs four threads:
 on a 16-thread host the single assembly took 945 s with xUnit's default and 618 s with four (measured 2026-12-16).
+One class runs its tests one after another whatever the thread count, so a class that grows past a few minutes sets the time of its
+assembly: the tests of the app's API are one abstract base with the helpers and a class per subject.
 
 ## Local vs CI
 

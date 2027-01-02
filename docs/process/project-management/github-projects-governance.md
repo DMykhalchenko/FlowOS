@@ -10,7 +10,7 @@ Define enforceable governance for using GitHub Projects as FlowOS execution cont
 - Issues alone are not enough.
 - Labels alone are not enough.
 - Milestones answer "which release".
-- Start date and Close date answer "when it was worked on"; the weekly release window (`release-windows.md`) answers "when it ships". There are no sprints.
+- Start date and Close date answer "when it was worked on"; the release history (`release-windows.md`, `flowos release history`) answers "when it shipped". There are no sprints.
 - Readiness answers "is it prepared".
 - Status answers "where it is in execution".
 - Relations answer "how work is structured".
@@ -79,7 +79,7 @@ The two number fields are created by the daemon the first time it has a value fo
 ## Milestone and Readiness Semantics
 
 - Milestone selects the release bucket.
-- The weekly release window selects when `main` is promoted; there is no iteration field.
+- A release promotes `main` on any day (`release-windows.md`); there is no iteration field.
 - Readiness confirms planning completeness.
 - Status reflects current execution state.
 
