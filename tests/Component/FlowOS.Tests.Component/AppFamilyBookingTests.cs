@@ -159,6 +159,18 @@ public sealed class AppFamilyBookingTests : FlowOSTestContext
         Assert.Null(Dock);
     }
 
+    // The page reads the sheet again after the person's own booking, and what is left on the membership has changed with it.
+    [Fact]
+    public async Task ReadingTheSheetAgain_ReadsTheFamilyToo()
+    {
+        Answer(childBooked: false);
+        var cut = Draw();
+
+        await cut.InvokeAsync(() => cut.Instance.ReloadAsync());
+
+        await _families.Received(2).GetAsync(_slot, _actor, Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [InlineData(CancelOutcome.Cancelled, false)]
     [InlineData(CancelOutcome.ClassStarted, true)]

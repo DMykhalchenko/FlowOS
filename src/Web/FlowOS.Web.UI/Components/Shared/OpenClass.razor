@@ -107,7 +107,11 @@ else
 
     public Task BookSelfAsync() => RegisterAsync();
 
-    public Task ChildrenChangedAsync() => LoadAsync();
+    public Task ChildrenChangedAsync() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
 
     public void FamilyRead()
     {

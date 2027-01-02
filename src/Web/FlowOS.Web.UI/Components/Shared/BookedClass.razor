@@ -102,7 +102,11 @@ else
     // The booked sheet books nobody anew: the viewer is already on the class.
     public Task BookSelfAsync() => Task.CompletedTask;
 
-    public Task ChildrenChangedAsync() => ReloadAsync();
+    public Task ChildrenChangedAsync() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
 
     public void FamilyRead() => StateHasChanged();
 
@@ -167,6 +171,9 @@ else
     {
         await LoadAsync();
         StateHasChanged();
+        // The person's own booking changes what is left on a shared membership.
+        if (_family is { Family: not null } family)
+            await family.ReloadAsync();
         try
         {
             for (var i = 0; awaitDebt && i < OrderAttempts && !_cancelling && _booked is { Payment: null or { DueKopecks: null, Mark: BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment } }; i++)
