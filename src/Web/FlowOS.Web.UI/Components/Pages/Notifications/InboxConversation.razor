@@ -19,7 +19,7 @@
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject FlowOS.Web.Drafts.IDraftStore Drafts
-@inject ILogger<InboxConversation> SearchLogger
+@inject ILogger<InboxConversation> Logger
 @implements IAsyncDisposable
 
 <section class="ic-pane" aria-label="@Localizer["Inbox.Convo.Label"]">
@@ -340,8 +340,11 @@
         }
         catch (Exception e)
         {
-            if (OnFailure?.Invoke(e) != true)
-                _refusal = Localizer["Common.UnexpectedError"].Value;
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "Unblocking the conversation {Conversation} failed", ConversationId);
+            _refusal = Localizer["Common.UnexpectedError"].Value;
         }
         finally
         {
@@ -602,8 +605,8 @@
         if (_revealId is { } reveal)
         {
             _revealId = null;
-            _searchModule ??= await OptionalJsModule.ImportAsync(JS, "chat-search", SearchLogger);
-            await OptionalJsModule.InvokeVoidAsync(_searchModule, SearchLogger, "reveal", reveal);
+            _searchModule ??= await OptionalJsModule.ImportAsync(JS, "chat-search", Logger);
+            await OptionalJsModule.InvokeVoidAsync(_searchModule, Logger, "reveal", reveal);
         }
 
         if (!_focusField)

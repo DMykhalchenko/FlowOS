@@ -66,8 +66,9 @@
     color: var(--sumi);
 }
 
-.csf-title:focus {
-    outline: none;
+.csf-title:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .csf-title--report {
@@ -131,6 +132,7 @@
     width: fit-content;
     max-width: 90%;
     max-height: 30vh;
+    overflow-x: hidden;
     overflow-y: auto;
     margin-top: 12px;
     padding: 7px 10px 6px 11px;
