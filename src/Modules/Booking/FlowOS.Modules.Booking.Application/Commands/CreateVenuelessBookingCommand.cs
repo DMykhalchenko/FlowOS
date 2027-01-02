@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Hiding;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Application.Seats;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 
@@ -46,12 +47,14 @@ public sealed class CreateVenuelessBookingHandler
     private readonly IBookingRepository _repository;
     private readonly TimeProvider _clock;
     private readonly ISlotHidingGate? _hidingGate;
+    private readonly ISlotSeatRule? _seatRule;
 
-    public CreateVenuelessBookingHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotHidingGate? hidingGate = null)
+    public CreateVenuelessBookingHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotHidingGate? hidingGate = null, ISlotSeatRule? seatRule = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
         _hidingGate = hidingGate;
+        _seatRule = seatRule;
     }
 
     public async Task<VenuelessBookingDto> HandleAsync(CreateVenuelessBookingCommand command, CancellationToken cancellationToken)
@@ -60,6 +63,8 @@ public sealed class CreateVenuelessBookingHandler
         if (_hidingGate is not null && await _hidingGate.IsHiddenAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Booking.SlotNotFound);
 
+        var seatFormat = await _seatRule.SeatFormatAsync(command.SlotId, command.SlotFormat, cancellationToken).ConfigureAwait(false);
+
         // #6178 — same lock as CreateBookingHandler: the count and the save it justifies are one step.
         return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
         {
@@ -67,7 +72,7 @@ public sealed class CreateVenuelessBookingHandler
                 command.ParticipantActorId, command.SlotId, ct).ConfigureAwait(false);
 
             // DEC-394 — a seat held by a teacher's open invitation is as taken as a confirmed one.
-            var confirmedCount = await InvitationSeats.HeldAsync(_repository, command.SlotId, _clock.GetUtcNow(), ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false);
+            var confirmedCount = await InvitationSeats.HeldAsync(_repository, command.SlotId, _clock.GetUtcNow(), ct, seatFormat == ClassFormat.Hybrid).ConfigureAwait(false);
 
             var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForVenuelessEvent(
@@ -79,7 +84,7 @@ public sealed class CreateVenuelessBookingHandler
             // #7789 — the note typed on the booking form is written with the booking itself: one save, so a too-long one takes no seat.
             if (command.StudentNote is { } note)
                 booking.SetStudentNote(note, now);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, seatFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

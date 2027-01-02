@@ -217,6 +217,20 @@ public sealed class HostPaymentClientCreditTests
         Assert.Equal(PaymentStatus.RefundOwed, rig.Payment.Status);
     }
 
+    // #14124 — the individual class is one seat: the person who took it online leaves none, although the hall counts nobody.
+    [Fact]
+    public async Task ABookingTheLapseCancelled_IsRefused_WhenAnIndividualHybridClassWasBookedOnline()
+    {
+        var booking = CancelledBy("payment_failed");
+        var slot = ScheduleSlot.CreateHistoricalFixture(Tenant, "Йога", new TimeRange(Moment.AddDays(30), Moment.AddDays(30).AddHours(1)), 1, "Yoga", null,
+            eventType: ScheduleEventType.Individual, format: FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid, meetingLink: "https://meet.example.com/room", location: "Парк Шевченка");
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: slot, confirmedInSlot: 1);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
+
+        Assert.Equal("payment.credit_seat_taken", ex.Message);
+    }
+
     [Fact]
     public async Task ABookingTheLapseCancelled_OnAClassThatHasBegun_IsGivenBack_WithoutASeatCheck()
     {

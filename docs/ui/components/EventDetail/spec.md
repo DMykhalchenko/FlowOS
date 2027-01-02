@@ -565,6 +565,10 @@ An `Individual` slot has **one seat** (INV-SCH-006), so everything in this sheet
 
 **Mockup:** `./mockup.html` → *Individual — free · taken · host*.
 
+### A hybrid class: a full hall does not close it (#14109, DEC-233)
+
+Online has no limit, so a hybrid class is never «full» for the dock: with the hall taken «Записатися» books online, and «Стати в чергу» is not offered. What is measured against the hall is only what takes a seat in it: the queue exit of somebody who already waits, an offered seat, and a household booking (a child is booked into the hall). An `Individual` hybrid slot is one person whichever way they come. Board: `OnlineHyb.html`.
+
 ## An online class (#6978, DEC-163)
 
 A slot with `Format = Online` (`EventDetailViewModel.Format`, from `EventDetailDto.Format`) is held in an external video room, not in a hall. The owner chose this UX in session on 2026-10-06 (dock key + a line before the window); everything not named here is untouched.

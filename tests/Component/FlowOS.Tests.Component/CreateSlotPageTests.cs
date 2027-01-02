@@ -1750,6 +1750,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             : []));
         Services.GetRequiredService<NavigationManager>().NavigateTo(url);
         ViewAs(AppFacet.Teacher);
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(false);   // the created screen asks: a sheet or a page
         var actor = actorId ?? Guid.NewGuid();
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -1835,6 +1836,63 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         Assert.True(_scheduleClient.VenuelessCalled);
         Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    // #14115 — the class's link stands on the screen before the calendar; «Готово» goes where the save used to go at once.
+    [Fact]
+    public async Task ATeacherWithNoStudio_SeesTheLinkOfTheClassJustCreated_ThenTheCalendar()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+        var before = new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath;
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        var created = cut.FindComponent<EventCreated>().Instance;
+        Assert.NotEqual(Guid.Empty, created.SlotId);
+        Assert.Equal(before, new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+
+        await cut.InvokeAsync(() => created.OnDone.InvokeAsync());
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    // The link of a class in a rented hall is on the page of the hall's studio; where that page has no address, no dead link is offered.
+    [Theory]
+    [InlineData("dykhannia")]
+    [InlineData(null)]
+    public async Task AClassInARentedHall_ShowsTheLinkOfTheHallsStudio_OrGoesToTheCalendar(string? slug)
+    {
+        var studio = Guid.NewGuid();
+        var links = Substitute.For<FlowOS.Web.Booking.IStudioPublicLinkClient>();
+        links.GetSlugAsync(new TenantId(studio), Arg.Any<CancellationToken>()).Returns(slug);
+        Services.AddSingleton(links);
+        var (cut, host, _) = RenderWizardWithNoStudio();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(studio, Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "open-own"], _scheduleClient.RentedSequence);
+        if (slug is null)
+        {
+            Assert.Empty(cut.FindComponents<EventCreated>());
+            Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+        }
+        else
+        {
+            Assert.Equal(slug, cut.FindComponent<EventCreated>().Instance.HallStudioSlug);
+        }
+    }
+
+    [Fact]
+    public async Task ASeriesOfATeacherWithNoStudio_GoesStraightToTheCalendar()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel(series: true)));
+
+        Assert.Empty(cut.FindComponents<EventCreated>());
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
     [Fact]

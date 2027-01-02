@@ -41,6 +41,7 @@
 | `OnCancel` · `OnBack` · `OnDraft` · `OnNext` · `OnFinish` · `OnSave` | `EventCallback` | — | The keys. A key whose callback is not given stays in the dock and does nothing when pressed. |
 | `ShowDraft` | `bool` | `true` | «Чернетка» on a create step. The premises wizard passes `false`: its boards (`NewSpace` … `NewSpace5`) draw none. |
 | `DeclineLabel` · `OnDecline` | `string?` · `EventCallback` | — | Set on the last create step, the row is «Назад» · `DeclineLabel` · `FinishLabel` (the main key) — no «Чернетка» (board `NewSpaceQuota`, D28-Q2: «Без оренди» · «Активувати Pro»; «Назад» on the left by D52-K1, owner 04.11 — D28-Q2 never forbade it, it was written when the way out was a link at the top of the page). The page decides when. Ignored before the last step. |
+| `HasFormBefore` | `bool` | `false` | The wizard was opened from a shorter form (#14115): step 1 draws «Назад» and raises `OnBack` instead of «Скасувати» and `OnCancel`. |
 | `OnStepRequested` | `EventCallback<int>` | — | A progress segment was tapped. |
 | `ChildContent` | `RenderFragment` | — | The body of the current step. |
 

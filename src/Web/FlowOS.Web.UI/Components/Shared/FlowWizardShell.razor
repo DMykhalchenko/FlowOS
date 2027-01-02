@@ -118,6 +118,9 @@
     // The last create key; the premises wizard says «Створити», the event wizard «Створити заняття» or, for a foreign studio, «Надіслати студії».
     [Parameter] public string? FinishLabel { get; set; }
 
+    // #14115 — the wizard was opened from a shorter form: «Назад» on the first step raises OnBack (the form comes back with what was typed), instead of «Скасувати», which leaves.
+    [Parameter] public bool HasFormBefore { get; set; }
+
     // «Чернетка» on a create step (D13-W3). The premises wizard's boards (NewSpace … NewSpace5) draw none, so it passes false.
     [Parameter] public bool ShowDraft { get; set; } = true;
 
@@ -144,7 +147,7 @@
     private bool _entered;
     private bool _busy;
     private bool _focusTitle;
-    private (WizardMode Mode, int Step, int StepCount, bool CanNext, bool CanFinish, bool CanSave, string? FinishLabel, string? NextLabel, bool Busy, bool ShowDraft, string? DeclineLabel) _synced;
+    private (WizardMode Mode, int Step, int StepCount, bool CanNext, bool CanFinish, bool CanSave, string? FinishLabel, string? NextLabel, bool Busy, bool ShowDraft, string? DeclineLabel, bool HasFormBefore) _synced;
 
     private string FinishLabelResolved => string.IsNullOrWhiteSpace(FinishLabel) ? Shared["Wizard.Finish"].Value : FinishLabel;
 
@@ -165,7 +168,7 @@
 
     protected override void OnParametersSet()
     {
-        var now = (Mode, Mode == WizardMode.Create ? Step : 0, StepCount, CanNext, CanFinish, CanSave, FinishLabel, NextLabel, _busy, ShowDraft, DeclineLabel);
+        var now = (Mode, Mode == WizardMode.Create ? Step : 0, StepCount, CanNext, CanFinish, CanSave, FinishLabel, NextLabel, _busy, ShowDraft, DeclineLabel, HasFormBefore);
 
         // Re-publish the keys only when something they depend on changed, not on every render.
         if (!_entered || now != _synced)
@@ -190,9 +193,11 @@
     }
 
     // The way back of the page, by mode: the first step of a create and the overview editor leave, every other step goes one step back.
+    private bool LeavesOnBack => Step <= 1 && !HasFormBefore;
+
     private EventCallback BackTarget => Mode switch
     {
-        WizardMode.Create => Step <= 1 ? OnCancel : OnBack,
+        WizardMode.Create => LeavesOnBack ? OnCancel : OnBack,
         WizardMode.EditOverview => OnCancel,
         _ => OnBack,
     };
@@ -213,7 +218,7 @@
                 break;
 
             case WizardMode.Create:
-                keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack));
+                keys.Add(Key(LeavesOnBack ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, LeavesOnBack ? "close" : "back-arrow", LeavesOnBack ? OnCancel : OnBack));
                 if (ShowDraft)
                     keys.Add(Key(Shared["Wizard.Draft"].Value, "draft", OnDraft));
                 keys.Add(isLast

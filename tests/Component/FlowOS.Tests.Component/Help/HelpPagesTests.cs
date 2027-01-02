@@ -132,7 +132,7 @@ public sealed class HelpPagesTests : FlowOSTestContext
 
         Assert.Contains("ВИКЛАДАННЯ · РОЗКЛАД", cut.Find(".hv-eyebrow").TextContent, StringComparison.Ordinal);
         Assert.Equal("Як створити серію занять", cut.Find("h1.hv-title").TextContent.Trim());
-        Assert.Equal("4 кроки · 1 хвилина · оновлено 26 груд. 2026", cut.Find(".hv-meta").TextContent.Trim());
+        Assert.Equal("4 кроки · 1 хвилина · оновлено 2 січ. 2027", cut.Find(".hv-meta").TextContent.Trim());
         var steps = cut.FindAll("li.hv-step");
         Assert.Equal(4, steps.Count);
         Assert.Equal("1", steps[0].QuerySelector(".hv-num")!.TextContent.Trim());

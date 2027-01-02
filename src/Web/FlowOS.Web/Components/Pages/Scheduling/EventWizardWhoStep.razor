@@ -58,7 +58,8 @@
     {
         <div class="wzo-group">
             <div class="wzo-head"><span class="wzo-label">@Shared["Wizard.Who.Seats"]</span></div>
-            <FlowStepper aria-describedby="@(Has(WhoError.SeatsBelowBooked) ? "wzo-seats-err" : null)"
+            <FlowStepper aria-describedby="@(Has(WhoError.SeatsBelowBooked) || SeatsRefused ? "wzo-seats-err" : null)"
+                         ValueName="wzo-seats" TypedLabel="@Shared["Wizard.Who.Seats"].Value" OnTyped="OnSeatsTyped" Invalid="@(SeatsRefused || Has(WhoError.SeatsBelowBooked))"
                          Value="@Model.Seats.ToString(CultureInfo.InvariantCulture)"
                          DecreaseLabel="@Shared["Common.Decrease"].Value" IncreaseLabel="@Shared["Common.Increase"].Value"
                          CanDecrease="@(Model.Seats > 1)" CanIncrease="@(!AtCeiling)"
@@ -67,11 +68,11 @@
             {
                 <p class="wzo-hint">@string.Format(Shared["Wizard.Who.SeatsHallHint"].Value, cap)</p>
             }
-            @if (Has(WhoError.SeatsInvalid))
+            @if (SeatsRefused)
             {
-                <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrSeats"]</p>
+                <p id="wzo-seats-err" class="wzo-err" role="alert">@(SelectedHallCapacity is { } most && Model.Seats > most ? string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Who.ErrSeatsHall"].Value, most) : Shared["Wizard.Who.ErrSeats"].Value)</p>
             }
-            @if (Has(WhoError.SeatsBelowBooked))
+            @if (!SeatsRefused && Has(WhoError.SeatsBelowBooked))
             {
                 @* D45-V2, board EventSeatsBelowBooked: the mark and the words, the number is the booked count (no names). *@
                 <p id="wzo-seats-err" class="wzo-err wzo-err--field" role="alert"><span class="wzo-err-mark" aria-hidden="true"><FlowIcon Name="error" Size="14" /></span><span>@string.Format(Shared["Wizard.Who.ErrSeatsBelowBooked"].Value, Model.BookedCount)</span></p>
@@ -364,6 +365,18 @@
 
     private async Task ChangedAsync() => await OnChanged.InvokeAsync();
 
+    // #14115 — a typed count is refused at once, under the field (D45): below one, or above what the chosen hall holds.
+    private bool _seatsTyped;
+
+    private bool SeatsRefused => Has(WhoError.SeatsInvalid) || (_seatsTyped && (Model.Seats < 1 || (SelectedHallCapacity is { } cap && Model.Seats > cap)));
+
+    private async Task OnSeatsTyped(string? value)
+    {
+        _seatsTyped = true;
+        Model.Seats = EventWizardModel.ParseSeats(value);
+        await ChangedAsync();
+    }
+
     private async Task Decrement()
     {
         if (Model.Seats > 1)
@@ -384,9 +397,7 @@
 
     private async Task OnPriceChanged(string? value)
     {
-        // Allow the exponent a number input can emit ("1e3" → 1000), so a real figure is not silently read as 0 (free);
-        // an empty or genuinely non-numeric value is a free class (QA review #8062).
-        Model.Price = decimal.TryParse(value, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var price) ? price : 0m;
+        Model.Price = EventWizardModel.ParsePrice(value);
         StudioTrialStart.Apply(Model, StudioTrial);
         await ChangedAsync();
     }

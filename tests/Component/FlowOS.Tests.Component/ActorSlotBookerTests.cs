@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -151,9 +152,26 @@ public sealed class ActorSlotBookerTests
         var (booker, booked) = Booker(flagOn: true);
         var consent = new ConsentRecord(2, 1, Start.AddDays(-2), ConsentChannel.PublicPage);
 
-        await booker.BookWithConsentAsync(inAHall ? PractitionersClassInAHall() : VenuelessClass(), PlatformActorId.New(), BookingAuthor.Person, bookerIsSlotInstructor: false, consent, CancellationToken.None);
+        await booker.BookWithConsentAsync(inAHall ? PractitionersClassInAHall() : VenuelessClass(), PlatformActorId.New(), BookingAuthor.Person, bookerIsSlotInstructor: false, consent, attribution: null, lastTouch: null, CancellationToken.None);
 
         Assert.Equal(consent, Assert.Single(booked.Stored).Consent);
+    }
+
+    // #14115 — where the guest came from stays on the booking of a teacher's class, with a hall and without one.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABookingWithConsent_KeepsBothTouchesOnBothActorRoutes(bool inAHall)
+    {
+        var (booker, booked) = Booker(flagOn: true);
+        var first = AttributionInfo.Capture("link", "flowos", null, null, null, null);
+        var last = AttributionInfo.Capture("instagram", "flowos", null, null, null, null);
+
+        await booker.BookWithConsentAsync(inAHall ? PractitionersClassInAHall() : VenuelessClass(), PlatformActorId.New(), BookingAuthor.Person, bookerIsSlotInstructor: false, consent: null, first, last, CancellationToken.None);
+
+        var stored = Assert.Single(booked.Stored);
+        Assert.Equal(first, stored.Attribution);
+        Assert.Equal(last, stored.LastTouch);
     }
 
     [Fact]

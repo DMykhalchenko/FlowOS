@@ -7218,4 +7218,37 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="App.OldBrowser.Note" xml:space="preserve">
     <value>Google Play will open</value>
   </data>
+  <data name="Wizard.Who.ErrSeatsHall" xml:space="preserve">
+    <value>No more than the hall holds: {0}</value>
+  </data>
+  <data name="Wizard.Quick.Length" xml:space="preserve">
+    <value>{0} min · until {1}</value>
+  </data>
+  <data name="Wizard.Quick.PaidOnSite" xml:space="preserve">
+    <value>Students pay you on site.</value>
+  </data>
+  <data name="Wizard.Quick.AllSettings" xml:space="preserve">
+    <value>All settings</value>
+  </data>
+  <data name="Wizard.Created.Title" xml:space="preserve">
+    <value>Class created</value>
+  </data>
+  <data name="Wizard.Created.Hint" xml:space="preserve">
+    <value>Send this message to your students. They sign up themselves from the link.</value>
+  </data>
+  <data name="Wizard.Created.PageHint" xml:space="preserve">
+    <value>your page, for your Instagram bio</value>
+  </data>
+  <data name="Wizard.Created.CopyPage" xml:space="preserve">
+    <value>Copy the link to your page</value>
+  </data>
+  <data name="Wizard.Created.Book" xml:space="preserve">
+    <value>Sign up:</value>
+  </data>
+  <data name="Wizard.Created.OnSite" xml:space="preserve">
+    <value>pay on site</value>
+  </data>
+  <data name="Wizard.Created.MessageCopied" xml:space="preserve">
+    <value>Message copied</value>
+  </data>
 </root>
