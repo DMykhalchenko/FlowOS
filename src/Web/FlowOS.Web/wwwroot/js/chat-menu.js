@@ -3,6 +3,7 @@
 // the right button (a mouse) or Enter on it. What the menu holds and what a row does is the component's (ChatSafety.razor); here are only the gesture, the width and the place.
 const HOLD_MS = 500;
 const MOVE_PX = 10;
+const RELEASE_MS = 400;
 const EDGE_PX = 8;
 const watches = new Map();
 const menus = new Map();
@@ -39,6 +40,7 @@ export function attach(token, root, dotnet) {
         if (!message || String(window.getSelection?.() ?? '')) return;
         e.preventDefault();
         held = touched !== null;
+        release();
         ask(message, e.clientX, e.clientY);
     };
     const down = e => {
@@ -53,9 +55,11 @@ export function attach(token, root, dotnet) {
     const move = e => {
         if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > MOVE_PX) { cancel(); touched = null; }
     };
-    // A held card is not opened when the finger leaves it, nor dragged.
+    // The finger leaves the screen after the menu is up, and the browser may count that as a press: on the held card, or on the backdrop, which closed the menu at once.
+    const release = () => { if (held) setTimeout(() => { held = false; }, RELEASE_MS); };
+    const up = () => { cancel(); release(); };
     const click = e => {
-        if (!held || !messageOf(e.target)) return;
+        if (!held) return;
         held = false;
         e.preventDefault();
         e.stopPropagation();
@@ -67,9 +71,13 @@ export function attach(token, root, dotnet) {
         const r = e.target.getBoundingClientRect();
         ask(e.target, r.left, r.bottom);
     };
-    const on = [['contextmenu', context], ['pointerdown', down], ['pointermove', move], ['pointerup', cancel], ['pointercancel', cancel], ['keydown', key], ['click', click], ['dragstart', drag]];
+    const on = [['contextmenu', context], ['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key], ['dragstart', drag]];
     on.forEach(([type, fn]) => pane.addEventListener(type, fn));
-    watches.set(token, { cancel, off: () => on.forEach(([type, fn]) => pane.removeEventListener(type, fn)) });
+    window.addEventListener('click', click, true);
+    watches.set(token, { cancel, off: () => {
+        on.forEach(([type, fn]) => pane.removeEventListener(type, fn));
+        window.removeEventListener('click', click, true);
+    } });
 }
 
 export function detach(token) {

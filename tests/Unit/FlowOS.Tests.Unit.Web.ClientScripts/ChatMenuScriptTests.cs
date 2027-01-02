@@ -100,17 +100,36 @@ public sealed class ChatMenuScriptTests
         Assert.True(js.Evaluate("c.prevented && d.prevented").AsBoolean());
     }
 
+    // The sheet is up while the finger is still down, so the press of its leaving lands on the backdrop, which closes the sheet.
     [Fact]
-    public void AHeldCard_IsNotOpenedWhenTheFingerLeaves_AndAShortTapOpensIt()
+    public void TheFingerThatHeldAMessage_PressesNothingWhenItLeaves_AndTheNextPressDoes()
     {
         var js = Attached();
         js.Execute("""
-            pane.on.pointerdown(ev(link)); hold(); pane.on.pointerup(ev(link)); var a = ev(link); pane.on.click(a);
-            pane.on.pointerdown(ev(link)); pane.on.pointerup(ev(link)); hold(); var b = ev(link); pane.on.click(b);
+            pane.on.pointerdown(ev(link)); hold(); pane.on.pointerup(ev(link));
+            var a = ev(own); window.listeners.click(a); var b = ev(own); window.listeners.click(b);
             """);
 
         Assert.True(js.Evaluate("a.prevented && !b.prevented").AsBoolean());
-        Assert.Equal("OpenMessageMenu|m1|false|10|20", Calls(js));
+    }
+
+    [Fact]
+    public void AHoldWhoseFingerPressesNothing_LeavesTheNextPressAlone()
+    {
+        var js = Attached();
+        js.Execute("pane.on.pointerdown(ev(message)); pane.on.contextmenu(ev(message)); hold(); var a = ev(own); window.listeners.click(a);");
+
+        Assert.False(js.Evaluate("a.prevented").AsBoolean());
+    }
+
+    [Fact]
+    public void AShortTap_OpensTheCard()
+    {
+        var js = Attached();
+        js.Execute("pane.on.pointerdown(ev(link)); pane.on.pointerup(ev(link)); hold(); var a = ev(link); window.listeners.click(a);");
+
+        Assert.False(js.Evaluate("a.prevented").AsBoolean());
+        Assert.Equal(string.Empty, Calls(js));
     }
 
     [Fact]
