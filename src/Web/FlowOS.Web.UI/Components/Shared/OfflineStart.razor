@@ -14,7 +14,7 @@
         <p class="ofs-lede">@Shared["App.Offline.Lede"]</p>
     </div>
     <p class="ofs-kept"><FlowIcon Name="check" Size="20" Decorative="true" /><span>@Shared["App.Offline.Kept"]</span></p>
-    <button type="button" class="ofs-retry" @onclick="OnRetry">@Shared["App.Offline.Retry"]</button>
+    <FlowButton Style="FlowButtonStyle.Secondary" Class="ofs-retry" Text="@Shared["App.Offline.Retry"]" Click="@(() => OnRetry.InvokeAsync())" />
 </div>
 
 @code {

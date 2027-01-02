@@ -97,8 +97,8 @@
     private readonly ScreenReturn _return = new();
     private readonly ConnectionReturn _connected = new();
 
-    // The screen before the sign-in has the large wordmark of its own and no head (board AppStart).
-    private bool HeadShown => _actor is not null || Session.RestoreUnanswered || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
+    // The screen before the sign-in and the one that says there is no internet have a wordmark of their own and no head (boards AppStart, Offline).
+    private bool HeadShown => _actor is not null || (Session.RestoreUnanswered && !Connection.IsLost && !Connection.IsReturning) || Navigation.ToBaseRelativePath(Navigation.Uri).Length > 0;
 
     protected override void OnInitialized()
     {
