@@ -15,6 +15,12 @@ public interface ITeacherMembershipRepository
 
     Task<TeacherMembership?> FindAsync(MembershipId id, PlatformActorId teacherId, CancellationToken cancellationToken);
 
+    // DEC-459 — the two reads keyed by an attendance instead of a person: it is unique, is the record of that one draw, and comes from a class
+    // the caller has already been allowed to correct.
+    Task<TeacherMembership?> FindByDrawnAttendanceAsync(Guid attendanceId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> GetDrawnAttendanceIdsAsync(IReadOnlyCollection<Guid> attendanceIds, CancellationToken cancellationToken);
+
     // The packages the teacher sold to the given students — one round trip for a whole page of «Мої учні» (D27-T6).
     Task<IReadOnlyList<TeacherMembership>> GetSoldToAsync(
         PlatformActorId teacherId, IReadOnlyCollection<PlatformActorId> studentIds, CancellationToken cancellationToken);

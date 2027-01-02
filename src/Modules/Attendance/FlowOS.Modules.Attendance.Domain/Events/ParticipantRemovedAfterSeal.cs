@@ -12,4 +12,6 @@ public sealed record ParticipantRemovedAfterSeal(
     TenantId? TenantId,
     TrustSubjectRef Subject,
     TrustSubjectRef RemovedBy,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    // The removed part, which is the attendance a visit was drawn for (DEC-459). Empty on a message written before it was carried.
+    Guid AttendanceId = default);
