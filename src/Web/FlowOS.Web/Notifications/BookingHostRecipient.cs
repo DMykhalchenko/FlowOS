@@ -14,4 +14,5 @@ namespace FlowOS.Web.Notifications;
 /// same person can be both, in different studios). Returning the branch is why the destination can be
 /// decided at dispatch instead of guessed later from a template key that never carried it.
 /// </remarks>
-public readonly record struct BookingHostRecipient(PlatformActorId ActorId, BookingHostRecipientKind Kind);
+/// <param name="PractitionersClass">The class is a practitioner's in the studio's hall: nothing about its people goes to the hall (D50-E6, #14063).</param>
+public readonly record struct BookingHostRecipient(PlatformActorId ActorId, BookingHostRecipientKind Kind, bool PractitionersClass = false);
