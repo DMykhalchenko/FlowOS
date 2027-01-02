@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.ClientHttp;
+using FlowOS.Web.Components;
 
 namespace FlowOS.App.PlatformServices;
 
 // The product's own pages in the system browser (Custom Tabs on Android), for the sign-in and for what the app does not do itself yet (#13836).
 // The app owns the links of this host (MainActivity), and an address opened without naming a browser is an app link: Android would hand it back to the app. So the browser is named.
-public sealed class ShellBrowser(FirstPartyHttpOptions options)
+public sealed class ShellBrowser(FirstPartyHttpOptions options) : IDeviceReturn
 {
     // The person was sent to the web and has not come back yet: what the app shows may be stale by then.
     public bool Away { get; private set; }

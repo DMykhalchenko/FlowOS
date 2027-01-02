@@ -32,6 +32,8 @@ public sealed class OpenClassTests : FlowOSTestContext
     private readonly Guid _slot = Guid.NewGuid();
     private readonly List<bool> _booked = [];
     private readonly List<string> _web = [];
+    private readonly IDevicePush _push = Substitute.For<IDevicePush>();
+    private readonly IBookedClassClient _mine = Substitute.For<IBookedClassClient>();
 
     public OpenClassTests()
     {
@@ -41,6 +43,8 @@ public sealed class OpenClassTests : FlowOSTestContext
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
         Services.AddSingleton(_client);
         Services.AddSingleton(_events);
+        Services.AddSingleton(_push);
+        Services.AddSingleton(_mine);
     }
 
     private OpenClassDto Open(OpenClassAction action = OpenClassAction.Book, OpenClassPayment payment = OpenClassPayment.None, long? price = null) => new(
@@ -135,7 +139,7 @@ public sealed class OpenClassTests : FlowOSTestContext
     [Fact]
     public async Task ARefusal_IsSaid_AndTheClassIsReadAgain()
     {
-        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Open(), Open(OpenClassAction.QueueOnWeb) with { Booked = 10 });
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Open(), Open(OpenClassAction.Queue) with { Booked = 10 });
         Register(RegisterOutcome.Failed);
         var cut = Draw();
 
@@ -144,6 +148,23 @@ public sealed class OpenClassTests : FlowOSTestContext
         Assert.Empty(_booked);
         Assert.Contains("Couldn't book.", System.Net.WebUtility.HtmlDecode(cut.Markup));
         Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label);
+    }
+
+    // The answer was lost after the last seat was taken: the class reads as full, and its queue is not for the person who is on it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALostAnswer_IsTheBookingItMade_AndWithoutOneARefusal(bool made)
+    {
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Open(), Full());
+        _events.RegisterAsync(default, default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("lost"));
+        _mine.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(new BookedClassDto(Guid.NewGuid(), _slot, "Vinyasa flow", Now.AddHours(30), Now.AddHours(31), Now) { IsCancelled = !made });
+        var cut = Draw();
+
+        await Press(cut);
+
+        Assert.Equal(made ? 1 : 0, _booked.Count);
+        Assert.Equal(!made, cut.Nodes.Any(n => n.TextContent.Contains("Couldn't book.", StringComparison.Ordinal)));
     }
 
     // The line stands under the facts, behind the dock of a phone: each refusal is brought into view, the same one pressed again too.
@@ -177,14 +198,12 @@ public sealed class OpenClassTests : FlowOSTestContext
         Assert.Equal("Booking opens 13 January", Dock.Note);
     }
 
-    [Theory]
-    [InlineData(OpenClassAction.BookOnWeb, "Book")]
-    [InlineData(OpenClassAction.QueueOnWeb, "Join the waitlist")]
-    public async Task WhatOnlyTheWebDoes_OpensTheClassThere_AndBooksNothing(OpenClassAction action, string label)
+    [Fact]
+    public async Task WhatOnlyTheWebDoes_OpensTheClassThere_AndBooksNothing()
     {
-        Answer(Open(action));
+        Answer(Open(OpenClassAction.BookOnWeb));
         var cut = Draw();
-        Assert.Equal(label, Assert.Single(Dock!.Keys!).Label);
+        Assert.Equal("Book", Assert.Single(Dock!.Keys!).Label);
 
         await Press(cut);
 
@@ -194,7 +213,6 @@ public sealed class OpenClassTests : FlowOSTestContext
 
     [Theory]
     [InlineData("cancelled", "Cancelled")]
-    [InlineData("waiting", "You are in the queue")]
     [InlineData("past", null)]
     [InlineData("own", null)]
     public void WhereNothingCanBeDone_NoKeyStands(string which, string? said)
@@ -203,7 +221,6 @@ public sealed class OpenClassTests : FlowOSTestContext
         Answer(which switch
         {
             "cancelled" => none with { IsCancelled = true },
-            "waiting" => none with { Action = OpenClassAction.Waiting },
             "past" => none with { StartUtc = Now.AddHours(-3), EndUtc = Now.AddHours(-2), OpensAtUtc = Now.AddDays(1) },
             _ => none,
         });
@@ -214,6 +231,229 @@ public sealed class OpenClassTests : FlowOSTestContext
         Assert.Contains("Vinyasa flow", cut.Markup);
         if (said is not null)
             Assert.Contains(said, cut.Markup);
+    }
+
+    private OpenClassDto Full() => Open(OpenClassAction.Queue, price: 30000) with { Booked = 10 };
+
+    private OpenClassDto Waits() => Full() with { Action = OpenClassAction.Waiting, Payment = OpenClassPayment.AtThePlace, Queue = new OpenClassQueue(Guid.NewGuid(), 2, TelegramConnected: true) };
+
+    private OpenClassDto Held(DateTimeOffset until, OpenClassPayment payment = OpenClassPayment.Membership) =>
+        Open(OpenClassAction.TakeSeat, payment, 30000) with { Offer = new OpenClassOffer(Guid.NewGuid(), until) };
+
+    private Task Press(IRenderedComponent<OpenClass> cut, string label) => cut.InvokeAsync(() => Assert.Single(Dock!.Keys!, k => k.Label == label).OnClick.InvokeAsync());
+
+    private static string Said(IRenderedComponent<OpenClass> cut) => System.Net.WebUtility.HtmlDecode(cut.Markup);
+
+    // #14073 (board EventQueue).
+    [Fact]
+    public async Task AFullClass_IsQueuedFor_AndTheSheetSaysThePlaceAndHowTheOfferComes()
+    {
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Full(), Waits());
+        _events.JoinWaitlistAsync(_slot, _actor, Arg.Any<CancellationToken>()).Returns(RegisterOutcome.Waitlisted);
+        _push.Read().Returns(FlowOS.Web.Settings.DevicePushState.On);
+        var cut = Draw();
+
+        await Press(cut, "Join the waitlist");
+
+        Assert.Contains("You are number 2 in the queue.", Said(cut));
+        Assert.Contains("allowed", cut.Find("[data-testid=eqv-push]").TextContent);
+        Assert.Contains("connected", cut.Find("[data-testid=eqv-telegram]").TextContent);
+        Assert.Contains("300", cut.Find("[data-testid=eqv-pay]").TextContent);
+        Assert.Equal("Leave the queue", Assert.Single(Dock!.Keys!).Label);
+        Assert.Empty(_web);
+    }
+
+    [Fact]
+    public async Task AQueueNotJoined_IsSaid_AndAnAnswerThatWasLostShowsThePlace()
+    {
+        Answer(Full());
+        _events.JoinWaitlistAsync(_slot, _actor, Arg.Any<CancellationToken>()).Returns(RegisterOutcome.Failed);
+        var cut = Draw();
+
+        await Press(cut, "Join the waitlist");
+        Assert.Contains("Couldn't complete that.", Said(cut));
+        Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label);
+
+        _events.JoinWaitlistAsync(_slot, _actor, Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("down"));
+        Answer(Waits());
+        await Press(cut, "Join the waitlist");
+        Assert.DoesNotContain("Couldn't complete that.", Said(cut));
+        Assert.Contains("You are number 2 in the queue.", Said(cut));
+    }
+
+    // A sheet scrolled to its foot kept its scroll, with the place in the queue over the edge.
+    [Fact]
+    public async Task JoiningTheQueue_BringsTheSheetToItsTop_AndOpeningAQueueDoesNot()
+    {
+        var top = JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true);
+        top.SetVoidResult();
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Full(), Waits());
+
+        await Press(Draw());
+        Assert.Single(top.Invocations);
+
+        Draw().Find("[data-testid=eqv]");
+        Assert.Single(top.Invocations);
+    }
+
+    private sealed class Device : IDeviceReturn
+    {
+        public event Action? InFront;
+
+        public bool Heard => InFront is not null;
+
+        public void Return() => InFront?.Invoke();
+    }
+
+    // The notice «Взяти місце» is pressed over the sheet of the queue: the address is the same, so nothing else reads it anew.
+    [Fact]
+    public async Task ComingBackToTheApp_ShowsTheSeatOfferedMeanwhile_AndAFailedReadKeepsTheSheet()
+    {
+        var device = new Device();
+        Services.AddSingleton<IDeviceReturn>(device);
+        var waits = Waits();
+        Answer(waits);
+        var cut = Draw();
+
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("down"));
+        device.Return();
+        cut.Find("[data-testid=eqv]");
+        Assert.Equal("Leave the queue", Assert.Single(Dock!.Keys!).Label);
+
+        Answer(Held(Now.AddHours(2)));
+        device.Return();
+        cut.WaitForAssertion(() => Assert.Contains(Dock!.Keys!, k => k.Label == "Take the seat"));
+        Assert.Empty(cut.FindAll("[data-testid=eqv]"));
+
+        await DisposeComponentsAsync();
+        Assert.False(device.Heard);
+    }
+
+    [Fact]
+    public async Task LeavingTheQueue_WaitsForItsToast_AndCanBeTakenBack()
+    {
+        var waits = Waits();
+        Answer(waits);
+        var cut = Draw();
+        var notices = Services.GetRequiredService<ShellNotices>();
+
+        await Press(cut, "Leave the queue");
+        Assert.Null(Dock);
+        Assert.DoesNotContain("You are number", Said(cut));
+        await _events.DidNotReceiveWithAnyArgs().LeaveMyQueueAsync(default, default, default);
+
+        await cut.InvokeAsync(() => notices.Toast!.Undo!());
+        notices.DismissToast(commit: false);
+        Assert.Contains("You are number 2", Said(cut));
+
+        await Press(cut, "Leave the queue");
+        Answer(Full());
+        await notices.Toast!.Commit!();
+        await _events.Received(1).LeaveMyQueueAsync(waits.Queue!.EntryId, _actor, Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label));
+    }
+
+    [Fact]
+    public async Task AQueueNotLeft_IsSaid_AndThePlaceStands_AndAClosedSheetStillSendsIt()
+    {
+        var waits = Waits();
+        Answer(waits);
+        _events.LeaveMyQueueAsync(default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("down"));
+        var cut = Draw();
+        var notices = Services.GetRequiredService<ShellNotices>();
+
+        await Press(cut, "Leave the queue");
+        await notices.Toast!.Commit!();
+        Assert.Equal("Couldn't complete that.", notices.Announcement);
+        cut.WaitForAssertion(() => Assert.Contains("You are number 2", Said(cut)));
+        notices.DismissToast(commit: false);
+
+        await Press(cut, "Leave the queue");
+        var commit = notices.Toast!.Commit!;
+        await DisposeComponentsAsync();
+        await commit();
+        await _events.Received(2).LeaveMyQueueAsync(waits.Queue!.EntryId, _actor, Arg.Any<CancellationToken>());
+    }
+
+    // #14073 (board TakeSeat): «до 14:00», the way of paying, and the two keys.
+    [Fact]
+    public async Task ASeatHeld_IsTakenByBookingIt()
+    {
+        Answer(Held(Now.AddHours(2)));
+        Register(RegisterOutcome.Booked);
+        var cut = Draw();
+
+        Assert.Contains("until 14:00", Said(cut));
+        Assert.Equal(["Decline", "Take the seat"], Dock!.Keys!.Select(k => k.Label));
+        await Press(cut, "Take the seat");
+
+        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, null, Arg.Any<CancellationToken>());
+        Assert.Equal([false], _booked);
+    }
+
+    [Theory]
+    [InlineData(-1, "We were holding the seat, but the time ran out.")]
+    [InlineData(60, "Couldn't book.")]
+    public async Task ASeatNotTaken_SaysWhetherTheTimeRanOut(int minutesLeft, string said)
+    {
+        _client.GetAsync(_actor, _slot, Arg.Any<CancellationToken>()).Returns(Held(Now.AddMinutes(minutesLeft)), Full());
+        Register(RegisterOutcome.Failed);
+        var cut = Draw();
+
+        await Press(cut, "Take the seat");
+
+        Assert.Contains(said, Said(cut));
+        Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label);
+    }
+
+    [Fact]
+    public async Task ASeat_IsDeclined_AndAFailureIsSaidWhileItIsStillHeld()
+    {
+        var held = Held(Now.AddHours(2));
+        Answer(held);
+        _events.DeclineMyOfferAsync(default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("down"));
+        var cut = Draw();
+        await Press(cut, "Decline");
+        Assert.Contains("Could not decline the seat. Try again.", Said(cut));
+
+        Answer(Full());
+        await Press(cut, "Decline");
+        await _events.Received(2).DeclineMyOfferAsync(_slot, held.Offer!.EntryId, _actor, Arg.Any<CancellationToken>());
+        Assert.DoesNotContain("Could not decline", Said(cut));
+        Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label);
+    }
+
+    [Fact]
+    public async Task ASessionThatEnded_IsTheHostsToSay_ForTheQueueAndTheSeat()
+    {
+        var ended = new HttpRequestException("signed out");
+        _events.JoinWaitlistAsync(default, default, default).ThrowsAsyncForAnyArgs(ended);
+        _events.DeclineMyOfferAsync(default, default, default, default).ThrowsAsyncForAnyArgs(ended);
+        var told = 0;
+        Answer(Full());
+        var cut = Draw(_ => ++told > 0);
+        await Press(cut, "Join the waitlist");
+        Assert.Equal(1, told);
+
+        Answer(Held(Now.AddHours(2)));
+        await DisposeComponentsAsync();
+        await Press(Draw(_ => ++told > 0), "Decline");
+        Assert.Equal(2, told);
+    }
+
+    // As on the web: the hall while it has a seat, otherwise online.
+    [Theory]
+    [InlineData(4, AttendanceMode.InPerson)]
+    [InlineData(10, AttendanceMode.Online)]
+    public async Task ASeatOfAHybridClass_IsTakenInTheHallWhileItHasOne(int hallBooked, AttendanceMode taken)
+    {
+        Answer(Held(Now.AddHours(2)) with { IsHybrid = true, Booked = hallBooked });
+        Register(RegisterOutcome.Booked);
+
+        await Press(Draw(), "Take the seat");
+
+        Assert.Empty(_web);
+        await _events.Received(1).RegisterAsync(_slot, _actor, BookingPayTiming.PayAfter, taken, Arg.Any<CancellationToken>());
     }
 
     [Fact]

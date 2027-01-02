@@ -7995,6 +7995,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.TakeSeat.Take" xml:space="preserve">
     <value>Take the seat</value>
   </data>
+  <data name="Detail.TakeSeat.RanOut" xml:space="preserve">
+    <value>We were holding the seat, but the time ran out.</value>
+  </data>
   <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
     <value>Could not decline the seat. Try again.</value>
   </data>
