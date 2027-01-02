@@ -85,12 +85,13 @@ else
     public async Task LookAgainAsync()
     {
         var thisReturn = ++_returns;
+        var gone = _gone.Token;
         await ReadAsync();
         try
         {
             for (var look = 0; look < PaymentWait.Looks && AwaitsTheBank; look++)
             {
-                await Task.Delay(PaymentWait.Pause, Clock, _gone.Token);
+                await Task.Delay(PaymentWait.Pause, Clock, gone);
                 if (thisReturn != _returns)
                     return;
 
@@ -116,13 +117,18 @@ else
 
     private async Task ReadAsync()
     {
-        if (_told is not { CardBegun: true } waiting || _busy)
+        // The bank may answer after the wait has ended, so a gift that stands to be continued is read as well.
+        if ((_told ?? _unfinished) is not { CardBegun: true } waiting || _busy)
             return;
 
         try
         {
             var read = await Offers.GetGiftAsync(Actor, Space, Offer.Plan.Id, waiting.Purchase.Id, _gone.Token);
-            if (!ReferenceEquals(_told, waiting) || read is null)
+            if (!ReferenceEquals(_told ?? _unfinished, waiting) || read is null)
+                return;
+
+            // Still not paid: the payment stays to be continued.
+            if (_told is null && read is { CardBegun: true, Paid: false })
                 return;
 
             _told = read;

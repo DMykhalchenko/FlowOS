@@ -228,13 +228,14 @@
         }
 
         var thisReturn = ++_returns;
+        var gone = _gone.Token;
         await LoadAsync();
         StateHasChanged();
         try
         {
             for (var look = 0; look < PaymentWait.Looks && AwaitsTheBank; look++)
             {
-                await Task.Delay(PaymentWait.Pause, Clock, _gone.Token);
+                await Task.Delay(PaymentWait.Pause, Clock, gone);
                 if (thisReturn != _returns)
                     return;
 

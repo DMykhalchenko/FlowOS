@@ -34,7 +34,7 @@ public static class FirstPartyAuthEndpoints
         http.Response.Headers.CacheControl = "no-store";
 
         // The person signed out in the app (#14112): this browser may still remember them, so its session ends and the sign-in page asks. The address it returns to carries no
-        // prompt, or it would ask for ever. Only for an address of ours: any other page could otherwise sign a person out with a link.
+        // prompt, or it would ask for ever. Only for a registered client and its address, as for a code; both are public, so a link of another page can end a session too, but it gives nobody access.
         if (query["prompt"] == "login")
         {
             if (!clients.IsRegistered(query["client_id"].ToString(), query["redirect_uri"].ToString()))

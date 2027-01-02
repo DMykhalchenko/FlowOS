@@ -145,6 +145,32 @@ public sealed class PlanGiftPurchaseTests : FlowOSTestContext
         _client.ReceivedWithAnyArgs(1).BuyAsGiftAsync(default, default!, default, default!, default, default);
     }
 
+    [Fact]
+    public void AGiftPaidAfterTheWaitHasEnded_IsReadyOnTheNextReturn_AndOneStillUnpaidStaysToBeContinued()
+    {
+        var begun = Gift();
+        Sells(begun);
+        var cut = Draw(Offer());
+        Type(cut, "Оля", "З днем народження");
+        cut.Find(".mp-foot .mp-buy").Click();
+        Now(begun);
+        cut.InvokeAsync(_return.Tell);
+        cut.WaitForAssertion(() => Assert.Equal(1, _clock.Waits));
+        _clock.Run();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]")));
+        _client.ClearReceivedCalls();
+
+        cut.InvokeAsync(_return.Tell);
+        _client.Received(1).GetGiftAsync(_actor, "lotus", _plan, begun.Purchase.Id, Arg.Any<CancellationToken>());
+        Assert.NotEmpty(cut.FindAll("[data-testid=gift-resume]"));
+        Assert.Empty(cut.FindAll("[data-testid=gift-paying]"));
+
+        Now(begun with { Purchase = begun.Purchase with { Status = "Completed" }, CardBegun = false, Code = "GIFT-CODE", ValidUntilUtc = Now().AddMonths(6) });
+        cut.InvokeAsync(_return.Tell);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=gift-bought]")));
+    }
+
     [Theory]
     [InlineData("Requested")]   // The bank refused the card, or the payment expired.
     [InlineData("Cancelled")]
