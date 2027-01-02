@@ -1,0 +1,90 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The sheet «Аватар» (D52-P7, #9865; boards SettingsAvatar, SettingsAvatarEmpty, UploadCropAvatar): the photo of a person, framed and saved as it is chosen. The web and the app draw it (#14123);
+   each says how a photo is kept and answers with the words of a refusal. *@
+@using FlowOS.Web.Components
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@implements IDisposable
+
+<FlowSheet CssClass="pinf-sheet" Label="@Localizer["PersonalInfo.AvatarLabel"]" OnClose="OnClose">
+    <h2 class="pinf-sheet-title">@Localizer["PersonalInfo.AvatarLabel"]</h2>
+    <div class="pinf-sheet-main">
+        <span class="pinf-avatar-mark" aria-hidden="true">
+            @if (PhotoSrc is { } photo)
+            {
+                <img data-initials="@Initial" class="pinf-avatar-img" src="@photo" alt="" />
+            }
+            else
+            {
+                <span class="pinf-avatar-initial">@Initial</span>
+            }
+            @if (_busy)
+            {
+                <span class="pinf-avatar-busy" aria-live="polite"><span class="pinf-spinner" aria-hidden="true"></span></span>
+            }
+        </span>
+        <div class="pinf-sheet-acts">
+            <FlowUpload Label="@(PhotoSrc is null ? Localizer["PersonalInfo.AvatarUpload"].Value : Localizer["PersonalInfo.AvatarReplace"].Value)"
+                        Disabled="_busy"
+                        CropShape="CropShape.Square"
+                        OnCropped="image => WriteAsync(() => OnSave(image))"
+                        OnTooLarge="@(_ => Refuse("ProfileSocial.AvatarTooLarge"))"
+                        OnUnsupported="@(() => Refuse("ProfileSocial.AvatarUnsupported"))" />
+            @if (PhotoSrc is not null)
+            {
+                <button type="button" class="pinf-avatar-remove" disabled="@_busy" @onclick="() => WriteAsync(OnRemove)">
+                    @Localizer["ProfileSocial.RemoveAvatar"]
+                </button>
+            }
+        </div>
+    </div>
+    <p class="pinf-sheet-hint">@Localizer["PersonalInfo.AvatarFallbackHint"]</p>
+    <p class="pinf-sheet-hint">@Localizer["PersonalInfo.AvatarFormats"]</p>
+    @* The new preview is the confirmation (board SettingsAvatar has no «Збережено»); only a refusal is said. *@
+    @if (_refusal is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_refusal</p>
+    }
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter] public string? PhotoSrc { get; set; }
+
+    /// <summary>The letter that stands where there is no photo.</summary>
+    [Parameter, EditorRequired] public string Initial { get; set; } = string.Empty;
+
+    /// <summary>Keeps the framed photo. The words of a refusal, or null when it is kept; the host then gives the new <see cref="PhotoSrc"/>.</summary>
+    [Parameter, EditorRequired] public Func<CroppedImage, Task<string?>> OnSave { get; set; } = default!;
+
+    /// <summary>Takes the photo away, answered as <see cref="OnSave"/>.</summary>
+    [Parameter, EditorRequired] public Func<Task<string?>> OnRemove { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private int _dockToken;
+    private bool _busy;
+    private string? _refusal;
+
+    // «Готово» is the dock's key while the sheet is up; the crop step lays its own over it.
+    protected override void OnInitialized() =>
+        _dockToken = Dock.EnterOver(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(Shared["Common.Done"].Value, "check", OnClose, DockKeyKind.Primary)]));
+
+    private void Refuse(string key) => _refusal = Localizer[key];
+
+    private async Task WriteAsync(Func<Task<string?>> write)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _refusal = null;
+        try { _refusal = await write(); }
+        finally { _busy = false; }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

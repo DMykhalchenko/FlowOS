@@ -29,6 +29,7 @@ internal sealed class MySettingsClient(
     IPractitionerClient practitioners,
     IStudentClient students,
     IPersonFactsReader people,
+    IPersonAvatarClient photos,
     ICityReference cities,
     INotificationsAdminClient notifications,
     ITelegramConnectClient telegram,
@@ -80,6 +81,16 @@ internal sealed class MySettingsClient(
         return rejection is null ? new SettingSaved(asked) : new SettingSaved(held.City, Words(rejection));
     }
 
+    public Task<PhotoSaved> SavePhotoAsync(PlatformActorId actor, string contentType, byte[] photo, CancellationToken cancellationToken) =>
+        ChangePhotoAsync(actor, async () =>
+        {
+            using var stream = new MemoryStream(photo, writable: false);
+            await photos.SetAsync(actor, contentType, stream, cancellationToken);
+        }, cancellationToken);
+
+    public Task<PhotoSaved> RemovePhotoAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
+        ChangePhotoAsync(actor, () => photos.ClearAsync(actor, cancellationToken), cancellationToken);
+
     public async Task<MyNoticeSettings> GetNoticesAsync(PlatformActorId actor, string timeZoneId, CancellationToken cancellationToken)
     {
         List<NoticeChannel> channels = [.. await TelegramAsync(actor, cancellationToken)];
@@ -110,6 +121,13 @@ internal sealed class MySettingsClient(
         var (link, rejection) = await DomainAction.TryAsync(() =>
             messenger.ConnectAsync(actor.Value, channel == NoticeChannelKind.Instagram ? MessengerSurface.Instagram : MessengerSurface.Facebook, cancellationToken));
         return new NoticeChannelLink(link, rejection is null ? null : rejection.IsKnown ? rejection.Message : shared["Notifications.SaveFailed"].Value);
+    }
+
+    // What stands is read back: a change that lost to another one of the same account leaves the photo that was stored.
+    private async Task<PhotoSaved> ChangePhotoAsync(PlatformActorId actor, Func<Task> change, CancellationToken cancellationToken)
+    {
+        var rejection = await DomainAction.TryAsync(change);
+        return new PhotoSaved((await people.ReadAsync(actor, cancellationToken)).PhotoSrc, rejection is null ? null : Words(rejection));
     }
 
     private async Task<(string Name, string City, bool Teaches, bool Learns)> HeldAsync(PlatformActorId actor, CancellationToken cancellationToken)

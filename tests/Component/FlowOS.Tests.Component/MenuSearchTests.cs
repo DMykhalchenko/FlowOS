@@ -53,11 +53,64 @@ public sealed class MenuSearchTests : FlowOSTestContext
         Assert.EndsWith("/me/feed?group=actual&q=%D0%A5%D0%B0%D1%82%D1%85%D0%B0", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 
-    private sealed class OneHit : IMenuSearch
+    // #14125 — the app has no filtered cell: a found row opens its own page, and «усі ›» shows the other rows in place.
+    [Fact]
+    public void RowsWithTheirOwnPages_OpenThem_AndTheRestUnfoldInPlace()
+    {
+        var opened = 0;
+        var cut = Searched(new("actual", "Актуальне", 5, [.. Enumerable.Range(1, 5).Select(n => new MenuSearchRow($"Хатха {n}", default, false, $"/me/event/{n}"))]), () => opened++);
+
+        Assert.Equal(3, cut.FindAll(".ms-hit").Count);
+        cut.Find("button.ms-grp").Click();
+
+        Assert.Equal(5, cut.FindAll(".ms-hit").Count);
+        Assert.Empty(cut.FindAll("button.ms-grp"));
+        Assert.Equal(0, opened);
+        cut.FindAll(".ms-hit")[4].Click();
+        Assert.Equal(1, opened);
+        Assert.EndsWith("/me/event/5", Address);
+    }
+
+    [Fact]
+    public void MoreRowsThanTheAnswerCarries_StayReachable()
+    {
+        var cut = Searched(new("actual", "Актуальне", 9, [.. Enumerable.Range(1, 5).Select(n => new MenuSearchRow($"Хатха {n}", default, false, $"/me/event/{n}"))]));
+
+        cut.Find("button.ms-grp").Click();
+        cut.Find("button.ms-grp").Click();
+
+        Assert.Contains("group=actual&q=", Address);
+    }
+
+    [Fact]
+    public void RowsWithoutPages_LeadToTheirCell()
+    {
+        var cut = Searched(new("clients", "Учні", 5, [.. Enumerable.Range(1, 5).Select(n => new MenuSearchRow($"Марія {n}", default, false))]));
+
+        Assert.Equal(3, cut.FindAll(".ms-hit").Count);
+        cut.Find("button.ms-grp").Click();
+
+        Assert.Contains("group=clients&q=", Address);
+    }
+
+    private string Address => Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri;
+
+    private IRenderedComponent<MenuSearch> Searched(MenuSearchHit hit, Action? onOpened = null)
+    {
+        Services.AddCascadingValue(_ => Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity("test")))));
+        Services.AddScoped<IMenuSearch>(_ => new OneHit(hit));
+        var cut = Render<MenuSearch>(p => p.Add(c => c.OnOpened, () => onOpened?.Invoke()));
+        cut.Find("input").Input("Хатха");
+        cut.Find("button.ms-run").Click();
+        cut.WaitForElement(".ms-hit");
+        return cut;
+    }
+
+    private sealed class OneHit(MenuSearchHit? hit = null) : IMenuSearch
     {
         public Task<IReadOnlyList<MenuSearchCell>> GetCellsAsync(ClaimsPrincipal user, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<MenuSearchCell>>([]);
 
         public Task<IReadOnlyList<MenuSearchHit>> SearchAsync(ClaimsPrincipal user, string query, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<MenuSearchHit>>([new("actual", "Актуальне", 1, [new("Хатха-йога", new DateTimeOffset(2026, 12, 30, 11, 0, 0, TimeSpan.Zero), true)], null)]);
+            Task.FromResult<IReadOnlyList<MenuSearchHit>>([hit ?? new("actual", "Актуальне", 1, [new("Хатха-йога", new DateTimeOffset(2026, 12, 30, 11, 0, 0, TimeSpan.Zero), true)], null)]);
     }
 }
