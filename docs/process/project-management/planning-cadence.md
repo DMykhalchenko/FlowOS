@@ -49,7 +49,7 @@ So planning is not primarily backlog triage. **Reserve time to run the product a
 ## References
 
 - `docs/process/project-management/delivery-lifecycle.md` — the phases that are real
-- `docs/process/project-management/release-windows.md` — the one deliberate cadence (weekly production
-  promotion); applies the *scheduler-not-ritual* principle above to releasing
+- `docs/process/project-management/release-windows.md` — when a build may reach production. The weekly
+  release window stood from 2026-10-04 to 2027-01-02 and was not kept: one more ritual without a scheduler
 - `docs/process/definition-of-done.md` — the live-run requirement
 - `AGENTS.md` → *How to Start Any Task*
