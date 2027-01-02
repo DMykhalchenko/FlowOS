@@ -2,6 +2,7 @@
 @* The page of a space for a screen with no server behind it (#13999): reads the page the site draws and shows it, or says why it cannot. «В обране» is one press: the person here is signed in. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Errors
+@using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Public
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
@@ -15,12 +16,19 @@
 {
     <SpaceView Home="home" Slug="@Slug" Pages="page.Pages" HasLearning="page.HasLearning" Sheet="@Sheet" Day="@Day" Tab="@Tab" MediaHost="@MediaHost"
                ShowFavorite="@(page.Favorite is not null)" Favorited="@(page.Favorite == true)" FavoriteBusy="_busy" OnFavorite="ToggleFavoriteAsync"
-               ProposeHref="@(page is { Favorite: true, CanPropose: true } ? $"/s/{Slug}?sheet=propose" : null)"
+               ProposeHref="@(Offers(page) ? $"/s/{Slug}?sheet=propose" : null)"
                Notice="@_notice" PanelOpen="PanelOpen" OnBook="OnBook" OnBack="OnBack">
         <UnderSchedule>
             <CatalogueLines MonthHref="@($"/s/{Slug}/classes")" SeekPath="@(page.SeekOn ? SeekRoutes.SpacePath(Slug) : null)" Link="page.MoreClasses" Guide="page.Guide" />
         </UnderSchedule>
     </SpaceView>
+    @if (Offers(page))
+    {
+        <StudioRequestSheet Home="home" Slug="@Slug" MediaHost="@MediaHost" Open="@(Sheet == "propose" && !PanelOpen)" ViewerId="new PlatformActorId(ActorId)"
+                            Recipients="page.ProposeTo" Dateless="page.SeekOn" OnFailure="OnFailure" />
+    }
+    <LearningPlanStart ActorId="ActorId" Page="PlanPageKind.Space" Slug="@Slug" OwnerName="@home.Name"
+                       ListOpen="@(Sheet == LearningPlanSheets.Sheet)" PlanSlug="@Plan" OnClose="OnPlansClose" OnFailure="OnFailure" />
 }
 else
 {
@@ -54,6 +62,11 @@ else
 
     [Parameter] public string? Sheet { get; set; }
 
+    [Parameter] public string? Plan { get; set; }
+
+    /// <summary>Closes the learning plans open over the page; told the address under them.</summary>
+    [Parameter] public EventCallback<string> OnPlansClose { get; set; }
+
     [Parameter] public string? Day { get; set; }
 
     [Parameter] public string? MediaHost { get; set; }
@@ -74,6 +87,9 @@ else
     private bool _absent;
     private bool _failed;
     private bool _busy;
+
+    // «Запропонувати заняття» is offered from «В обраному» only (D19-F3), and only where there is a teacher to address.
+    private static bool Offers(SpacePage page) => page is { Favorite: true, ProposeTo.Count: > 0 };
 
     // A link leads from one space to another, and it is the same component.
     protected override async Task OnParametersSetAsync()

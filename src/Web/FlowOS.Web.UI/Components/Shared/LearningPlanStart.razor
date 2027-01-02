@@ -1,0 +1,152 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The learning plans over a teacher's or a space's page for a screen with no server behind it, and «Почати» for a person who is signed in (net11 3.9ah, #14065; boards PublicProfilePlans, PublicPlanStart).
+   The plans are read when a sheet is opened. A plan the address names and the page does not publish is told, not left as an empty page. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Errors
+@using FlowOS.Web.LearningPaths
+@implements IDisposable
+@inject ILearningPlanOffersClient Offers
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LearningPlanStart> Logger
+
+@if (Open && _plans is { } plans && (ListOpen ? plans.Count > 0 : LearningPlanSheets.Find(plans, PlanSlug) is not null))
+{
+    <LearningPlanSheets OwnerName="@OwnerName" BasePath="@BasePath" Plans="plans" ListOpen="ListOpen" PlanSlug="@PlanSlug"
+                        Own="Own" Busy="_busy" Error="@_error" OnStart="StartAsync" OnClose="OnClose" />
+}
+else if (Open)
+{
+    <FlowSheet Label="@Localizer["PublicPlans.ListTitle"].Value" OnClose="@(() => OnClose.InvokeAsync(BasePath))" HidesDock="true">
+        @if (_unread)
+        {
+            <FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" RetryText="@Shared["Common.Retry"]" />
+        }
+        else if (_plans is not null)
+        {
+            <p role="status">@NotPublished</p>
+        }
+        else
+        {
+            <div aria-busy="true"><FlowSkeleton Lines="4" /></div>
+        }
+    </FlowSheet>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public PlanPageKind Page { get; set; }
+
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string OwnerName { get; set; } = string.Empty;
+
+    [Parameter] public bool Own { get; set; }
+
+    [Parameter] public bool ListOpen { get; set; }
+
+    [Parameter] public string? PlanSlug { get; set; }
+
+    /// <summary>Closes the open sheet; told the address under it.</summary>
+    [Parameter] public EventCallback<string> OnClose { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and nothing is said here.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private IReadOnlyList<PublicPlanView>? _plans;
+    private string? _asked;
+    private string? _shownPlan;
+    private string? _error;
+    private bool _unread;
+    private bool _busy;
+
+    private bool Open => ListOpen || !string.IsNullOrEmpty(PlanSlug);
+
+    private string BasePath => $"/{(Page == PlanPageKind.Space ? "s" : "p")}/{Uri.EscapeDataString(Slug)}";
+
+    private static string NotPublished => DomainErrorLocalizer.Localize(DomainErrorCodes.Enrollment.PathNotPublished);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shownPlan != PlanSlug)
+        {
+            _shownPlan = PlanSlug;
+            _error = null;
+        }
+
+        if (!Open || _asked == BasePath)
+            return;
+
+        _asked = BasePath;
+        _plans = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var asked = BasePath;
+        _unread = false;
+        try
+        {
+            var read = await Offers.GetAsync(Page, Slug, new PlatformActorId(ActorId), _gone.Token);
+            if (asked == BasePath)
+                _plans = read ?? [];
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // The screen was left; there is nobody to tell.
+        }
+        catch (Exception e)
+        {
+            if (asked != BasePath || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The learning plans of a page could not be read.");
+            _unread = true;
+        }
+    }
+
+    private async Task StartAsync(PublicPlanView plan)
+    {
+        if (_busy)
+            return;
+
+        var open = PlanSlug;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var (started, rejection) = await DomainAction.TryAsync(() => Offers.StartAsync(Page, Slug, plan.Id, new PlatformActorId(ActorId), CancellationToken.None));
+            // An answer that comes after the sheet was closed does not take the person away from where they are.
+            if (_gone.IsCancellationRequested || PlanSlug != open)
+                return;
+
+            if (started is { EnrollmentId: var enrollment })
+                Nav.NavigateTo($"/me/plans?plan={enrollment}");
+            else
+                _error = rejection is null ? NotPublished : rejection.IsKnown ? rejection.Message : Localizer["PublicPlans.StartFailed"].Value;
+        }
+        catch (Exception e)
+        {
+            if (_gone.IsCancellationRequested || PlanSlug != open || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "A published plan could not be started.");
+            _error = Localizer["PublicPlans.StartFailed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

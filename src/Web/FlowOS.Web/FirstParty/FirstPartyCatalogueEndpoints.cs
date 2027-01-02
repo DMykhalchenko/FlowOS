@@ -4,6 +4,7 @@ using FlowOS.Modules.Platform.Application.DeviceSessions;
 using FlowOS.Web.DeveloperPlatform;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Public;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.FirstParty;
 
@@ -29,6 +30,7 @@ internal static class FirstPartyCatalogueEndpoints
         app.MapGet("/api/me/catalogue/teachers/{slug}/pages/{page}", ReadTeachersPageAsync).AllowAnonymous();
         app.MapGet("/api/me/catalogue/spaces/{slug}/pages/{page}", ReadSpacesPageAsync).AllowAnonymous();
         app.MapPut("/api/me/catalogue/spaces/{slug}/favorite", FavoriteSpaceAsync).AllowAnonymous().DisableAntiforgery();
+        app.MapPost("/api/me/catalogue/spaces/{slug}/propose", ProposeToSpaceAsync).AllowAnonymous().DisableAntiforgery();
         app.MapPost("/api/me/catalogue/schedule", ReadScheduleAsync).AllowAnonymous().DisableAntiforgery();
     }
 
@@ -148,6 +150,29 @@ internal static class FirstPartyCatalogueEndpoints
         try
         {
             return await spaces.SetFavoriteAsync(slug, caller.ActorId, favorite, http.RequestAborted) ? Results.NoContent() : Absent();
+        }
+        catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
+        {
+            return FirstPartyApiEndpoints.Refused(e.Message, StatusCodes.Status409Conflict);
+        }
+    }
+
+    // «Запропонувати заняття» (#14074): a request of the token's person to a teacher of this space, named by the key its page gave.
+    private static async Task<IResult> ProposeToSpaceAsync(
+        string slug, HttpContext http, ResolveFirstPartyCallerHandler callers, ISpaceRequestSender sender, PublicApiLimits ipLimits, FirstPartyLimits limits)
+    {
+        var (caller, refusal) = await FirstPartyApiEndpoints.AuthorizeAsync(http, callers, ipLimits, limits);
+        if (caller is null)
+            return refusal!;
+        // The converter reads a number as an enum too; one with no name is not a format anyone can pick.
+        if (await FirstPartyApiEndpoints.BodyAsync<SpaceRequestDraft>(http) is not { Format: { } format } draft || !Enum.IsDefined(format) || string.IsNullOrWhiteSpace(draft.What))
+            return Invalid();
+
+        // The teacher reads the format in the language of the person who sends it.
+        FirstPartyApiEndpoints.SpeakAsAsked(http);
+        try
+        {
+            return await sender.SendAsync(slug, caller.ActorId, draft, http.RequestAborted) ? Results.NoContent() : Absent();
         }
         catch (InvalidOperationException e) when (DomainErrorLocalizer.IsDomainErrorCode(e.Message))
         {

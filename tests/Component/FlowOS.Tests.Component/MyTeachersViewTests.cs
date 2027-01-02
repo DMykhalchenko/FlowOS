@@ -73,6 +73,19 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-sheet=teacher-card]"));
     }
 
+    // #14076 — their class has no space to name, so the row says where the class is.
+    [Theory]
+    [InlineData("Стрийський парк", false, "Стрийський парк")]
+    [InlineData(null, true, "online")]
+    public void ATeacherMetAtAClassWithNoSpace_HasThePlaceOfTheClass(string? place, bool online, string said)
+    {
+        _client.Data = new MyTeachersDto([Teacher(Olena, "Олена Коваль", place: place, online: online) with { ViaSpace = "", Slug = "olena" }], []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=mine");
+        var cut = RenderView();
+
+        cut.WaitForAssertion(() => Assert.Equal(said, cut.Find($"[data-teacher='{Olena.Value}'] .mtv-sub").TextContent));
+    }
+
     // #13728: a teacher with no public page has no «Сторінка», no schedule row; «Записатися» is off while there is no class to open.
     [Fact]
     public void ATeacherKnownThroughASpace_WithNoPublicPage_HasNoPageKey()

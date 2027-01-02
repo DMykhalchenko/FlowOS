@@ -124,6 +124,7 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "GET", "/api/me/catalogue/teachers/olena/pages/about" },
         { "GET", "/api/me/catalogue/spaces/lotus/pages/about" },
         { "PUT", "/api/me/catalogue/spaces/lotus/favorite" },
+        { "POST", "/api/me/catalogue/spaces/lotus/propose" },
         { "POST", "/api/me/catalogue/spaces" },
         { "POST", "/api/me/catalogue/schedule" },
         { "GET", "/api/me/classes" },
@@ -382,6 +383,11 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, "/api/me/bookings", ann.Access, "not json")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\"}}")).StatusCode);
+        // #14075 — the hall or online is one of two words; anything else is refused before the class is read.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\",\"attendance\":\"1\"}}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await PostJsonAsync(client, "/api/me/bookings", ann.Access, $"{{\"slot_id\":\"{Guid.NewGuid()}\",\"attendance\":\"Online\"}}")).StatusCode);
     }
 
     // #13817 — the app's row says «Оплатіть до …» from this answer. The order is made by the host's own outbox worker, so the test waits for it, as the app would on a refresh.
@@ -412,6 +418,30 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
 
         using var history = await Json(await SendAsync(client, "GET", "/api/me/bookings/history", student.Access));
         Assert.All(history.RootElement.EnumerateArray().ToList(), b => Assert.Equal(JsonValueKind.Null, b.GetProperty("payment").ValueKind));
+    }
+
+    // #14075 — the app books a hybrid class online, and the booking keeps that choice.
+    [Fact]
+    public async Task AHybridClass_IsBookedForTheChosenWayOfAttending()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var schedule = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>();
+            Assert.Equal(1, await schedule.Database.ExecuteSqlAsync($"UPDATE scheduling.schedule_slots SET format = 'Hybrid', meeting_link = 'https://meet.google.com/abc-defg-hij' WHERE id = {slotId}"));
+        }
+
+        Assert.Equal(HttpStatusCode.Created,
+            (await PostJsonAsync(client, "/api/me/bookings", student.Access, $"{{\"slot_id\":\"{slotId}\",\"attendance\":\"Online\"}}")).StatusCode);
+
+        using var after = factory.Services.CreateScope();
+        var bookings = after.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>();
+        var kept = await bookings.Database.SqlQuery<int>($"SELECT attendance_mode AS \"Value\" FROM booking.bookings WHERE slot_id = {slotId}").ToListAsync();
+        Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept);
     }
 
     // #13903 — «Мої оплати» of the app: the payments and the waiting order are the caller's own, and another person cannot cancel the order.
@@ -1202,6 +1232,30 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal(0, after.RootElement.GetArrayLength());
     }
 
+    // #14075 — a hybrid class with no space keeps the way of attending the person picked: online is taken while the hall is full.
+    [Fact]
+    public async Task AHybridClassWithNoSpace_IsBookedOnline_WhileTheHallIsFull()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client);
+        var other = await SignInAsync(factory, client);
+        var slotId = await ATeachersClassAsync(factory, published: true);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var schedule = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Infrastructure.Persistence.SchedulingDbContext>();
+            Assert.Equal(1, await schedule.Database.ExecuteSqlAsync($"UPDATE scheduling.schedule_slots SET format = 'Hybrid', capacity = 1, meeting_link = 'https://meet.google.com/abc-defg-hij' WHERE id = {slotId}"));
+        }
+
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", other.Access, $$"""{"slot_id":"{{slotId}}","attendance":"InPerson"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostJsonAsync(client, "/api/me/bookings", student.Access, $$"""{"slot_id":"{{slotId}}","attendance":"Online"}""")).StatusCode);
+
+        using var after = factory.Services.CreateScope();
+        var bookings = after.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Infrastructure.Persistence.BookingDbContext>();
+        var kept = await bookings.Database.SqlQuery<int>($"SELECT attendance_mode AS \"Value\" FROM booking.bookings WHERE slot_id = {slotId} ORDER BY attendance_mode").ToListAsync();
+        Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.InPerson, (int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept.Order());
+    }
+
     private static async Task<Guid> ATeachersClassAsync(FirstPartyHost factory, bool published)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -1375,7 +1429,7 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
             Assert.All(home.Teachers.Where(t => t.LinkedActorId is not null), t => Assert.DoesNotContain(t.LinkedActorId!.Value.ToString(), page.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase));
             Assert.Equal("Орендарка", Assert.Single(shown.GetProperty("rentingTeachers").EnumerateArray()).GetProperty("displayName").GetString());
             Assert.DoesNotContain(renter.UserId.ToString(), page.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
-            Assert.True(page.RootElement.GetProperty("canPropose").GetBoolean());
+            Assert.Contains("Орендарка", page.RootElement.GetProperty("proposeTo").EnumerateArray().Select(t => t.GetProperty("name").GetString()));
         }
 
         Assert.Equal(JsonValueKind.False, await FavoriteAsync(student.Access));
@@ -1467,6 +1521,86 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         foreach (var wrong in new[] { "", Window(to, from), Window(from, from.AddDays(101)), "?from=soon&to=later" })
             Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, "GET", path + wrong, student.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", "/api/me/catalogue/spaces/no-such-space/classes" + Window(from, to), student.Access)).StatusCode);
+    }
+
+    // #14074 — a request from the page of a space goes to the teacher picked there and to nobody outside it, is the token's person's own, and joins the live one when sent again.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARequestForAClass_GoesToATeacherOfThatSpaceOnly_AsTheTokensPerson(bool seekOn)
+    {
+        const string path = "/api/me/catalogue/spaces/" + DemoBookableStandScenario.TenantSlug;
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Relationships:Seek", seekOn ? "true" : "false"));
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("uk");
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        var renter = await SignInAsync(factory, client);
+        await RentsAHallAsync(factory, renter.UserId, "Орендарка");
+
+        Guid whom;
+        using (var page = await Json(await SendAsync(client, "GET", path, student.Access)))
+        {
+            Assert.Equal(seekOn, page.RootElement.GetProperty("seekOn").GetBoolean());
+            whom = page.RootElement.GetProperty("proposeTo").EnumerateArray().Single(t => t.GetProperty("name").GetString() == "Орендарка").GetProperty("key").GetGuid();
+        }
+
+        Assert.NotEqual(renter.UserId, whom);
+
+        // Neither an account nor a key of nowhere reaches anybody; what is not a request is refused, and so is a space that is not there.
+        foreach (var nobody in new[] { Guid.NewGuid(), stranger.UserId, renter.UserId })
+            await RefusedAsync(path, Draft(nobody), HttpStatusCode.Conflict, "relationships.interest_request_unavailable");
+        foreach (var wrong in new[] { "{}", "[]", Draft(whom).Replace("Hall", "Roof", StringComparison.Ordinal), Draft(whom).Replace("\"Hall\"", "99", StringComparison.Ordinal), Draft(whom).Replace("Yoga", " ", StringComparison.Ordinal) })
+            await RefusedAsync(path, wrong, HttpStatusCode.BadRequest, "invalid_request");
+        await RefusedAsync("/api/me/catalogue/spaces/no-such-space", Draft(whom), HttpStatusCode.NotFound, "not_found");
+        Assert.Empty(await StoredAsync());
+
+        for (var i = 0; i < 2; i++)
+        {
+            var sent = await PostJsonAsync(client, path + "/propose", student.Access, Draft(whom));
+            if (i == 0 || seekOn)
+                Assert.Equal(HttpStatusCode.NoContent, sent.StatusCode);
+            else
+                Assert.Equal(HttpStatusCode.Conflict, sent.StatusCode);
+        }
+
+        var stored = Assert.Single(await StoredAsync());
+        Assert.Equal((student.UserId, renter.UserId), (stored.StudentId.Value, stored.PractitionerId!.Value.Value));
+        Assert.Equal(seekOn ? "Yoga · У залі" : "Yoga · evenings · У залі", stored.Note);
+
+        if (seekOn)
+        {
+            using var mine = await Json(await SendAsync(client, "GET", "/api/me/requests", student.Access));
+            Assert.Equal(stored.Id.Value, Assert.Single(mine.RootElement.EnumerateArray()).GetProperty("id").GetGuid());
+            using var others = await Json(await SendAsync(client, "GET", "/api/me/requests", stranger.Access));
+            Assert.Empty(others.RootElement.EnumerateArray());
+        }
+
+        // The studio of a review account is there for nobody else (DEC-401).
+        var host = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.Users.FindAsync(host.UserId))!.MarkAsReviewAccount(TimeProvider.System.GetUtcNow(), TimeProvider.System.GetUtcNow().AddDays(5));
+            await db.SaveChangesAsync();
+        }
+
+        await RefusedAsync(path, Draft(whom), HttpStatusCode.NotFound, "not_found");
+
+        static string Draft(Guid teacher) => $$"""{"whom":"{{teacher}}","what":"Yoga","format":"Hall","days":"Monday","parts":"Evening","when":"evenings"}""";
+
+        async Task RefusedAsync(string space, string body, HttpStatusCode status, string code)
+        {
+            var answer = await PostJsonAsync(client, space + "/propose", student.Access, body);
+            Assert.Equal((status, code), (answer.StatusCode, (await Json(answer)).RootElement.GetProperty("error").GetString()));
+        }
+
+        async Task<List<SessionInterestRequest>> StoredAsync()
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Infrastructure.Persistence.RelationshipsDbContext>()
+                .Set<SessionInterestRequest>().AsNoTracking().ToListAsync();
+        }
     }
 
     // A space that works for nobody, and the studio of a review account for everybody else (DEC-401), have no schedule.
@@ -1968,6 +2102,104 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         await enrollments.AddAsync(plan, CancellationToken.None);
         await enrollments.SaveChangesAsync(CancellationToken.None);
         return (plan.Id.Value, path.Id.Value, first.Id.Value, last.Id.Value);
+    }
+
+    // #14065 — the learning plans of a page are the published ones anybody reads there. «Почати» is the token person's, once; a draft, a personal plan and one's own are refused.
+    [Fact]
+    public async Task TheLearningPlansOfAPage_AreThePublishedOnes_AndAreStartedByTheCaller_Once()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        string slug;
+        Guid space;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext>();
+            var actor = new PlatformActorId(teacher.UserId);
+            var profile = await db.Set<FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile>().SingleAsync(p => p.ActorId == actor);
+            if (!profile.IsLinkable)
+                profile.Activate();
+            slug = profile.Slug.Value;
+            await db.SaveChangesAsync();
+            space = (await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>().FindBySlugAsync(DemoBookableStandScenario.TenantSlug, CancellationToken.None))!.Id.Value;
+        }
+
+        var (_, theirs, _, _) = await EnrolIntoAPlanAsync(factory, teacher.UserId, stranger.UserId);
+        var owner = FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(space));
+        var ofSpace = await PublishAPlanAsync(factory, owner, published: true);
+        var draft = await PublishAPlanAsync(factory, owner, published: false);
+        var ofTeacher = $"/api/me/catalogue/teachers/{slug}/learning-plans";
+        var ofTheSpace = $"/api/me/catalogue/spaces/{DemoBookableStandScenario.TenantSlug}/learning-plans";
+
+        foreach (var (path, plan) in new[] { (ofTeacher, theirs), (ofTheSpace, ofSpace) })
+        {
+            using (var read = await Json(await SendAsync(client, "GET", path, student.Access)))
+            {
+                Assert.Contains(read.RootElement.EnumerateArray(), p => p.GetProperty("id").GetGuid() == plan);
+                Assert.DoesNotContain(read.RootElement.EnumerateArray(), p => p.GetProperty("id").GetGuid() == draft);
+                Assert.DoesNotContain(stranger.UserId.ToString(), read.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
+            }
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync($"{path}/{plan}/start", null)).StatusCode);
+
+            var first = await StartedAsync(path, plan);
+            Assert.Equal(first, await StartedAsync(path, plan));
+            using var mine = await Json(await SendAsync(client, "GET", "/api/me/plans", student.Access));
+            Assert.Single(mine.RootElement.EnumerateArray(), p => p.GetProperty("enrollmentId").GetGuid() == first);
+        }
+
+        // A plan is started on the page it stands on, and nobody starts their own.
+        await RefusedAsync($"{ofTheSpace}/{draft}/start", student.Access, "enrollment.path_not_published");
+        await RefusedAsync($"{ofTheSpace}/{theirs}/start", student.Access, "enrollment.path_not_published");
+        await RefusedAsync($"{ofTeacher}/{theirs}/start", teacher.Access, "enrollment.cannot_enrol_in_own_plan");
+
+        foreach (var absent in new[] { "/api/me/catalogue/teachers/nobody-has-this/learning-plans", "/api/me/catalogue/spaces/no-such-space/learning-plans" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", absent, student.Access)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", $"{absent}/{ofSpace}/start", student.Access)).StatusCode);
+        }
+
+        // The studio of a review account is there for that account alone (DEC-401).
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Infrastructure.Persistence.PlatformDbContext>();
+            (await db.Users.FindAsync(teacher.UserId))!.MarkAsReviewAccount(TimeProvider.System.GetUtcNow(), TimeProvider.System.GetUtcNow().AddDays(5));
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", ofTheSpace, stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "POST", $"{ofTheSpace}/{ofSpace}/start", stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "GET", ofTheSpace, teacher.Access)).StatusCode);
+
+        async Task<Guid> StartedAsync(string path, Guid plan)
+        {
+            using var started = await Json(await SendAsync(client, "POST", $"{path}/{plan}/start", student.Access));
+            return started.RootElement.GetProperty("enrollmentId").GetGuid();
+        }
+
+        async Task RefusedAsync(string path, string access, string code)
+        {
+            var refused = await SendAsync(client, "POST", path, access);
+            Assert.Equal((HttpStatusCode.Conflict, code), (refused.StatusCode, (await Json(refused)).RootElement.GetProperty("error").GetString()));
+        }
+    }
+
+    private static async Task<Guid> PublishAPlanAsync(FirstPartyHost factory, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, bool published)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        var path = FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath.Create(owner, $"plan-{Guid.NewGuid():N}", "Основи", now);
+        path.AddStep("Стійка", null, isRequired: true, now);
+        if (published)
+            path.Publish(now);
+        var paths = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.LearningPaths.Application.Queries.ILearningPathRepository>();
+        await paths.AddAsync(path, CancellationToken.None);
+        await paths.SaveChangesAsync(CancellationToken.None);
+        return path.Id.Value;
     }
 
     // #13932 — a request for a class is its author's alone; the domain's refusals keep their codes.

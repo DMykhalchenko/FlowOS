@@ -343,6 +343,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.LearningPaths.IPlanSeriesClient, FlowOS.Web.LearningPaths.PlanSeriesClient>();
 
         services.AddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, FlowOS.Web.LearningPaths.PlanStartClient>();
+        services.AddScoped<FlowOS.Web.LearningPaths.ILearningPlanOffersClient, FlowOS.Web.LearningPaths.LearningPlanOffersClient>();
 
         return services;
     }
@@ -367,6 +368,7 @@ public static class HostWebExtensions
         services.AddScoped<FlowOS.Web.Public.IDirectoryReader, FlowOS.Web.Public.DirectoryReader>();
         services.AddScoped<FlowOS.Web.Public.PublicSpaceGate>();
         services.AddScoped<FlowOS.Web.Public.ISpacePageReader, FlowOS.Web.Public.SpacePageReader>();
+        services.AddScoped<FlowOS.Web.Scheduling.ISpaceRequestSender, FlowOS.Web.Scheduling.SpaceRequestSender>();
         services.AddScoped<FlowOS.Web.Public.ISpaceClassesReader, FlowOS.Web.Public.SpaceClassesReader>();
         services.AddScoped<FlowOS.Web.Public.IContentPageReader, FlowOS.Web.Public.ContentPageReader>();
         services.AddScoped<FlowOS.Web.Public.TeacherPageReader>();

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.LearningPaths;
 using FlowOS.Web.Public;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -21,6 +24,8 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     private static readonly DateTimeOffset Ahead = Now.AddHours(7);
 
     private readonly ISpacePageReader _pages = Substitute.For<ISpacePageReader>();
+    private readonly ISpaceRequestSender _sender = Substitute.For<ISpaceRequestSender>();
+    private readonly ILearningPlanOffersClient _plans = Substitute.For<ILearningPlanOffersClient>();
     private readonly PlatformActorId _actor = new(Guid.NewGuid());
     private readonly List<Guid> _booked = [];
     private int _left;
@@ -28,6 +33,8 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     public SpacePageBodyTests()
     {
         Services.AddSingleton(_pages);
+        Services.AddSingleton(_sender);
+        Services.AddSingleton(_plans);
         var clock = new FixedClock(Now);
         Services.AddSingleton<TimeProvider>(clock);
         Services.AddSingleton(new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock));
@@ -36,7 +43,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     private static SpacePage Page(string slug, bool? favorite = false) => new(
         new("Space " + slug, slug, "вул. Прикладна, 1", "Київ", null, null, [new(Guid.NewGuid(), "Hatha", Ahead, Ahead.AddHours(1), 10, 4)],
             [new(Guid.NewGuid(), "Олена", null, "/media/face.jpg", "olena")], [], LogoRef: "logo.webp", GalleryImages: ["/media/one.jpg"]),
-        null, [], HasLearning: false, SeekOn: false, CanPropose: true, null, null, favorite);
+        null, [], HasLearning: false, SeekOn: false, ProposeTo: [new(Guid.NewGuid(), "Олена")], null, null, favorite);
 
     private void Answers(SpacePage page) => _pages.ReadAsync(page.Home!.Slug, _actor, Arg.Any<CancellationToken>()).Returns(page);
 
@@ -83,6 +90,34 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
         Assert.NotEmpty(Draw("lotus", sheet: "sched", over: true).FindAll("[data-sheets-under] .shs-layer[data-open=true]"));
     }
 
+    // #14065 — the learning plans stand at the addresses of the page, and the host takes them away.
+    [Theory]
+    [InlineData("learning", null, "[data-testid=public-plans-list]", "/s/lotus")]
+    [InlineData(null, "basics", "[data-testid=public-plan-start]", "/s/lotus?sheet=learning")]
+    public async Task TheLearningPlans_AreSheetsOfThePage_ClosedByTheHost(string? sheet, string? plan, string drawn, string under)
+    {
+        Answers(Page("lotus"));
+        _plans.GetAsync(PlanPageKind.Space, "lotus", _actor, Arg.Any<CancellationToken>()).Returns([new(Guid.NewGuid(), "basics", "Basics", PathForm.Steps, null, null, 0, null, 0, [])]);
+        var closed = new List<string>();
+
+        var cut = Render<SpacePageBody>(p => p
+            .Add(x => x.ActorId, _actor.Value).Add(x => x.Slug, "lotus").Add(x => x.Sheet, sheet).Add(x => x.Plan, plan)
+            .Add(x => x.OnPlansClose, EventCallback.Factory.Create<string>(this, closed.Add)));
+
+        Assert.Contains("Space lotus", cut.Find(drawn + " .pp-sub").TextContent, StringComparison.Ordinal);
+        await cut.InvokeAsync(() => cut.FindComponents<FlowSheet>().Single(s => s.Markup.Contains("pp-title", StringComparison.Ordinal)).Instance.OnClose.InvokeAsync());
+        Assert.Equal([under], closed);
+    }
+
+    [Fact]
+    public void ThePlans_AreNotRead_WhileNoneIsOpened()
+    {
+        Answers(Page("lotus"));
+        Draw("lotus");
+
+        Assert.Empty(_plans.ReceivedCalls());
+    }
+
     [Fact]
     public async Task TheBackKey_IsAlwaysThere_AndBelongsToTheHost()
     {
@@ -94,6 +129,31 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
         await back.ClickAsync(new());
 
         Assert.Equal(1, _left);
+    }
+
+    // #14074 (board SpacePropose) — a link of the site opens the same sheet, and it is there only for who has the space «В обраному».
+    [Fact]
+    public async Task TheRequestForAClass_OpensFromItsAddress_AndIsSentToTheTeacherOfThePage()
+    {
+        var page = Page("lotus", favorite: true) with { SeekOn = true };
+        Answers(page);
+        _sender.SendAsync(default!, default, default!, default).ReturnsForAnyArgs(true);
+
+        var cut = Draw("lotus", sheet: "propose");
+        Assert.Equal("propose", cut.Find(".shs-layer[data-open=true]").GetAttribute("data-sheet"));
+        cut.Find("input[name='request-what']").Change("Інь-йога");
+        cut.FindAll(".whc-day")[1].Click();
+        cut.FindAll(".whc-part")[2].Click();
+        await cut.Find(".srs-send").ClickAsync(new());
+
+        await _sender.Received(1).SendAsync("lotus", _actor, Arg.Is<SpaceRequestDraft>(d => d.Whom == page.ProposeTo[0].Key && d.What == "Інь-йога"), Arg.Any<CancellationToken>());
+        Assert.NotEmpty(cut.FindAll(".srs-done"));
+
+        foreach (var none in new[] { Page("lily"), Page("rose", favorite: null), Page("iris", favorite: true) with { ProposeTo = [] } })
+        {
+            Answers(none);
+            Assert.Empty(Draw(none.Home!.Slug, sheet: "propose").FindAll("[data-sheet=propose]"));
+        }
     }
 
     [Fact]
@@ -148,7 +208,7 @@ public sealed class SpacePageBodyTests : FlowOSTestContext
     public async Task ASwitchedOffSpace_SaysSo_AndLeadsBack()
     {
         _pages.ReadAsync(default!, default, default).ReturnsForAnyArgs(new SpacePage(
-            null, new("Лотос", "+380 44 000 00 00", null, null, null), [], HasLearning: false, SeekOn: false, CanPropose: false, null, null, Favorite: null));
+            null, new("Лотос", "+380 44 000 00 00", null, null, null), [], HasLearning: false, SeekOn: false, ProposeTo: [], null, null, Favorite: null));
 
         var cut = Draw("lotus");
 
