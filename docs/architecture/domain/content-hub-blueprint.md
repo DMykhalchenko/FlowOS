@@ -408,7 +408,7 @@ Shared domain types within the ContentHub Domain layer:
 | `HeadingPayload` | VO | `Level (int 1–6)`, `Text` |
 | `RichTextPayload` | VO | `Html (string)` |
 | `CtaPayload` | VO | `Label`, `Url` |
-| `EmbedPayload` | VO | `EmbedUrl` |
+| `EmbedPayload` | VO | `EmbedUrl`, `Caption` — a video of YouTube or Vimeo, checked by `VideoAddress`; an address saved before the rule (#14085) is read back as it is and drawn as a link |
 | `ImagePayload` | VO | `MediaId (Guid)`, `AltText`, `Caption?` — requires Media epic #1166 |
 | `GalleryItem` | VO | `MediaId (Guid)`, `AltText`, `Caption?` — requires Media epic #1166 |
 

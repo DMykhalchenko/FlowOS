@@ -10,6 +10,8 @@ public sealed class BlockPayloadRequiredFieldTests
     [InlineData("", "https://example.org", "content.block.cta_label_required")]
     [InlineData(" ", "https://example.org", "content.block.cta_label_required")]
     [InlineData("Записатися", "", "content.block.cta_url_required")]
+    [InlineData("Записатися", "javascript:alert(1)", "content.block.cta_url_invalid")]
+    [InlineData("Записатися", " java\tscript:alert(1)", "content.block.cta_url_invalid")]
     public void CtaLiteral_NamesTheEmptyField(string label, string url, string code) =>
         AssertCode(code, () => CtaPayload.Literal(label, url));
 
@@ -19,7 +21,7 @@ public sealed class BlockPayloadRequiredFieldTests
 
     [Fact]
     public void Embed_WithoutAUrl_NamesTheUrl() =>
-        AssertCode("content.block.embed_url_required", () => new EmbedPayload("", null));
+        AssertCode("content.block.embed_url_required", () => EmbedPayload.Video("", null));
 
     [Theory]
     [InlineData("", "Зала", "content.block.image_required")]

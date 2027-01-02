@@ -129,6 +129,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Content.BlockCtaLabelRequired] = Names.General,
         [DomainErrorCodes.Content.BlockCtaUrlRequired] = Names.General,
         [DomainErrorCodes.Content.BlockEmbedUrlRequired] = Names.General,
+        [DomainErrorCodes.Content.BlockCtaUrlInvalid] = Names.General,
+        [DomainErrorCodes.Content.BlockEmbedHostUnsupported] = Names.General,
         [DomainErrorCodes.Content.BlockImageRequired] = Names.General,
         [DomainErrorCodes.Content.BlockImageAltRequired] = Names.General,
         [DomainErrorCodes.Content.BlockUrlTooLong] = Names.General,

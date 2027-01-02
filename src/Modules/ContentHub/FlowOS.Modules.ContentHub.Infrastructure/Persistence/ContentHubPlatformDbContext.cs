@@ -248,7 +248,7 @@ public sealed class ContentHubPlatformDbContext : DbContext
     private static EmbedPayload ParseEmbed(string s)
     {
         var idx = s.IndexOf('\n');
-        if (idx < 0) return new EmbedPayload(s, null);
-        return new EmbedPayload(s[..idx], s[(idx + 1)..]);
+        if (idx < 0) return EmbedPayload.Reconstitute(s, null);
+        return EmbedPayload.Reconstitute(s[..idx], s[(idx + 1)..]);
     }
 }
