@@ -88,7 +88,7 @@ public sealed class OpenClassClientTests
         { "individual-taken", OpenClassAction.None },
         { "seat-offered", OpenClassAction.BookOnWeb },
         { "waits", OpenClassAction.Waiting },
-        { "no-space", OpenClassAction.BookOnWeb },
+        { "no-space-not-open", OpenClassAction.None },
         { "no-space-full", OpenClassAction.None },
         { "hybrid", OpenClassAction.BookOnWeb },
         { "family", OpenClassAction.BookOnWeb },
@@ -119,7 +119,7 @@ public sealed class OpenClassClientTests
             "not-open-yet" => model with { IsBookingOpen = false, BookingOpensAtUtc = Now.AddDays(1) },
             "full" or "seat-offered" or "waits" => model with { Booked = 10 },
             "individual-taken" => model with { EventType = "Individual", Capacity = 1, Booked = 1 },
-            "no-space" => model with { TenantId = null },
+            "no-space-not-open" => model with { TenantId = null, IsBookingOpen = false },
             "no-space-full" => model with { TenantId = null, Booked = 10 },
             "hybrid" => model with { Format = "Hybrid" },
             _ => model,
@@ -130,6 +130,22 @@ public sealed class OpenClassClientTests
         Assert.Equal(which == "not-open-yet", open.OpensAtUtc is not null);
         // Money is spoken of only where the booking is made in one press.
         Assert.Equal(OpenClassPayment.None, open.Payment);
+    }
+
+    // #14071 — a teacher with no space: one press, the money at the place, and the phone is the teacher's to see. Nothing is asked of a space there is not.
+    [Theory]
+    [InlineData(35_000L, OpenClassPayment.AtThePlace)]
+    [InlineData(null, OpenClassPayment.None)]
+    public async Task AClassWithNoSpace_IsBookedInOnePress(long? price, OpenClassPayment payment)
+    {
+        _contacts.GetAsync(_actor, string.Empty, "Марія Бондар", Arg.Any<CancellationToken>()).Returns(new BookingContactLine(true, null, "Марія Бондар", AskPhone: false));
+
+        var open = await Read(Class(price) with { TenantId = null, StudioName = string.Empty, Format = "Hybrid", Location = "Стрийський парк" });
+
+        Assert.Equal((OpenClassAction.Book, payment), (open!.Action, open.Payment));
+        Assert.Equal((null, "Марія Бондар", "Стрийський парк"), (open.PhoneSeenBySpace, open.PhoneSeenByTeacher, open.Address));
+        await _events.DidNotReceiveWithAnyArgs().HasUsableMembershipAsync(default, default, default, default);
+        await _families.DidNotReceiveWithAnyArgs().GetAsync(default, default, default);
     }
 
     [Theory]

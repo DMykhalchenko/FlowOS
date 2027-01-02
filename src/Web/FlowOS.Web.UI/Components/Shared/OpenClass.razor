@@ -45,7 +45,7 @@ else
                       CancelLine="@OpenClassText.CancelLine(class_, StudioTime, Localizer)"
                       ContactLine="@(booking ? OpenClassText.PhoneLine(class_, Localizer) : null)" ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
                       OnContactChange="@(() => OnWeb.InvokeAsync("/settings?active=security"))"
-                      Notice="@_notice">
+                      Notice="@_notice" NoticeSequence="_noticeSequence">
         <PayChoice>
             @if (class_.MembershipNotCovering)
             {
@@ -80,6 +80,7 @@ else
     private bool _failed;
     private bool _busy;
     private string? _notice;
+    private int _noticeSequence;
     private int? _dock;
 
     protected override async Task OnParametersSetAsync()
@@ -195,6 +196,7 @@ else
             RegisterOutcome.BookingNotOpen when _open?.OpensAtUtc is { } opens => Localizer["Schedule.SpaceAndBookingOpenAt", OpenClassText.Day(opens, StudioTime)].Value,
             _ => Localizer["Detail.BookingFailed"].Value,
         };
+        _noticeSequence++;
     }
 
     public void Dispose()
