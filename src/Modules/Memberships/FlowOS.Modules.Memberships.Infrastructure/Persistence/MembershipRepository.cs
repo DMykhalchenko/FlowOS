@@ -20,6 +20,18 @@ public sealed class MembershipRepository : IMembershipRepository
     public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken cancellationToken)
         => Aggregates.FirstOrDefaultAsync(m => m.Id == id && m.TenantId == tenantId, cancellationToken);
 
+    public Task<Membership?> FindByDrawnAttendanceAsync(TenantId tenantId, Guid attendanceId, CancellationToken cancellationToken)
+        => Aggregates.FirstOrDefaultAsync(m => m.TenantId == tenantId && m.ConsumedVisits.Any(v => v.AttendanceId == attendanceId), cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> GetDrawnAttendanceIdsAsync(TenantId tenantId, IReadOnlyCollection<Guid> attendanceIds, CancellationToken cancellationToken)
+        => await _db.Memberships
+            .Where(m => m.TenantId == tenantId)
+            .SelectMany(m => m.ConsumedVisits)
+            .Where(v => attendanceIds.Contains(v.AttendanceId))
+            .Select(v => v.AttendanceId)
+            .OrderBy(id => id)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken cancellationToken)
         => await Aggregates.Where(m => m.TenantId == tenantId && m.ClientId == clientId).OrderBy(m => m.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 

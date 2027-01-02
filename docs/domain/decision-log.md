@@ -13081,3 +13081,21 @@ broken one (#4788).
 - Amends: DEC-147 (who conducts; the Host is no longer only the fallback).
 - Consequences: a presence marked by a Host carries the same weight as one marked by the teacher.
 - Impacted Docs: `invariants.md` (INV-ACT-004, INV-ACT-005).
+
+## DEC-459
+
+- Title: A presence mark may be taken off after the close while the person has not answered, and the drawn visit goes back (#14053)
+- Status: Decided (owner, 2027-01-01, on #14053 and in the team chat): items 1-3. Items 4-5 are the author's reading; the owner's approving review of the PR that adds this entry ratifies them
+- Priority: P1
+- Owner: Danylo
+- Related: #14053, #9161, DEC-017, DEC-148, DEC-390, DEC-419, DEC-458
+- Context: DEC-390 locked a part as soon as the close had recorded trust from it or drawn a visit, which is every booked person marked «був». A mark pressed by mistake could not be taken off.
+- Decision:
+  1. While the person has not answered about the class (their own attestation, or a trust signal they gave), the teacher, the studio's owner and its administrators may take «був» off, inside the same 48 hours.
+  2. The visit drawn for that mark goes back to the membership or the teacher's abonement it came from. The points follow the marks.
+  3. Trust already recorded and the link between the teacher and the student stay as history. No compensating record is written (DEC-017 unchanged).
+  4. A later mark «був» offers the ledger only what it has not taken, so nothing is recorded twice.
+  5. Not reverted, as history like item 3: the discipline mastery and the plan step credited at the close. A term set by the first drawn visit (DEC-419) stays set. A part whose own payment was asked or settled stays locked (DEC-148).
+- Amends: DEC-390 (items 3 and 4: what locks a part is the person's own answer or their own payment).
+- Consequences: a drawn visit is no longer a reason to refuse; `act.correction_trust_moved` and `act.correction_visit_drawn` are replaced by `act.correction_person_answered`.
+- Impacted Docs: `invariants.md` (INV-ACT-015), `commands-and-queries.md`, the boards `AttendSealed`, `AttendSealedDark`, `DeskAttendSealed`.
