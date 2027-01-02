@@ -188,7 +188,8 @@
         flex-direction: column;
     }
 
-    .settings-surface:not(.is-list) ::deep .fmd.fmd-detail-open > .fmd-master {
+    /* The surface's own list only: a card a category opens inside it is a sheet over its list, which stays on the page, so the row keeps the focus (#14082). */
+    .settings-surface:not(.is-list) ::deep > .fmd.fmd-detail-open > .fmd-master {
         display: none;
     }
 }

@@ -158,6 +158,25 @@ public sealed class AccessSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #14082 — the focus enters the card, so Esc is heard there, and closing it hands the focus back to its row.
+    [Fact]
+    public void OpeningACard_MovesTheFocusIntoIt_AndClosingItGivesTheFocusBack()
+    {
+        var focus = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        focus.SetupVoid("open", _ => true).SetVoidResult();
+        focus.SetupVoid("close", _ => true).SetVoidResult();
+        Returns(true, [Person("Olena Koval", SpaceRole.Owner, viewer: true)], Person("Anna Melnyk", SpaceRole.Administrator));
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => cut.Find("button[name=access-member-open]").Click());
+        cut.WaitForAssertion(() => Assert.Single(focus.Invocations["open"]));
+
+        cut.Find("button[name=detail-close]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(focus.Invocations["close"]));
+        Assert.Empty(cut.FindAll(".ams-title"));
+    }
+
     private async Task PressDockKeyAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
