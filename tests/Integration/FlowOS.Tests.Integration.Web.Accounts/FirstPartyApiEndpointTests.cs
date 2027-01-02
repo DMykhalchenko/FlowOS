@@ -109,6 +109,8 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/search" },
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
         { "POST", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/read" },
+        { "PUT", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/block" },
+        { "DELETE", "/api/me/conversations/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/block" },
         { "GET", "/api/me/people/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/conversation" },
         { "POST", "/api/me/people/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/messages" },
         { "GET", "/api/me/spaces/6f1f6b7a-3c1e-4d0e-9a5b-0c2f1d3e4a5b/conversation" },
@@ -2839,6 +2841,22 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         var now = At(TimeProvider.System.GetUtcNow());
         Assert.Equal(HttpStatusCode.NoContent, (await PostJsonAsync(client, path + "/read", student.Access, $"{{\"upTo\":\"{Uri.UnescapeDataString(now)}\"}}")).StatusCode);
         Assert.Equal(0, await UnreadAsync(student.Access));
+
+        // #14135 — a block: the host's message is refused as not delivered, the row says it is blocked and counts nothing, and a stranger blocks nothing.
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "PUT", path + "/block", other.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "PUT", path + "/block", student.Access)).StatusCode);
+        Assert.True((await RowAsync(student.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
+        Assert.False((await RowAsync(host.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
+        var space = (await RowAsync(host.Access, id)).GetProperty("actingForSpaceId").GetGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var undelivered = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Conversations.IConversationsClient>().SendAsync(host.UserId, space, id, "Ще раз", null, default);
+            Assert.Equal((FlowOS.Web.Conversations.ConversationsResultKind.Refused, "conversations.not_delivered"), (undelivered.Kind, undelivered.Message));
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJsonAsync(client, path + "/messages", student.Access, "{\"text\":\"А я пишу\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, "DELETE", path + "/block", student.Access)).StatusCode);
+        Assert.False((await RowAsync(student.Access, id)).GetProperty("isBlockedByMe").GetBoolean());
 
         // The host: the row is there with the space's name, the conversation itself is the web's.
         Assert.Equal(JsonValueKind.String, (await RowAsync(host.Access, id)).GetProperty("actingForSpaceId").ValueKind);

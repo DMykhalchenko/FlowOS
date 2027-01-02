@@ -173,6 +173,25 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal((1, 1), await OutboxCountsAsync());
     }
 
+    // #14135 — the block is a column of the side that set it: it comes back from the database and refuses the other side's next message.
+    [Fact]
+    public async Task ABlock_RoundTrips_AndRefusesTheOtherSide()
+    {
+        await using var db = NewContext();
+        var sent = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Hello"), default);
+        (await db.Conversations.SingleAsync(c => c.Id == sent.ConversationId)).Block(Student, new DateTimeOffset(2027, 1, 2, 12, 0, 0, TimeSpan.Zero));
+        await db.SaveChangesAsync();
+
+        await using var read = NewContext();
+        var stored = await read.Conversations.SingleAsync(c => c.Id == sent.ConversationId);
+        Assert.True(stored.IsBlockedBy(Student));
+        Assert.False(stored.IsBlockedBy(Teacher));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Sender(read).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Again"), default));
+        Assert.Equal("conversations.not_delivered", refused.Message);
+        Assert.Equal(1, await read.Messages.CountAsync(m => m.ConversationId == sent.ConversationId));
+    }
+
     // #7865 / D24-C1 — the reference a message carries is stored in its own two columns, comes back from the database, and rides the
     // MessageSent row in the outbox; a message without one stores NULLs and its event reads null.
     [Fact]

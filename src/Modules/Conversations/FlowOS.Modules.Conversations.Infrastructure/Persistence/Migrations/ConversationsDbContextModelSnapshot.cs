@@ -208,6 +208,14 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("BlockedAtA")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_at_a");
+
+                    b.Property<DateTimeOffset?>("BlockedAtB")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_at_b");
+
                     b.Property<bool>("ErasedA")
                         .HasColumnType("boolean")
                         .HasColumnName("erased_a");
