@@ -1,0 +1,253 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #14115 (boards EventQuick, DeskEventQuick) — a teacher's own class on ONE screen: the name, the discipline, the day, the start and the length, the place, the seats and the price. It edits the same EventWizardModel the five
+   steps edit, so «Усі налаштування» opens them with everything that was typed and the way back loses nothing; what is not asked here keeps the wizard's default. It holds no rule of its own: the errors are the model's,
+   asked by the host, and the one thing it decides is where the focus goes after a refusal. *@
+
+<div class="eqf">
+    <FlowLineField @ref="_titleField" Label="@Shared["Wizard.What.Title"].Value" LabelUp="true" Name="eqf-title" MaxLength="EventWizardModel.TitleMaxLength"
+                   Value="@Model.Title" ValueChanged="OnTitleChanged" Error="@(WhatErrors.Contains(WhatError.TitleRequired) ? Shared["Wizard.What.ErrTitleRequired"].Value : null)" />
+
+    <div class="eqf-row">
+        <OptionPicker @ref="_disciplineField" TValue="string" Name="eqf-discipline" Label="@Shared["Wizard.What.Discipline"].Value" Mode="PickerMode.Sheet" Clearable="false"
+                      Placeholder="@Shared["Wizard.What.DisciplinePlaceholder"].Value" Options="_disciplines" Value="@Model.Discipline" ValueChanged="OnDisciplineChanged" />
+    </div>
+    @if (_disciplineRefused)
+    {
+        <p class="eqf-err" role="alert">@Shared["Wizard.Parts.AddFailed"]</p>
+    }
+    else if (WhatErrors.Contains(WhatError.DisciplineRequired))
+    {
+        <p class="eqf-err" role="alert">@Shared["Wizard.What.ErrDisciplineRequired"]</p>
+    }
+
+    <div class="eqf-head">
+        <span class="eqf-label" id="eqf-date-label">@Shared["Wizard.When.Date"]</span>
+        <FlowButton Class="eqf-other" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small" Text="@Shared["Wizard.When.OtherDate"]" AriaExpanded="OtherOpen" Click="ToggleOther" />
+    </div>
+    <FlowDayStrip Days="EventWizardModel.WeekOf(Today)" Selected="Model.Date" First="Today" LabelledBy="eqf-date-label" OnPicked="PickDayAsync" />
+    @if (OtherOpen)
+    {
+        <FlowDateTimeField Name="eqf-other-date" Label="@Shared["Wizard.When.OtherDate"].Value" DateOnlyMode="true"
+                           Min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                           Value="@DateValue" ValueChanged="OnOtherDateChanged" ValueExpression="@(() => DateValue)" />
+    }
+
+    <div class="eqf-two">
+        <div class="eqf-row">
+            <FlowTimeField Name="eqf-start" Label="@Shared["Wizard.When.Start"].Value" Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)" ValueChanged="OnStartChanged"
+                           MinuteStep="5" DurationMinutes="Model.DurationMinutes" />
+        </div>
+        <div class="eqf-row">
+            <OptionPicker TValue="int" Name="eqf-length" Label="@Shared["Wizard.When.Duration"].Value" Mode="PickerMode.Sheet" SheetSearch="false" Clearable="false"
+                          Options="Lengths" Value="@Model.DurationMinutes" ValueChanged="OnDurationChanged" />
+        </div>
+    </div>
+    @if (WhenErrors.Contains(WhenError.StartInPast))
+    {
+        <p class="eqf-err" role="alert">@Shared["Wizard.When.ErrStartInPast"]</p>
+    }
+
+    <div class="eqf-head">
+        <span class="eqf-label">@Shared["Wizard.Where.Format"]</span>
+        @if (Model.IsOnline)
+        {
+            <EventWizardQuotaIndicator Quota="Quota" Today="Today" />
+        }
+    </div>
+    <FlowSegmented Filled="true" Items="_formats" AriaLabel="@Shared["Wizard.Where.Format"].Value" ActiveIndex="@(Model.IsOnline ? 1 : 0)" ActiveIndexChanged="OnFormatChanged" />
+
+    @if (Model.IsOnline)
+    {
+        <EventWizardLinkWays Model="Model" Required="@WhereErrors.Contains(WhereError.LinkRequired)" OnChanged="OnWhereChanged" />
+    }
+    else
+    {
+        <FlowLineField @ref="_addressField" Label="@Shared["Wizard.Where.Address"].Value" LabelUp="true" Name="eqf-address" Value="@Model.Address" ValueChanged="OnAddressChanged"
+                       Error="@(WhereErrors.Contains(WhereError.AddressRequired) ? Shared["Wizard.Where.ErrAddress"].Value : null)" />
+    }
+
+    <div class="eqf-two">
+        <FlowLineField @ref="_seatsField" Label="@Shared["Wizard.Who.Seats"].Value" LabelUp="true" Name="eqf-seats" Type="number" inputmode="numeric"
+                       Value="@Model.Seats.ToString(CultureInfo.InvariantCulture)" ValueChanged="OnSeatsChanged" Error="@(SeatsRefused ? Shared["Wizard.Who.ErrSeats"].Value : null)" />
+        <FlowLineField @ref="_priceField" Label="@Shared["Wizard.Who.Price"].Value" LabelUp="true" Name="eqf-price" Type="number" inputmode="decimal"
+                       Value="@Model.Price.ToString(CultureInfo.InvariantCulture)" ValueChanged="OnPriceChanged"
+                       Error="@(WhoErrors.Contains(WhoError.PriceNegative) ? Shared["Wizard.Who.ErrPrice"].Value : null)" />
+    </div>
+    @if (Model.Price > 0 && !Model.IsOnline && Model.PayTiming == PaymentTiming.OnSite)
+    {
+        <p class="eqf-note">@Shared["Wizard.Quick.PaidOnSite"]</p>
+    }
+
+    <FlowButton Class="eqf-all" Style="FlowButtonStyle.Ghost" Icon="chevron-right" Text="@Shared["Wizard.Quick.AllSettings"]" Click="@(() => OnAllSettings.InvokeAsync())" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
+
+    // The teacher's own disciplines stand first in the list, and the first of them fills an empty field; one outside the list is added to her profile when it is picked, as in the wizard's part sheet.
+    [Parameter] public LeaderDisciplineList OwnDisciplines { get; set; } = LeaderDisciplineList.Unknown;
+
+    [Parameter] public Func<PickerOption<string>, Task<bool>>? AddDiscipline { get; set; }
+
+    [Parameter] public OnlineWeekQuota? Quota { get; set; }
+
+    [Parameter] public IReadOnlyCollection<WhatError> WhatErrors { get; set; } = [];
+
+    [Parameter] public IReadOnlyCollection<WhenError> WhenErrors { get; set; } = [];
+
+    [Parameter] public IReadOnlyCollection<WhereError> WhereErrors { get; set; } = [];
+
+    [Parameter] public IReadOnlyCollection<WhoError> WhoErrors { get; set; } = [];
+
+    [Parameter] public EventCallback OnWhatChanged { get; set; }
+
+    [Parameter] public EventCallback OnWhenChanged { get; set; }
+
+    [Parameter] public EventCallback OnWhereChanged { get; set; }
+
+    [Parameter] public EventCallback OnWhoChanged { get; set; }
+
+    [Parameter] public EventCallback OnAllSettings { get; set; }
+
+    private FlowLineField? _titleField;
+    private OptionPicker<string>? _disciplineField;
+    private FlowLineField? _addressField;
+    private FlowLineField? _seatsField;
+    private FlowLineField? _priceField;
+    private string[] _formats = [];
+    private IReadOnlyList<PickerOption<string>> _disciplines = [];
+    private bool _otherOpen;
+    private bool _disciplineRefused;
+
+    // Each length says when the class ends, in the list and in the closed field («60 хв · до 20:00»).
+    private IReadOnlyList<PickerOption<int>> Lengths =>
+        [.. EventWizardModel.DurationChoices.Select(m => new PickerOption<int>(m, string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Quick.Length"].Value, m, Model.Start.AddMinutes(m).ToString("HH:mm", CultureInfo.InvariantCulture))))];
+
+    private bool OtherOpen => _otherOpen || !Model.IsInWeekOf(Today);
+
+    // A typed number below one is refused at once, under the field: it can only come from this field, never from a default.
+    private bool SeatsRefused => Model.Seats < 1 || WhoErrors.Contains(WhoError.SeatsInvalid);
+
+    private string DateValue => Model.Date.ToDateTime(Model.Start).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        _formats = [Shared["Wizard.Where.Offline"].Value, Shared["Wizard.Where.Online"].Value];
+    }
+
+    protected override void OnParametersSet() =>
+        _disciplines = OwnDisciplines.Names is null ? Disciplines : [.. Disciplines.OrderByDescending(d => IsOwn(d.Value))];
+
+    // After a refused «Створити» the focus goes to the first field at fault, in the order they stand on the screen (D45-V3). The day and the link have no field of their own to focus.
+    public async Task FocusFirstErrorAsync()
+    {
+        if (WhatErrors.Contains(WhatError.TitleRequired) && _titleField is not null)
+            await _titleField.FocusAsync();
+        else if (WhatErrors.Contains(WhatError.DisciplineRequired) && _disciplineField is not null)
+            await _disciplineField.FocusAsync();
+        else if (WhenErrors.Count > 0)
+            return;
+        else if (WhereErrors.Contains(WhereError.AddressRequired) && _addressField is not null)
+            await _addressField.FocusAsync();
+        else if (WhereErrors.Count > 0)
+            return;
+        else if (WhoErrors.Contains(WhoError.SeatsInvalid) && _seatsField is not null)
+            await _seatsField.FocusAsync();
+        else if (WhoErrors.Contains(WhoError.PriceNegative) && _priceField is not null)
+            await _priceField.FocusAsync();
+    }
+
+    private bool IsOwn(string name) => OwnDisciplines.Names?.Any(own => string.Equals(own, name, StringComparison.OrdinalIgnoreCase)) == true;
+
+    private async Task OnTitleChanged(string? value)
+    {
+        Model.Title = value ?? string.Empty;
+        await OnWhatChanged.InvokeAsync();
+    }
+
+    private async Task OnDisciplineChanged(string? value)
+    {
+        _disciplineRefused = false;
+        if (value is not null && OwnDisciplines is { Names: not null, CanAdd: true } && !IsOwn(value) && AddDiscipline is not null
+            && Disciplines.FirstOrDefault(d => d.Value == value) is { } picked && !await AddDiscipline(picked))
+        {
+            _disciplineRefused = true;
+            return;
+        }
+
+        Model.Discipline = value ?? string.Empty;
+        await OnWhatChanged.InvokeAsync();
+    }
+
+    private void ToggleOther() => _otherOpen = !_otherOpen;
+
+    private async Task PickDayAsync(DateOnly day)
+    {
+        _otherOpen = false;
+        await MoveToAsync(day);
+    }
+
+    private async Task OnOtherDateChanged(string? value)
+    {
+        if (DateTime.TryParseExact(value, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var picked))
+            await MoveToAsync(DateOnly.FromDateTime(picked));
+    }
+
+    // One class on one day: a day chosen in the wizard's calendar before is replaced, not added to.
+    private async Task MoveToAsync(DateOnly day)
+    {
+        Model.ResetDays();
+        Model.MoveToDate(day);
+        await OnWhenChanged.InvokeAsync();
+    }
+
+    private async Task OnStartChanged(string? value)
+    {
+        if (!TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
+            return;
+
+        Model.Start = start;
+        await OnWhenChanged.InvokeAsync();
+    }
+
+    private async Task OnDurationChanged(int minutes)
+    {
+        Model.DurationMinutes = minutes;
+        await OnWhenChanged.InvokeAsync();
+    }
+
+    private async Task OnFormatChanged(int index)
+    {
+        Model.SetFormat(index == 1 ? EventFormat.Online : EventFormat.Offline);
+        await OnWhereChanged.InvokeAsync();
+    }
+
+    private async Task OnAddressChanged(string? value)
+    {
+        Model.Address = value ?? string.Empty;
+        await OnWhereChanged.InvokeAsync();
+    }
+
+    private async Task OnSeatsChanged(string? value)
+    {
+        Model.Seats = EventWizardModel.ParseSeats(value);
+        await OnWhoChanged.InvokeAsync();
+    }
+
+    private async Task OnPriceChanged(string? value)
+    {
+        Model.Price = EventWizardModel.ParsePrice(value);
+        await OnWhoChanged.InvokeAsync();
+    }
+}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -319,6 +320,20 @@ public sealed partial class EventWizardModel
     }
 
     private int _seats = 1;
+
+    // #14115 (owner, 2027-01-02) — a group class created on one screen starts with 10 seats: 1 left untouched would close the class after its first student.
+    public const int OneScreenSeats = 10;
+
+    // #14115 — a typed seat count. What is not a whole number is 0, which ValidateWho refuses under the field: it is never silently turned into a count the person did not type.
+    public static int ParseSeats(string? text) => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seats) ? seats : 0;
+
+    // The exponent a number input can emit is allowed ("1e3" is 1000), so a real figure is not silently read as 0; an empty or non-numeric value is a free class (QA review #8062).
+    public static decimal ParsePrice(string? text) => decimal.TryParse(text, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var price) ? price : 0m;
+
+    // #14115 — the class the one-screen form can show whole: the person's own, on one day, in one part, with seats to fill, online or at an address. A class that has become more than that
+    // (a series, a rented hall, a format with both parts) stays in the five steps, so a value the form cannot draw is never hidden from the person who chose it.
+    public bool FitsOneScreen => IsSelf && !IsEditing && AnsweredRequestId is null && !IsSeries && !HasParts && !IsIndividual
+        && (Format == EventFormat.Online || (Format == EventFormat.Offline && Place == EventPlace.Elsewhere));
 
     // D52-B1 (#10300), D52-X104 (#13155) — «Якщо записів мало» is one of three: nothing (the default), the reminder or the cancel rule. The minimum is 1…Seats in both;
     // the cancel rule adds the hours, one of MinBookingsRule.AllowedHours (default 3). The reminder goes at the space's own hours, which the page reads, not the class.

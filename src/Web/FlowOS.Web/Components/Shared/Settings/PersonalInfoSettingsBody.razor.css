@@ -72,49 +72,6 @@
     font-size: 16px;
 }
 
-.pinf-sheet-title {
-    margin: 0 0 16px;
-    font-family: var(--display);
-    font-weight: 600;
-    font-size: 26px;
-    line-height: 1.1;
-    color: var(--sumi);
-}
-
-.pinf-sheet-main {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.pinf-sheet-acts {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-}
-
-/* No «+» before the caption and no side padding: «Завантажити інше» and «Прибрати» start at one edge (board SettingsAvatar). */
-.pinf-sheet-acts ::deep .fu-icon {
-    display: none;
-}
-
-.pinf-sheet-acts ::deep .fu-trigger {
-    padding: 0;
-    justify-content: flex-start;
-    text-shadow: none;
-}
-
-.pinf-sheet-acts ::deep .fu-trigger--disabled {
-    cursor: progress;
-}
-
-.pinf-sheet-hint {
-    margin: 12px 0 0;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
 .pinf-avatar-mark {
     position: relative;
     flex: none;
@@ -140,61 +97,6 @@
     font-size: 22px;
     font-weight: 600;
     user-select: none;
-}
-
-.pinf-avatar-busy {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: color-mix(in srgb, var(--paper) 55%, transparent);
-}
-
-.pinf-sheet-main .pinf-avatar-mark {
-    width: 72px;
-    height: 72px;
-}
-
-.pinf-sheet-main .pinf-avatar-initial {
-    font-size: 28px;
-}
-
-.pinf-spinner {
-    width: 20px;
-    height: 20px;
-    border: 2px solid color-mix(in srgb, var(--sumi) 30%, transparent);
-    border-top-color: var(--sumi);
-    border-radius: 50%;
-    animation: pinf-spin .7s linear infinite;
-}
-
-@keyframes pinf-spin { to { transform: rotate(360deg); } }
-
-.pinf-avatar-remove {
-    background: none;
-    border: 0;
-    padding: 0;
-    min-height: 44px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--rose-ink);
-    cursor: pointer;
-}
-
-.pinf-avatar-remove:focus-visible,
-.pinf-avatar-remove:active {
-    color: var(--sumi);
-}
-
-.pinf-avatar-remove:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.pinf-avatar-remove:disabled {
-    cursor: progress;
-    color: var(--sumi-3);
 }
 
 /* #7059 — the committed public address in full, read-only, with a trailing 44px copy key. It sits under

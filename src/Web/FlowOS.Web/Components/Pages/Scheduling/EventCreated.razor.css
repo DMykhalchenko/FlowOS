@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #14115 (boards EventCreated, DeskEventCreated) — the message with the link of a class just created. */
+.ecr-shell {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 560px;
+    min-height: 0;
+    margin: 0 auto;
+}
+
+.ecr-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px 4px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.ecr-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.ecr-sub { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
+
+.ecr-message {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-1);
+    border-radius: 16px;
+    background: var(--paper-3);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.ecr-line { display: block; }
+.ecr-line--book { margin-top: 1.5em; }
+.ecr-link { font-weight: 600; color: var(--take-ink); }
+
+.ecr-page {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    margin-top: 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.ecr-page-text { flex: 1 1 auto; min-width: 0; }
+.ecr-page-link { display: block; font-size: 15px; color: var(--sumi); overflow-wrap: anywhere; }
+.ecr-page-hint { display: block; margin-top: 2px; font-size: 12px; color: var(--sumi-2); }
+
+.ecr ::deep .ecr-page-copy { flex: 0 0 auto; min-height: 44px; padding: 0; font-size: 14px; color: var(--take-ink); }

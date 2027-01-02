@@ -85,7 +85,10 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public void TheScheduleImportLink_IsOfferedOnlyToAPersonWithAStudio(bool noStudio, int links)
     {
         var cut = Render<EventWizardHost>(p => p.Add(x => x.NoStudio, noStudio));
+        if (noStudio)
+            cut.Find(".eqf-all").Click();   // #14115 — with no studio the steps are behind «Усі налаштування»
 
+        Assert.Equal(5, cut.FindAll(".wiz-seg").Count);
         Assert.Equal(links, cut.FindAll("a.wzt-import").Count);
     }
 

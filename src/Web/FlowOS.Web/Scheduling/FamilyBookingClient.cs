@@ -56,7 +56,18 @@ public sealed class FamilyBookingClient(IServiceScopeFactory scopeFactory) : IFa
         var others = onIt.Where(b => b.Status != BookingStatus.Cancelled && b.SlotId.Value != slotId).Select(b => b.SlotId.Value).ToList();
         var earlier = await FlowOS.Web.Memberships.StudentMembershipsClient.CountAheadAsync(sp, others, family.Detail.StartUtc, cancellationToken).ConfigureAwait(false);
 
-        return new FamilyBooking(membership.PlanName, Math.Max(0, membership.RemainingVisits - earlier), membership.RemainingVisits + membership.ConsumedVisits.Count, membership.IsUnlimited, ownDraw == membership.Id.Value, children);
+        var canBook = family.Detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) && family.Detail.StartUtc > sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        return new FamilyBooking(membership.PlanName, Math.Max(0, membership.RemainingVisits - earlier), membership.RemainingVisits + membership.ConsumedVisits.Count, membership.IsUnlimited, ownDraw == membership.Id.Value, children, canBook);
+    }
+
+    public async Task<CancelOutcome> CancelAsync(Guid slotId, PlatformActorId actor, Guid bookingId, CancellationToken cancellationToken)
+    {
+        if (await GetAsync(slotId, actor, cancellationToken).ConfigureAwait(false) is not { } family || !family.Children.Any(c => c.BookingId == bookingId))
+            return CancelOutcome.Failed;
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IEventDetailClient>()
+            .CancelAsync(slotId, bookingId, "student_cancelled", cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> BookAsync(Guid slotId, PlatformActorId actor, IReadOnlyCollection<Guid> childClientIds, CancellationToken cancellationToken)

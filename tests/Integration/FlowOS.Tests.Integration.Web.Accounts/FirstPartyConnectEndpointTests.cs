@@ -191,6 +191,7 @@ internal static class FirstPartyTestAuth
 internal sealed class FirstPartyHost : WebApplicationFactory<Program>
 {
     private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _mediaRoot = Path.Combine(Path.GetTempPath(), "flowos-first-party-media", Guid.NewGuid().ToString("N"));
     private string _connectionString = string.Empty;
     private bool _appliesMigrations;
 
@@ -264,6 +265,8 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
             builder.UseSetting(key, value);
         // The seeded studio's payment credential is encrypted; without a writable key ring the data-protection default is a system path.
         builder.UseSetting("DataProtection:KeyPath", Path.Combine(Path.GetTempPath(), "flowos-first-party-dp-keys", Guid.NewGuid().ToString("N")));
+        // A photo is a real file, under a temporary root: the default is a system path too.
+        builder.UseSetting("Media:Filesystem:RootPath", _mediaRoot);
         builder.UseSetting("FirstPartyAuth:Clients:0:ClientId", "flowos-shell-android");
         builder.UseSetting("FirstPartyAuth:Clients:0:RedirectUris:0", "https://flowos.in.ua/app-link/callback");
         builder.ConfigureTestServices(services =>
@@ -284,5 +287,7 @@ internal sealed class FirstPartyHost : WebApplicationFactory<Program>
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        if (Directory.Exists(_mediaRoot))
+            Directory.Delete(_mediaRoot, recursive: true);
     }
 }

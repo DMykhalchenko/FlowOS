@@ -13,7 +13,7 @@ public sealed class CalendarClassTests
     // What the calendar does not read of a feed item. A member added to the item is either carried or named here.
     private static readonly string[] NotCarried =
     [
-        nameof(IEventFeedItem.EssenceIsFigure), nameof(IEventFeedItem.ListRow), nameof(IEventFeedItem.MetaIcon), nameof(IEventFeedItem.SeriesMore), nameof(IEventFeedItem.StatusSuffix), nameof(IEventFeedItem.StatusTone), nameof(IEventFeedItem.ViewerQueueEntryId),
+        nameof(IEventFeedItem.EssenceIsFigure), nameof(IEventFeedItem.ListRow), nameof(IEventFeedItem.MetaIcon), nameof(IEventFeedItem.PersonSlug), nameof(IEventFeedItem.SeriesMore), nameof(IEventFeedItem.StatusSuffix), nameof(IEventFeedItem.StatusTone), nameof(IEventFeedItem.ViewerQueueEntryId),
     ];
 
     [Fact]
