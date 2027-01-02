@@ -2754,6 +2754,9 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
 
         Assert.NotEmpty(cells.RootElement.EnumerateArray());
         Assert.Contains(found.RootElement.EnumerateArray(), h => h.GetProperty("count").GetInt32() > 0 && h.GetProperty("top").GetArrayLength() > 0);
+        // #14125: the app opens a found class by itself.
+        Assert.Contains(found.RootElement.EnumerateArray().Single(h => h.GetProperty("groupId").GetString() == "actual").GetProperty("top").EnumerateArray(),
+            r => r.GetProperty("href").GetString() == $"/me/event/{slot.GetProperty("id").GetGuid()}");
         Assert.Empty(theirs.RootElement.EnumerateArray());
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/menu/cells")).StatusCode);
         foreach (var refused in new[] { "{}", "{\"query\":\" \"}", JsonSerializer.Serialize(new { query = new string('a', 101) }) })
