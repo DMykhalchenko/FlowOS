@@ -238,7 +238,7 @@ public sealed class ContentHubPlatformDbContext : DbContext
         if (rest.StartsWith("fact:", StringComparison.Ordinal))
             return CtaPayload.AddressingFact(label, Enum.Parse<TenantFact>(rest["fact:".Length..]));
         if (rest.StartsWith("url:", StringComparison.Ordinal))
-            return CtaPayload.Literal(label, rest["url:".Length..]);
+            return CtaPayload.ReconstituteLegacyLiteral(label, rest["url:".Length..]); // #14085 — an address no longer followed is still read, so the page opens and can be corrected
 
         // Legacy row written before #4593 introduced the prefix — reconstituted as-is; re-validated
         // (via CtaPayload.Literal) the next time this page is saved.

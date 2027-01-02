@@ -193,6 +193,38 @@ public sealed class ContentBlockPayloadConversionTests
         Assert.Equal("tel:+380000000000", restored.Value.Url);
     }
 
+    // #14085 — the same for a row with the prefix: an address the rule of today refuses is refused when the page is saved, never when it is read, or the page could not be opened to correct it.
+    [Theory]
+    [InlineData("tenant", "viber://chat?number=1")]
+    [InlineData("tenant", "tg://resolve?domain=studio")]
+    [InlineData("tenant", "javascript:void(0)")]
+    [InlineData("platform", "viber://chat?number=1")]
+    [InlineData("platform", "tg://resolve?domain=studio")]
+    [InlineData("platform", "javascript:void(0)")]
+    public void Cta_ReadsAnAddressThatIsNoLongerFollowed(string context, string url)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Cta));
+
+        var restored = (CtaPayload?)converter.ConvertFromProvider($"Написати\nurl:{url}");
+
+        Assert.NotNull(restored);
+        Assert.Equal(url, restored.Value.Url);
+        Assert.Throws<InvalidOperationException>(() => CtaPayload.Literal("Написати", url));
+    }
+
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Embed_ReadsAnAddressOfAHostThatIsNotFramed(string context)
+    {
+        var converter = Converter(context, nameof(ContentBlock.Embed));
+
+        var restored = (EmbedPayload?)converter.ConvertFromProvider("https://example.org/clip\nВідео");
+
+        Assert.NotNull(restored);
+        Assert.Equal("https://example.org/clip", restored.Value.Url);
+        Assert.Throws<InvalidOperationException>(() => EmbedPayload.Video("https://example.org/clip", null));
+    }
+
     [Theory]
     [MemberData(nameof(Contexts))]
     public void Cta_NullPayload_StaysNull(string context)
