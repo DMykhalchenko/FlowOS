@@ -13,14 +13,7 @@
     <div class="ev-sdates-list">
         @foreach (var row in _all ? Dates : Dates.Take(First))
         {
-            @if (OnOpen.HasDelegate)
-            {
-                <button type="button" class="ev-sdate" data-testid="ev-series-date" @onclick="() => OnOpen.InvokeAsync(row.SlotId)">@Date(row)</button>
-            }
-            else
-            {
-                <a class="ev-sdate" href="@($"/me/event/{row.SlotId}")" data-testid="ev-series-date">@Date(row)</a>
-            }
+            <a class="ev-sdate" href="@($"/me/event/{row.SlotId}")" data-testid="ev-series-date" @onclick="() => OnOpen.InvokeAsync(row.SlotId)" @onclick:preventDefault="OnOpen.HasDelegate">@Date(row)</a>
         }
         @if (!_all && Dates.Count > First)
         {
