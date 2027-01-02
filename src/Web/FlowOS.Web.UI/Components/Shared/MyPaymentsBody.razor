@@ -41,6 +41,7 @@
     {
         <p class="mp-muted" role="alert">@Localizer["MyPayments.LoadFailed"]</p>
         <button type="button" class="mp-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyPayments.Retry"]</button>
+        <ConnectionRetry OnReturn="LoadAsync" />
     }
     else
     {

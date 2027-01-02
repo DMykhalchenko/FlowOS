@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<SharedResource> Shared
+@* #14129 — the app opened with no network (board Offline). It goes by itself when the network is back; the key asks at once. *@
+<div class="ofs-page" data-testid="offline-start">
+    <div class="ofs-top">
+        <FlowWordmark Size="FlowWordmarkSize.Nav" />
+        <FlowLanguageSwitcher Separated="true" />
+    </div>
+    <span class="ofs-sign" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18" /></svg>
+    </span>
+    <div role="status">
+        <h1 class="ofs-title">@Shared["App.Offline.Title"]</h1>
+        <p class="ofs-lede">@Shared["App.Offline.Lede"]</p>
+    </div>
+    <p class="ofs-kept"><FlowIcon Name="check" Size="20" Decorative="true" /><span>@Shared["App.Offline.Kept"]</span></p>
+    <button type="button" class="ofs-retry" @onclick="OnRetry">@Shared["App.Offline.Retry"]</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnRetry { get; set; }
+}

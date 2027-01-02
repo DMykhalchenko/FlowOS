@@ -1,0 +1,82 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ofs-page {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: calc(14px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));
+    color: var(--sumi);
+}
+
+.ofs-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+}
+
+.ofs-sign {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 64px;
+    height: 64px;
+    margin-top: 60px;
+    border: 1.5px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    border-radius: 50%;
+    color: var(--sumi-2);
+}
+
+.ofs-title {
+    margin: 18px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.08;
+}
+
+.ofs-lede {
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.ofs-kept {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 18px 0 16px;
+    padding: 11px 0;
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    font-size: 15px;
+    line-height: 1.38;
+}
+
+.ofs-kept ::deep svg {
+    flex-shrink: 0;
+    color: var(--take-ink);
+}
+
+.ofs-retry {
+    min-height: 52px;
+    margin-top: auto;
+    border: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    border-radius: 26px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.ofs-retry:active {
+    background: color-mix(in srgb, var(--sumi) 7%, transparent);
+}
+
+.ofs-retry:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

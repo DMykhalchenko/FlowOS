@@ -7206,6 +7206,18 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="App.SignInFailed" xml:space="preserve">
     <value>Sign-in did not work. Try again.</value>
   </data>
+  <data name="App.Offline.Title" xml:space="preserve">
+    <value>No internet</value>
+  </data>
+  <data name="App.Offline.Lede" xml:space="preserve">
+    <value>FlowOS needs a connection. The page will open by itself as soon as it is back.</value>
+  </data>
+  <data name="App.Offline.Kept" xml:space="preserve">
+    <value>Bookings and payments will not be lost</value>
+  </data>
+  <data name="App.Offline.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
   <data name="App.OldBrowser.Title" xml:space="preserve">
     <value>Your browser is out of date.</value>
   </data>

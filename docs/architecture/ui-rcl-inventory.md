@@ -769,3 +769,11 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 
 - **One sheet, two hosts.** `ClassSaveAsSheet` draws the options; `CalendarEntry` is what goes into a calendar, with the page of Google Calendar and the `.ics` made from it. On the site the calendar is a list of three.
 - **The phone's own calendar.** In the app «Запис у календар» opens a new event, filled in, in the calendar of the phone (`IDeviceCalendar`, `ShellCalendar`). The app asks for no access to the calendar; the person saves the event there. A phone with no calendar gets the page of Google Calendar in the browser.
+
+## The app with no network (net11 3.9, #14129)
+
+- **Who says it.** `ShellConnection` listens to the phone (`IShellNetwork`) and nothing else: «Немає інтернету» is said only on the phone's own «no network» (D29-K8). A server that does not answer stays the error of the screen with its retry.
+- **At the start.** One who is not known to be signed in sees `OfflineStart` (board `Offline`) at once. When the network is back, the session is asked for again and the app opens by itself.
+- **On an open screen.** `ConnectionBand` (board `ConnOffline`) stands under the head after 1.5 seconds. `offline-guard.js` stops a press, a submit and Enter while it is there; the screen is scrolled, and the phone's «back» still works.
+- **The return.** After 1 and after 5 seconds the layout tells `ConnectionReturn`, and every state on the screen that could not be read runs its own retry (`ConnectionRetry` stands beside the retry key; `FlowErrorState` has it inside). Only what failed is read again, and nothing is sent by itself.
+- **Not here.** No copy of the schedule is kept on the phone (ADR-0031 is about the site's browser); whether the app keeps one is the owner's decision.

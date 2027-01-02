@@ -189,6 +189,29 @@
     --consent-floor: 0px;
 }
 
+/* A screen with no head of the app starts at the very top, so the band «Немає інтернету» lies over it, clear of the status bar, and the screen keeps its height (board ConnOffline). */
+.sh--public ::deep .cb-band,
+.sh--step ::deep .cb-band {
+    height: 0;
+}
+
+.sh--public ::deep .cb-band .flow-conn-band,
+.sh--step ::deep .cb-band .flow-conn-band {
+    padding-top: env(safe-area-inset-top);
+}
+
+@media (max-width: 767.98px) {
+    .sh--convo ::deep .cb-band,
+    .sh--sent ::deep .cb-band {
+        height: 0;
+    }
+
+    .sh--convo ::deep .cb-band .flow-conn-band,
+    .sh--sent ::deep .cb-band .flow-conn-band {
+        padding-top: env(safe-area-inset-top);
+    }
+}
+
 /* A sheet the page draws where it stands (no host for sheets here): a phone shows no app navigation under it, by the rule of FlowDock's `dock--under-sheet` (#10944).
    A sheet that brought keys of its own keeps the dock, which holds them (#13932); a picker over such a sheet says it hides the dock, and nobody else here listens to that. */
 @media (max-width: 599px) {
