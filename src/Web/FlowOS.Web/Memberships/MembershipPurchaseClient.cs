@@ -143,13 +143,13 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     }
 
     public async Task<MembershipPurchaseDto?> GetLatestPurchaseForPlanAsync(
-        TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
+        TenantId tenantId, Guid clientId, Guid planId, bool gift, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<GetLatestMembershipPurchaseForPlanQueryHandler>()
             .HandleAsync(
                 new GetLatestMembershipPurchaseForPlanQuery(
-                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId)),
+                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId), gift),
                 cancellationToken).ConfigureAwait(false);
     }
 

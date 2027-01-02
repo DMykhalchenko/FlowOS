@@ -33,7 +33,9 @@ internal sealed class PlanOfferClient(
         var client = await purchases.FindClientIdAsync(context.TenantId, actor, cancellationToken).ConfigureAwait(false);
         var usable = client is { } holder ? await purchases.GetUsableMembershipAsync(context.TenantId, holder, cancellationToken).ConfigureAwait(false) : null;
 
-        var latest = client is { } payer ? await purchases.GetLatestPurchaseForPlanAsync(context.TenantId, payer, planId, cancellationToken).ConfigureAwait(false) : null;
+        // #14120 — read apart: one «newest» answer for both let a newer gift hide the person's own purchase, and the other way round.
+        var own = client is { } payer ? await purchases.GetLatestPurchaseForPlanAsync(context.TenantId, payer, planId, gift: false, cancellationToken).ConfigureAwait(false) : null;
+        var given = client is { } card ? await purchases.GetLatestPurchaseForPlanAsync(context.TenantId, card, planId, gift: true, cancellationToken).ConfigureAwait(false) : null;
 
         return new PlanOfferDto(
             context.StudioName,
@@ -44,8 +46,8 @@ internal sealed class PlanOfferClient(
             AcceptsCard: !(context.AcceptsOnSite && context.OnlineLimitReached),
             IsGiftable: flags.IsEnabled(ReleaseFlags.MembershipsGift) && plan is { IsActive: true, GiftValidMonths: not null },
             buyer?.DisplayName, buyer?.PhoneMasked, usable?.ValidUntil,
-            latest is { Gift: null } own ? await AttemptAsync(context.TenantId, own, cancellationToken).ConfigureAwait(false) : null,
-            latest is { Gift: not null } given ? await UnfinishedGiftAsync(context.TenantId, given, cancellationToken).ConfigureAwait(false) : null);
+            own is null ? null : await AttemptAsync(context.TenantId, own, cancellationToken).ConfigureAwait(false),
+            given is null ? null : await UnfinishedGiftAsync(context.TenantId, given, cancellationToken).ConfigureAwait(false));
     }
 
     public async Task<PlanOfferDto?> BuyAtTheSpaceAsync(PlatformActorId actor, string space, Guid planId, CancellationToken cancellationToken)
