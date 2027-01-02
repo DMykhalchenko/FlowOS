@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #14115 (boards EventQuick, DeskEventQuick) — the one-screen form of a teacher's own class. The controls are the shared ones. */
+.eqf { display: flex; flex-direction: column; padding-bottom: 8px; }
+
+.eqf-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; margin-top: 6px; }
+.eqf-label { font-size: 12px; color: var(--sumi-2); }
+.eqf-err { margin: 4px 0 0; font-size: 12px; color: var(--ouchre-ink); }
+.eqf-note { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--sumi-2); }
+
+/* The two text keys are the shared ghost button, in the boards' place and size. 12 px of text in a 32 px head; the press reaches 44 through an invisible box. */
+.eqf ::deep :is(.eqf-other, .eqf-all) { padding: 0; color: var(--take-ink); }
+.eqf ::deep .eqf-other { position: relative; text-decoration: underline; }
+.eqf ::deep .eqf-other::after { content: ""; position: absolute; inset: -6px -8px; }
+
+.eqf-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+
+/* The picker and the time field stand as they are drawn everywhere — the label, the value on its hairline, the chevron; only the air above the label is less, and the two read at the size of the line fields beside them, as in the wizard's own steps. */
+.eqf-row { min-width: 0; }
+.eqf-row ::deep :is(.op-label, .ftf-lbl) { margin-bottom: 0; padding-top: 8px; font-size: 12px; }
+.eqf-row ::deep :is(.op-sheet-trigger, .ftf-trigger) { min-height: 44px; padding: 0; font-weight: 400; font-size: 16px; }
+
+.eqf ::deep .lf-label-up .lf-label { font-size: 12px; }
+
+/* The whole row is the key: 48 px to press, the arrow at its right end. */
+.eqf ::deep .eqf-all { flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: 48px; font-size: 14px; }

@@ -1464,4 +1464,33 @@ public sealed class EventWizardModelTests
         Assert.False(EventWizardModel.FromSlot(slot, new DateTime(2030, 1, 7, 10, 0, 0), null, bookedCount: 0).ConfidentialLocked);
         Assert.True(EventWizardModel.FromSlot(slot, new DateTime(2030, 1, 7, 10, 0, 0), null, bookedCount: 1).ConfidentialLocked);
     }
+
+    // #14115 — what is not a whole number is not a count: 0, which the step refuses, never a number the person did not type.
+    [Theory]
+    [InlineData("30", 30)]
+    [InlineData("", 0)]
+    [InlineData(null, 0)]
+    [InlineData("12.5", 0)]
+    [InlineData("-3", -3)]
+    public void ParseSeats_TakesAWholeNumberOnly(string? text, int seats) => Assert.Equal(seats, EventWizardModel.ParseSeats(text));
+
+    [Fact]
+    public void FitsOneScreen_OnlyWhileTheFormCanShowTheWholeClass()
+    {
+        EventWizardModel Own(Action<EventWizardModel>? change = null)
+        {
+            var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+            model.SetOrganiser(EventOrganiser.Self);
+            model.SetPlace(EventPlace.Elsewhere);
+            change?.Invoke(model);
+            return model;
+        }
+
+        Assert.True(Own().FitsOneScreen);
+        Assert.True(Own(m => m.SetFormat(EventFormat.Online)).FitsOneScreen);
+        Assert.False(Own(m => m.SetFormat(EventFormat.Hybrid)).FitsOneScreen);
+        Assert.False(Own(m => m.SetPlace(EventPlace.InStudio)).FitsOneScreen);
+        Assert.False(Own(m => m.SetOrganiser(EventOrganiser.OwnSpace)).FitsOneScreen);
+        Assert.False(Own(m => m.Type = EventType.Individual).FitsOneScreen);
+    }
 }
