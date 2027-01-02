@@ -21,7 +21,8 @@ namespace FlowOS.Web.Notifications;
 //   1. The slot's assigned instructor (ScheduleSlot.InstructorId), resolved to their LINKED actor
 //      (StudioInstructor.LinkedActorId — set only once the practitioner accepts the studio's collaboration,
 //      DEC-032). An instructor who has not linked yet has no notifiable identity.
-//   2. Otherwise (no instructor assigned, or assigned but not linked): the tenant's Host-role account via
+//   2. Otherwise, for a class a practitioner holds in the studio's hall: that practitioner, and never the hall (D50-E6, #14063).
+//      Otherwise (no instructor assigned, or assigned but not linked): the tenant's Host-role account via
 //      ITenantHostResolver — the "who represents the studio when there is no named human" fallback (#3142).
 //   3. Neither resolves (a studio with zero Host accounts): null. Nobody to notify is a studio
 //      configuration state, not an error in handling the event.
@@ -56,8 +57,11 @@ public sealed class BookingHostRecipientResolver
         {
             var instructor = await _instructors.FindAsync(instructorId, tenantId, cancellationToken).ConfigureAwait(false);
             if (instructor?.LinkedActorId is { } linkedActorId)
-                return new BookingHostRecipient(linkedActorId, BookingHostRecipientKind.LinkedInstructor);
+                return new BookingHostRecipient(linkedActorId, BookingHostRecipientKind.LinkedInstructor, slot.Owner.Kind == SlotOwnerKind.Practitioner);
         }
+
+        if (slot is { Owner.Kind: SlotOwnerKind.Practitioner })
+            return new BookingHostRecipient(new PlatformActorId(slot.Owner.Id), BookingHostRecipientKind.LinkedInstructor, PractitionersClass: true);
 
         var host = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         return host is { } hostActorId
