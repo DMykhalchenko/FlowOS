@@ -14,7 +14,9 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<BookedClass> Logger
 @implements IDisposable
+@implements IFamilyView
 
+<FamilyOfClass @ref="_family" Host="this" ActorId="ActorId" SlotId="SlotId" OnFailure="OnFailure">
 <div class="bc">
 @if (_failed)
 {
@@ -61,9 +63,11 @@ else
                       TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
                       CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
                       MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
-                      PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
+                      PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value"
+                      Family="@(closed is null ? _family?.List(ownBooked: true, class_.StartUtc, class_.Booked >= class_.Capacity && class_.Capacity > 0) : null)" />
 }
 </div>
+</FamilyOfClass>
 
 @code {
     [Parameter, EditorRequired] public Guid ActorId { get; set; }
@@ -90,6 +94,26 @@ else
     private bool _cancelling;
     private string? _notice;
     private int? _dock;
+    private FamilyOfClass? _family;
+    private bool _covered;
+
+    public FamilyViewFacts? FamilyFacts => _booked is { } b ? new(b.Title, b.StartUtc, b.SpaceName, b.FreeCancelUntilUtc, OwnBooked: true) : null;
+
+    // The booked sheet books nobody anew: the viewer is already on the class.
+    public Task BookSelfAsync() => Task.CompletedTask;
+
+    public Task ChildrenChangedAsync() => ReloadAsync();
+
+    public void FamilyRead() => StateHasChanged();
+
+    public void Cover(bool covered)
+    {
+        _covered = covered;
+        if (covered)
+            LeaveDock();
+        else
+            EnterDock();
+    }
 
     private BookedClassText Text(BookedClassDto booked) => new(booked, StudioTime, Localizer, Clock.GetUtcNow());
 
@@ -171,7 +195,7 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
+        if (_covered || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
         var keys = new List<DockKey>

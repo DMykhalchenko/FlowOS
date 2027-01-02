@@ -14,6 +14,7 @@
 @inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> PlaceWords
 @inject ILogger<OpenClass> Logger
 @implements IDisposable
+@implements IFamilyView
 
 @if (_failed)
 {
@@ -31,9 +32,13 @@ else
 {
     var closed = OpenClassText.ClosedEyebrow(class_, StudioTime, Localizer, Clock.GetUtcNow());
     var booking = class_.Action == OpenClassAction.Book;
+    // Only a child is on the class: the head says so, and the owner's own «Записатися» stands in the list (board EventStudentChildBooked).
+    var childOnly = closed is null && Family?.ChildBooked == true;
     <EventStudentView Title="@class_.Title" Disciplines="@class_.Disciplines" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc"
                       ReadOnly="@(closed is not null)" StateIsCancelled="@class_.IsCancelled"
-                      StateEyebrow="@(closed ?? (class_.Action == OpenClassAction.Waiting ? Localizer["EventQueue.Eyebrow"].Value : null))"
+                      IsBooked="childOnly" StateIsBooked="childOnly"
+                      StateEyebrow="@(closed ?? (childOnly ? Family!.ChildEyebrow(class_.StartUtc, class_.EndUtc) : class_.Action == OpenClassAction.Waiting ? Localizer["EventQueue.Eyebrow"].Value : null))"
+                      Family="@(closed is null ? Family?.List(ownBooked: false, class_.StartUtc, class_.Action != OpenClassAction.Book) : null)"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" IsOnline="@class_.IsOnline" IsHybrid="@class_.IsHybrid"
                       Individual="@(class_.IsIndividual && closed is null)" SeatTaken="@(class_.IsIndividual && class_.Capacity > 0 && class_.Booked >= class_.Capacity)"
                       Address="@class_.Address" RouteHref="@(class_.IsOnline ? null : StudioDirections.BuildAddressUrl(class_.RoutableAddress))" Conditions="@class_.Conditions"
@@ -82,6 +87,11 @@ else
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
+    /// <summary>The children of a shared membership on this class, held by the sheet around this one.</summary>
+    [CascadingParameter] private FamilyOfClass? Family { get; set; }
+
+    private bool _covered;
+
     private readonly CancellationTokenSource _gone = new();
     private Guid _shown;
     private OpenClassDto? _open;
@@ -92,6 +102,26 @@ else
     private string? _notice;
     private int _noticeSequence;
     private int? _dock;
+
+    public FamilyViewFacts? FamilyFacts => _open is { } o ? new(o.Title, o.StartUtc, o.SpaceName, o.FreeCancelUntilUtc, OwnBooked: false) : null;
+
+    public Task BookSelfAsync() => RegisterAsync();
+
+    public Task ChildrenChangedAsync() => LoadAsync();
+
+    public void FamilyRead()
+    {
+        EnterDock();
+        StateHasChanged();
+    }
+
+    public void Cover(bool covered)
+    {
+        _covered = covered;
+        EnterDock();
+    }
+
+    protected override void OnInitialized() => Family?.Attach(this);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -142,7 +172,8 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_open is not { } open)
+        // With a child on the class the key of the sheet is gone: «Записатися» stands in the list.
+        if (_covered || _open is not { } open || (open.Action == OpenClassAction.Book && Family?.ChildBooked == true))
             return;
 
         var key = open.Action switch
@@ -171,7 +202,16 @@ else
 
     private Task GoToWebAsync() => OnWeb.InvokeAsync($"/me/event/{SlotId}");
 
+    // A membership with a child asks who is booked first.
     private async Task BookAsync()
+    {
+        if (_busy || (Family is not null && await Family.AskWhoAsync()))
+            return;
+
+        await RegisterAsync();
+    }
+
+    private async Task RegisterAsync()
     {
         if (_busy || _open is not { } open)
             return;
@@ -220,6 +260,7 @@ else
     {
         _gone.Cancel();
         _gone.Dispose();
+        Family?.Detach(this);
         LeaveDock();
     }
 }

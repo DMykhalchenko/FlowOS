@@ -440,6 +440,61 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         Assert.Equal([(int)FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online], kept);
     }
 
+    // #14075 / DEC-451 — the owner of a shared membership books a class for their child in the app; a person who is not of the membership is refused, and so is another account.
+    [Fact]
+    public async Task AChildOfTheCallersMembership_IsBookedAndCancelled_AndNobodyElse()
+    {
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync(("Release:Memberships:Shared", "true"));
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var stranger = await SignInAsync(factory, client);
+        using var calendar = await Json(await SendAsync(client, "GET", "/api/me/studios/demo-stand/classes", student.Access));
+        var slotId = calendar.RootElement.GetProperty("slots").EnumerateArray().First().GetProperty("id").GetGuid();
+        var path = $"/api/me/classes/{slotId}/family";
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, student.Access)).StatusCode);
+
+        var childId = await SeedSharedMembershipAsync(factory, student.UserId);
+
+        using var family = await Json(await SendAsync(client, "GET", path, student.Access));
+        Assert.Equal(childId, Assert.Single(family.RootElement.GetProperty("children").EnumerateArray().ToList()).GetProperty("clientId").GetGuid());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", path, stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostJsonAsync(client, path, student.Access, "{\"children\":[]}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path, stranger.Access, $"{{\"children\":[\"{childId}\"]}}")).StatusCode);
+        // One stranger in the list refuses the whole request: the child is not booked either.
+        Assert.Equal(HttpStatusCode.NotFound, (await PostJsonAsync(client, path, student.Access, $"{{\"children\":[\"{childId}\",\"{Guid.NewGuid()}\"]}}")).StatusCode);
+
+        using var booked = await Json(await PostJsonAsync(client, path, student.Access, $"{{\"children\":[\"{childId}\"]}}"));
+        Assert.Equal(1, booked.RootElement.GetProperty("booked").GetInt32());
+        using var again = await Json(await PostJsonAsync(client, path, student.Access, $"{{\"children\":[\"{childId}\"]}}"));
+        Assert.Equal(0, again.RootElement.GetProperty("booked").GetInt32());
+
+        using var after = await Json(await SendAsync(client, "GET", path, student.Access));
+        var bookingId = Assert.Single(after.RootElement.GetProperty("children").EnumerateArray().ToList()).GetProperty("bookingId").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/{bookingId}", stranger.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "DELETE", $"{path}/{Guid.NewGuid()}", student.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, "DELETE", $"{path}/{bookingId}", student.Access)).StatusCode);
+    }
+
+    private static async Task<Guid> SeedSharedMembershipAsync(FirstPartyHost factory, Guid person)
+    {
+        using var scope = factory.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var clients = sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.IClientRepository>();
+        var me = (await clients.GetByLinkedActorAcrossTenantsAsync(PlatformActorId.From(person), CancellationToken.None))[0];
+        var child = FlowOS.Modules.CRM.Domain.Aggregates.Client.Create(me.TenantId, "Марко", "Коваль", gdprConsentGiven: true);
+        await clients.AddAsync(child, CancellationToken.None);
+        await clients.SaveChangesAsync(CancellationToken.None);
+
+        var membership = FlowOS.Modules.Memberships.Domain.Aggregates.Membership.Create(
+            me.TenantId, new FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId(me.Id.Value), "Сімейний", 8, now.AddDays(-1), now.AddDays(90), seats: 3, allowsChildren: true);
+        membership.AddMember(new FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId(child.Id.Value), isChild: true, now);
+        var memberships = sp.GetRequiredService<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
+        await memberships.AddAsync(membership, CancellationToken.None);
+        await memberships.SaveChangesAsync(CancellationToken.None);
+        return child.Id.Value;
+    }
+
     // #13903 — «Мої оплати» of the app: the payments and the waiting order are the caller's own, and another person cannot cancel the order.
     [Fact]
     public async Task ThePaymentsAndTheOrders_AreTheCallersOwn()

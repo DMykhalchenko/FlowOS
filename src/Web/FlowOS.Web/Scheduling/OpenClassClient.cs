@@ -9,7 +9,7 @@ namespace FlowOS.Web.Scheduling;
 // #13836 — a class the person has not booked, for a caller that is not a page (the first-party API). It asks what EventDetail asks and walks the rules of its dock (RefreshDock, PayTimings);
 // each client opens its own scope per call (ADR-0014). The refusals are the booking's own: this only says beforehand what it would answer.
 internal sealed class OpenClassClient(
-    IEventDetailClient events, IEventAccessClient access, IFamilyBookingClient families, IBookingContactClient contacts, TimeProvider clock, ILogger<OpenClassClient> logger) : IOpenClassClient
+    IEventDetailClient events, IEventAccessClient access, IBookingContactClient contacts, TimeProvider clock, ILogger<OpenClassClient> logger) : IOpenClassClient
 {
     public async Task<OpenClassDto?> GetAsync(PlatformActorId actor, Guid slotId, CancellationToken cancellationToken)
     {
@@ -66,9 +66,7 @@ internal sealed class OpenClassClient(
         if (model.IsFull)
             return model.IsIndividual ? OpenClassAction.None : OpenClassAction.QueueOnWeb;
 
-        return await families.GetAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is not null
-            ? OpenClassAction.BookOnWeb
-            : OpenClassAction.Book;
+        return OpenClassAction.Book;
     }
 
     private async Task<OpenClassDto> WithPaymentAsync(OpenClassDto facts, PlatformActorId actor, Guid space, CancellationToken cancellationToken)
