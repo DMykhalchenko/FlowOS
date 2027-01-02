@@ -1,0 +1,228 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+@* #14115 (boards EventStory, EventStoryText, EventStoryStyle, EventStoryPhoto, DeskEventStory) — the picture of the class for a story. It opens filled, so «Поділитися» is the first thing that can be pressed; the tools beside it change
+   the text, the look, the background and the photo. On a phone every tool is a step of the sheet; on a desk they stand in one column beside the picture. Nothing is stored and nothing is uploaded: the picture is drawn in the browser. *@
+
+@if (Desk)
+{
+    <div class="flow-create-view flow-create-view--summary">
+        <div class="flow-create-head">
+            <p class="flow-create-eyebrow">@Eyebrow</p>
+            <div class="flow-create-titlerow"><h1 class="flow-create-title">@Shared["Wizard.Story.Title"]</h1></div>
+        </div>
+        <div class="flow-create-body">
+            <div class="flow-create-form">
+                <div class="ecr est" data-fu-host>
+                    @TextFields
+                    @LookFields
+                    <p class="est-label" id="est-background">@Shared["Wizard.Story.Background"]</p>
+                    <FlowSwatches Items="BackgroundSwatches" LabelledBy="est-background" ActiveIndex="@(Model.Photo is null ? (int)Model.Background : -1)" ActiveIndexChanged="@(i => Model.SetBackground((StoryBackground)i))">
+                        <FlowUpload Label="@Shared["Wizard.Story.OwnPhoto"]" CropShape="CropShape.Story" KeepAs="@NextPhoto" OnKept="PhotoKept" StatusInHost="true" TriggerClass="est-own-photo">
+                            <TriggerContent><FlowIcon Name="image" Size="18" /><span>@Shared["Wizard.Story.OwnPhoto"]</span></TriggerContent>
+                        </FlowUpload>
+                    </FlowSwatches>
+                    <FlowUploadStatus />
+                    <p class="est-hint">@LinkHint</p>
+                </div>
+            </div>
+        </div>
+        <FlowPanelActions />
+        <aside class="flow-create-summary" aria-label="@Shared["Wizard.Preview"]">
+            <EventStoryPicture @ref="_picture" Picture="Model.Draw()" Label="@PictureLabel" Class="est-picture est-picture--desk" OnMoved="Moved" />
+        </aside>
+    </div>
+}
+else
+{
+    <FlowSheet @key="_step" OnClose="BackAsync" LabelledBy="est-title">
+        <div class="ecr-shell">
+            <div class="ecr-scroll est" data-fu-host>
+                <h1 id="est-title" class="ecr-title">@Shared[TitleKey]</h1>
+                @switch (_step)
+                {
+                    case Step.Text:
+                        @SmallPicture
+                        @TextFields
+                        break;
+                    case Step.Look:
+                        @SmallPicture
+                        @LookFields
+                        break;
+                    default:
+                        <div class="est-stage">
+                            <EventStoryPicture @ref="_picture" Picture="Model.Draw()" Label="@PictureLabel" Class="est-picture" OnMoved="Moved" />
+                            <div class="est-tools">
+                                <ActionRow Keys="Tools" Variant="column" Label="@Shared["Wizard.Story.Title"]" />
+                                <FlowUpload Label="@Shared["Wizard.Story.OwnPhoto"]" CropShape="CropShape.Story" KeepAs="@NextPhoto" OnKept="PhotoKept" StatusInHost="true" TriggerClass="est-photo">
+                                    <TriggerContent><span class="est-photo-circle"><FlowIcon Name="image" Size="20" /></span><span class="est-photo-label">@Shared["Wizard.Story.Photo"]</span></TriggerContent>
+                                </FlowUpload>
+                            </div>
+                        </div>
+                        <FlowUploadStatus />
+                        <p class="est-hint">@Shared["Wizard.Story.HintDrag"] @LinkHint</p>
+                        break;
+                }
+            </div>
+            <FlowPanelActions />
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    private enum Step { Picture, Text, Look }
+
+    [Parameter, EditorRequired] public EventStoryModel Model { get; set; } = default!;
+
+    /// <summary>Whose photo it is among those the browser keeps (<c>flowosCrop.keep</c>); the owner drops it.</summary>
+    [Parameter, EditorRequired] public string PhotoOwner { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
+
+    /// <summary>The booking link is on the clipboard. When the browser refused it, the hint does not say otherwise.</summary>
+    [Parameter] public bool LinkCopied { get; set; }
+
+    [Parameter] public bool Desk { get; set; }
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private Step _step = Step.Picture;
+    private EventStoryPicture? _picture;
+    private int _dockToken;
+    private Step _dockStep;
+
+    // A new name for every photo, so the picture sees that it is another one.
+    private string NextPhoto => $"{PhotoOwner}.{Model.PhotosTaken + 1}";
+
+    private string TitleKey => _step switch { Step.Text => "Wizard.Story.TextTitle", Step.Look => "Wizard.Story.LookTitle", _ => "Wizard.Story.Title" };
+
+    private string LinkHint => Shared[LinkCopied ? "Wizard.Story.HintCopied" : "Wizard.Story.HintNotCopied"];
+
+    private string PictureLabel
+    {
+        get
+        {
+            var shown = Model.Draw();
+            return Shared["Wizard.Story.Title"] + ": " + string.Join(", ", new[] { shown.Title, shown.Own, string.Join(", ", shown.When), shown.Place, shown.Price }.Where(t => !string.IsNullOrWhiteSpace(t)));
+        }
+    }
+
+    private string[] Fonts => [Shared["Wizard.Story.FontGentle"], Shared["Wizard.Story.FontPlain"], Shared["Wizard.Story.FontBold"]];
+
+    private string[] Positions => [Shared["Wizard.Story.PositionTop"], Shared["Wizard.Story.PositionMiddle"], Shared["Wizard.Story.PositionBottom"]];
+
+    private string[] Parts => [Shared["Wizard.Story.When"], Shared["Wizard.Story.Place"], Shared["Wizard.Story.Price"]];
+
+    private IReadOnlyList<FlowSwatches.Swatch> InkSwatches =>
+        [.. Enum.GetValues<StoryInk>().Select(ink => new FlowSwatches.Swatch(Shared["Wizard.Story.Ink" + ink], [(0, EventStoryModel.ColourOf(ink))]))];
+
+    private IReadOnlyList<FlowSwatches.Swatch> BackgroundSwatches =>
+        [.. Enum.GetValues<StoryBackground>().Select(b => new FlowSwatches.Swatch(Shared["Wizard.Story.Background" + b], StopsOf(b)))];
+
+    private static IReadOnlyList<(double At, string Colour)> StopsOf(StoryBackground background) => [.. EventStoryModel.StopsOf(background).Select(s => (s.At, s.Colour))];
+
+    private IReadOnlyList<DockKey> Tools =>
+    [
+        new(Shared["Wizard.Story.Text"], "text", EventCallback.Factory.Create(this, () => Open(Step.Text))),
+        new(Shared["Wizard.Story.Look"], string.Empty, EventCallback.Factory.Create(this, () => Open(Step.Look)), Glyph: @<span class="est-letters" aria-hidden="true">@Shared["Wizard.Story.Letters"]</span>),
+        new($"{Shared["Wizard.Story.Background"].Value}: {Shared["Wizard.Story.Background" + Model.Background].Value}", string.Empty, EventCallback.Factory.Create(this, Model.NextBackground), VisibleLabel: Shared["Wizard.Story.Background"],
+            Glyph: @<FlowSwatchFill Stops="StopsOf(Model.Background)" />),
+    ];
+
+    private IReadOnlyList<DockKey> Keys
+    {
+        get
+        {
+            var save = new DockKey(Shared["Common.Save"], "download", EventCallback.Factory.Create(this, SaveAsync), Desk ? DockKeyKind.Primary : DockKeyKind.Default, Role: DockRoles.StorySave);
+            if (Desk)
+                return [new DockKey(Shared["Common.Done"], "check", OnDone), save];
+
+            return _step == Step.Picture
+                ? [save, new DockKey(AdminLocalizer["AddStudent.KeyShare"], "share", EventCallback.Factory.Create(this, ShareAsync), DockKeyKind.Primary, Role: DockRoles.StoryShare)]
+                : [new DockKey(Shared["Common.Done"], "check", EventCallback.Factory.Create(this, () => Open(Step.Picture)), DockKeyKind.Primary)];
+        }
+    }
+
+    private RenderFragment SmallPicture => @<div class="est-small"><EventStoryPicture Picture="Model.Draw()" Label="@PictureLabel" Class="est-picture est-picture--small" /></div>;
+
+    private RenderFragment TextFields => @<div class="est-fields">
+        <FlowLineField Label="@Shared["Wizard.Story.Heading"]" LabelUp="true" Name="est-heading" MaxLength="EventWizardModel.TitleMaxLength" Value="@Model.Title" ValueChanged="@((string? v) => Model.Title = v ?? string.Empty)" ValueExpression="@(() => Model.Title)" />
+        <FlowLineField Label="@Shared["Wizard.Story.OwnLine"]" LabelUp="true" Name="est-own" MaxLength="EventStoryModel.OwnLineMaxLength" Value="@Model.OwnLine" ValueChanged="@((string? v) => Model.OwnLine = v ?? string.Empty)" ValueExpression="@(() => Model.OwnLine)" />
+        <p class="est-label" id="est-show">@Shared["Wizard.Story.Show"]</p>
+        <FlowToggleChips Items="Parts" LabelledBy="est-show" IsOn="IsShown" OnToggled="Toggle" />
+    </div>;
+
+    private RenderFragment LookFields => @<div class="est-fields">
+        <p class="est-label">@Shared["Wizard.Story.Font"]</p>
+        <FlowSegmented Filled="true" Class="est-fonts" Items="Fonts" AriaLabel="@Shared["Wizard.Story.Font"].Value" ActiveIndex="(int)Model.Font" ActiveIndexChanged="@(i => Model.Font = (StoryFont)i)" />
+        <p class="est-label" id="est-ink">@Shared["Wizard.Story.Ink"]</p>
+        <FlowSwatches Items="InkSwatches" LabelledBy="est-ink" ActiveIndex="(int)Model.Ink" ActiveIndexChanged="@(i => Model.Ink = (StoryInk)i)" />
+        <p class="est-label">@Shared["Wizard.Story.Position"]</p>
+        <FlowSegmented Filled="true" Items="Positions" AriaLabel="@Shared["Wizard.Story.Position"].Value" ActiveIndex="@(Model.Position is { } p ? (int)p : -1)" ActiveIndexChanged="@(i => Model.MoveTo((StoryPosition)i))" />
+    </div>;
+
+    private bool IsShown(int part) => part switch { 0 => Model.ShowsWhen, 1 => Model.ShowsPlace, _ => Model.ShowsPrice };
+
+    private void Toggle(int part)
+    {
+        if (part == 0)
+            Model.ShowsWhen = !Model.ShowsWhen;
+        else if (part == 1)
+            Model.ShowsPlace = !Model.ShowsPlace;
+        else
+            Model.ShowsPrice = !Model.ShowsPrice;
+    }
+
+    private void Open(Step step) => _step = step;
+
+    // A swipe or Escape leaves a step for the picture, and the picture for the message.
+    private async Task BackAsync()
+    {
+        if (_step == Step.Picture)
+            await OnDone.InvokeAsync();
+        else
+            _step = Step.Picture;
+    }
+
+    private void Moved((double X, double Y) to) => Model.DragTo(to.X, to.Y);
+
+    private void PhotoKept() => Model.SetPhoto(NextPhoto);
+
+    private async Task SaveAsync() => Say(_picture is null ? null : await _picture.SaveAsync());
+
+    private async Task ShareAsync()
+    {
+        var result = _picture is null ? null : await _picture.ShareAsync();
+        // No share sheet for a file here (an old phone, the app's own shell): the picture is saved, which is the other way into a story.
+        if (result is "unsupported" or "failed")
+            await SaveAsync();
+    }
+
+    private void Say(string? result) => Notices.ShowToast(Shared[result == "saved" ? "Wizard.Story.Saved" : "Wizard.Story.Failed"]);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_dockToken != 0 && _dockStep == _step)
+            return;
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys);
+        if (_dockToken == 0)
+            _dockToken = Dock.EnterOver(context);
+        else
+            Dock.Replace(_dockToken, context);
+        _dockStep = _step;
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
+}

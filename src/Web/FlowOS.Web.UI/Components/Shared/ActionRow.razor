@@ -19,7 +19,7 @@
                 title="@k.Title" data-dock-role="@k.Role" aria-label="@k.Label"
                 disabled="@(!k.Enabled)" aria-haspopup="@(k.Menu is null ? null : "menu")" aria-expanded="@(k.Menu is null ? null : (IsOpen(k) ? "true" : "false"))"
                 @onclick="@(() => HandleKey(k))">
-            <span class="ar-circle"><FlowIcon Name="@IconFor(k)" Size="@(Variant == "foot" ? 24 : 22)" /></span>
+            <span class="ar-circle">@if (k.Glyph is not null) { @k.Glyph } else { <FlowIcon Name="@IconFor(k)" Size="@(Variant switch { "foot" => 24, "column" => 20, _ => 22 })" /> }</span>
             <span class="ar-label">@(k.VisibleLabel ?? k.Label)</span>
         </button>
     }
@@ -43,7 +43,7 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<DockKey> Keys { get; set; } = [];
 
-    /// <summary>"foot" — the foot of a desktop panel (52 px keys); "dock" — the phone's contextual dock (46 px keys).</summary>
+    /// <summary>"foot" — the foot of a desktop panel (52 px keys); "dock" — the phone's contextual dock (46 px keys); "column" — the tools beside a picture, one under another (44 px keys, #14115, board EventStory).</summary>
     [Parameter] public string Variant { get; set; } = "dock";
 
     /// <summary>The class the host's tests and hooks look the keys up by (dk-act, fpa-key).</summary>
@@ -57,7 +57,7 @@
     // D52-K19 (board DockKeyGrid, #10413): the keys stand on a grid of three cells. Three keys fill them; two stand in cells 1 and 3; a lone key stands in the middle cell (D52-K20).
     // So a key keeps its place from one state of a sheet to the next (the destructive key of a confirmation step stands under the key that opened it).
     // A lone key marked KeepsFirstCell stands on the two-key grid, in cell 1.
-    private string? RowClass => Keys.Where(Shown).ToList() switch
+    private string? RowClass => Variant == "column" ? null : Keys.Where(Shown).ToList() switch
     {
         [{ KeepsFirstCell: false }] => "ar--one",
         [_] or [_, _] => "ar--two",

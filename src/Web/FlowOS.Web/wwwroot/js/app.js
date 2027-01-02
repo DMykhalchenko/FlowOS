@@ -79,6 +79,7 @@ window.flowosCrop = (function () {
     // #9156 — what the picked photo is, per stage: the decoded ORIGINAL and how it is turned. The display
     // image is derived from these; `apply` draws from the original, so a turn costs no extra encode.
     var photos = {};
+    var keptPhotos = {};
     var pointers = {};
     var pinch = null;
     var tap = null;
@@ -653,6 +654,24 @@ window.flowosCrop = (function () {
                 .then(function (blob) { reader.readAsDataURL(blob); })
                 .catch(function () { fail('the stored photo could not be read'); });
             return true;
+        },
+
+        // #14115 — the framed photo stays in the browser under a name, for a picture that is drawn here (story-card.js); nothing of it is sent. 'kept', or null / 'error' with the meaning `apply` gives them.
+        keep: function (stageId, name) {
+            var stage = document.getElementById(stageId);
+            if (!stage) return null;
+            if (stage.dataset.ready === 'error') return 'error';
+
+            var canvas = renderFramed(stage, 1920);
+            if (canvas === null) return null;
+            this.drop(name.split('.')[0]);
+            keptPhotos[name] = canvas;
+            return 'kept';
+        },
+        kept: function (name) { return keptPhotos[name] || null; },
+        // `owner` or `owner.<number>`: one owner keeps one photo, and a new pick has a new name so that what draws it sees a change.
+        drop: function (owner) {
+            Object.keys(keptPhotos).forEach(function (name) { if (name.split('.')[0] === owner) delete keptPhotos[name]; });
         },
 
         // The crop itself. Returns base64 of the framed area in `mime`, or null if the stage is not

@@ -19,11 +19,15 @@
    card from 1024 px. The links are SHOWN bare and handed over with their entry-point mark (DEC-341), so a booking says which of them brought it. The message names neither the audience nor that the class is confidential (R2), and never the
    meeting link of an online class — that is for those who booked. *@
 
-@if (Desk)
+@if (_storyOpen)
+{
+    <EventStory Model="Story" PhotoOwner="@PhotoOwner" Eyebrow="@Eyebrow" LinkCopied="_linkCopied" Desk="Desk" OnDone="CloseStory" />
+}
+else if (Desk)
 {
     <div class="flow-create-view flow-create-view--summary">
         <div class="flow-create-head">
-            <p class="flow-create-eyebrow">@(string.IsNullOrWhiteSpace(OwnName) ? Shared["Wizard.Event.Eyebrow"].Value : $"{OwnName} · {Shared["Wizard.Event.Eyebrow"].Value}")</p>
+            <p class="flow-create-eyebrow">@Eyebrow</p>
             <div class="flow-create-titlerow"><h1 class="flow-create-title">@Shared["Wizard.Created.Title"]</h1></div>
         </div>
         <div class="flow-create-body"><div class="flow-create-form">@Body</div></div>
@@ -65,6 +69,34 @@ else
     private IJSObjectReference? _shareModule;
     private int _dockToken;
 
+    private EventStoryModel? _story;
+    private bool _storyOpen;
+    private bool _linkCopied;
+
+    private string Eyebrow => string.IsNullOrWhiteSpace(OwnName) ? Shared["Wizard.Event.Eyebrow"].Value : $"{OwnName} · {Shared["Wizard.Event.Eyebrow"].Value}";
+
+    private string PhotoOwner => $"story-{SlotId:N}";
+
+    // The picture says what the message says: the name, the time, the place and the price of the class, and her page. Kept while this is open, so what she changed is there when she comes back.
+    private EventStoryModel Story => _story ??= new EventStoryModel
+    {
+        Name = OwnName,
+        Title = Model.Title.Trim(),
+        When = [Model.Date.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture), Hours],
+        Place = PlaceLine,
+        Price = PriceText,
+        Book = Shared["Wizard.Story.Book"].Value,
+        Address = string.IsNullOrWhiteSpace(PublicSlug) ? ShownHost : $"{ShownHost}/p/{PublicSlug}",
+    };
+
+    private string Hours => $"{Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)}–{Model.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+
+    private string PlaceLine => Model.IsOnline ? Shared["Wizard.Review.Online"].Value : Place ?? Model.Address.Trim();
+
+    private string PriceText => Model.Price > 0
+        ? string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture))
+        : Shared["Wizard.Review.Free"].Value;
+
     private string Origin => PublicSite.Origin(Navigation.BaseUri);
 
     private string ShownHost => new Uri(Origin).Authority;
@@ -73,23 +105,13 @@ else
 
     private string ShownBookingLink => $"{ShownHost}/events/{SlotId.ToString()[..4]}…/book";
 
-    private string[] Lines
-    {
-        get
-        {
-            var inv = CultureInfo.InvariantCulture;
-            var price = Model.Price > 0
-                ? string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture))
-                : Shared["Wizard.Review.Free"].Value;
-            return
-            [
-                Model.Title.Trim(),
-                $"{Model.Date.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture)}, {Model.Start.ToString("HH:mm", inv)}–{Model.EndTime.ToString("HH:mm", inv)}",
-                Model.IsOnline ? Shared["Wizard.Review.Online"].Value : Place ?? Model.Address.Trim(),
-                Model.Price > 0 && !Model.IsOnline && Model.PayTiming == PaymentTiming.OnSite ? $"{price}, {Shared["Wizard.Created.OnSite"].Value}" : price,
-            ];
-        }
-    }
+    private string[] Lines =>
+    [
+        Model.Title.Trim(),
+        $"{Model.Date.ToString("ddd, d MMMM", CultureInfo.CurrentUICulture)}, {Hours}",
+        PlaceLine,
+        Model.Price > 0 && !Model.IsOnline && Model.PayTiming == PaymentTiming.OnSite ? $"{PriceText}, {Shared["Wizard.Created.OnSite"].Value}" : PriceText,
+    ];
 
     // The system share sheet puts the address after the text itself, so the text ends where the link begins.
     private string ShareText => string.Join('\n', Lines) + "\n\n" + Shared["Wizard.Created.Book"].Value;
@@ -105,6 +127,14 @@ else
             }
             <span class="ecr-line ecr-line--book">@Shared["Wizard.Created.Book"] <span class="ecr-link">@ShownBookingLink</span></span>
         </div>
+        <FlowButton Class="ecr-story" Style="FlowButtonStyle.Ghost" Click="OpenStoryAsync">
+            <EventStoryPicture Picture="Story.Draw()" Label="@Shared["Wizard.Story.Title"]" Class="ecr-story-picture" />
+            <span class="ecr-page-text">
+                <span class="ecr-story-name">@Shared["Wizard.Story.Title"]</span>
+                <span class="ecr-page-hint">@Shared["Wizard.Story.RowHint"]</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </FlowButton>
         @if (!string.IsNullOrWhiteSpace(PublicSlug))
         {
             <div class="ecr-page">
@@ -144,6 +174,15 @@ else
             Notices.ShowToast(toast);
     }
 
+    // The sticker of the story needs the link, so it is on the clipboard by the time the picture is shown (DEC-341, the mark `story`).
+    private async Task OpenStoryAsync()
+    {
+        _linkCopied = await OptionalJsModule.InvokeAsync<bool>(await ShareModuleAsync(), Logger, "copyText", EntryPointLinks.Mark($"{Origin}/events/{SlotId}/book", EntryPointLinks.Story));
+        _storyOpen = true;
+    }
+
+    private void CloseStory() => _storyOpen = false;
+
     private async Task ShareAsync()
     {
         var result = await OptionalJsModule.InvokeAsync<string>(await ShareModuleAsync(), Logger, "shareOrCopy", BookingLink, Model.Title.Trim(), ShareText);
@@ -157,6 +196,18 @@ else
     {
         if (_dockToken != 0)
             Dock.Exit(_dockToken);
+
+        if (_story?.Photo is not null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("flowosCrop.drop", PhotoOwner);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+            {
+                // The page is going away, and the photo with it.
+            }
+        }
 
         if (_shareModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(async () => await _shareModule.DisposeAsync());

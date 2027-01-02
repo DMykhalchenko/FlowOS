@@ -7251,4 +7251,124 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Wizard.Created.MessageCopied" xml:space="preserve">
     <value>Message copied</value>
   </data>
+  <data name="Wizard.Story.Title" xml:space="preserve">
+    <value>Picture for a story</value>
+  </data>
+  <data name="Wizard.Story.RowHint" xml:space="preserve">
+    <value>ready, the background can be changed</value>
+  </data>
+  <data name="Wizard.Story.Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Wizard.Story.Look" xml:space="preserve">
+    <value>Style</value>
+  </data>
+  <data name="Wizard.Story.Background" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="Wizard.Story.Photo" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="Wizard.Story.OwnPhoto" xml:space="preserve">
+    <value>Your photo</value>
+  </data>
+  <data name="Wizard.Story.HintDrag" xml:space="preserve">
+    <value>You can drag the text.</value>
+  </data>
+  <data name="Wizard.Story.HintCopied" xml:space="preserve">
+    <value>The booking link is already copied. In Instagram, add it with the “Link” sticker.</value>
+  </data>
+  <data name="Wizard.Story.HintNotCopied" xml:space="preserve">
+    <value>In Instagram, add the booking link with the “Link” sticker.</value>
+  </data>
+  <data name="Wizard.Story.TextTitle" xml:space="preserve">
+    <value>Text on the picture</value>
+  </data>
+  <data name="Wizard.Story.Heading" xml:space="preserve">
+    <value>Heading</value>
+  </data>
+  <data name="Wizard.Story.OwnLine" xml:space="preserve">
+    <value>Your own line</value>
+  </data>
+  <data name="Wizard.Story.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Wizard.Story.When" xml:space="preserve">
+    <value>Date and time</value>
+  </data>
+  <data name="Wizard.Story.Place" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="Wizard.Story.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Wizard.Story.LookTitle" xml:space="preserve">
+    <value>Text style</value>
+  </data>
+  <data name="Wizard.Story.Font" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="Wizard.Story.FontGentle" xml:space="preserve">
+    <value>Gentle</value>
+  </data>
+  <data name="Wizard.Story.FontPlain" xml:space="preserve">
+    <value>Plain</value>
+  </data>
+  <data name="Wizard.Story.FontBold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="Wizard.Story.Ink" xml:space="preserve">
+    <value>Text colour</value>
+  </data>
+  <data name="Wizard.Story.InkWhite" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="Wizard.Story.InkSand" xml:space="preserve">
+    <value>Sand</value>
+  </data>
+  <data name="Wizard.Story.InkLightGreen" xml:space="preserve">
+    <value>Light green</value>
+  </data>
+  <data name="Wizard.Story.InkDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Wizard.Story.Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Wizard.Story.PositionTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="Wizard.Story.PositionMiddle" xml:space="preserve">
+    <value>Middle</value>
+  </data>
+  <data name="Wizard.Story.PositionBottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="Wizard.Story.BackgroundGreen" xml:space="preserve">
+    <value>Green background</value>
+  </data>
+  <data name="Wizard.Story.BackgroundLight" xml:space="preserve">
+    <value>Light background</value>
+  </data>
+  <data name="Wizard.Story.BackgroundDark" xml:space="preserve">
+    <value>Dark background</value>
+  </data>
+  <data name="Common.Crop.TitleStory" xml:space="preserve">
+    <value>Photo frame</value>
+  </data>
+  <data name="Common.Crop.InstructionStory" xml:space="preserve">
+    <value>Move and zoom the photo.</value>
+  </data>
+  <data name="Wizard.Story.Book" xml:space="preserve">
+    <value>Booking</value>
+  </data>
+  <data name="Wizard.Story.Saved" xml:space="preserve">
+    <value>Picture saved</value>
+  </data>
+  <data name="Wizard.Story.Failed" xml:space="preserve">
+    <value>The picture could not be saved. Please try again.</value>
+  </data>
+  <data name="Wizard.Story.Letters" xml:space="preserve">
+    <value>Aa</value>
+  </data>
 </root>

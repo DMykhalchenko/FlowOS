@@ -76,6 +76,7 @@ sign-in-resend | host | - | D32-A5 — the code step's «Надіслати ще
 skip-link | host | - | #5468 — LandingLayout's skip-to-content link moves FOCUS, not just the scroll position.
 slf-face | module | yes | D52-K6f (#9923) — the head of a list in a sheet or a panel is painted with the HOST's own face in the host's o
 social-links | module | yes | SocialLinks (#7051) — the two things the editor cannot do from Blazor: write to the clipboard and move
+story-card | module | web-only | #14115 — the 9:16 picture of a class for a story: drawn on a canvas, dragged, saved as a file and given to the system share sheet; a native shell saves and shares by itself
 sounds | host | - | D52-X32 (owner 24.11, chosen by ear): the four sounds of an event that arrives while FlowOS is open — «payment
 studio-sheets | host | - | #8471 — the phone sheets over the public studio page (`/s/{Slug}?sheet=sched|plans|cond[&day=…]`).
 submit-form | module | yes | #9392 — submits a signed provider checkout form the circuit has just rendered (LiqPay), so «Оплатити» is one press
