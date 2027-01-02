@@ -242,7 +242,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         await Press(cut, "Cancel");
 
         Assert.Empty(cut.FindAll("textarea"));
-        Assert.Equal(["Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
+        Assert.Equal(["Save as", "Reschedule", "Cancel booking"], Keys().Select(k => k.Label));
         await _client.DidNotReceiveWithAnyArgs().SetNoteAsync(default, default, default!, default);
     }
 
