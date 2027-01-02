@@ -19,9 +19,12 @@
     </div>
 </CascadingValue>
 
+@* It stands after the whole sheet, so it is brought into view: else the press looks like it did nothing. *@
 @if (_notice is not null)
 {
-    <p class="foc-notice" role="alert" data-testid="family-notice">@_notice</p>
+    <div class="foc-note" data-testid="family-notice">
+        <FlowRevealedMessage Text="@_notice" Class="foc-notice" Sequence="_noticeSequence" />
+    </div>
 }
 
 @if (_cancel is { } child && View?.FamilyFacts is { } facts)
@@ -65,6 +68,7 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
     private Task _loaded = Task.CompletedTask;
     private FamilyChild? _cancel;
     private string? _notice;
+    private int _noticeSequence;
     private string? _cancelNotice;
     private bool _sheet;
     private bool _busy;
@@ -112,24 +116,32 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
         return ReloadAsync();
     }
 
-    public Task ReloadAsync() => _loaded = LoadAsync();
+    public Task ReloadAsync() => ReadAsync();
+
+    private Task<bool> ReadAsync()
+    {
+        var read = LoadAsync();
+        _loaded = read;
+        return read;
+    }
 
     // A part of the sheet, not the sheet: a read that fails leaves the booking as it is for a person with no such membership.
-    private async Task LoadAsync()
+    private async Task<bool> LoadAsync()
     {
         if (Services.GetService<IFamilyBookingClient>() is not { } families)
-            return;
+            return false;
 
         var asked = SlotId;
         try
         {
             var family = await families.GetAsync(asked, new PlatformActorId(ActorId), _gone.Token);
             if (asked != _shown || _gone.IsCancellationRequested)
-                return;
+                return false;
 
             Family = family;
             StateHasChanged();
             View?.FamilyRead();
+            return true;
         }
         catch (OperationCanceledException) when (_gone.IsCancellationRequested)
         {
@@ -140,6 +152,8 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
             if (OnFailure?.Invoke(e) != true)
                 Logger.LogWarning(e, "The family of the class could not be read.");
         }
+
+        return false;
     }
 
     /// <summary>True = the press is answered by «Кого записати?»: the membership holds a child who can come. Waits for the read, so a fast press books nobody alone.</summary>
@@ -198,13 +212,16 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
         }
 
         Close();
-        await ReloadAsync();
+        // Only the answer may have been lost: what the membership holds now says who is in.
+        if (await ReadAsync() && Family is { } now)
+            failed = picked.Children.Any(id => !now.Children.Any(c => c.ClientId == id && c.BookingId is not null));
         if (picked.Self)
             await view.BookSelfAsync();
         else if (picked.Children.Count > 0)
             await view.ChildrenChangedAsync();
 
         _notice = failed ? Localizer["Family.Booked.PartialFailed"].Value : null;
+        _noticeSequence++;
     }
 
     private void AskCancel(FamilyChild child)
@@ -226,7 +243,7 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
 
     private async Task<bool> CancelAsync()
     {
-        if (_cancel?.BookingId is not { } booking || Services.GetService<IFamilyBookingClient>() is not { } families)
+        if (_cancel is not { BookingId: { } booking } child || Services.GetService<IFamilyBookingClient>() is not { } families)
             return false;
 
         _cancelNotice = null;
@@ -243,6 +260,10 @@ else if (_sheet && Family is { } family && View?.FamilyFacts is { } picking)
             Logger.LogWarning(e, "The child's booking could not be cancelled.");
             outcome = CancelOutcome.Failed;
         }
+
+        // A cancellation whose answer was lost is refused when repeated, as the booking is gone already.
+        if (outcome == CancelOutcome.Failed && await ReadAsync() && Family?.Children.Any(c => c.ClientId == child.ClientId && c.BookingId is null) == true)
+            outcome = CancelOutcome.Cancelled;
 
         if (outcome is not (CancelOutcome.Cancelled or CancelOutcome.CancelledWithoutRefund))
         {

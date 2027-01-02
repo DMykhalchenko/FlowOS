@@ -140,7 +140,37 @@ public sealed class AppFamilyBookingTests : FlowOSTestContext
         await Press(cut);
         Confirm(cut);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=family-notice]")));
+        // The line is after the sheet, so it is the one that brings itself into view.
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindComponents<FlowRevealedMessage>(), m => m.Instance.Text == "Not everyone could be booked."));
+    }
+
+    [Fact]
+    public async Task ABookingWhoseAnswerIsLost_IsNotCalledAFailure()
+    {
+        _families.GetAsync(_slot, _actor, Arg.Any<CancellationToken>()).Returns(Family(false), Family(true));
+        _families.BookAsync(default, default, default!, default).ThrowsAsyncForAnyArgs(new HttpRequestException("no answer"));
+        var cut = Draw();
+
+        await Press(cut);
+        cut.Find("[data-testid=family-pick-self] input").Change(false);
+        Confirm(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=family-cancel]")));
+        Assert.Empty(cut.FindAll("[data-testid=family-notice]"));
+    }
+
+    [Fact]
+    public async Task ACancellationWhoseAnswerIsLost_IsDone_NotFailedForEver()
+    {
+        _families.GetAsync(_slot, _actor, Arg.Any<CancellationToken>()).Returns(Family(true), Family(false));
+        _families.CancelAsync(default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("no answer"));
+        var cut = Draw();
+
+        cut.Find("[data-testid=family-cancel] button").Click();
+        await cut.InvokeAsync(() => cut.FindComponent<FlowConfirmStep>().Instance.OnConfirm.Invoke());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<FlowConfirmStep>()));
+        Assert.Empty(cut.FindAll("[data-testid=family-cancel]"));
     }
 
     [Fact]
