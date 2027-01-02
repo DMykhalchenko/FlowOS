@@ -13,7 +13,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #14003 (boards BuyPlan, BuyPlanTerms) — the app's screen of buying a plan of a space: «На місці» ends on it, a card is paid on the site, and what came of it is the server's word.
+// #14003 (boards BuyPlan, BuyPlanTerms) — the app's screen of buying a plan of a space: «На місці» ends on it, a card is taken on the provider's page (#14114), and what came of it is the server's word.
 public sealed class PlanPurchaseTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Until = new(2027, 3, 12, 12, 0, 0, TimeSpan.Zero);
@@ -21,7 +21,9 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
     private readonly IPlanOfferClient _client = Substitute.For<IPlanOfferClient>();
     private readonly PlatformActorId _actor = new(Guid.NewGuid());
     private readonly Guid _plan = Guid.NewGuid();
+    private const string PayUrl = "https://pay.example/1";
     private readonly List<string> _web = [];
+    private readonly List<string> _paid = [];
     private readonly ScreenReturn _return = new();
     private int _back;
 
@@ -29,6 +31,7 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(_client);
+        _client.PayByCardAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).Returns(new PlanCheckoutDto(PayUrl));
     }
 
     private PlanOfferDto Offer(PlanAttemptDto? attempt = null) => new(
@@ -44,9 +47,8 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         .Add(x => x.ActorId, _actor.Value).Add(x => x.Space, "lotus").Add(x => x.PlanId, _plan)
         .AddCascadingValue(_return).AddCascadingValue(onFailure ?? (_ => false))
         .Add(x => x.OnBack, EventCallback.Factory.Create(this, () => _back++))
-        .Add(x => x.OnWeb, EventCallback.Factory.Create<string>(this, _web.Add)));
-
-    private string Page => $"/s/lotus/buy/{_plan}";
+        .Add(x => x.OnWeb, EventCallback.Factory.Create<string>(this, _web.Add))
+        .Add(x => x.OnPayUrl, EventCallback.Factory.Create<string>(this, _paid.Add)));
 
     private static void Choose(IRenderedComponent<PlanPurchase> cut, string way) => cut.FindAll("[role=radio]").Single(r => r.TextContent.Contains(way)).Click();
 
@@ -82,25 +84,29 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         Choose(cut, "On-site");
         cut.Find(".mp-buy").Click();
 
-        Assert.Empty(_web);
+        Assert.Empty(_paid);
         Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
         Assert.Empty(cut.FindAll(".is-acquired, .mp-acquired-mark, .mp-buy"));
         _client.Received(1).BuyAtTheSpaceAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public void ACard_IsPaidOnTheSite_AndTheScreenSaysWhatTheServerSaysOnTheReturn()
+    public void ACard_IsTakenOnTheProvidersPage_AndTheScreenSaysWhatTheServerSaysOnTheReturn()
     {
         Answer(Offer());
         var cut = Draw();
 
         cut.Find(".mp-buy").Click();
-        Assert.Equal([Page], _web);
-        Assert.NotEmpty(cut.FindAll(".mp-ways"));
+        Assert.Equal([PayUrl], _paid);
+        Assert.Empty(_web);
 
         var paying = Attempt("Requested", cardBegun: true);
         Return(cut, Offer(paying));
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".mp-ways, .mp-buy, .is-acquired")));
+        // The bank is yet to answer, or the page was closed unpaid: the same payment can be gone on with.
+        cut.WaitForAssertion(() => Assert.Contains("processed", cut.Find(".mp-remark").TextContent, StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(cut.FindAll(".mp-ways, .is-acquired"));
+        cut.Find(".mp-buy").Click();
+        Assert.Equal([PayUrl, PayUrl], _paid);
 
         Return(cut, Offer(paying with { Purchase = paying.Purchase with { Status = "Completed" }, ValidUntilUtc = Until }));
         cut.WaitForAssertion(() => Assert.Contains("12 March", cut.Find(".is-acquired").TextContent));
@@ -159,7 +165,40 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         Assert.Contains(FlowOS.Web.Payments.PublicPriceDisplay.Format(200_000), cut.Find(".mp-buy").TextContent);
         cut.Find(".mp-buy").Click();
 
-        Assert.Equal([Page], _web);
+        Assert.Equal([PayUrl], _paid);
+    }
+
+    // The server made the purchase and the provider did not open its payment: nobody chose to pay at the space.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APaymentThatCannotBeOpened_IsToldBesideThePayKey(bool begunBefore)
+    {
+        Answer(Offer(begunBefore ? Attempt("Requested", cardBegun: true) : null));
+        _client.PayByCardAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("payment.provider_not_connected"));
+        var cut = Draw();
+        if (!begunBefore)
+            Answer(Offer(Attempt("Requested")));
+
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.False(cut.Find(".mp-buy").HasAttribute("disabled"));
+        Assert.Empty(_paid);
+    }
+
+    [Fact]
+    public void PaidMeanwhile_NothingIsOpened_AndTheScreenSaysSo()
+    {
+        Answer(Offer(Attempt("Requested", cardBegun: true)));
+        _client.PayByCardAsync(_actor, "lotus", _plan, Arg.Any<CancellationToken>()).Returns(new PlanCheckoutDto(null));
+        var cut = Draw();
+        Answer(Offer(Attempt("Requested", cardBegun: true) with { Paid = true }));
+
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("processed", cut.Find(".mp-remark").TextContent, StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(_paid);
     }
 
     [Fact]
@@ -187,7 +226,7 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll("[role=radio]"));
         cut.Find(".mp-buy").Click();
-        Assert.Equal([Page], _web);
+        Assert.Equal([PayUrl], _paid);
     }
 
     [Fact]
@@ -200,7 +239,7 @@ public sealed class PlanPurchaseTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[role=radio]"));
         cut.Find(".mp-buy").Click();
 
-        Assert.Empty(_web);
+        Assert.Empty(_paid);
         Assert.Empty(cut.FindAll(".mp-buy"));
     }
 

@@ -150,10 +150,10 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
         var booked = entries.Select(e => e.ParticipantActorId).ToHashSet();
         if (slot.TenantId is { } place)
             booked.UnionWith(await LinkedClientsBookedAsync(sp, place, slotId, cancellationToken).ConfigureAwait(false));
-        // The seat rule of the door that books (CreateVenuelessBookingHandler): a confirmed booking or an open invitation holds a seat, and for a hybrid class only the hall's — an online attendee takes none.
+        // The seat rule of the door that books (CreateVenuelessBookingHandler): a confirmed booking or an open invitation holds a seat, and for a hybrid class only the hall's — an online attendee takes none, unless the class is one seat (#14124).
         var repository = sp.GetRequiredService<IBookingRepository>();
         var slotKey = new BookingSlotId(slotId);
-        var confirmed = slot.Format == ClassFormat.Hybrid
+        var confirmed = slot.Format == ClassFormat.Hybrid && slot.EventType != ScheduleEventType.Individual
             ? await repository.CountConfirmedInPersonForSlotsAsync([slotKey], cancellationToken).ConfigureAwait(false)
             : await repository.CountConfirmedForSlotsAsync([slotKey], cancellationToken).ConfigureAwait(false);
         var held = await repository.CountHeldInvitationsForSlotsAsync([slotKey], _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
