@@ -59,6 +59,20 @@ public sealed class BookedClassFactsTests
         Assert.Null(Map(countVisible: false).Booked);
     }
 
+    // #14109 — whether a child still has a seat: of a hybrid class the hall's count decides, of an individual one every booking (#14124), and a hidden count does not open it.
+    [Theory]
+    [InlineData("InPerson", "Class", 10, 10, 0, true)]
+    [InlineData("InPerson", "Class", 10, 9, 0, false)]
+    [InlineData("Hybrid", "Class", 10, 12, 10, true)]
+    [InlineData("Hybrid", "Class", 10, 12, 9, false)]
+    [InlineData("Hybrid", "Individual", 1, 1, 0, true)]
+    public void NoSeatLeft_IsReadFromTheSeatsAnotherPersonWouldTake(string format, string eventType, int capacity, int booked, int hallBooked, bool noSeatLeft)
+    {
+        var model = Model with { Format = format, EventType = eventType, Capacity = capacity, Booked = booked, HallBooked = hallBooked };
+
+        Assert.Equal(noSeatLeft, Map(model, countVisible: false).NoSeatLeft);
+    }
+
     [Theory]
     [InlineData(BookingPayFlow.StudioOnly, true, true, 35000L, true)]
     [InlineData(BookingPayFlow.StudioOnly, true, false, null, false)]

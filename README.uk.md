@@ -36,8 +36,8 @@ Conversations, CRM, Gamification, Integrations, LearningPaths, Leasing, Membersh
 Notifications, Payments, Platform, Practitioner, Relationships, Scheduling, Shop, Telegram); хост
 `src/Web` збирає їх докупи. **Продакшн обслуговує справжніх користувачів на
 [flowos.in.ua](https://flowos.in.ua) з 2026-08-17.** Staging оновлюється після кожного злиття в
-`main`; на продакшн збірку переносять вручну, за дайджестом образу, у щотижневе вікно релізу
-([вікна релізу](docs/process/project-management/release-windows.md)).
+`main`; на продакшн збірку переносять вручну, за дайджестом образу, у будь-який день —
+збірку, перевірену на staging, із зеленим `ci` ([правила релізу](docs/process/project-management/release-windows.md)).
 
 Поточна віха й робота в процесі — наживо в
 [GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) та

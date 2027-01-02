@@ -94,6 +94,14 @@ public sealed class AttributionChannelClassifierTests
         Assert.Equal(AttributionChannel.Campaign, Of(source: "link", medium: "email"));
     }
 
+    // #14115 — the sticker of a story opens in Instagram's or Facebook's own browser, which often sends no referrer: the mark alone says it is social.
+    [Fact]
+    public void TheMarkOfAStory_IsSocial_AndOnlyOurOwn()
+    {
+        Assert.Equal(AttributionChannel.Social, Of(source: "story", medium: "flowos"));
+        Assert.Equal(AttributionChannel.Campaign, Of(source: "story", medium: "email"));
+    }
+
     // Brushka's review of #11960: a copied FlowOS address is judged by the site that sent the visitor, as before it carried the mark.
     [Fact]
     public void ACopiedFlowOSLink_PostedOnInstagram_IsSocial() =>

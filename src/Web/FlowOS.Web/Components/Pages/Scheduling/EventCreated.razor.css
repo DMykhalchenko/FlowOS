@@ -59,3 +59,22 @@
 .ecr-page-hint { display: block; margin-top: 2px; font-size: 12px; color: var(--sumi-2); }
 
 .ecr ::deep .ecr-page-copy { flex: 0 0 auto; min-height: 44px; padding: 0; font-size: 14px; color: var(--take-ink); }
+
+.ecr ::deep .ecr-story {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 84px;
+    margin-top: 12px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    color: var(--sumi);
+}
+
+.ecr ::deep .ecr-story-picture { width: 40px; border-radius: 6px; box-shadow: var(--shadow-sm); }
+.ecr-story-name { display: block; font-size: 16px; }

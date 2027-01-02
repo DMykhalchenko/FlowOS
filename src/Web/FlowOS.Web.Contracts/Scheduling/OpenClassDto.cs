@@ -12,9 +12,6 @@ public enum OpenClassAction
     /// <summary>One press books it (POST /api/me/bookings).</summary>
     Book = 1,
 
-    /// <summary>The booking asks for a choice only the web page has: for whom.</summary>
-    BookOnWeb = 2,
-
     /// <summary>Full; one press joins the queue (POST /api/me/classes/{slotId}/queue).</summary>
     Queue = 3,
 

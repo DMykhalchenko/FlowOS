@@ -1,0 +1,69 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowSwatches — one colour (or one gradient) of a few, as round 44 px swatches (#14115, boards EventStoryStyle «Колір тексту», DeskEventStory «Фон»). The colour is DATA and an inline style is refused in
+   components (CSP, #602), so the fill is an SVG circle. Every swatch carries its name for a screen reader. See docs/ui/components/FlowSwatches/spec.md. *@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div class="fsw" role="radiogroup" aria-label="@AriaLabel" aria-labelledby="@LabelledBy" @ref="_group" @onkeydown="OnKeyDownAsync">
+    @for (var i = 0; i < Items.Count; i++)
+    {
+        var index = i;
+        var item = Items[index];
+        var on = index == ActiveIndex;
+        <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" aria-label="@item.Label" title="@item.Label" tabindex="@(index == TabStop ? 0 : -1)"
+                class="fsw-item@(on ? " fsw-item--on" : null)" @onclick="() => ActiveIndexChanged.InvokeAsync(index)">
+            <FlowSwatchFill Stops="item.Stops" />
+        </button>
+    }
+    @ChildContent
+</div>
+
+@code {
+    public sealed record Swatch(string Label, IReadOnlyList<(double At, string Colour)> Stops);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Swatch> Items { get; set; } = [];
+
+    /// <summary>The chosen swatch; an index outside the row leaves none chosen.</summary>
+    [Parameter] public int ActiveIndex { get; set; }
+
+    [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
+
+    [Parameter] public string? AriaLabel { get; set; }
+
+    [Parameter] public string? LabelledBy { get; set; }
+
+    /// <summary>What stands in the same row after the swatches (board DeskEventStory: «Своє фото»).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference _group;
+    private int? _focusAfterRender;
+
+    private int TabStop => ActiveIndex >= 0 && ActiveIndex < Items.Count ? ActiveIndex : 0;
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        var step = e.Key switch { "ArrowRight" or "ArrowDown" => 1, "ArrowLeft" or "ArrowUp" => -1, _ => 0 };
+        if (step == 0 || Items.Count < 2)
+            return;
+
+        var next = (TabStop + step + Items.Count) % Items.Count;
+        _focusAfterRender = next;
+        await ActiveIndexChanged.InvokeAsync(next);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender is not { } index)
+            return;
+
+        _focusAfterRender = null;
+        try
+        {
+            await JS.InvokeVoidAsync("flowSegmentedFocus", _group, index);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The choice is made; only the focus did not follow it.
+        }
+    }
+}

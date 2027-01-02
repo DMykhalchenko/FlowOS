@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* D52-K7 (board KeyStyleControls): groove 10 px recessed (--key-press), filled part --cta-fill, thumb 32 raised
    (--key-raise). The input is a 44 px touch target around the thin groove. The groove has a 1 px --sumi-3 edge: a
-   groove of the page's colour has no border without it (WCAG 1.4.11, 3:1). The fill (--flow-slider-fill, written by app.js) ends under the thumb: it is
+   groove of the page's colour has no border without it (WCAG 1.4.11, 3:1). The fill (--flow-slider-fill, written by photo-crop.js) ends under the thumb: it is
    value% of the groove, and the thumb's 16 px radius covers the difference at both ends. */
 .flow-slider {
     display: block;

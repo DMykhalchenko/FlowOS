@@ -19,7 +19,7 @@ public sealed class FlowUploadFailureReasonGuardTests
     [Fact]
     public void EveryFailurePathOfTheScript_NamesItsReason()
     {
-        var js = Read("src", "Web", "FlowOS.Web", "wwwroot", "js", "app.js");
+        var js = Read("src", "Web", "FlowOS.Web", "wwwroot", "js", "photo-crop.js");
 
         var calls = js.Split('\n').Where(l => l.Contains("failPick(", StringComparison.Ordinal) && !l.Contains("function failPick", StringComparison.Ordinal)).ToList();
 

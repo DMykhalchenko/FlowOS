@@ -9,8 +9,8 @@ Trace ID: TRC-FEATURE-FLAGS-001
 ## Release Flags (`IReleaseFlagGate`)
 
 A **release flag** is a default-off toggle that lets unfinished **user-visible** behaviour be merged to
-`main` and promoted while staying dark, until its owner flips it on. It is the mechanism the weekly
-release window depends on, built in #6980. It is deliberately **distinct** from the other gates below and
+`main` and promoted while staying dark, until its owner flips it on. It is the mechanism that lets
+`main` be released on any day, built in #6980. It is deliberately **distinct** from the other gates below and
 answers a question none of them does — *is this behaviour finished and verified enough to be seen?* — so
 do not reach for `ExternalCapability`, `IPaymentFeatureFlags` or `IsProAsync` to hide incomplete work.
 

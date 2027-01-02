@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Профіль і вхід» for a screen with no server behind it (#13890, boards SettingsProfile, SettingsFieldMissing): the photo is changed on the web, the name and the city here. Each field saves as it is left;
+@* «Профіль і вхід» for a screen with no server behind it (#13890, boards SettingsProfile, SettingsFieldMissing): the photo in its sheet (#14123), the name and the city here. Each field saves as it is left;
    a refused one keeps what was typed and says why under itself. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Settings
@@ -20,7 +20,7 @@ else if (_profile is not { } profile)
 else
 {
     <div class="mpf">
-        <button type="button" class="mpf-photo" data-testid="settings-photo" @onclick="OnPhoto">
+        <button type="button" class="mpf-photo" data-testid="settings-photo" @onclick="() => _photoOpen = true">
             <span class="mpf-text">
                 <span class="mpf-label">@Localizer["PersonalInfo.AvatarLabel"]</span>
                 <span class="mpf-value">@(profile.PhotoSrc is null ? Localizer["PersonalInfo.AvatarAdd"] : Localizer["ProfileSocial.EditAvatar"])</span>
@@ -42,6 +42,12 @@ else
         <FlowLineField Label="@Localizer["ProfileSocial.LocationLabel"]" Name="Location" Autocomplete="address-level2" MaxLength="CityLength"
                        Value="@_city" Error="@_cityRefusal" OnValueChange="SaveCityAsync" />
         <p class="mpf-said" role="status">@_said</p>
+        @if (_photoOpen)
+        {
+            <PersonAvatarSheet PhotoSrc="@profile.PhotoSrc" Initial="@profile.Initial" OnClose="() => _photoOpen = false"
+                               OnSave="image => ChangePhotoAsync(actor => Client.SavePhotoAsync(actor, image.ContentType, image.Bytes, CancellationToken.None))"
+                               OnRemove="() => ChangePhotoAsync(actor => Client.RemovePhotoAsync(actor, CancellationToken.None))" />
+        }
     </div>
 }
 
@@ -51,9 +57,7 @@ else
 
     [Parameter, EditorRequired] public Guid ActorId { get; set; }
 
-    [Parameter] public EventCallback OnPhoto { get; set; }
-
-    /// <summary>The name or the city was saved: what else shows them reads again.</summary>
+    /// <summary>The photo, the name or the city was saved: what else shows them reads again.</summary>
     [Parameter] public EventCallback OnSaved { get; set; }
 
     /// <summary>A failure the host answers itself. True = answered, and nothing is said here.</summary>
@@ -67,6 +71,7 @@ else
     private string? _cityRefusal;
     private string? _said;
     private bool _failed;
+    private bool _photoOpen;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -118,6 +123,27 @@ else
     {
         _city = args.Value?.ToString() ?? string.Empty;
         (_city, _cityRefusal) = await SaveAsync(_city, Client.SaveCityAsync, "SecuritySettings.Status.LocationChanged");
+    }
+
+    private async Task<string?> ChangePhotoAsync(Func<PlatformActorId, Task<PhotoSaved>> change)
+    {
+        try
+        {
+            var saved = await change(new PlatformActorId(ActorId));
+            _profile = _profile! with { PhotoSrc = saved.PhotoSrc };
+            StateHasChanged();
+            if (saved.Refusal is null)
+                await OnSaved.InvokeAsync();
+            return saved.Refusal;
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return null;
+
+            Logger.LogWarning(e, "The photo could not be changed.");
+            return Shared["Common.UnexpectedError"];
+        }
     }
 
     // Not tied to the screen: a field left by going back is still saved.

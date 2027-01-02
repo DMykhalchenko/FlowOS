@@ -397,6 +397,7 @@ public sealed record PractitionerFeedItemDto(
     public DateTimeOffset? NextClassUtc => Classes.Count > 0 ? Classes[0].StartUtc : null;
 
     Guid IFeedItem.Id => ActorId;
+    string? IEventFeedItem.PersonSlug => Slug;
 
     // FlowCard puts InstructorName on the essence line and Title on the sub-line below it, so Title
     // carries what this person has for you — not their name again. Search still finds them by name:
