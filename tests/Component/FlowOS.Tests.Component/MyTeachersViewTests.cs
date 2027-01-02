@@ -526,6 +526,37 @@ public sealed class MyTeachersViewTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(["Марія Бондар"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
     }
 
+    // #14089 — the clients carry the taxonomy's keys; the row, the card and the filter name them, and the filter still matches on the key.
+    [Fact]
+    public void Followed_NamesTheDirectionsInUkrainian_AndStillFiltersByThem()
+    {
+        var language = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+            _followed.Rows =
+            [
+                new FollowedPractitionerRow(Olena, "Олена Коваль", "olena-koval", ["Yin", "Vinyasa"]),
+                new FollowedPractitionerRow(Maria, "Марія Бондар", "maria-bondar", ["Pilates"]),
+            ];
+            Services.GetRequiredService<NavigationManager>().NavigateTo("/me/teachers?tab=followed");
+
+            var cut = RenderView();
+            cut.WaitForAssertion(() => Assert.Contains("Інь-йога · Віньяса", cut.Find("[data-person='" + Olena.Value + "']").TextContent));
+            Assert.DoesNotContain("Yin", cut.Markup);
+
+            cut.Find("[data-category=direction]").Click();
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pop")));
+            cut.FindAll(".ff-pop button").First(b => b.TextContent.Contains("Пілатес")).Click();
+
+            cut.WaitForAssertion(() => Assert.Equal(["Марія Бондар"], cut.FindAll(".mtv-name").Select(n => n.TextContent).ToArray()));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = language;
+        }
+    }
+
     [Fact]
     public void Nearby_WithoutACity_ReadsEveryone_AndOffersNoWhereFilter()
     {
