@@ -95,21 +95,11 @@
     }
 </div>; }
 
-@if (_inviteOpen || _member is not null)
+@* Mounted with the list once it is read, card closed or open: the focus enters the card when it opens and returns to its row when it closes,
+   so Esc is heard (FlowMasterDetail follows the change, not the mount, and a card that arrives with the page keeps the focus on the heading). *@
+@if (_view is not null)
 {
-    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseCards">
-        <Master>@list</Master>
-        <Detail>
-            @if (_inviteOpen && Tenant is { } space && _viewer is { } viewer)
-            {
-                <AccessInviteSheet Space="space" Viewer="viewer" OnChanged="LoadAsync" OnClose="CloseCards" />
-            }
-            else if (_member is { } member && Tenant is { } memberSpace && _viewer is { } memberViewer)
-            {
-                <AccessMemberSheet Space="memberSpace" Viewer="memberViewer" Person="member" OnChanged="LoadAsync" OnClose="CloseCards" />
-            }
-        </Detail>
-    </FlowMasterDetail>
+    <FlowMasterDetail Sheet="true" DetailOpen="CardOpen" OnDismiss="CloseCards" Master="list" Detail="@(CardOpen ? Card : null)" />
 }
 else
 {
@@ -123,6 +113,20 @@ else
     private PlatformActorId? _viewer;
     private bool _inviteOpen;
     private SpaceAccessPerson? _member;
+
+    private bool CardOpen => _inviteOpen || _member is not null;
+
+    private RenderFragment Card => __builder =>
+    {
+        if (_inviteOpen && Tenant is { } space && _viewer is { } viewer)
+        {
+            <AccessInviteSheet Space="space" Viewer="viewer" OnChanged="LoadAsync" OnClose="CloseCards" />
+        }
+        else if (_member is { } member && Tenant is { } memberSpace && _viewer is { } memberViewer)
+        {
+            <AccessMemberSheet Space="memberSpace" Viewer="memberViewer" Person="member" OnChanged="LoadAsync" OnClose="CloseCards" />
+        }
+    };
 
     private RenderFragment Avatar(SpaceAccessPerson person) => __builder =>
     {

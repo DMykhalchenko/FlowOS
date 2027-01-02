@@ -770,6 +770,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Relationships.ProposeSessionState>();
         // MainLayout mounts the «Запропонувати» sheet (#11658); it asks for the teachers only when opened.
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Relationships.IProposeSessionClient>());
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceRequestSender>());
         Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
         Services.AddScoped<FlowOS.Web.Feed.IMenuReader, FlowOS.Web.Feed.MenuReader>();
         Services.AddScoped<FlowOS.Web.Feed.IMenuSearch, FlowOS.Web.Feed.MenuSearchReader>();

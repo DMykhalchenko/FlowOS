@@ -52,7 +52,7 @@ public sealed record MyTeacherRowDto(
     // The class's place line and whether it has an online room: the «Де» of the desk board and the «Онлайн» filter. Null / false when no class is booked.
     string? NextClassPlace = null,
     bool NextClassOnline = false,
-    // D52-X108 (#13701) — set for a teacher the student has no link with and was only taught by in a space: the name of that space and the teacher's public slug. Such a row carries no contact.
+    // D52-X108 (#13701) — set for a teacher the student has no link with and was only taught by in a space: the name of that space (empty for a class with no space) and the teacher's public slug. Such a row carries no contact.
     string? ViaSpace = null,
     string? Slug = null);
 

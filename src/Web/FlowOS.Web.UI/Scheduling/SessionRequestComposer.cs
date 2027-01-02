@@ -1,18 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Security.Cryptography;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 
 namespace FlowOS.Web.Scheduling;
-
-// #7415 — the three formats of the board's «Формат» row. They are not SessionFormat (Individual/Group): the request sheet's
-// «У залі / Онлайн / Байдуже» is a venue preference and travels in the note (owner, #7415).
-public enum SessionRequestFormat
-{
-    Hall,
-    Online,
-    Any,
-}
-
-public sealed record SessionRequestRecipient(Guid ActorId, string Name);
 
 // #7415 — what the Web layer composes from the sheet's fields before it hands them to RequestSessionInterestCommand, which has
 // no «Що» / «Коли зручно» of its own. Pure, so the shape of the note is tested without a circuit.
@@ -21,11 +11,22 @@ public static class SessionRequestComposer
     // The teachers a student can address from a space's page: the studio's own and those renting a hall, only those with a
     // FlowOS account (a request is addressed to a PlatformActorId), each once.
     public static IReadOnlyList<SessionRequestRecipient> Recipients(StudioPublicHome home) =>
-        [.. home.Teachers
+        [.. Addressees(home).Select(a => new SessionRequestRecipient(KeyOf(home, a.ActorId), a.Name))];
+
+    // The account behind the key a sheet sent, or null when nobody here has it: only a teacher of this very space is found.
+    public static Guid? ActorOf(StudioPublicHome home, Guid key) =>
+        Addressees(home).Where(a => KeyOf(home, a.ActorId) == key).Select(a => (Guid?)a.ActorId).FirstOrDefault();
+
+    private static IEnumerable<(Guid ActorId, string Name)> Addressees(StudioPublicHome home) =>
+        home.Teachers
             .Concat(home.RentingTeachersOrEmpty)
             .Where(t => t.LinkedActorId is not null)
             .GroupBy(t => t.LinkedActorId!.Value)
-            .Select(g => new SessionRequestRecipient(g.Key, g.First().DisplayName))];
+            .Select(g => (g.Key, g.First().DisplayName));
+
+    // The same at every read, so a page read again keeps the teacher already picked; another in every space.
+    private static Guid KeyOf(StudioPublicHome home, Guid actor) =>
+        new(SHA256.HashData([.. home.TenantId.GetValueOrDefault().ToByteArray(), .. actor.ToByteArray()]).AsSpan(0, 16));
 
     // «Що · Коли зручно · Формат», cut to the aggregate's own limit so a long answer is shortened here, not refused there.
     public static string Note(string? what, string? when, string format)

@@ -65,14 +65,11 @@
     }
 </div>; }
 
-@if (_open is { } installation && _actor is { } actor && Tenant is { } space)
+@* Mounted with the list once it is read, card closed or open: the focus enters the card when it opens and returns to its row when it closes,
+   so Esc is heard (FlowMasterDetail follows the change, not the mount, and a card that arrives with the page keeps the focus on the heading). *@
+@if (_actor is not null)
 {
-    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="Close">
-        <Master>@list</Master>
-        <Detail>
-            <StudioAppSheet @key="installation" Space="space" Actor="actor" Installation="installation" OnChanged="LoadAsync" OnClose="Close" />
-        </Detail>
-    </FlowMasterDetail>
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_open is not null)" OnDismiss="Close" Master="list" Detail="@(_open is null ? null : Card)" />
 }
 else
 {
@@ -89,6 +86,14 @@ else
     private AppInstallationId? _open;
 
     private const string Route = "/admin/apps";
+
+    private RenderFragment Card => __builder =>
+    {
+        if (_open is { } installation && _actor is { } actor && Tenant is { } space)
+        {
+            <StudioAppSheet @key="installation" Space="space" Actor="actor" Installation="installation" OnChanged="LoadAsync" OnClose="Close" />
+        }
+    };
 
     private static string AppHref(AppInstallationId id) => $"{Route}?app={id.Value}";
 
