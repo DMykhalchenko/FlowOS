@@ -23,11 +23,11 @@ public static class ShellTarget
     private static readonly HashSet<string> s_overTeacher = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "follow", "book" };
     private const string GiftsOfTeacher = "gifts";
 
-    // The page of a space (#13999) with its own sheets. Its learning plans and the request to a teacher are the web's; what lies under it has its own rules below.
+    // The page of a space (#13999) with its own sheets, the request to a teacher among them (#14074). Its learning plans are the web's; what lies under it has its own rules below.
     private const string Space = "/s/";
     private const string Booking = "book";
     private static readonly HashSet<string> s_overSpace = new(StringComparer.OrdinalIgnoreCase) { "plan", "start", "handoff" };
-    private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages" };
+    private static readonly HashSet<string> s_sheetsOfSpace = new(StringComparer.OrdinalIgnoreCase) { "sched", "plans", "about", "cond", "halls", "teachers", "pages", "propose" };
 
     // Buying a plan of a space for oneself (#14003) or as a gift (#14033). A purchase the payment names on its way back is the web's.
     private static readonly HashSet<string> s_overPurchase = new(StringComparer.OrdinalIgnoreCase) { "purchase" };

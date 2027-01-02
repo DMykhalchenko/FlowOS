@@ -73,6 +73,14 @@
     --shs-top: 40px;
 }
 
+/* #14074 — the keyboard takes its height off the page (interactive-widget=resizes-content, and the app's web view does the same). A sheet that kept its place would be left with its pinned head alone
+   and the field being written in under the keyboard, so on so low a page every sheet starts where the highest one does. */
+@media (max-width: 47.99rem) and (max-height: 500px) {
+    .shs {
+        --shs-top: 40px;
+    }
+}
+
 /* D52-H2 (#9929, boards SpaceSched, SpacePlans, SpaceHalls, SpaceCond): the handle, the title and the space's line stay while the list scrolls under them. The head is the sheet's own
    face: the sheet's gradient is drawn over the sheet's height (the viewport less `--shs-top`), the head pinned at the sheet's top draws the same gradient at the same size from the same edge, so the rows
    slide under it and no tone shows at its edges. It bleeds over the sheet's 20 px side padding and reaches up over its 10 px top padding (a sticky offset is measured from the content box). */

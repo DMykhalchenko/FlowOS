@@ -16,6 +16,16 @@ public sealed class StudioSheetScrollContainmentCssGuardTests
         Assert.Matches(new Regex(@"\.shs-scrim\s*\{[^}]*touch-action:\s*none"), css);
     }
 
+    // #14074 — with the keyboard up a page is some 380 px high: a sheet that starts 270 px down shows its pinned head and not the field. The rule stands after the modifiers, which weigh the same.
+    [Fact]
+    public void Sheet_RisesOnALowPage_SoTheFieldIsSeenOverTheKeyboard()
+    {
+        var css = Read("Components", "Pages", "Public", "StudioSheetFrame.razor.css");
+        var low = Regex.Match(css, @"\(max-height:\s*500px\)\s*\{\s*\.shs\s*\{\s*--shs-top:\s*40px");
+        Assert.True(low.Success);
+        Assert.True(low.Index > css.LastIndexOf(".shs--tall {", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void DocumentScroll_IsLockedOnPhone_WhileASheetIsUp()
     {

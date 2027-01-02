@@ -2216,6 +2216,95 @@
         }
       }
     },
+    "/api/me/catalogue/spaces/{slug}/propose": {
+      "post": {
+        "summary": "The caller asks a teacher of this space for a class. A request that repeats a live one is joined to it.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Sent."
+          },
+          "400": {
+            "description": "invalid_request: not JSON of this shape, no such format, or no «what».",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public page at this address: not_found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A code of the domain: relationships.interest_request_unavailable (the teacher is not here any more), seek_when_required, too_many_open_requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The space's own address, as in /s/{slug}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpaceRequestDraft"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/catalogue/schedule": {
       "post": {
         "summary": "The nearest public classes and the free hours of the halls for the teachers and the spaces of one page of the catalogue.",
@@ -13475,6 +13564,54 @@
           }
         }
       },
+      "SpaceRequestDraft": {
+        "type": "object",
+        "required": [
+          "whom",
+          "what",
+          "format"
+        ],
+        "properties": {
+          "whom": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A key of proposeTo."
+          },
+          "what": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "Hall",
+              "Online",
+              "Any"
+            ]
+          },
+          "days": {
+            "type": "string",
+            "description": "Names joined by a comma: «Tuesday, Thursday». Read when the page says seekOn."
+          },
+          "parts": {
+            "type": "string",
+            "description": "Morning, Day and Evening joined by a comma. Read when the page says seekOn."
+          },
+          "when": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "«Коли» in words, where the page does not say seekOn."
+          },
+          "words": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The words to the teacher."
+          }
+        }
+      },
       "SeekForm": {
         "type": "object",
         "required": [
@@ -14650,7 +14787,7 @@
           "pages",
           "hasLearning",
           "seekOn",
-          "canPropose",
+          "proposeTo",
           "moreClasses",
           "guide",
           "favorite"
@@ -15563,9 +15700,26 @@
           "seekOn": {
             "type": "boolean"
           },
-          "canPropose": {
-            "type": "boolean",
-            "description": "Whether anybody who teaches here can be offered a class."
+          "proposeTo": {
+            "type": "array",
+            "description": "The teachers of this space who can be asked for a class.",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "name"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Names the teacher within this space alone; it is not their account."
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "moreClasses": {
             "type": [

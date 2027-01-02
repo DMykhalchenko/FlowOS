@@ -639,7 +639,7 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 
 ## The page of a space in the app (net11 3.9y, #13999)
 
-- **One view, two hosts.** `SpaceView` in the library draws `/s/{slug}` from `StudioPublicHome`, with the desktop frame, the phone's front door and its seven sheets; `SpaceOffView` is the switched-off space. The page of the site stays in the host: the head, the prerender and its hand-off, the follow of a guest, and two sheets that are the web's own, the learning plans and the request to a teacher.
+- **One view, two hosts.** `SpaceView` in the library draws `/s/{slug}` from `StudioPublicHome`, with the desktop frame, the phone's front door and its seven sheets; `SpaceOffView` is the switched-off space. The page of the site stays in the host: the head, the prerender and its hand-off, the follow of a guest, and the sheet of the learning plans, which is the web's own; the request to a teacher is in both (#14074).
 - **The read.** `ISpacePageReader` is for the app alone: the site keeps what it read from the prerender for the circuit. Over HTTP it is `GET /api/me/catalogue/spaces/{slug}` and `PUT …/favorite`. The answer is what anybody sees at the address: the accounts behind the names of the teachers are left out, and whether one of them can be offered a class is a flag.
 - **The app.** `SpacePageBody` reads and shows the page; `SpacePage.razor` opens a class over it (`?event=`). `/s/{slug}/book/{class}` becomes `?event=` of the page. «Купити» is the app's own screen (#14003); «Знайти вільний час» of the sheets, the pages the space writes, `?sheet=propose`, `?sheet=learning`, `?plan=` and `?handoff=` open in the browser.
 - **The sheets.** They are places of the address on both sides. On the site `studio-sheets.js` keeps the history itself; in the app the script is loaded with `data-routed` and changes the address through the router, because an entry pushed past the router makes its «back» count wrong. While a class is open over the page, the sheet under it takes no gesture (`data-sheets-under`).
@@ -731,3 +731,9 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The token is a credential.** `SecretPathRedactionEnricher` masks the segment after `invite`, on the site's own address too. Looks and presses spend the count of the site's page (60 in 10 minutes, 429 `invitation_lookups_spent`).
 - **A link that does not open** leads a signed-in person home, not to the sign-in.
 - **Signed out, an invitation is the site's** (`ShellTarget.DrawsFor`), as a gift is.
+
+## «Запропонувати заняття» of a space in the app (net11 3.9al, #14074)
+
+- **One sheet, two hosts.** `StudioRequestSheet` is given the teachers, whether «Коли» is days and parts of the day (`Dateless`) and the site for the pictures (`MediaHost`); it sends through one contract, `ISpaceRequestSender`. The app opens it at the site's address, `/s/{slug}?sheet=propose` (`ShellTarget`).
+- **The teacher is named by a key.** `SpacePage.ProposeTo` replaces `CanPropose`: a key that is the same at every read and differs between spaces, and a name. `SpaceRequestSender` finds the account among the teachers of that space only, so neither an account nor a key of another space reaches anybody, and the accounts stay out of the answer.
+- **The press.** Over HTTP it is `POST /api/me/catalogue/spaces/{slug}/propose`; the sender is the token's person. 404 for a space that is off, withheld or unknown, 409 with the domain's code for a refusal. `Release.Relationships.Seek` decides on the server how «Коли» is sent, as it did on the site; the page tells the app with `seekOn`.
