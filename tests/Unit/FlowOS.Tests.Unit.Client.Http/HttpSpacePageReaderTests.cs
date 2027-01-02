@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.ClientHttp;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ClassCatalogue;
 using FlowOS.Web.FirstParty;
@@ -28,7 +29,7 @@ public sealed class HttpSpacePageReaderTests
         var page = new SpacePage(
             new("Синтез", "syntez", "вул. Прикладна, 1", "Київ", "+380 44 000 00 00", null, [new(Guid.NewGuid(), "Ранкова", Day, Day.AddHours(1), 10, 4, InstructorId: teacher.Id)], [teacher], [],
                 LogoRef: "l.webp", GalleryImages: ["/media/g.webp"], Halls: [], RentingTeachers: [teacher]),
-            null, [new("Про нас", "/pages/syntez/about")], HasLearning: true, SeekOn: true, CanPropose: true, new ClassCatalogueLink("/classes/kyiv/yoga", "Ще йога у Києві"), null, Favorite: false);
+            null, [new("Про нас", "/pages/syntez/about")], HasLearning: true, SeekOn: true, ProposeTo: [new(Guid.NewGuid(), "Олена")], new ClassCatalogueLink("/classes/kyiv/yoga", "Ще йога у Києві"), null, Favorite: false);
         var asked = "";
 
         var read = await Reader(request =>
@@ -64,6 +65,32 @@ public sealed class HttpSpacePageReaderTests
         }).SetFavoriteAsync("syntez", Viewer, true, CancellationToken.None));
 
         Assert.Equal("PUT /api/me/catalogue/spaces/syntez/favorite {\"favorite\":true}", asked);
+    }
+
+    [Fact]
+    public async Task TheRequestForAClass_NamesTheTeacherByTheirKey_AndNotThePersonWhoSendsIt()
+    {
+        var asked = "";
+        var whom = Guid.NewGuid();
+
+        Assert.True(await Reader(request =>
+        {
+            asked = $"{request.Method} {request.RequestUri!.PathAndQuery} {request.Content!.ReadAsStringAsync().GetAwaiter().GetResult()}";
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }).SendAsync("syntez", Viewer, new SpaceRequestDraft(whom, "Yoga", SessionRequestFormat.Online, SeekDays.Monday | SeekDays.Friday, PartsOfDay.Evening, Words: "slow"), CancellationToken.None));
+
+        Assert.Equal($"POST /api/me/catalogue/spaces/syntez/propose {{\"whom\":\"{whom}\",\"what\":\"Yoga\",\"format\":\"Online\",\"days\":\"Monday, Friday\",\"parts\":\"Evening\",\"when\":null,\"words\":\"slow\"}}", asked);
+    }
+
+    [Fact]
+    public async Task ARequestForAClass_IsRefusedInTheDomainsWords_AndASpaceThatIsGoneTakesNone()
+    {
+        var draft = new SpaceRequestDraft(Guid.NewGuid(), "Yoga", SessionRequestFormat.Hall);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Reader(_ => ScriptedServer.Json(HttpStatusCode.Conflict, "{\"error\":\"relationships.too_many_open_requests\"}")).SendAsync("syntez", Viewer, draft, CancellationToken.None));
+        Assert.Equal("relationships.too_many_open_requests", refused.Message);
+        Assert.False(await Reader(_ => ScriptedServer.Json(HttpStatusCode.NotFound, "{\"error\":\"not_found\"}")).SendAsync("nobody", Viewer, draft, CancellationToken.None));
     }
 
     [Fact]

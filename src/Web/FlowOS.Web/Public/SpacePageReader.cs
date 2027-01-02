@@ -21,7 +21,7 @@ public sealed class SpacePageReader(
     {
         if (await spaces.GetAsync(slug, cancellationToken) is not { TenantId: { } id } home)
             return await spaces.GetSpaceStatusAsync(slug, cancellationToken) is { } off
-                ? new SpacePage(null, off, [], HasLearning: false, SeekOn: false, CanPropose: false, MoreClasses: null, Guide: null, Favorite: null)
+                ? new SpacePage(null, off, [], HasLearning: false, SeekOn: false, ProposeTo: [], MoreClasses: null, Guide: null, Favorite: null)
                 : null;
 
         var space = new TenantId(id);
@@ -33,7 +33,7 @@ public sealed class SpacePageReader(
             await content.ListPublishedPagesAsync(slug, cancellationToken),
             (await plans.GetPlansAsync(PlanOwner.Studio(space), cancellationToken)).Count > 0,
             released.IsEnabled(ReleaseFlags.RelationshipsSeek),
-            CanPropose: SessionRequestComposer.Recipients(home).Count > 0,
+            ProposeTo: SessionRequestComposer.Recipients(home),
             await links.ForSpaceAsync(slug, cancellationToken), await links.GuideForSpaceAsync(slug, cancellationToken),
             await HostsAsync(space, viewer, cancellationToken) ? null : await follows.IsFollowingStudioAsync(viewer, space, cancellationToken));
     }

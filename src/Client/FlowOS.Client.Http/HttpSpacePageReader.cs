@@ -6,11 +6,12 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.FirstParty;
 using FlowOS.Web.Public;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.ClientHttp;
 
 // The page of a space over /api/me/catalogue/spaces/{slug} (#13999). The viewer is the token's person, so the id is not sent.
-public sealed class HttpSpacePageReader(HttpClient http) : ISpacePageReader
+public sealed class HttpSpacePageReader(HttpClient http) : ISpacePageReader, ISpaceRequestSender
 {
     public async Task<SpacePage?> ReadAsync(string slug, PlatformActorId viewer, CancellationToken cancellationToken)
     {
@@ -24,6 +25,12 @@ public sealed class HttpSpacePageReader(HttpClient http) : ISpacePageReader
     public async Task<bool> SetFavoriteAsync(string slug, PlatformActorId viewer, bool favorite, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Put, Path(slug) + "/favorite", new { favorite }, cancellationToken).ConfigureAwait(false);
+        return response.StatusCode != HttpStatusCode.NotFound;
+    }
+
+    public async Task<bool> SendAsync(string slug, PlatformActorId student, SpaceRequestDraft draft, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Post, Path(slug) + "/propose", draft, cancellationToken).ConfigureAwait(false);
         return response.StatusCode != HttpStatusCode.NotFound;
     }
 
