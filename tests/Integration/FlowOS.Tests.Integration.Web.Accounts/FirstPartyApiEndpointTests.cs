@@ -9,6 +9,9 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -118,6 +121,8 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
         { "GET", "/api/me/catalogue/teachers/olena" },
         { "GET", "/api/me/catalogue/spaces/lotus" },
         { "GET", "/api/me/catalogue/spaces/lotus/classes" },
+        { "GET", "/api/me/catalogue/teachers/olena/pages/about" },
+        { "GET", "/api/me/catalogue/spaces/lotus/pages/about" },
         { "PUT", "/api/me/catalogue/spaces/lotus/favorite" },
         { "POST", "/api/me/catalogue/spaces" },
         { "POST", "/api/me/catalogue/schedule" },
@@ -1527,6 +1532,83 @@ public sealed class FirstPartyApiEndpointTests(FirstPartyApiEndpointTests.Refusa
 
     private static string Window(DateTimeOffset from, DateTimeOffset to) =>
         $"?from={Uri.EscapeDataString(from.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}&to={Uri.EscapeDataString(to.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}";
+
+    // #14059 — a page a teacher or a space wrote is the one anybody reads on the site: a draft, a taken-down page and a page of a switched-off space are not there.
+    [Fact]
+    public async Task AWrittenPage_IsThePublishedOne_AndADraftOrASwitchedOffSpaceHasNone()
+    {
+        var at = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        await using var factory = await FirstPartyHost.StartWithBookableStandAsync();
+        var client = factory.CreateClient();
+        var student = await SignInAsync(factory, client, DemoBookableStandScenario.StudentEmail);
+        var teacher = await SignInAsync(factory, client, DemoBookableStandScenario.HostEmail);
+        var about = Slug.Create("about");
+        var draft = Slug.Create("draft");
+        ContentBlock[] blocks =
+        [
+            ContentBlock.CreateRichText(1, new RichTextPayload("## Що взяти")),
+            ContentBlock.CreateCta(2, CtaPayload.AddressingFact("Розклад", TenantFact.ScheduleUrl)),
+        ];
+        string slug;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var actor = new PlatformActorId(teacher.UserId);
+            var db = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerDbContext>();
+            var profile = await db.Set<FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile>().SingleAsync(p => p.ActorId == actor);
+            if (!profile.IsLinkable)
+                profile.Activate();
+            slug = profile.Slug.Value;
+            await db.SaveChangesAsync();
+
+            var space = (await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync(DemoBookableStandScenario.TenantSlug, CancellationToken.None))!.Id;
+            var ofSpace = scope.ServiceProvider.GetRequiredService<IContentPageRepository>();
+            var ofTeacher = scope.ServiceProvider.GetRequiredService<IPlatformContentPageRepository>();
+            var published = ContentPage.Create(space, about, "Перше заняття", blocks, at);
+            published.Publish(at);
+            await ofSpace.AddAsync(published, CancellationToken.None);
+            await ofSpace.AddAsync(ContentPage.Create(space, draft, "Чернетка", [ContentBlock.CreateRichText(1, new RichTextPayload("Ще ні"))], at), CancellationToken.None);
+            await ofSpace.SaveChangesAsync(CancellationToken.None);
+
+            var own = PlatformContentPage.Create(actor, about, "Про мене", at);
+            own.UpdateContent("Про мене", [ContentBlock.CreateCta(1, CtaPayload.Literal("Мої заняття", $"/p/{slug}"))], null, at);
+            own.Publish(at);
+            await ofTeacher.AddAsync(own, CancellationToken.None);
+            await ofTeacher.AddAsync(PlatformContentPage.Create(actor, draft, "Чернетка", at), CancellationToken.None);
+            await ofTeacher.SaveChangesAsync(CancellationToken.None);
+        }
+
+        var spacePath = $"/api/me/catalogue/spaces/{DemoBookableStandScenario.TenantSlug}/pages";
+        var teacherPath = $"/api/me/catalogue/teachers/{slug}/pages";
+        using (var page = await Json(await SendAsync(client, "GET", spacePath + "/about", student.Access)))
+        {
+            var shown = page.RootElement.GetProperty("page");
+            Assert.Equal("Перше заняття", shown.GetProperty("title").GetString());
+            Assert.Equal(shown.GetProperty("tenantName").GetString(), page.RootElement.GetProperty("author").GetString());
+            // The answer promises no order of its own: the view puts the blocks in theirs.
+            var shownBlocks = shown.GetProperty("blocks").EnumerateArray().OrderBy(b => b.GetProperty("order").GetInt32()).ToArray();
+            Assert.Equal(["RichText", "Cta"], shownBlocks.Select(b => b.GetProperty("blockType").GetString()));
+            Assert.Equal($"/s/{DemoBookableStandScenario.TenantSlug}/classes", shownBlocks[1].GetProperty("ctaUrl").GetString());
+        }
+
+        using (var page = await Json(await SendAsync(client, "GET", teacherPath + "/about", student.Access)))
+        {
+            Assert.Equal("Про мене", page.RootElement.GetProperty("page").GetProperty("title").GetString());
+            Assert.NotEmpty(page.RootElement.GetProperty("author").GetString()!);
+            Assert.DoesNotContain(teacher.UserId.ToString(), page.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        foreach (var absent in new[] { spacePath + "/draft", spacePath + "/no-such-page", teacherPath + "/draft", teacherPath + "/no-such-page", spacePath + "/Not_A-Slug", teacherPath + "/Not_A-Slug", "/api/me/catalogue/spaces/no-such-space/pages/about", "/api/me/catalogue/teachers/nobody-has-this/pages/about" })
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", absent, student.Access)).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+            (await tenants.FindBySlugAsync(DemoBookableStandScenario.TenantSlug, CancellationToken.None))!.Suspend("test", "the space is paused for this test", at);
+            await tenants.SaveChangesAsync(CancellationToken.None);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, "GET", spacePath + "/about", student.Access)).StatusCode);
+    }
 
     // #13990 — «Заняття» is the site's catalogue: a page is what the public page is drawn from, and an address the site has no page at is a 404.
     [Fact]

@@ -710,6 +710,13 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The app.** `SpaceClassesBody` reads and shows; `SpaceClassesPage.razor` opens a class over the schedule (`?event=`) and counts the places anew after a booking, in the period, the day and the filter the person left. `?view=` and `?month=` of a link are read as on the site. A failed read says so and offers to repeat it, also while paging: the head and the keys of the period stay.
 - **The screen** is the whole phone (`ShellTarget.IsSpaceClasses`, `sh--public sh--inset`): «‹» and «Поділитися» of the frame, under the status bar. With no map the row under the schedule has the link to Google Maps.
 
+## The pages teachers and spaces write, in the app (net11 3.9ag, #14059)
+
+- **One view, two hosts.** `PlatformContentPublicPage` and `PublicContentPage` left the library for the host (two pages of one address stop the app at start) and keep the address, the head of the document and their own reading. The article is `ContentPageView` of the library for both; the app gives it the site for the pictures (`MediaHost`) and the way back (`OnBack`).
+- **The client.** `IContentPageReader` with `ContentPageAddress` (whose page, and which): on the server `ContentPageReader` over the clients the two pages read, in the app `HttpContentPageReader`: `GET /api/me/catalogue/{teachers|spaces}/{slug}/pages/{page}`. `ContentPageBody` draws the article, a missing page and a failed read with a retry.
+- **Who sees it.** What anybody reads on the site: a draft, a page of a hidden teacher and a page of a space that is switched off or withheld (`PublicSpaceGate`) are 404 `not_found`.
+- **Where it leads.** «‹ Name» goes back to the page of the author when it is behind this one and takes its place when it is not; the phone's «back» goes to where the page was opened from. A link in the text follows the rule of every link of the app; «Поділитися» gives the address of the site. A signed-out person's link stays the site's.
+
 ## Accepting an invitation in the app (net11 3.9an, #14077)
 
 - **One view, two hosts.** `InviteView` draws every state of `/invite/{token}` from an `InvitationLanding`, inside the frame of `AccountLayout`. The page of the site keeps the sign-in, the limit of lookups across the prerender, the language and the theme; the app's half is `InvitationAcceptance`.
