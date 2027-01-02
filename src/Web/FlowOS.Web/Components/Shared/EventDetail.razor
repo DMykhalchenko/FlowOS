@@ -1435,7 +1435,7 @@
 
         @if (_saveAsOpen && (BookedFactsShown || ChildOnlyShown))
         {
-            <ClassSaveAsSheet Entry="CalendarEntry" OnClose="CloseSaveAs" />
+            <ClassSaveAsSheet @key="_saveAsAsked" Entry="CalendarEntry" OnClose="CloseSaveAs" />
         }
         @if (_familySheetOpen && _family is not null)
         {
@@ -2024,7 +2024,15 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private string CancelFreeUntil => Booked.FreeUntil;
 
     private bool _saveAsOpen;
-    private void OpenSaveAs() => _saveAsOpen = true;
+    private int _saveAsAsked;
+
+    // The key pressed again over the open list shows the two options again.
+    private void OpenSaveAs()
+    {
+        _saveAsOpen = true;
+        _saveAsAsked++;
+    }
+
     // DEC-255 D21-S1 (#7432, board EventOwner) — the host's way into «Заміна викладача». Offered only where ScheduleSlot.ReplaceLeader would accept it: EventAccess gave the viewer the action
     // (the host of the space), the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun, and has a leader to replace.
     private bool _canReplaceLeader;

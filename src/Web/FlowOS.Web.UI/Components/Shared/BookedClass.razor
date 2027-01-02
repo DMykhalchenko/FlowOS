@@ -7,11 +7,12 @@
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Scheduling
+@using Microsoft.Extensions.DependencyInjection
 @inject IBookedClassClient Booked
 @inject IEventDetailClient Events
 @inject ShellDockState Dock
 @inject ShellNotices Notices
-@inject IDeviceCalendar Calendar
+@inject IServiceProvider Services
 @inject FlowOS.Web.Presentation.IPublicOrigin Site
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
@@ -83,7 +84,7 @@ else
 
 @if (_saving && _booked is { } saved)
 {
-    <ClassSaveAsSheet Entry="Entry(saved)" OnClose="CloseSaveAs" OnCalendar="OpenCalendarAsync" />
+    <ClassSaveAsSheet Entry="Entry(saved)" OnClose="CloseSaveAs" OnCalendar="@(Calendar is null ? default : EventCallback.Factory.Create<CalendarEntry>(this, OpenCalendarAsync))" />
 }
 @if (_note is not null)
 {
@@ -407,6 +408,8 @@ else
         }
     }
 
+    private IDeviceCalendar? Calendar => Services.GetService<IDeviceCalendar>();   // only a host with a calendar of its own (the app) has it
+
     // The sheet over this one has no keys, and those of the booking do not stand under it (board BookedSheetSaveAs).
     private void OpenSaveAs()
     {
@@ -430,7 +433,7 @@ else
     private async Task OpenCalendarAsync(CalendarEntry entry)
     {
         CloseSaveAs();
-        await Calendar.OpenAsync(entry);
+        await Calendar!.OpenAsync(entry);
     }
 
     private void OpenNote()

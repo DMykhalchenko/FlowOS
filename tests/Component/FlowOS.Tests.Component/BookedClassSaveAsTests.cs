@@ -92,6 +92,16 @@ public sealed class BookedClassSaveAsTests : FlowOSTestContext
         await _calendar.Received(1).OpenAsync(Arg.Is<CalendarEntry>(e => e.Place == null && e.Description.StartsWith("Online · FlowOS")));
     }
 
+    [Fact]
+    public async Task AHostWithNoCalendarOfItsOwn_ShowsTheListOfCalendars()
+    {
+        Services.AddSingleton<IDeviceCalendar>(_ => null!);
+        var cut = await OpenAsync(Booked());
+        cut.Find("[data-testid=ev-saveas-calendar]").Click();
+
+        Assert.Equal(3, cut.FindAll("a.ev-bcal-row").Count);
+    }
+
     // Board BookedSheetSaveAs: the sheet stands with no key under it, and the keys of the booking are back when it goes.
     [Fact]
     public async Task UnderTheSheet_TheKeysOfTheBookingDoNotStand()

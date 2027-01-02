@@ -4,7 +4,7 @@
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
 
-<FlowSheet Centered="true" OnClose="OnClose" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
+<FlowSheet Centered="true" HidesDock="true" OnClose="OnClose" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
     <div class="ev-saveas" data-testid="ev-saveas">
         <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
         @if (_list)
