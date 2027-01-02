@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own booking of one class, as the sheet over the list (boards EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite, EventStudentBookedMembership, BookedCancel) — the app's half
    of what the web draws in EventDetail (net11 3.9b, #13825). The body is the same EventStudentView and the words are the same BookedClassText; the facts come through the client contract.
-   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» too (#14103, board BookedSheetSaveAs); the other dates are not drawn. *@
+   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» too (#14103, board BookedSheetSaveAs), and «Усі дати» of a series (#14117, board DetailSeriesDates). *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Integrations.Application.PowerSchedule
 @using FlowOS.Web.Booking
@@ -43,6 +43,10 @@ else if (_booked is not { } class_)
 {
     <p class="bc-none" role="status" data-testid="booked-none">@Localizer["Detail.EventNotFound"]</p>
 }
+else if (_datesOpen && SeriesDates is { } dates)
+{
+    <SeriesDatesList Title="@class_.Title" Dates="dates" OnOpen="OpenDateAsync" />
+}
 else if (_cancelling)
 {
     var text = Text(class_);
@@ -74,6 +78,7 @@ else
                       AlarmLine="@(text.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@text.ShelterHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" Address="@text.Address" RouteHref="@text.RouteHref" Conditions="@class_.Conditions"
                       BringLine="@class_.WhatToBring" Tags="@BookedClassText.Tags(class_.IsTrial, class_.TrialIsDiscounted, class_.Payment?.Mark, Localizer)"
+                      SeriesLinkLabel="@(SeriesDates is null ? null : Localizer["Detail.SeriesAllDates"].Value)" OnSeriesDates="OpenSeriesDates"
                       Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice" NoticeSequence="_noticeCount"
                       TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
                       CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
@@ -118,6 +123,9 @@ else
     /// <summary>The booking was moved: the class to show from now on, and the list behind it is out of date. Unset = «Перенести» is not drawn.</summary>
     [Parameter] public EventCallback<Guid> OnMoved { get; set; }
 
+    /// <summary>Another date of the class's series was chosen («Усі дати»): the host shows that class instead. Unset = the link is not drawn.</summary>
+    [Parameter] public EventCallback<Guid> OnDate { get; set; }
+
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
@@ -143,6 +151,28 @@ else
     private bool _noteSaving;
     private bool _noteFailed;
 
+    private bool _datesOpen;
+
+    private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow>? SeriesDates => OnDate.HasDelegate ? _booked?.SeriesDates : null;
+
+    private bool DatesShown => _datesOpen && SeriesDates is not null;
+
+    // The dates stand with no key of the class under them (board DetailSeriesDates).
+    private void OpenSeriesDates()
+    {
+        _datesOpen = true;
+        LeaveDock();
+    }
+
+    private async Task OpenDateAsync(Guid slot)
+    {
+        _datesOpen = false;
+        if (slot == SlotId)
+            EnterDock();
+        else
+            await OnDate.InvokeAsync(slot);
+    }
+
     private BookedClassText Text(BookedClassDto booked) => new(booked, StudioTime, Localizer, Clock.GetUtcNow());
 
     protected override async Task OnParametersSetAsync()
@@ -163,6 +193,7 @@ else
         _moving = false;
         _note = null;
         _saving = false;
+        _datesOpen = false;
         _notice = null;
         LeaveDock();
         try
@@ -228,7 +259,7 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_saving || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
+        if (_saving || DatesShown || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
         var cancel = new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Booking;
+using FlowOS.Web.Relationships;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -47,7 +48,9 @@ public sealed record BookedClassDto(
     // The conversation about the class: with the space, or with the organizer of a class that has none. Null when there is nobody to write to.
     string? WriteHref = null,
     // Whether the booking is of a kind that can be moved; the time left is the reader's to check.
-    bool CanMove = false);
+    bool CanMove = false,
+    // #14117 — the other dates of the class's series that still have a place; null when there is none.
+    IReadOnlyList<SeriesDateRow>? SeriesDates = null);
 
 /// <summary>The membership the booking is on: the visits left after this class, of how many, and the last day.</summary>
 public sealed record BookedClassMembership(int LeftAfter, int Total, DateTimeOffset ValidUntil);

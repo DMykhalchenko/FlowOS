@@ -13,7 +13,7 @@ namespace FlowOS.Web.Scheduling;
 // hands the answers to the one mapping both use.
 internal sealed class BookedClassClient(
     IEventDetailClient events, IEventAccessClient access, IStudentMembershipsClient memberships, IReleaseFlagGate releases, IBookingStudentNoteClient notes,
-    IRescheduleClient moves, TimeProvider clock, ILogger<BookedClassClient> logger) : IBookedClassClient
+    IRescheduleClient moves, ClassSeriesDates series, TimeProvider clock, ILogger<BookedClassClient> logger) : IBookedClassClient
 {
     // How far ahead a booking can be moved, as in the web's step.
     private static readonly TimeSpan MoveWindow = TimeSpan.FromDays(30);
@@ -39,7 +39,10 @@ internal sealed class BookedClassClient(
             releases.IsEnabled(ReleaseFlags.SchedulingMinBookingsCancel),
             note: ofTheSpace ? await ReadNoteAsync(actor, model.TenantId!.Value, bookingId, cancellationToken).ConfigureAwait(false) : null,
             writeHref: BookedClassFacts.WriteHref(model, actor.Value),
-            canMove: ofTheSpace);
+            canMove: ofTheSpace) with
+        {
+            SeriesDates = await series.ReadAsync(slotId, booked: true, cancellationToken).ConfigureAwait(false),
+        };
     }
 
     public async Task<bool> SetNoteAsync(PlatformActorId actor, Guid slotId, string note, CancellationToken cancellationToken) =>

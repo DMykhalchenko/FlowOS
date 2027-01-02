@@ -34,6 +34,10 @@ else if (_open is not { } class_)
 {
     <p class="oc-none" role="status" data-testid="class-none">@Localizer["Detail.EventNotFound"]</p>
 }
+else if (_datesOpen && SeriesDates is { } dates)
+{
+    <SeriesDatesList Title="@class_.Title" Dates="dates" OnOpen="OpenDateAsync" />
+}
 else if (class_ is { Action: OpenClassAction.Waiting, Queue: { } queue } && !_leaving)
 {
     <div @ref="_top"></div>
@@ -72,6 +76,7 @@ else
                       CancelLine="@OpenClassText.CancelLine(class_, StudioTime, Localizer)"
                       ContactLine="@(booking ? OpenClassText.PhoneLine(class_, Localizer) : null)" ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
                       OnContactChange="@(() => OnWeb.InvokeAsync("/settings?active=security"))"
+                      SeriesLinkLabel="@(SeriesDates is null ? null : Localizer["Detail.SeriesAllDates"].Value)" OnSeriesDates="OpenSeriesDates"
                       Notice="@_notice" NoticeSequence="_noticeSequence">
         <AttendanceChoice>
             @if (class_.IsHybrid && booking)
@@ -105,6 +110,9 @@ else
     /// <summary>The person goes on at this address of the web product.</summary>
     [Parameter] public EventCallback<string> OnWeb { get; set; }
 
+    /// <summary>Another date of the class's series was chosen («Усі дати»): the host shows that class instead. Unset = the link is not drawn.</summary>
+    [Parameter] public EventCallback<Guid> OnDate { get; set; }
+
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
@@ -127,6 +135,28 @@ else
     private bool _toTop;
 
     private IDeviceReturn? _device;
+
+    private bool _datesOpen;
+
+    private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow>? SeriesDates => OnDate.HasDelegate ? _open?.SeriesDates : null;
+
+    private bool DatesShown => _datesOpen && SeriesDates is not null;
+
+    // The dates stand with no key of the class under them (board DetailSeriesDates).
+    private void OpenSeriesDates()
+    {
+        _datesOpen = true;
+        LeaveDock();
+    }
+
+    private async Task OpenDateAsync(Guid slot)
+    {
+        _datesOpen = false;
+        if (slot == SlotId)
+            EnterDock();
+        else
+            await OnDate.InvokeAsync(slot);
+    }
 
     protected override void OnInitialized()
     {
@@ -200,6 +230,7 @@ else
         var asked = SlotId;
         _failed = false;
         _loading = true;
+        _datesOpen = false;
         LeaveDock();
         try
         {
@@ -233,7 +264,7 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_open is not { } open)
+        if (DatesShown || _open is not { } open)
             return;
 
         DockKey[] keys = open.Action switch
