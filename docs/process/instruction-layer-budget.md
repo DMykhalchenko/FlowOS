@@ -4,6 +4,11 @@ Trace ID: TRC-PROC-INSTRUCTION-BUDGET-001
 
 Research and measurement for flowos-ops#3107 (owner request 2026-11-23). Read 2026-11-25. **This note changes no instruction file.** `CLAUDE.md` / `AGENTS.md` are the protected core: what moves out of them, and where it is found, is the owner's decision (§4), made in the PR that carries the edit.
 
+**Applied 2027-01-02 (#14146, owner decision).** `AGENTS.md` went from 101 KB to 49 KB. Every section kept its name and its rules in
+the file, so nothing depends on a scoped rule that compaction would drop (the open question of §4.2); the reasons, measurements and
+cases moved word for word to `docs/process/agent-rules/`. Its limit is now 50 KB (`docs/process/memory-hygiene.md`). `CLAUDE.md`
+(§4.1) is not done. The numbers below are those of 2026-11-25.
+
 ## 1. What the official guidance says
 
 Sources are the Claude Code docs pages named below, read 2026-11-25 through a fetch that summarises: the memory page was cut at about 40 000 of 55 000 characters and the best-practices page at about 39 900 of 52 200, so a point marked *(summary)* rests on the model-made summary of the unread rest, not on page text. No page shows a publication date; they cite Claude Code v2.1.277–v2.1.304.
