@@ -524,7 +524,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         EnsureCorrectable(part);
 
         _parts.Remove(part);
-        _domainEvents.Add(new ParticipantRemovedAfterSeal(Id, TenantIdOrNull, subject, removedBy, now));
+        _domainEvents.Add(new ParticipantRemovedAfterSeal(Id, TenantIdOrNull, subject, removedBy, now, part.Id.Value));
     }
 
     // A person missed at the class, added afterwards: a host-marked walk-in, asleep for reflections and for the ledger until the person
@@ -570,7 +570,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         var was = part.Fulfilment;
         var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
         part.HostResolve(resolution, by);
-        _domainEvents.Add(new OccurrencePresenceCorrected(Id, TenantIdOrNull, part.Role, subject, by, was, resolution, now));
+        _domainEvents.Add(new OccurrencePresenceCorrected(Id, TenantIdOrNull, part.Role, subject, by, was, resolution, now, part.Id.Value));
 
         // Present again is a presence the seal never saw: the person is told like any marked-present walk-in, and a part that is not
         // the dormant host-marked kind gets the trust edges the seal would have raised for it.
@@ -593,9 +593,6 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             EnsureConductor(actor);
     }
 
-    // The three refusals of DEC-390 items 3 and 4, in the order a host can act on them. «Trust has moved» is read from the record, not
-    // from the person: their own attestation, a signal issued by or about them, a composed ledger edge, or — because the seal raised its
-    // edges at the close — a Present part that is not the dormant host-marked walk-in the seal withheld them from.
     private void EnsureCorrectable(ParticipantPart part)
     {
         if (CorrectionLockOf(part) is { } refusal)
@@ -606,18 +603,13 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     /// Why this part of a sealed record cannot be corrected — the error key <see cref="EnsureCorrectable"/> would throw — or null when it can.
     /// The same question, asked without throwing, so a surface offers a key only where the aggregate will answer it.
     /// </summary>
+    // DEC-459: only the person's own answer about the class locks their mark — their attestation, or a signal they gave. What the record
+    // already holds about them (ledger edges, signals others gave) stays as history and is not compensated.
     public string? CorrectionLockOf(ParticipantPart part)
     {
-        var subject = part.Subject;
         if (part.SelfAttestedAt.HasValue
-            || (subject is { } s
-                && (_issuedSignals.Any(x => x.Signaller == s || x.Subject == s)
-                    || _composedLedgerEdges.Any(e => e.From == s || e.To == s)))
-            || (part.Fulfilment == PartFulfilment.Present && !IsUncorroboratedHostMarkedWalkIn(part)))
-            return "act.correction_trust_moved";
-
-        if (part.Fulfilment == PartFulfilment.Present && part.MembershipId.HasValue)
-            return "act.correction_visit_drawn";
+            || (part.Subject is { } subject && _issuedSignals.Any(x => x.Signaller == subject)))
+            return "act.correction_person_answered";
 
         if (part.OwnPaymentRequestedAt.HasValue || part.OwnPaymentSettledAt.HasValue)
             return "act.walk_in_with_own_payment_not_removable";
@@ -922,23 +914,23 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         {
             case ActRole.Student:
                 if (teacher is not null)
-                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, node.Subject!.Value, teacher.Subject!.Value, ActRole.Teacher));
+                    RaiseUncomposed(node.Subject!.Value, teacher.Subject!.Value, ActRole.Teacher);
                 if (host is not null)
-                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, node.Subject!.Value, host.Subject!.Value, ActRole.Host));
+                    RaiseUncomposed(node.Subject!.Value, host.Subject!.Value, ActRole.Host);
                 break;
 
             case ActRole.Teacher:
                 foreach (var student in presentStudents)
-                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, student.Subject!.Value, node.Subject!.Value, ActRole.Teacher));
+                    RaiseUncomposed(student.Subject!.Value, node.Subject!.Value, ActRole.Teacher);
                 if (host is not null)
-                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, node.Subject!.Value, host.Subject!.Value, ActRole.Host));
+                    RaiseUncomposed(node.Subject!.Value, host.Subject!.Value, ActRole.Host);
                 break;
 
             case ActRole.Host:
                 foreach (var student in presentStudents)
-                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, student.Subject!.Value, node.Subject!.Value, ActRole.Host));
+                    RaiseUncomposed(student.Subject!.Value, node.Subject!.Value, ActRole.Host);
                 if (teacher is not null)
-                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, teacher.Subject!.Value, node.Subject!.Value, ActRole.Host));
+                    RaiseUncomposed(teacher.Subject!.Value, node.Subject!.Value, ActRole.Host);
                 break;
         }
     }
@@ -1290,7 +1282,14 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     private void EmitEdgeEligibilities()
     {
         foreach (var edge in ComputeEligibleEdges())
-            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, edge.From, edge.To, edge.EdgeKind));
+            RaiseUncomposed(edge.From, edge.To, edge.EdgeKind);
+    }
+
+    // DEC-459: a mark taken off after the close leaves its edges in the ledger, so marking the person again must not offer them twice.
+    private void RaiseUncomposed(TrustSubjectRef from, TrustSubjectRef to, ActRole edgeKind)
+    {
+        if (!_composedLedgerEdges.Any(c => c.From == from && c.To == to && c.EdgeKind == edgeKind))
+            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, from, to, edgeKind));
     }
 
     // #4385 — every edge the CURRENT present-parts state makes eligible, regardless of whether it was

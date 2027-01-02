@@ -583,6 +583,10 @@ public static class OutboxHandlersWebExtensions
 
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantRemovedAfterSealHandler>();
 
+        // DEC-459 — a mark taken off a closed class gives back the visit it had drawn.
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Adapters.ReturnDrawnVisitOnPresenceCorrectedHandler>();
+        services.AddScoped<IOutboxEventHandler, FlowOS.Web.Adapters.ReturnDrawnVisitOnParticipantRemovedAfterSealHandler>();
+
         // #5160 / DEC-118 / INV-REL-002 — a second, independent subscriber on BookingConfirmed (alongside
         // Payments' OrderOnBookingConfirmedHandler): the no-studio ClientBase write for a venue-less booking.
         services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.AddEventParticipantOnVenuelessBookingConfirmedHandler>();

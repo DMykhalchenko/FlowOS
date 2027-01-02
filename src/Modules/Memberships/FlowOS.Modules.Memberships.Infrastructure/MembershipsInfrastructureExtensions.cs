@@ -50,6 +50,8 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<GetTeacherGiftByCodeQueryHandler>();
         services.AddScoped<GetAwaitingTeacherSalesHandler>();
         services.AddScoped<RedeemTeacherMembershipVisitHandler>();
+        services.AddScoped<GiveBackVisitHandler>();
+        services.AddScoped<GetDrawnVisitsQueryHandler>();
         services.AddScoped<GetTeacherMembershipsForStudentsHandler>();
         services.AddScoped<GetTeacherMembershipPlansHandler>();
         services.TryAddSingleton(TimeProvider.System);

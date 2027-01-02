@@ -7947,9 +7947,9 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var present = FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present;
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Sealed, Guid.NewGuid(),
         [
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, fixable, "Анна Шевчук", present, PartId: Guid.NewGuid()),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, fixable, "Анна Шевчук", present, PartId: Guid.NewGuid(), VisitDrawn: true),
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, walkin, "Ірина Мороз", present, FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, PartId: Guid.NewGuid()),
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, locked, "Тетяна Гнатюк", present, PartId: Guid.NewGuid(), CorrectionLock: "act.correction_trust_moved"),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, locked, "Тетяна Гнатюк", present, PartId: Guid.NewGuid(), CorrectionLock: "act.correction_person_answered", VisitDrawn: true),
         ], [], CorrectionWindowEndsAt: windowEnds);
         return (id, tenantId, fixable, walkin, locked);
     }
@@ -7992,7 +7992,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
         var lockedRow = cut.Find($".wcl-row--lock");
         Assert.Contains("Тетяна Гнатюк", lockedRow.TextContent);
-        Assert.Contains("Trust has already changed", lockedRow.QuerySelector(".wcl-reason")!.TextContent);
+        Assert.Contains("already answered about the class", lockedRow.QuerySelector(".wcl-reason")!.TextContent);
+        // DEC-459 — only a row that can still be fixed says its visit goes back: the locked one drew a visit too, and keeps it.
+        Assert.Contains("goes back if you take the mark off", Assert.Single(cut.FindAll(".wcl-returns")).TextContent);
+        Assert.Empty(lockedRow.QuerySelectorAll(".wcl-returns, .wcl-fix-note"));
+        Assert.Contains("goes back to the membership", Assert.Single(cut.FindAll(".wcl-fix-note")).TextContent);
         Assert.True(lockedRow.QuerySelector(".flow-switch")!.HasAttribute("disabled"));
         Assert.Empty(lockedRow.QuerySelectorAll(".wcl-act"));
         Assert.Single(cut.FindAll(".wcl-act--remove"));
