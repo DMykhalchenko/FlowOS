@@ -1,18 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Presentation
-@using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<PublicResource> Localizer
-@inject ISessionInterestClient SessionInterest
-@inject StudioTime StudioTime
-@inject IProposeSessionClient Propose
-@inject IReleaseFlagGate ReleaseGate
+@inject ISpaceRequestSender Sender
+@inject ILogger<StudioRequestSheet> Logger
 
 @* #7415 (boards SpacePropose / DeskSpacePropose, D19-F3, ratified in #10433) — «Запит на заняття» over the space's front
    door, opened from «Запропонувати заняття ›» (`?sheet=propose`), which is drawn only when the viewer already has the space
@@ -23,7 +18,7 @@
    is the next day's morning.
    The button reads «Надіслати запит», not «Надіслати Марії»: a name is never declined (D52-E5) and «Кому» names the teacher. *@
 
-<StudioSheetFrame Id="propose" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["SessionRequest.Title"]" Short="true" Centered="true">
+<StudioSheetFrame Id="propose" Open="Open" Home="Home" Slug="@Slug" MediaHost="@MediaHost" Title="@Localizer["SessionRequest.Title"]" Short="true" Centered="true">
     @if (_sent)
     {
         <p class="srs-done flow-inline-message flow-inline-message-success" role="status">@Localizer["SessionRequest.Sent", WhomName]</p>
@@ -89,6 +84,18 @@
     [Parameter] public bool Open { get; set; }
     [Parameter] public PlatformActorId? ViewerId { get; set; }
 
+    /// <summary>The teachers «Кому» offers, by the key the request names them with.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<SessionRequestRecipient> Recipients { get; set; } = [];
+
+    /// <summary>«Коли» is days and parts of the day, and not a sentence.</summary>
+    [Parameter] public bool Dateless { get; set; }
+
+    /// <summary>The site the pictures are asked from, for a page that is not the site's own (the app).</summary>
+    [Parameter] public string? MediaHost { get; set; }
+
+    /// <summary>A failure the host answers itself (the session has ended): true, and the sheet says nothing about it.</summary>
+    [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
     private static readonly SessionRequestFormat[] Formats = [SessionRequestFormat.Hall, SessionRequestFormat.Online, SessionRequestFormat.Any];
 
     private IReadOnlyList<PickerOption<Guid>> _whomOptions = [];
@@ -99,18 +106,16 @@
     private SeekDays _days;
     private PartsOfDay _parts;
 
-    private bool Dateless => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
     private SessionRequestFormat _format = SessionRequestFormat.Hall;
     private bool _busy;
     private bool _tried;
     private FlowLineField? _whatField;
     private WhenChips? _whenChips;
     private bool _sent;
+    private bool _wasOpen;
     private string? _error;
 
-    private IReadOnlyList<SessionRequestRecipient> Recipients => SessionRequestComposer.Recipients(Home);
-
-    private string WhomName => Recipients.FirstOrDefault(r => r.ActorId == _whom)?.Name ?? string.Empty;
+    private string WhomName => Recipients.FirstOrDefault(r => r.Key == _whom)?.Name ?? string.Empty;
 
     private bool WhenMissing => Dateless && (_days == SeekDays.None || _parts == PartsOfDay.None);
 
@@ -128,20 +133,28 @@
         if (_whenChips is { } chips) await chips.FocusAsync();
     }
 
-    private bool CanSend => ViewerId is not null && Recipients.Any(r => r.ActorId == _whom) && !string.IsNullOrWhiteSpace(_what)
+    private bool CanSend => ViewerId is not null && Recipients.Any(r => r.Key == _whom) && !string.IsNullOrWhiteSpace(_what)
         && (!Dateless || (_days != SeekDays.None && _parts != PartsOfDay.None));
 
     protected override void OnParametersSet()
     {
-        var recipients = Recipients;
-        _whomOptions = [.. recipients.Select(r => new PickerOption<Guid>(r.ActorId, r.Name))];
-        if (_whom == Guid.Empty || recipients.All(r => r.ActorId != _whom))
-            _whom = recipients.Count > 0 ? recipients[0].ActorId : Guid.Empty;
+        _whomOptions = [.. Recipients.Select(r => new PickerOption<Guid>(r.Key, r.Name))];
+        if (_whom == Guid.Empty || Recipients.All(r => r.Key != _whom))
+            _whom = Recipients.Count > 0 ? Recipients[0].Key : Guid.Empty;
+
+        // Opened again after a request was sent: a new one, not the old «Запит надіслано».
+        if (Open && !_wasOpen && _sent)
+        {
+            (_sent, _tried, _what, _when, _words) = (false, false, null, null, null);
+            (_days, _parts, _format) = (SeekDays.None, PartsOfDay.None, SessionRequestFormat.Hall);
+        }
+
+        _wasOpen = Open;
     }
 
     private async Task SendAsync()
     {
-        if (_busy || ViewerId is not { } viewer || Recipients.All(r => r.ActorId != _whom)) return;
+        if (_busy || ViewerId is not { } viewer || Recipients.All(r => r.Key != _whom)) return;
         if (!CanSend)
         {
             _tried = true;
@@ -154,24 +167,24 @@
         _error = null;
         try
         {
-            var format = Localizer[$"SessionRequest.Format.{_format}"].Value;
-            TenantId? hint = Home.TenantId is { } tenant ? new TenantId(tenant) : null;
-            if (Dateless)
+            if (!await Sender.SendAsync(Slug, viewer, new SpaceRequestDraft(_whom, _what, _format, _days, _parts, _when, _words), CancellationToken.None))
             {
-                var when = new SeekWhen(_days, _parts, Time: null);
-                await Propose.SendToTeacherAsync(viewer, new PlatformActorId(_whom), when, SessionFormat.Individual, null, hint,
-                    SessionRequestComposer.Note(_what, format, _words ?? string.Empty), CancellationToken.None);
+                _error = Localizer["StudioClasses.NotFound"];
+                return;
             }
-            else
-            {
-                var note = SessionRequestComposer.Note(_what, _when, format);
-                await SessionInterest.RequestAsync(viewer, new PlatformActorId(_whom), SessionRequestComposer.Window(StudioTime), SessionFormat.Individual, note, hint, null, CancellationToken.None);
-            }
+
             _sent = true;
         }
         catch (InvalidOperationException ex)
         {
             _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            if (OnFailure?.Invoke(ex) == true) return;
+
+            Logger.LogWarning(ex, "A request for a class could not be sent from the page of a space.");
+            _error = Localizer["Booking.Error.Generic"];
         }
         finally
         {

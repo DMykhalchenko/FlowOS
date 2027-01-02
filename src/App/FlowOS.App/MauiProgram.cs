@@ -175,7 +175,10 @@ public static class MauiProgram
         builder.Services.AddSingleton(sp => new HttpSpaceShopClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Shop.ISpaceShopReader>(sp => sp.GetRequiredService<HttpSpaceShopClient>());
         builder.Services.AddSingleton<FlowOS.Web.Shop.IPublicShopOrderClient>(sp => sp.GetRequiredService<HttpSpaceShopClient>());
-        builder.Services.AddSingleton<FlowOS.Web.Public.ISpacePageReader>(sp => new HttpSpacePageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        // The page of a space and «Запит на заняття» over it (#14074) are one client.
+        builder.Services.AddSingleton(sp => new HttpSpacePageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
+        builder.Services.AddSingleton<FlowOS.Web.Public.ISpacePageReader>(sp => sp.GetRequiredService<HttpSpacePageReader>());
+        builder.Services.AddSingleton<FlowOS.Web.Scheduling.ISpaceRequestSender>(sp => sp.GetRequiredService<HttpSpacePageReader>());
         builder.Services.AddSingleton<FlowOS.Web.LearningPaths.ILearningPlanOffersClient>(sp => new HttpLearningPlanOffersClient(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.ISpaceClassesReader>(sp => new HttpSpaceClassesReader(sp.GetRequiredService<AuthenticatedHttp>().Client));
         builder.Services.AddSingleton<FlowOS.Web.Public.IContentPageReader>(sp => new HttpContentPageReader(sp.GetRequiredService<AuthenticatedHttp>().Client));

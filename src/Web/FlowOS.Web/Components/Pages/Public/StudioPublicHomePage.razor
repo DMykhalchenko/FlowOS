@@ -15,6 +15,7 @@
 @using FlowOS.Web.SEO
 @using FlowOS.Web.SEO.SocialCards
 @using FlowOS.Web.Components.Shared
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStudioPublicHomeClient StudioHome
 @inject PrerenderHandoff<StudioHomeSnapshot> Handoff
 @inject PersistentComponentState PersistedState
@@ -109,7 +110,8 @@ else
        (board DeskSpacePropose), so it must stay in the page at every width. *@
     @if (ShowsProposeSheet)
     {
-        <StudioRequestSheet Home="_home" Slug="@Slug" Open="@(Sheet == ProposeSheet)" ViewerId="_viewerId" />
+        <StudioRequestSheet Home="_home" Slug="@Slug" Open="@(Sheet == ProposeSheet)" ViewerId="_viewerId"
+                            Recipients="SessionRequestComposer.Recipients(_home)" Dateless="ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek)" />
     }
 
     @* #12528 (boards PublicProfilePlans — «the same section on /s for a space's plans» — and PublicPlanStart, D52-J): the space's published learning plans and
