@@ -211,7 +211,8 @@ public static class PublicBookingGuestRegisterEndpoints
                     new IsActorSlotInstructorQuery(ownedSlot.Id, actorId), cancellationToken);
                 // DEC-281 / #7558 — the guest sheet of a teacher's class shows the consent line too.
                 var actorBooking = await actorBooker.BookWithConsentAsync(ownedSlot, actorId, BookingAuthor.Person, bookerIsInstructor,
-                    await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken), cancellationToken, request.StudentNote);
+                    await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken),
+                    AttributionCookie.Resolve(ctx), AttributionCookie.ResolveLast(ctx), cancellationToken, request.StudentNote);
 
                 await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
                 await adConversions.BookedAsync(AdDoor.VisitorOf(ctx, request.AdClick), request.SlotId, actorBooking.Id);

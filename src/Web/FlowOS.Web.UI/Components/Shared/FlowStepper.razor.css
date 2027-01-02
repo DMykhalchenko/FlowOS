@@ -65,3 +65,19 @@
     font: 700 22px/1 var(--num, var(--sans));
     color: var(--sumi);
 }
+
+/* #14115 — the number that can be typed is drawn as the board draws it, flat between the keys; the field's line shows only while it is edited or refused. */
+.flow-stepper__value--typed {
+    width: 64px;
+    min-height: 44px;
+    padding: 0;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+}
+
+.flow-stepper__value--typed:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.flow-stepper__value--typed:focus { border-bottom-color: var(--take); }
+.flow-stepper__value--typed[aria-invalid="true"] { border-bottom-color: var(--ouchre); }

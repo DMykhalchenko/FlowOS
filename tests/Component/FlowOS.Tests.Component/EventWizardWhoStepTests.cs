@@ -133,6 +133,25 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.True(cut.FindAll(".flow-stepper__key")[1].HasAttribute("disabled")); // «+» off at the hall's 14
     }
 
+    [Theory]
+    [InlineData("30", false, 30, null)]
+    [InlineData("0", false, 0, "at least")]
+    [InlineData("", false, 0, "at least")]
+    [InlineData("15", true, 15, "14")]
+    [InlineData("14", true, 14, null)]
+    public void ATypedSeatCount_IsKept_OrRefusedAtOnceUnderTheField(string typed, bool withHall, int seats, string? refusal)
+    {
+        var cut = RenderStep(withHall);
+
+        cut.Find("input[name=wzo-seats]").Change(typed);
+
+        Assert.Equal(seats, _model.Seats);
+        var said = cut.FindAll("#wzo-seats-err");
+        Assert.Equal(refusal is null ? 0 : 1, said.Count);
+        if (refusal is not null)
+            Assert.Contains(refusal, said[0].TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
     // Owner Q5 / QA review: «Індивідуальне» is one seat, and step 4 hides the «Місць» stepper for it.
     [Fact]
     public void Individual_HidesTheSeatsStepper_ButKeepsThePrice()

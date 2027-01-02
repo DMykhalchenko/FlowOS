@@ -24,10 +24,35 @@
    «Створити заняття» (OnFinish) opens the class for booking via the page's OnPublish, once the final pass is clean — the only field no leave-rule
    enforces is the single-part discipline (step 1), so the final pass is what refuses publish with none (owner, 2026-10-19; «Складники практики» interim). *@
 
+@* #14115 (boards EventQuick, DeskEventQuick) — a teacher's own class opens on one screen over the same model; «Усі налаштування» hands it to the five steps below and «Назад» from their first step brings it back. *@
+@if (_quick)
+{
+    <FlowCreatePanel Title="@Shared["Wizard.Event.Eyebrow"]"
+                     Eyebrow="@(string.IsNullOrWhiteSpace(OwnName) ? Shared["Wizard.Event.Eyebrow"].Value : $"{OwnName} · {Shared["Wizard.Event.Eyebrow"].Value}")"
+                     ParentLabel="@Shared["Common.Cancel"]"
+                     ParentHref="@CancelHref"
+                     OnSaveAsDraft="@(EventCallback.Factory.Create(this, () => RunQuickAsync(SaveDraftAsync)))"
+                     SaveAsDraftLabel="@Shared["Wizard.Draft"]"
+                     OnSave="@(EventCallback.Factory.Create(this, () => RunQuickAsync(CreateFromQuickAsync)))"
+                     SaveLabel="@(ProBlocksNext ? Shared["Wizard.Quota.Activate"].Value : Shared["Wizard.Finish"].Value)"
+                     CanSave="@(!_quickBusy)">
+        <Summary>
+            <EventWizardPreview Model="_model" OrganiserName="@OwnName" />
+        </Summary>
+        <ChildContent>
+            <EventQuickForm @ref="_quickForm" Model="_model" Today="Today" Disciplines="Disciplines" OwnDisciplines="_ownDisciplines" AddDiscipline="AddDiscipline" Quota="_quota"
+                            WhatErrors="_whatErrors" WhenErrors="_whenErrors" WhereErrors="_whereErrors" WhoErrors="_whoErrors"
+                            OnWhatChanged="WhatChanged" OnWhenChanged="QuickWhenChanged" OnWhereChanged="WhereChanged" OnWhoChanged="WhoChanged" OnAllSettings="OpenAllSettingsAsync" />
+        </ChildContent>
+    </FlowCreatePanel>
+}
+else
+{
 <FlowWizardShell Mode="ShellMode"
                  Title="@(_isEdit ? _model.Title : null)"
                  EyebrowAside="@(_isEdit ? $"{_model.Date.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)} · {_model.Start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}" : null)"
                  Step="_step"
+                 HasFormBefore="ReturnsToQuick"
                  StepCount="StepCount"
                  StepTitles="_titles"
                  Eyebrow="@(_isEdit ? Shared[IsDraft ? "Wizard.Event.EyebrowDraft" : "Wizard.Event.EyebrowEdit"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
@@ -66,6 +91,7 @@
     }
     </ChildContent>
 </FlowWizardShell>
+}
 @if (_confirmingDelete)
 {
     @* #9204 (board ConfirmDeleteDraft) — «Видалити чернетку?» is a sheet over the overview with FlowConfirmStep as its body; the sheet is the step's own container, so nothing is a sheet over a sheet (D41-V3).
@@ -188,6 +214,9 @@
     // The person creating the class has no studio (#11693): the class can only be their own.
     [Parameter] public bool NoStudio { get; set; }
 
+    // #14115 — `Resume` is only an address prefill (a day, a time, a discipline), not a stored draft or a copy: the one-screen form may open on it.
+    [Parameter] public bool ResumeIsPrefill { get; set; }
+
     // The class being edited: its own stretch of the hall is not busy for itself (null for a new class).
     [Parameter] public Guid? EditedSlotId { get; set; }
 
@@ -223,6 +252,19 @@
     private IReadOnlyList<string> _titles = [];
     private EventWizardModel _model = default!;
     private bool _startsFromDefaults;
+
+    // The step number that means «the one-screen form» where a step is remembered (EventWizardSession).
+    private const int QuickStep = 0;
+
+    private bool _quick;
+    private bool _quickOpened;
+    private bool _quickBusy;
+    private bool _focusQuickError;
+    private LeaderDisciplineList _ownDisciplines = LeaderDisciplineList.Unknown;
+    private EventQuickForm? _quickForm;
+
+    // «Назад» on the first step returns to the one screen only while that screen can show the whole class.
+    private bool ReturnsToQuick => _quickOpened && _model.FitsOneScreen;
     private bool _minBookingsDefaultApplied;
     private IReadOnlyList<WhatError> _whatErrors = [];
     private IReadOnlyList<WhenError> _whenErrors = [];
@@ -249,7 +291,16 @@
         if (Existing is null && NoStudio)
             _model.SetOrganiser(EventOrganiser.Self);
 
-        _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : held?.Step ?? 1;
+        // #14115 — with no studio a new class starts on one screen: at an address, not in a rented hall (that is one of «Усі налаштування»).
+        if (NoStudio && (_startsFromDefaults || (Resume is not null && ResumeIsPrefill)) && _model.RentalHallId is null && _model.Place == EventPlace.InStudio)
+            _model.SetPlace(EventPlace.Elsewhere);
+
+        _quick = NoStudio && _model.FitsOneScreen && (_startsFromDefaults || held?.Step == QuickStep || (Resume is not null && ResumeIsPrefill));
+        _quickOpened = _quick;
+        if (_quick && held is null && _model.Seats == 1)
+            _model.Seats = EventWizardModel.OneScreenSeats;
+
+        _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : Math.Max(1, held?.Step ?? 1);
         _titles =
         [
             Shared["Wizard.Event.Step1"].Value,
@@ -260,7 +311,83 @@
         ];
     }
 
-    protected override Task OnInitializedAsync() => RefreshQuotaAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshQuotaAsync();
+        if (!_quick || LeaderDisciplines is null)
+            return;
+
+        // The teacher's first discipline fills the field; one already in the model (a prefill, or what was typed while the profile was being read) stays.
+        _ownDisciplines = await LeaderDisciplines(null);
+        if (string.IsNullOrWhiteSpace(_model.Discipline) && _ownDisciplines.Names is { Count: > 0 } own
+            && Disciplines.FirstOrDefault(d => own.Any(name => string.Equals(name, d.Value, StringComparison.OrdinalIgnoreCase))) is { } first)
+            _model.Discipline = first.Value;
+    }
+
+    // ── One screen (#14115) ──
+
+    private async Task OpenAllSettingsAsync()
+    {
+        _quick = false;
+        _step = 1;
+        await RefreshQuotaAsync();
+    }
+
+    private async Task QuickWhenChanged()
+    {
+        await WhenChanged();
+        await RefreshQuotaAsync();
+    }
+
+    // While a key's work runs both keys are off, so a double press cannot create the class twice (FlowWizardShell does the same for the steps).
+    private async Task RunQuickAsync(Func<Task> action)
+    {
+        if (_quickBusy)
+            return;
+
+        _quickBusy = true;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            _quickBusy = false;
+        }
+    }
+
+    // The same rules the five steps ask, all at once: every field at fault says so, and the focus goes to the first.
+    private async Task CreateFromQuickAsync()
+    {
+        if (ProBlocksNext)
+        {
+            Session.Hold(OwnerTenant, _model, QuickStep);
+            Navigation.NavigateTo(EventWizardSession.TariffHref);
+            return;
+        }
+
+        _whatErrors = string.IsNullOrWhiteSpace(_model.Discipline) ? [.. _model.ValidateWhat(), WhatError.DisciplineRequired] : _model.ValidateWhat();
+        _whenErrors = _model.ValidateWhen(StudioNow);
+        _whereErrors = _model.ValidateWhere();
+        _whoErrors = _model.ValidateWho();
+        if (_whatErrors.Count + _whenErrors.Count + _whereErrors.Count + _whoErrors.Count == 0)
+        {
+            await OnPublish.InvokeAsync(_model);
+            return;
+        }
+
+        _focusQuickError = true;
+    }
+
+    // The form reads the errors as its parameters, and a render asked for inside a key's handler waits for the handler to end: so the focus follows the render that draws them.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusQuickError || _quickForm is null)
+            return;
+
+        _focusQuickError = false;
+        await _quickForm.FocusFirstErrorAsync();
+    }
 
     // The default space is the first hall, preselected in create so «У просторі» starts satisfied (#2825). The halls
     // arrive from the create page's async load, so default when they appear — once, never over a choice already made.
@@ -325,6 +452,13 @@
             if (CanLeave(_step))
                 _step = StepCount;
 
+            return;
+        }
+
+        if (_step == 1 && ReturnsToQuick)
+        {
+            _quick = true;
+            await RefreshQuotaAsync();
             return;
         }
 
@@ -492,7 +626,7 @@
     // ── The weekly online limit (#7373, D17-Q2…Q4) ──
 
     // Asked only on step 3, for a new class whose format has an online part and which this person creates (a request to a studio is not counted until the studio takes it).
-    private bool QuotaApplies => _step == 3 && !_isEdit && _model.IsOnline && !_model.IsRequest;
+    private bool QuotaApplies => (_step == 3 || _quick) && !_isEdit && _model.IsOnline && !_model.IsRequest;
 
     private bool ProBlocksNext => QuotaApplies && _quota is { BlocksNext: true };
 
@@ -552,6 +686,7 @@
         {
             _step = 1;
             _whatErrors = _model.ValidateWhat();
+            _focusQuickError = _quick;
             return;
         }
 

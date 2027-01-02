@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.flow-daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+.flow-daystrip__day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 54px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font-family: inherit;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.flow-daystrip__name { font-size: 11px; font-weight: 600; color: var(--sumi-2); }
+.flow-daystrip__number { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.flow-daystrip__day--weekend .flow-daystrip__name { color: var(--ouchre-ink); }
+.flow-daystrip__day--on { border-bottom: 2px solid var(--take); color: var(--take-ink); }
+.flow-daystrip__day:disabled, .flow-daystrip__day:disabled .flow-daystrip__name { cursor: default; color: var(--sumi-3); }
+.flow-daystrip__day:disabled .flow-daystrip__number { font-weight: 400; }
+.flow-daystrip__day:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

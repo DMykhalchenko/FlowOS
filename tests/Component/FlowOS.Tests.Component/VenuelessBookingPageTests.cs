@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -33,6 +34,10 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IEventDetailClient>(_eventDetailClient);
         Services.AddSingleton<IVenuelessBookingClient>(_bookingClient);
+
+        // #14115 — the page reads both touches before it books; this browser captured none.
+        JSInterop.Setup<FlowOS.Web.Account.AttributionInterop.CapturedAttribution?>("flowosAttribution.get").SetResult(null);
+        JSInterop.Setup<FlowOS.Web.Account.AttributionInterop.CapturedAttribution?>("flowosAttribution.getLast").SetResult(null);
 
         // #7319 3c-2 — the guest's own path: @inject resolves these at component creation whichever state renders. None is exercised unless a test sends a code.
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
@@ -99,6 +104,27 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Equal(_slotId, _bookingClient.LastSlotId);
         cut.WaitForAssertion(() => Assert.Contains("booked", cut.Markup, StringComparison.OrdinalIgnoreCase));
         Assert.Equal((_slotId, _bookingClient.BookingId), Assert.Single(AdConversions.Booked));
+    }
+
+    // #14115 — the booking of a signed-in student keeps the link they came by: the message's own first, the teacher's page in an Instagram profile last.
+    [Fact]
+    public void SignedInVisitor_Confirm_KeepsWhereTheStudentCameFrom()
+    {
+        var first = AttributionInfo.Capture("link", "flowos", null, null, null, null);
+        var last = AttributionInfo.Capture("instagram", "flowos", null, null, null, null);
+        var reader = Substitute.For<FlowOS.Web.PlatformServices.IAttributionReader>();
+        reader.ReadFirstAsync().Returns(first);
+        reader.ReadLastAsync().Returns(last);
+        Services.AddSingleton(reader);
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        var cut = RenderPage(signedIn: true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-btn")));
+
+        cut.Find(".vlb-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.True(_bookingClient.BookCalled));
+        Assert.Equal(first, _bookingClient.FirstTouch);
+        Assert.Equal(last, _bookingClient.LastTouch);
     }
 
     // #13771 — and on the confirmation of a class that has no studio.
@@ -475,12 +501,16 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         public bool BookCalled { get; private set; }
         public PlatformActorId? LastActorId { get; private set; }
         public Guid? LastSlotId { get; private set; }
+        public AttributionInfo? FirstTouch { get; private set; }
+        public AttributionInfo? LastTouch { get; private set; }
 
         public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, BookingAuthor author, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord? consent = null, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? lastTouch = null, string? studentNote = null, FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? attendanceMode = null)
         {
             BookCalled = true;
             LastActorId = actorId;
             LastSlotId = slotId;
+            FirstTouch = attribution;
+            LastTouch = lastTouch;
             return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto(
                 BookingId, actorId.Value, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
         }

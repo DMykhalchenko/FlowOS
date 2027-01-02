@@ -2627,6 +2627,27 @@ html.flow-reconnecting::after {
     }
 }
 
+/* #14115 (boards EventQuick, EventCreated and their desk ones) — the one-screen class and what follows «Створити»: the serif heading 24/600 on a phone with no line above it, 32/600 in the wide frame with «name · Нове заняття» over it; the form column is 560 px and the live card stands 380 px wide at the right edge with its own plate. */
+.flow-create-view:has(.eqf, .ecr) .flow-create-title { font-size: 24px; font-weight: 600; line-height: 1.1; }
+
+@container wizhost (max-width: 1163.98px) {
+    .flow-create-view:has(.eqf, .ecr) .flow-create-eyebrow { display: none; }
+}
+
+@container wizhost (min-width: 1164px) {
+    .flow-create-view--summary:has(.eqf, .ecr):not(.wiz) { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 40px; }
+    .flow-create-view--summary:has(.eqf, .ecr):not(.wiz) .flow-create-title { font-size: 32px; }
+
+    .flow-create-view--summary:has(.eqf, .ecr):not(.wiz) :is(.flow-create-titlerow, .flow-create-form, .fpa) { max-width: 560px; }
+
+    .flow-create-view--summary:has(.eqf, .ecr):not(.wiz) > .flow-create-summary {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+}
+
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
