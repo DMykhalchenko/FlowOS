@@ -72,6 +72,11 @@
     outline-offset: var(--focus-ring-inset);
 }
 
+/* Nothing more to show: the head of the group is not a key. */
+.ms-grp--whole {
+    cursor: default;
+}
+
 .ms-nm {
     flex: 1 1 auto;
     min-width: 0;

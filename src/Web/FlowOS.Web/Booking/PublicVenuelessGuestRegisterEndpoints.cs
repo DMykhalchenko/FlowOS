@@ -152,7 +152,8 @@ public static class PublicVenuelessGuestRegisterEndpoints
             var bookerIsInstructor = await isSlotInstructor.HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken);
             // DEC-281 / #7558 — the sheet shows the consent line, so the booking records the editions in force.
             var booking = await booker.BookWithConsentAsync(slot, actorId, BookingAuthor.Person, bookerIsInstructor,
-                await consentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, clock.GetUtcNow(), cancellationToken), cancellationToken);
+                await consentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, clock.GetUtcNow(), cancellationToken),
+                AttributionCookie.Resolve(ctx), AttributionCookie.ResolveLast(ctx), cancellationToken);
 
             // D28, DEC-457: the teacher is followed only when the switch was on (left on is believed only where it starts on), and never the person's own self.
             if (NewsSwitch.BasisOf(request.FollowTeacher) is { } news && (news == MarketingConsentBasis.TurnedOn || NewsSwitchDefault.ForRequest(ctx.Request)))

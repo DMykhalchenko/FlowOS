@@ -25,4 +25,8 @@ public static class DockRoles
 
     // #13924 (boards MyPlanLevels, DeskMyPlanLevels) — «Готово» of a sheet that closes it: a key on the phone; from 768 px the panel's ✕ does the same, so the foot does not draw it (FlowPanelActions).
     public const string Done = "done";
+
+    // #14115 — the keys of the story picture. A phone opens the share sheet only inside the press, so story-card.js hears the key itself and the circuit collects the answer.
+    public const string StorySave = "story-save";
+    public const string StoryShare = "story-share";
 }

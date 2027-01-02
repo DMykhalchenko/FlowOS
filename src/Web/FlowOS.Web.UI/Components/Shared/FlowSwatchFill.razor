@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The fill of a swatch: a plain colour, or the 160° gradient of a ready background (#14115). Drawn as SVG because an inline style is refused by the CSP (#602). *@
+<svg class="fsw-fill" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+    @if (Stops.Count > 1)
+    {
+        <defs>
+            <linearGradient id="@_id" x1="0.33" y1="0.03" x2="0.67" y2="0.97">
+                @foreach (var stop in Stops)
+                {
+                    <stop offset="@stop.At.ToString(System.Globalization.CultureInfo.InvariantCulture)" stop-color="@stop.Colour" />
+                }
+            </linearGradient>
+        </defs>
+    }
+    <circle cx="22" cy="22" r="22" fill="@(Stops.Count > 1 ? $"url(#{_id})" : Stops[0].Colour)" />
+</svg>
+
+@code {
+    private readonly string _id = $"fsw-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public IReadOnlyList<(double At, string Colour)> Stops { get; set; } = [];
+}

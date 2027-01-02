@@ -106,6 +106,9 @@ public interface IEventFeedItem : IFeedItem
     // (FeedEventItemDto) populate it.
     bool LeaderReplaced => false;
 
+    // #14125 — a row that is a PERSON, not a class: the slug of their public page, empty when they have none. Null = the row is not a person.
+    string? PersonSlug => null;
+
     // DEC-255 D21-S1 (#7432, board ActualSubst) — the class still looks for a replacement for a leader who cannot come: the row says «шукаємо заміну» in terracotta where the leader's name
     // stood. Only the host's feed populates it.
     bool SeekingReplacement => false;

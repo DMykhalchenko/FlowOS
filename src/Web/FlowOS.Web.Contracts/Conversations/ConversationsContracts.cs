@@ -30,7 +30,8 @@ public sealed record ConversationRow(
     int UnreadCount,
     bool IsReadOnly,
     ConversationLastMessage? Last,
-    string? CounterpartAvatarRef = null);
+    string? CounterpartAvatarRef = null,
+    bool IsBlockedByMe = false);
 
 public sealed record ConversationMessage(
     Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
@@ -93,6 +94,10 @@ public interface IConversationsClient
 
     Task<ConversationsResult<bool>> MarkReadAsync(
         Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken);
+
+    // #14135: the reader (or the space they act for) stops the other side's messages, or lets them in again. The other side is never told: a send of theirs is refused as not delivered.
+    Task<ConversationsResult<bool>> SetBlockedAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken);
 
     // #7450 slice 3 — «Написати» from a card: what the screen needs to start a conversation that may not exist yet. `actingForSpaceId` is only
     // a HINT from the URL: a space the reader is not an owner or administrator of, a counterpart who is the reader, and a pair with no basis

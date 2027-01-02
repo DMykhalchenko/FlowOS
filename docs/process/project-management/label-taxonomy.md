@@ -102,5 +102,5 @@ Orthogonal to domain — an issue may carry these alongside any other family.
 
 ## See also
 
-- `release-windows.md` — the hotfix-lane criteria and the bug-vs-feature prioritization read these
+- `release-windows.md` — the hotfix-lane criteria and «bugs before features» read these
   families (`type:*`, `priority:*`, `severity:*`, `risk:security`, `risk:tenant-isolation`).

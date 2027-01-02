@@ -130,9 +130,9 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
     // #3741 — the newest attempt, mirroring the EF ordering (RequestedAt descending) rather than store order,
     // so a test that depends on WHICH attempt comes back agrees with production.
     public Task<MembershipPurchase?> FindLatestForPlanAsync(
-        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, CancellationToken ct)
+        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, bool gift, CancellationToken ct)
         => Task.FromResult(_store
-            .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId)
+            .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId && p.IsGift == gift)
             .OrderByDescending(p => p.RequestedAt)
             .FirstOrDefault());
     public Task<IReadOnlyList<MembershipPurchase>> FindAllByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
@@ -701,10 +701,27 @@ public sealed class MembershipApplicationTests
         var purchases = new FakeMembershipPurchaseRepository();
 
         var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
-            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, MembershipPlanId.New()),
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, MembershipPlanId.New(), Gift: false),
             CancellationToken.None);
 
         Assert.Null(dto);
+    }
+
+    // #14120 — a gift is bought under the buyer's own card of a client and must not answer for their purchase, nor the other way round.
+    [Fact]
+    public async Task GetLatestPurchaseForPlan_OwnAndGift_AreAskedApart()
+    {
+        var purchases = new FakeMembershipPurchaseRepository();
+        var plan = ActivePlan();
+        plan.SetGiftOffer(6, Now);
+        var own = MembershipPurchase.Request(plan, Client, Now.AddDays(-2));
+        var gift = MembershipPurchase.RequestGift(plan, Client, PlatformActorId.New(), "Оля", wish: null, Now);
+        await purchases.AddAsync(own, CancellationToken.None);
+        await purchases.AddAsync(gift, CancellationToken.None);
+        var handler = new GetLatestMembershipPurchaseForPlanQueryHandler(purchases);
+
+        Assert.Equal(own.Id.Value, (await handler.HandleAsync(new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id, Gift: false), CancellationToken.None))!.Id);
+        Assert.Equal(gift.Id.Value, (await handler.HandleAsync(new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id, Gift: true), CancellationToken.None))!.Id);
     }
 
     [Fact]
@@ -725,7 +742,7 @@ public sealed class MembershipApplicationTests
         await purchases.AddAsync(newer, CancellationToken.None);
 
         var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
-            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id), CancellationToken.None);
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id, Gift: false), CancellationToken.None);
 
         Assert.NotNull(dto);
         Assert.Equal(newer.Id.Value, dto!.Id);
@@ -743,7 +760,7 @@ public sealed class MembershipApplicationTests
         await purchases.AddAsync(MembershipPurchase.Request(otherPlan, Client, Now), CancellationToken.None);
 
         var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
-            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id), CancellationToken.None);
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id, Gift: false), CancellationToken.None);
 
         Assert.Null(dto);
     }
@@ -759,7 +776,7 @@ public sealed class MembershipApplicationTests
             MembershipPurchase.Request(plan, MembershipClientId.New(), Now), CancellationToken.None);
 
         var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
-            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id), CancellationToken.None);
+            new GetLatestMembershipPurchaseForPlanQuery(Tenant, Client, plan.Id, Gift: false), CancellationToken.None);
 
         Assert.Null(dto);
     }
@@ -774,7 +791,7 @@ public sealed class MembershipApplicationTests
         await purchases.AddAsync(MembershipPurchase.Request(plan, Client, Now), CancellationToken.None);
 
         var dto = await new GetLatestMembershipPurchaseForPlanQueryHandler(purchases).HandleAsync(
-            new GetLatestMembershipPurchaseForPlanQuery(TenantId.New(), Client, plan.Id), CancellationToken.None);
+            new GetLatestMembershipPurchaseForPlanQuery(TenantId.New(), Client, plan.Id, Gift: false), CancellationToken.None);
 
         Assert.Null(dto);
     }

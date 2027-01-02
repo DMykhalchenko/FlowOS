@@ -41,7 +41,9 @@ public sealed record DockKey(
     bool TakeLabel = false,
     // #12415 (boards RefundUnconfirmedTerminalNoAmount and its desk one) — a lone key that stays in the first cell instead of the middle one (D52-K20): its neighbour is absent
     // in this state only, and the key keeps its place from the state that has both (D52-K19).
-    bool KeepsFirstCell = false)
+    bool KeepsFirstCell = false,
+    // #14115 (board EventStory) — what stands in the circle when it is not a glyph of the icon set: «Аа» in the face of the text, the background that is on. IconName is then not drawn.
+    RenderFragment? Glyph = null)
 {
     // #2491 — the detail-sheet family's exit key (component-canon §6b): every member is entered via a
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to

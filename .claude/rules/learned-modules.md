@@ -13,6 +13,9 @@ Loaded with module code and the composition root. Same entry contract as `learne
 
 ## Entries
 
+### A choice added to a booking door is lost on the route that drops the argument
+- **Symptom / check:** a hybrid class with no studio was booked in the hall though «Online» was pressed (#14100, found in review): `EventDetailClient.RegisterAsync` has three routes (studio, actor in a hall, no space) and one did not pass `attendanceMode`, which the booking then defaulted. Follow a new parameter down EVERY branch, and book the no-studio class in the test. · 2027-01-02 · Tesseract
+
 ### `dotnet ef` without the web startup project cannot create four contexts, and `-c '*'` lists none
 - **Cause / check:** `migrations list -c '*'` answers «No DbContext named '*'»; a module project alone answers «Unable to create» for contexts with no design-time factory (Gamification, measured on net10 and net11). Loop `dbcontext list` then `migrations list -c <name>` per project with `--startup-project src/Web/FlowOS.Web` (#11857).
 - 2026-12-23 · Brushka

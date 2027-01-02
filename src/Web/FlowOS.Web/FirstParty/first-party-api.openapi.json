@@ -19,7 +19,7 @@
         ],
         "responses": {
           "302": {
-            "description": "Redirect to the registered redirect_uri with code and state."
+            "description": "Redirect to the registered redirect_uri with code and state, or to the sign-in page when nobody is signed in or prompt=login."
           },
           "400": {
             "description": "Refused; never redirected.",
@@ -89,6 +89,18 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "prompt",
+            "in": "query",
+            "required": false,
+            "description": "login: end the session of this browser and ask who is signing in.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "login"
+              ]
             }
           }
         ]
@@ -528,6 +540,117 @@
             }
           }
         }
+      }
+    },
+    "/api/me/settings/photo": {
+      "put": {
+        "summary": "The caller's photo: the body is the file, up to 10 MB.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo that stands, and why the sent one was refused when it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Takes the caller's photo away.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "No photo, or the one that stands and why it stayed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ]
       }
     },
     "/api/me/settings/notices": {
@@ -5639,6 +5762,132 @@
         }
       }
     },
+    "/api/me/conversations/{id}/block": {
+      "put": {
+        "summary": "The other side's messages stop arriving. Bookings and the notices about them stay, and the other side learns only that a message of theirs is not delivered (409 conversations.not_delivered). Safe to repeat.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Blocked."
+          },
+          "404": {
+            "description": "not_found: no such conversation of the caller. One of others answers the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conversations.support_cannot_be_blocked: «Підтримка FlowOS» is nobody's to block.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "The other side may write again. Safe to repeat.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "204": {
+            "description": "Unblocked."
+          },
+          "404": {
+            "description": "not_found: no such conversation of the caller. One of others answers the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/people/{personId}/conversation": {
       "get": {
         "summary": "The caller's conversation with a person, when there is one, and the name to write to.",
@@ -7752,6 +8001,288 @@
         ]
       }
     },
+    "/api/me/classes/{slotId}/family": {
+      "get": {
+        "summary": "Who of the person's own shared membership can be booked on the class (DEC-451). No such membership is 404.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "The family.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Family"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The caller owns no membership with a child that can pay for this class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Books the named children of the caller's membership. One person who is not of it refuses the whole request; a child already booked, or a class that is full, is not counted.",
+        "tags": [
+          "first-party"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "children"
+                ],
+                "properties": {
+                  "children": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many were booked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "booked"
+                  ],
+                  "properties": {
+                    "booked": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: no list, an empty one, or one longer than a family.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No family for the class, or an id that is not one of its children.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/classes/{slotId}/family/{bookingId}": {
+      "delete": {
+        "summary": "Cancels a child's booking of the class.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "refund_kept"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "cancelled"
+                      ]
+                    },
+                    "refund_kept": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "cancel_failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking is not one of the caller's children's on this class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "class_started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/me/classes/{slotId}/queue": {
       "post": {
         "summary": "Join the queue of a full class. Joined already is the same answer, and no second entry is made.",
@@ -8152,6 +8683,90 @@
           },
           "409": {
             "description": "The plan is not sold, or not this way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, an expired or revoked one, or a stamp that changed. WWW-Authenticate: Bearer error=\"invalid_token\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The person's limit (120 a minute, burst 30) or the address's. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "firstPartyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/studios/{slug}/plans/{planId}/card": {
+      "post": {
+        "summary": "Opens the payment of the plan by card and answers the provider's page. An unfinished payment is continued, never begun beside.",
+        "tags": [
+          "first-party"
+        ],
+        "responses": {
+          "200": {
+            "description": "payUrl: where the card is taken; null when the money has landed already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such studio, or it has no such plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The plan is not sold, not this way, or its payment cannot be opened now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10377,6 +10992,67 @@
       }
     },
     "schemas": {
+      "Family": {
+        "type": "object",
+        "required": [
+          "planName",
+          "visits",
+          "total",
+          "unlimited",
+          "ownDrawsHere",
+          "children",
+          "canBook"
+        ],
+        "properties": {
+          "planName": {
+            "type": "string"
+          },
+          "visits": {
+            "type": "integer",
+            "description": "Left after the classes already booked on the membership."
+          },
+          "total": {
+            "type": "integer"
+          },
+          "unlimited": {
+            "type": "boolean"
+          },
+          "ownDrawsHere": {
+            "type": "boolean",
+            "description": "The owner's own booking of this class draws on this membership."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "clientId",
+                "name"
+              ],
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "bookingId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "canBook": {
+            "type": "boolean",
+            "description": "The class still takes bookings."
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "properties": {
@@ -10778,6 +11454,37 @@
           },
           "canMove": {
             "type": "boolean"
+          },
+          "seriesDates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The dates of the class's series that still have a place. Null when there is no other date.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "freePlaces": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null for a class with no capacity limit."
+                }
+              }
+            }
           }
         }
       },
@@ -10812,12 +11519,11 @@
             "enum": [
               "None",
               "Book",
-              "BookOnWeb",
               "Queue",
               "Waiting",
               "TakeSeat"
             ],
-            "description": "Book and TakeSeat: POST /api/me/bookings takes the seat. Queue: POST /api/me/classes/{slotId}/queue. BookOnWeb: the choice is made at /me/event/{slotId} on the web."
+            "description": "Book and TakeSeat: POST /api/me/bookings takes the seat. Queue: POST /api/me/classes/{slotId}/queue."
           },
           "isCancelled": {
             "type": "boolean"
@@ -11031,6 +11737,37 @@
               "expiresAtUtc": {
                 "type": "string",
                 "format": "date-time"
+              }
+            }
+          },
+          "seriesDates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The dates of the class's series that still have a place. Null when there is no other date.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endUtc": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "freePlaces": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null for a class with no capacity limit."
+                }
               }
             }
           }
@@ -11983,6 +12720,10 @@
           "isReadOnly": {
             "type": "boolean"
           },
+          "isBlockedByMe": {
+            "type": "boolean",
+            "description": "The caller blocked the other side: its messages do not arrive and the row counts nothing."
+          },
           "last": {
             "oneOf": [
               {
@@ -12447,6 +13188,26 @@
         "properties": {
           "value": {
             "type": "string"
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words for the person, in the language of Accept-Language."
+          }
+        }
+      },
+      "PhotoSaved": {
+        "type": "object",
+        "description": "FlowOS.Web.Contracts PhotoSaved.",
+        "properties": {
+          "photoSrc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A path of this host."
           },
           "refusal": {
             "type": [
@@ -13038,6 +13799,13 @@
           },
           "hasTime": {
             "type": "boolean"
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The page of the row itself; none for a row that is worked with in its cell only."
           }
         }
       },

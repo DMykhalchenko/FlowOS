@@ -16,7 +16,7 @@
 
 ## Purpose
 
-After each weekly release window (`docs/process/project-management/release-windows.md`) a person should be able
+After each week of releases (`docs/process/project-management/release-windows.md`) a person should be able
 to learn **what changed for them**, in plain sentences, without reading an engineering feed. This page lists the
 published changelog entries (`docs/process/project-management/changelog.md`), newest window first, filterable by
 who the change matters to. It is the destination of the in-app release notification (#6976).

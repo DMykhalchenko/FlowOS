@@ -21,6 +21,7 @@
 @inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> PlaceWords
 @inject ILogger<OpenClass> Logger
 @implements IDisposable
+@implements IFamilyView
 
 @if (_failed)
 {
@@ -33,6 +34,10 @@ else if (_loading)
 else if (_open is not { } class_)
 {
     <p class="oc-none" role="status" data-testid="class-none">@Localizer["Detail.EventNotFound"]</p>
+}
+else if (_datesOpen && SeriesDates is { } dates)
+{
+    <SeriesDatesList Title="@class_.Title" Dates="dates" OnOpen="OpenDateAsync" />
 }
 else if (class_ is { Action: OpenClassAction.Waiting, Queue: { } queue } && !_leaving)
 {
@@ -57,9 +62,13 @@ else
 {
     var closed = OpenClassText.ClosedEyebrow(class_, StudioTime, Localizer, Clock.GetUtcNow());
     var booking = class_.Action == OpenClassAction.Book;
+    // Only a child is on the class: the head says so, and the owner's own «Записатися» stands in the list (board EventStudentChildBooked).
+    var childOnly = closed is null && Family?.ChildBooked == true;
     <EventStudentView Title="@class_.Title" Disciplines="@class_.Disciplines" StartUtc="@class_.StartUtc" EndUtc="@class_.EndUtc"
                       ReadOnly="@(closed is not null)" StateIsCancelled="@class_.IsCancelled"
-                      StateEyebrow="@(closed ?? (class_.Action == OpenClassAction.Waiting && !_leaving ? Localizer["EventQueue.Eyebrow"].Value : null))"
+                      IsBooked="childOnly" StateIsBooked="childOnly"
+                      StateEyebrow="@(closed ?? (childOnly ? Family!.ChildEyebrow(class_.StartUtc, class_.EndUtc) : class_.Action == OpenClassAction.Waiting && !_leaving ? Localizer["EventQueue.Eyebrow"].Value : null))"
+                      Family="@(closed is null ? Family?.List(ownBooked: false, class_.StartUtc, class_.Action != OpenClassAction.Book, HallFull(class_)) : null)"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" IsOnline="@class_.IsOnline" IsHybrid="@class_.IsHybrid"
                       Individual="@(class_.IsIndividual && closed is null)" SeatTaken="@(class_.IsIndividual && class_.Capacity > 0 && class_.Booked >= class_.Capacity)"
                       Address="@class_.Address" RouteHref="@(class_.IsOnline ? null : StudioDirections.BuildAddressUrl(class_.RoutableAddress))" Conditions="@class_.Conditions"
@@ -72,6 +81,7 @@ else
                       CancelLine="@OpenClassText.CancelLine(class_, StudioTime, Localizer)"
                       ContactLine="@(booking ? OpenClassText.PhoneLine(class_, Localizer) : null)" ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
                       OnContactChange="@(() => OnWeb.InvokeAsync("/settings?active=security"))"
+                      SeriesLinkLabel="@(SeriesDates is null ? null : Localizer["Detail.SeriesAllDates"].Value)" OnSeriesDates="OpenSeriesDates"
                       Notice="@_notice" NoticeSequence="_noticeSequence">
         <AttendanceChoice>
             @if (class_.IsHybrid && booking)
@@ -105,8 +115,16 @@ else
     /// <summary>The person goes on at this address of the web product.</summary>
     [Parameter] public EventCallback<string> OnWeb { get; set; }
 
+    /// <summary>Another date of the class's series was chosen («Усі дати»): the host shows that class instead. Unset = the link is not drawn.</summary>
+    [Parameter] public EventCallback<Guid> OnDate { get; set; }
+
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
+
+    /// <summary>The children of a shared membership on this class, held by the sheet around this one.</summary>
+    [CascadingParameter] private FamilyOfClass? Family { get; set; }
+
+    private bool _covered;
 
     private readonly CancellationTokenSource _gone = new();
     private Guid _shown;
@@ -119,6 +137,28 @@ else
     private int _noticeSequence;
     private int? _dock;
 
+    public FamilyViewFacts? FamilyFacts => _open is { } o ? new(o.Title, o.StartUtc, o.SpaceName, o.FreeCancelUntilUtc, OwnBooked: false) : null;
+
+    public Task BookSelfAsync() => RegisterAsync();
+
+    public Task ChildrenChangedAsync() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void FamilyRead()
+    {
+        EnterDock();
+        StateHasChanged();
+    }
+
+    public void Cover(bool covered)
+    {
+        _covered = covered;
+        EnterDock();
+    }
+
     // «Вийти з черги» was pressed and its toast still gives the place back.
     private bool _leaving;
 
@@ -128,8 +168,31 @@ else
 
     private IDeviceReturn? _device;
 
+    private bool _datesOpen;
+
+    private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow>? SeriesDates => OnDate.HasDelegate ? _open?.SeriesDates : null;
+
+    private bool DatesShown => _datesOpen && SeriesDates is not null;
+
+    // The dates stand with no key of the class under them (board DetailSeriesDates).
+    private void OpenSeriesDates()
+    {
+        _datesOpen = true;
+        LeaveDock();
+    }
+
+    private async Task OpenDateAsync(Guid slot)
+    {
+        _datesOpen = false;
+        if (slot == SlotId)
+            EnterDock();
+        else
+            await OnDate.InvokeAsync(slot);
+    }
+
     protected override void OnInitialized()
     {
+        Family?.Attach(this);
         _device = Services.GetService<IDeviceReturn>();
         if (_device is { } device)
             device.InFront += ReadAgain;
@@ -200,6 +263,7 @@ else
         var asked = SlotId;
         _failed = false;
         _loading = true;
+        _datesOpen = false;
         LeaveDock();
         try
         {
@@ -230,22 +294,24 @@ else
     // The hall is the choice while it has a seat; a full hall leaves only online, as on the web.
     private bool Online(OpenClassDto open) => _online || HallSeatsLeft(open) == 0;
 
+    // A hybrid class with a full hall still takes the person online, and no child: a child comes to the hall (#14109).
+    private bool HallFull(OpenClassDto open) => open.IsHybrid && HallSeatsLeft(open) == 0;
+
     private void EnterDock()
     {
         LeaveDock();
-        if (_open is not { } open)
+        // With a child on the class the key of the sheet is gone: «Записатися» stands in the list.
+        if (_covered || DatesShown || _open is not { } open || (open.Action == OpenClassAction.Book && Family?.ChildBooked == true))
             return;
 
         DockKey[] keys = open.Action switch
         {
             OpenClassAction.Book => [new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy)],
-            OpenClassAction.BookOnWeb => [new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, GoToWebAsync), DockKeyKind.Primary)],
             OpenClassAction.Queue => [new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, JoinQueueAsync), DockKeyKind.Primary, Enabled: !_busy)],
             OpenClassAction.Waiting when !_leaving => [new DockKey(Localizer["Detail.LeaveQueue"].Value, "close", EventCallback.Factory.Create(this, LeaveQueue))],
             OpenClassAction.TakeSeat =>
             [
                 new DockKey(Localizer["Detail.TakeSeat.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy),
-                // The hall or online is still asked on the web.
                 new DockKey(Localizer["Detail.TakeSeat.Take"].Value, "check", EventCallback.Factory.Create(this, BookAsync),
                     DockKeyKind.Primary, Enabled: !_busy),
             ],
@@ -268,9 +334,17 @@ else
         _dock = null;
     }
 
-    private Task GoToWebAsync() => OnWeb.InvokeAsync($"/me/event/{SlotId}");
-
+    // A membership with a child asks who is booked first.
     private async Task BookAsync()
+    {
+        // With the hall full there is nobody to ask about: the press books the person, online.
+        if (_busy || (Family is not null && !(_open is { } open && HallFull(open)) && await Family.AskWhoAsync()))
+            return;
+
+        await RegisterAsync();
+    }
+
+    private async Task RegisterAsync()
     {
         if (_busy || _open is not { } open)
             return;
@@ -453,6 +527,7 @@ else
             device.InFront -= ReadAgain;
         _gone.Cancel();
         _gone.Dispose();
+        Family?.Detach(this);
         LeaveDock();
     }
 }

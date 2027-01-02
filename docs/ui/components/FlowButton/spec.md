@@ -17,6 +17,7 @@ Native washi `<button>` (#839) — a plain button we fully own (no Radzen wrappe
 |---|---|---|---|
 | `Text` | `string` | `""` | Label. Empty ⇒ icon-only. |
 | `Icon` | `string?` | `null` | `FlowIcon` name; renders leading icon. |
+| `AriaExpanded` | `bool?` | `null` | `aria-expanded` of a button that opens a part of the page (#14115). |
 | `Disabled` | `bool` | `false` | Disables the native button. |
 | `ButtonType` | `ButtonType` | `Button` | `Button` / `Submit` / `Reset` → native `type`. |
 | `Style` | `FlowButtonStyle` | `Primary` | `Primary` / `Secondary` / `Ghost` / `Destructive`. |
@@ -24,7 +25,7 @@ Native washi `<button>` (#839) — a plain button we fully own (no Radzen wrappe
 | `Click` | `EventCallback<MouseEventArgs>` | — | Click handler. |
 | `Class` | `string?` | `null` | Extra CSS appended to the computed class. |
 
-No slots (`ChildContent` not used — label is `Text`).
+`ChildContent` (#14115) — what stands inside instead of an icon and a label: a row that opens a surface, with a picture and two lines (`EventCreated` → «Картинка для сторіс»). Everything else uses `Text`.
 
 ## Variants
 

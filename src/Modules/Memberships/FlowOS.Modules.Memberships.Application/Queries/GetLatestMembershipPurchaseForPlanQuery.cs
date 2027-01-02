@@ -21,13 +21,17 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 /// things; a query that pre-filtered to <c>Requested</c> would silently hide a just-completed purchase from
 /// the acquired reading that is supposed to report it.</para>
 ///
+/// <para><b>Own and gift are asked apart (#14120).</b> A gift is bought under the buyer's card of a client, and one
+/// answer for both let a newer gift hide the buyer's own purchase, which the screen then offered again.</para>
+///
 /// <para>Returns <c>null</c> for "no attempt at this plan", which is an ANSWER and not a failure: it means
 /// this is a first purchase, and the page shows the buy key.</para>
 /// </summary>
 public sealed record GetLatestMembershipPurchaseForPlanQuery(
     TenantId TenantId,
     MembershipClientId ClientId,
-    MembershipPlanId PlanId);
+    MembershipPlanId PlanId,
+    bool Gift);
 
 public sealed class GetLatestMembershipPurchaseForPlanQueryHandler
 {
@@ -40,7 +44,7 @@ public sealed class GetLatestMembershipPurchaseForPlanQueryHandler
         GetLatestMembershipPurchaseForPlanQuery query, CancellationToken cancellationToken)
     {
         var purchase = await _repository
-            .FindLatestForPlanAsync(query.TenantId, query.ClientId, query.PlanId, cancellationToken)
+            .FindLatestForPlanAsync(query.TenantId, query.ClientId, query.PlanId, query.Gift, cancellationToken)
             .ConfigureAwait(false);
 
         return purchase is null ? null : MembershipPurchaseDto.From(purchase);

@@ -348,6 +348,32 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
         await _edges.Received(blocked ? 0 : 1).AddFollowAsync(Arg.Is<FollowEdge>(e => e.FollowedId == slot.Owner.Id && !e.LeftOn), Arg.Any<CancellationToken>());
     }
 
+    // #14115 — a guest who came by a marked link: the booking, not only the new account, says which one. The cookie is the one attribution.js writes.
+    [Theory]
+    [InlineData("link", "+380671237021")]
+    [InlineData("instagram", "+380671237022")]
+    [InlineData("story", "+380671237023")]
+    public async Task AGuestWhoCameByAMarkedLink_IsBookedWithItsMark(string mark, string phone)
+    {
+        var key = AccountPhoneKey.Create(phone);
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(ABookableVenuelessSlot());
+        _bookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<SlotId>(), Arg.Any<Func<CancellationToken, Task<VenuelessBookingDto>>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<Func<CancellationToken, Task<VenuelessBookingDto>>>()(CancellationToken.None));
+        await SeedPhoneKeyedAccountAsync(key);
+        using var client = NewClient();
+        client.DefaultRequestHeaders.Add("Cookie", "flowos-attribution=" + Uri.EscapeDataString(
+            System.Text.Json.JsonSerializer.Serialize(new { utmSource = mark, utmMedium = "flowos", last = new { utmSource = mark, utmMedium = "flowos" } })));
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: string.Empty, code);
+
+        Assert.Contains("booked=", response.Headers.Location!.OriginalString);
+        var stored = Assert.Single(_bookings.ReceivedCalls().SelectMany(c => c.GetArguments()).OfType<FlowOS.Modules.Booking.Domain.Entities.Booking>().Distinct());
+        Assert.Equal(mark, stored.Attribution?.UtmSource);
+        Assert.Equal(mark, stored.LastTouch?.UtmSource);
+    }
+
     // A class led by a practitioner with no studio, far enough ahead to be bookable whatever the clock reads (Create refuses a start in the past).
     private static ScheduleSlot ABookableVenuelessSlot()
     {

@@ -201,6 +201,31 @@ public sealed class ConversationsClient : IConversationsClient
         }
     }
 
+    public async Task<ConversationsResult<bool>> SetBlockedAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, bool blocked, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        var conversation = await FindAsync(sp, actor, as_, conversationId, cancellationToken).ConfigureAwait(false);
+        if (conversation is null)
+            return ConversationsResult<bool>.NotFound();
+
+        try
+        {
+            await sp.GetRequiredService<SetConversationBlockHandler>()
+                .HandleAsync(new SetConversationBlockCommand(actor, as_, conversation.Id, blocked), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversationsResult<bool>.Success(true);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return ConversationsResult<bool>.Refused(ex.Message);
+        }
+    }
+
     public async Task<ConversationsResult<NewConversationView>> PrepareNewAsync(
         Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken)
     {
@@ -498,7 +523,7 @@ public sealed class ConversationsClient : IConversationsClient
         }
 
         return await BuildRowAsync(
-            sp, names, acting, summary.Id, summary.Counterpart, summary.LastMessageAt, summary.UnreadCount, summary.IsReadOnly, last, cancellationToken)
+            sp, names, acting, summary.Id, summary.Counterpart, summary.LastMessageAt, summary.UnreadCount, summary.IsReadOnly, last, summary.IsBlockedByReader, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -508,13 +533,13 @@ public sealed class ConversationsClient : IConversationsClient
     {
         var counterpart = conversation.PartyA == acting ? conversation.PartyB : conversation.PartyA;
         return await BuildRowAsync(
-            sp, names, acting, conversation.Id, counterpart, conversation.LastMessageAt, 0, conversation.IsReadOnly, null, cancellationToken)
+            sp, names, acting, conversation.Id, counterpart, conversation.LastMessageAt, 0, conversation.IsReadOnly, null, conversation.IsBlockedBy(acting), cancellationToken)
             .ConfigureAwait(false);
     }
 
     private static async Task<ConversationRow> BuildRowAsync(
         IServiceProvider sp, NameBook names, ConversationParty acting, ConversationId id, ConversationParty counterpart,
-        DateTimeOffset? lastAt, int unread, bool readOnly, ConversationLastMessage? last, CancellationToken cancellationToken)
+        DateTimeOffset? lastAt, int unread, bool readOnly, ConversationLastMessage? last, bool blockedByReader, CancellationToken cancellationToken)
     {
         var kind = counterpart.IsPlatform ? ConversationCounterpartKind.Platform
             : counterpart.IsSpace ? ConversationCounterpartKind.Space : ConversationCounterpartKind.Person;
@@ -549,7 +574,8 @@ public sealed class ConversationsClient : IConversationsClient
             acting.IsSpace ? acting.Id : null,
             acting.IsSpace ? await names.SpaceAsync(new TenantId(acting.Id)).ConfigureAwait(false) : null,
             lastAt, unread, readOnly, last,
-            await names.FaceAsync(counterpart).ConfigureAwait(false));
+            await names.FaceAsync(counterpart).ConfigureAwait(false),
+            blockedByReader);
     }
 
     // The token is the (SentAt, Id) cursor of the oldest message shown, opaque to the page.

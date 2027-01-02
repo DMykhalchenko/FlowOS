@@ -204,7 +204,7 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 
 > **D43 (DEC-340…DEC-343, owner 2026-10-13) — entry points.**
 > - **«Поділитися й вбудувати»** in the page settings: the link, the QR and the A5 poster (a print page) on every plan, the button on a site is Pro; the QR is the library already in the solution (DEC-340).
-> - **The mark of the entry point** is `utm_source` = `qr` · `button` · `widget` · `maps` · `tg` · `link` + `utm_medium=flowos`; the owner's own UTM wins; `AttributionInfo` is unchanged (DEC-341).
+> - **The mark of the entry point** is `utm_source` = `qr` · `button` · `widget` · `maps` · `tg` · `link` · `story` + `utm_medium=flowos`; the owner's own UTM wins; `AttributionInfo` is unchanged (DEC-341).
 > - **The button** is the current loader mode with `hall` / `teacher` / `discipline` and a `variant`; the schedule by day is «незабаром»; #7606 then #7258 (DEC-342). **Maps:** the link with `utm_source=maps`, `LocalBusiness` on `/s`; **Viber** waits for #7230 (DEC-343).
 
 > **D44 (DEC-344…DEC-347, owner 2026-10-13) — how the redesign reaches the code.**

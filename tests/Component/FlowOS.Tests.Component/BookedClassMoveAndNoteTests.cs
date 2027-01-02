@@ -50,7 +50,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
     {
         _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns(booked);
         return Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.OnFailure, onFailure)
-            .Add(x => x.OnPay, () => { }).Add(x => x.OnMoved, EventCallback.Factory.Create<Guid>(this, _shown.Add)));
+            .Add(x => x.OnPay, (string _) => { }).Add(x => x.OnMoved, EventCallback.Factory.Create<Guid>(this, _shown.Add)));
     }
 
     private IReadOnlyList<DockKey> Keys() => Services.GetRequiredService<ShellDockState>().Current?.Keys ?? [];

@@ -28,9 +28,9 @@
             <Detail>
                 @if (Event is { } slot)
                 {
-                    <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMoved" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                    <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMoved" OnDate="ShowDate" OnPay="Browser.OpenPageAsync">
                         <NotBooked>
-                            <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                            <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnDate="ShowDate" OnWeb="Browser.OpenPageAsync" />
                         </NotBooked>
                     </BookedClass>
                 }
@@ -137,6 +137,9 @@
             Navigation.NavigateTo($"/calendar?event={slot}", replace: true);
         Reload();
     }
+
+    // Another date of the series takes the place of this class in the history, so closing it leads to the calendar.
+    private void ShowDate(Guid slot) => Navigation.NavigateTo($"/calendar?event={slot}", replace: true);
 
     // The question is answered, so the class takes its place in the history. Nothing is booked by itself.
     private void OpenOffered(NextClass next)

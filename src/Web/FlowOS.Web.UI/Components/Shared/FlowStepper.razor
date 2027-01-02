@@ -1,12 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The one stepper (D52-K7, board KeyStyleControls): «− N +» on two round raised keys of 40, the number flat
    between them. A key at the end of its range is unavailable, not hidden: a dashed edge and no shadow
-   (D52-K1). Replaces the per-page counters; the caller owns the value and the range. *@
+   (D52-K1). Replaces the per-page counters; the caller owns the value and the range.
+   #14115 — with OnTyped the number can also be typed: a group of 30 is one entry, not 29 presses. The caller decides what a typed value means and refuses it under the field (D45). *@
 <div class="flow-stepper" role="group" @attributes="AdditionalAttributes">
     <button type="button" class="flow-stepper__key" aria-label="@DecreaseLabel" disabled="@(!CanDecrease)" @onclick="OnDecrease">
         <FlowIcon Name="remove" Size="18" Decorative="true" />
     </button>
-    <span class="flow-stepper__value" name="@ValueName" aria-live="polite">@Value</span>
+    @if (OnTyped.HasDelegate)
+    {
+        <input class="flow-stepper__value flow-stepper__value--typed" type="number" inputmode="numeric" name="@ValueName" aria-label="@TypedLabel"
+               aria-invalid="@(Invalid ? "true" : null)" value="@Value" @onchange="@(e => OnTyped.InvokeAsync(e.Value?.ToString()))" />
+    }
+    else
+    {
+        <span class="flow-stepper__value" name="@ValueName" aria-live="polite">@Value</span>
+    }
     <button type="button" class="flow-stepper__key" aria-label="@IncreaseLabel" disabled="@(!CanIncrease)" @onclick="OnIncrease">
         <FlowIcon Name="plus" Size="18" Decorative="true" />
     </button>
@@ -28,6 +37,14 @@
     [Parameter] public EventCallback OnDecrease { get; set; }
 
     [Parameter] public EventCallback OnIncrease { get; set; }
+
+    // The number as it was typed, on commit. Not set: the number is text, and only the keys change it.
+    [Parameter] public EventCallback<string?> OnTyped { get; set; }
+
+    // The accessible name of the typed field.
+    [Parameter] public string? TypedLabel { get; set; }
+
+    [Parameter] public bool Invalid { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 }

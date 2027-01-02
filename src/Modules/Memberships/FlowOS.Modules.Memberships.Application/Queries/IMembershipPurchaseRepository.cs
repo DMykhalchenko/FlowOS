@@ -11,7 +11,8 @@ public interface IMembershipPurchaseRepository
     Task<MembershipPurchase?> FindAsync(MembershipPurchaseId id, TenantId tenantId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// #3741 — this client's most recent attempt at this plan, whatever its status.
+    /// #3741 — this client's most recent attempt at this plan, whatever its status. #14120 — their own and the ones
+    /// they began as gifts are two histories: <paramref name="gift"/> picks one, so a newer gift never hides a purchase.
     ///
     /// <para>The purchase page needs it on a COLD load, where it holds no purchase id: a client who left
     /// mid-checkout must be handed their existing checkout back rather than the buy key, and the only way
@@ -20,7 +21,7 @@ public interface IMembershipPurchaseRepository
     /// attempts at one plan, and the one that decides what the page shows is the newest.</para>
     /// </summary>
     Task<MembershipPurchase?> FindLatestForPlanAsync(
-        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, CancellationToken cancellationToken);
+        TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, bool gift, CancellationToken cancellationToken);
 
     /// <summary>
     /// #8314 (D52-M4) — what the membership was SOLD for: the price of the completed purchase that issued it, in kopecks; null when it was issued by the

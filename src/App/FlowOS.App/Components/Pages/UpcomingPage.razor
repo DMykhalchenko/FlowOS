@@ -27,9 +27,9 @@
         <Detail>
             @if (Event is { } slot)
             {
-                <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMovedAsync" OnPay="@(() => Browser.OpenPageAsync($"/me/event/{slot}"))">
+                <BookedClass @ref="_sheet" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnCancelled="CloseAndReloadAsync" OnMoved="ShowMovedAsync" OnDate="ShowDate" OnPay="Browser.OpenPageAsync">
                     <NotBooked>
-                        <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnWeb="Browser.OpenPageAsync" />
+                        <OpenClass @key="_returns" ActorId="actor" SlotId="slot" OnFailure="EndWhenSignedOut" OnBooked="ShowBookingAsync" OnDate="ShowDate" OnWeb="Browser.OpenPageAsync" />
                     </NotBooked>
                 </BookedClass>
             }
@@ -169,6 +169,9 @@
         if (_list is { } list)
             await list.ReloadAsync();
     }
+
+    // Another date of the series takes the place of this class in the history, so closing it leads to the list.
+    private void ShowDate(Guid slot) => Navigation.NavigateTo($"/me/feed?event={slot}", replace: true);
 
     // Paid, booked or queued on the web, or nothing at all: only the server knows.
     private void ReadAgain() => _ = InvokeAsync(async () =>

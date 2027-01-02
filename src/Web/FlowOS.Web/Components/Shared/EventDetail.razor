@@ -97,31 +97,7 @@
         @* #12147 layer 20 (boards DetailSeriesDates, DeskDetailSeriesDates; D52-X63q item 7) — the free dates of the series: N rows, then «Ще N» (D52-L0).
            No «Назад»: the sheet closes by swipe, scrim, Esc or system back (D52-E2). A row opens the sheet of that date. *@
         <PageTitle>@_model.Title</PageTitle>
-        <section class="ev-sdates" aria-label="@Localizer["Detail.SeriesAllDates"]">
-            <h2 class="ev-sdates-title">@Localizer["Detail.SeriesAllDates"]</h2>
-            <p class="ev-sdates-sub">@_model.Title</p>
-            <p class="ev-sdates-hint">@Localizer["Detail.SeriesDatesHint"]</p>
-            <div class="ev-sdates-list">
-                @foreach (var row in _seriesAllShown ? _seriesDates : _seriesDates.Take(SeriesDatesFirst))
-                {
-                    <a class="ev-sdate" href="@($"/me/event/{row.SlotId}")" data-testid="ev-series-date">
-                        <span class="ev-sdate-when">
-                            <span class="ev-sdate-day">@StudioTime.ToDisplay(row.StartUtc).ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
-                            <span class="ev-sdate-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(row.EndUtc).ToString("HH:mm")</span>
-                        </span>
-                        <span class="ev-sdate-free">@(row.FreePlaces is { } free ? string.Format(Localizer["Detail.SeriesFree"].Value, free) : Localizer["Detail.SeriesPlaces"].Value)</span>
-                        <FlowIcon Name="chevron-right" Size="16" />
-                    </a>
-                }
-                @if (!_seriesAllShown && _seriesDates.Count > SeriesDatesFirst)
-                {
-                    <button type="button" class="ev-sdate ev-sdate--more" name="series-more" @onclick="() => _seriesAllShown = true">
-                        <span class="ev-sdate-more">@string.Format(Localizer["Detail.SeriesMore"].Value, _seriesDates.Count - SeriesDatesFirst)</span>
-                        <FlowIcon Name="chevron-right" Size="16" />
-                    </button>
-                }
-            </div>
-        </section>
+        <SeriesDatesList Title="@_model.Title" Dates="_seriesDates" />
     }
     else if (SubstitutionStepShown)
     {
@@ -1517,10 +1493,8 @@
     // (Subst) draw it: the browser is asked once, when the entry is pressed.
     // #12147 layer 20 — the dates of this class's series with a place left. The class's own date is among them only for a viewer who has not booked it (#13700).
     // Behind Release.Relationships.Seek like the rest of the «Шукаю» path.
-    private const int SeriesDatesFirst = 5;
     private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> _seriesDates = [];
     private bool _seriesDatesOpen;
-    private bool _seriesAllShown;
 
     private bool HasOtherSeriesDate => _seriesDates.Any(d => d.SlotId != SlotId);
 
@@ -1528,11 +1502,7 @@
 
     private bool SeriesDatesShown => _seriesDatesOpen && HasOtherSeriesDate && _model is not null;
 
-    private void OpenSeriesDates()
-    {
-        _seriesAllShown = false;
-        _seriesDatesOpen = true;
-    }
+    private void OpenSeriesDates() => _seriesDatesOpen = true;
 
     private bool SubstitutionStepShown => _substitutionOpen && _substitutionStep && _canReplaceLeader && _actor is not null && _model is { TenantId: not null };
 
@@ -2444,18 +2414,22 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             case EventDetailIntent.AcceptPayment:
                 if ((_canEdit || OwnsRentedClass) && IntentBookingId is { } bookingId)
                     await OpenBookingPaymentAsync(bookingId);
+                // #14114 — the person's own booking: the app sends them here to pay it.
+                else if (IntentBookingId is not null && IntentBookingId == _myBookingId && OwesNow)
+                    OpenPayWay();
                 return;
         }
 
         if (_myBookingId is null)
             return;
 
-        var upcoming = _model.StartUtc > CancelClockUtc;
         if (Intent == EventDetailIntent.Cancel && CanCancelBooking)
             EnterStep(Step.Cancel);
-        else if (Intent == EventDetailIntent.Pay && upcoming && _paymentState is { OwesPayment: true })
+        else if (Intent == EventDetailIntent.Pay && OwesNow)
             OpenPayWay();
     }
+
+    private bool OwesNow => _model is { } m && m.StartUtc > CancelClockUtc && _paymentState is { OwesPayment: true };
 
     // The dock's own gate for «Відмітити»: the roster is for a class that has begun, not cancelled, whose occurrence is not sealed (#6494).
     private bool CanConductNow => _model is { } m && _canConduct && m.Status != "Cancelled" && CancelClockUtc >= m.StartUtc && !_occurrenceSealed;
@@ -5366,7 +5340,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
                 monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 // A booking paid online comes back to the class it booked, where its question stands (D52-X109 (4)).
-                returnUrl: _justBooked ? $"{baseUrl}/me/feed?event={SlotId}&{JustBookedMark}" : Nav.Uri,
+                returnUrl: _justBooked ? $"{baseUrl}/me/feed?event={SlotId}&{JustBookedMark}" : Nav.GetUriWithQueryParameter("pay", (string?)null),
                 provider,
                 CancellationToken.None);
         }

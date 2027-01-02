@@ -13,6 +13,10 @@ public interface IMySettingsClient
 
     Task<SettingSaved> SaveCityAsync(PlatformActorId actor, string city, CancellationToken cancellationToken);
 
+    Task<PhotoSaved> SavePhotoAsync(PlatformActorId actor, string contentType, byte[] photo, CancellationToken cancellationToken);
+
+    Task<PhotoSaved> RemovePhotoAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
     /// <param name="timeZoneId">The clock the person reads: the quiet hours come back by it.</param>
     Task<MyNoticeSettings> GetNoticesAsync(PlatformActorId actor, string timeZoneId, CancellationToken cancellationToken);
 

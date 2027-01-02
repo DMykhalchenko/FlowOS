@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own booking of one class, as the sheet over the list (boards EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite, EventStudentBookedMembership, BookedCancel) — the app's half
    of what the web draws in EventDetail (net11 3.9b, #13825). The body is the same EventStudentView and the words are the same BookedClassText; the facts come through the client contract.
-   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» too (#14103, board BookedSheetSaveAs); the other dates are not drawn. *@
+   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» too (#14103, board BookedSheetSaveAs), and «Усі дати» of a series (#14117, board DetailSeriesDates). *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Integrations.Application.PowerSchedule
 @using FlowOS.Web.Booking
@@ -21,7 +21,9 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<BookedClass> Logger
 @implements IDisposable
+@implements IFamilyView
 
+<FamilyOfClass @ref="_family" Host="this" ActorId="ActorId" SlotId="SlotId" OnFailure="OnFailure">
 <div class="bc">
 @if (_failed)
 {
@@ -42,6 +44,10 @@ else if (_booked is null && NotBooked is not null)
 else if (_booked is not { } class_)
 {
     <p class="bc-none" role="status" data-testid="booked-none">@Localizer["Detail.EventNotFound"]</p>
+}
+else if (_datesOpen && SeriesDates is { } dates)
+{
+    <SeriesDatesList Title="@class_.Title" Dates="dates" OnOpen="OpenDateAsync" />
 }
 else if (_cancelling)
 {
@@ -74,13 +80,16 @@ else
                       AlarmLine="@(text.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@text.ShelterHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" Address="@text.Address" RouteHref="@text.RouteHref" Conditions="@class_.Conditions"
                       BringLine="@class_.WhatToBring" Tags="@BookedClassText.Tags(class_.IsTrial, class_.TrialIsDiscounted, class_.Payment?.Mark, Localizer)"
+                      SeriesLinkLabel="@(SeriesDates is null ? null : Localizer["Detail.SeriesAllDates"].Value)" OnSeriesDates="OpenSeriesDates"
                       Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice" NoticeSequence="_noticeCount"
                       TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
                       CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
                       MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
-                      PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
+                      PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value"
+                      Family="@(closed is null ? _family?.List(ownBooked: true, class_.StartUtc, class_.NoSeatLeft) : null)" />
 }
 </div>
+</FamilyOfClass>
 
 @if (_saving && _booked is { } saved)
 {
@@ -113,10 +122,13 @@ else
     [Parameter] public RenderFragment? NotBooked { get; set; }
 
     /// <summary>«Оплатити» of an unpaid booking (board EventStudentUnpaid). Unset = the key is not drawn.</summary>
-    [Parameter] public EventCallback OnPay { get; set; }
+    [Parameter] public EventCallback<string> OnPay { get; set; }
 
     /// <summary>The booking was moved: the class to show from now on, and the list behind it is out of date. Unset = «Перенести» is not drawn.</summary>
     [Parameter] public EventCallback<Guid> OnMoved { get; set; }
+
+    /// <summary>Another date of the class's series was chosen («Усі дати»): the host shows that class instead. Unset = the link is not drawn.</summary>
+    [Parameter] public EventCallback<Guid> OnDate { get; set; }
 
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
@@ -130,6 +142,30 @@ else
     private string? _notice;
     private int _noticeCount;   // a new sentence over the booking is brought into view (FlowRevealedMessage)
     private int? _dock;
+    private FamilyOfClass? _family;
+    private bool _covered;
+
+    public FamilyViewFacts? FamilyFacts => _booked is { } b ? new(b.Title, b.StartUtc, b.SpaceName, b.FreeCancelUntilUtc, OwnBooked: true) : null;
+
+    // The booked sheet books nobody anew: the viewer is already on the class.
+    public Task BookSelfAsync() => Task.CompletedTask;
+
+    public Task ChildrenChangedAsync() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void FamilyRead() => StateHasChanged();
+
+    public void Cover(bool covered)
+    {
+        _covered = covered;
+        if (covered)
+            LeaveDock();
+        else
+            EnterDock();
+    }
 
     private bool _moving;
     private IReadOnlyList<BookingMoveTarget>? _targets;
@@ -143,6 +179,28 @@ else
     private bool _noteSaving;
     private bool _noteFailed;
 
+    private bool _datesOpen;
+
+    private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow>? SeriesDates => OnDate.HasDelegate ? _booked?.SeriesDates : null;
+
+    private bool DatesShown => _datesOpen && SeriesDates is not null;
+
+    // The dates stand with no key of the class under them (board DetailSeriesDates).
+    private void OpenSeriesDates()
+    {
+        _datesOpen = true;
+        LeaveDock();
+    }
+
+    private async Task OpenDateAsync(Guid slot)
+    {
+        _datesOpen = false;
+        if (slot == SlotId)
+            EnterDock();
+        else
+            await OnDate.InvokeAsync(slot);
+    }
+
     private BookedClassText Text(BookedClassDto booked) => new(booked, StudioTime, Localizer, Clock.GetUtcNow());
 
     protected override async Task OnParametersSetAsync()
@@ -151,6 +209,8 @@ else
             return;
 
         _shown = SlotId;
+        // The family part drops its step over the sheet with the class it was about, and does not say so.
+        _covered = false;
         await LoadAsync();
     }
 
@@ -163,6 +223,7 @@ else
         _moving = false;
         _note = null;
         _saving = false;
+        _datesOpen = false;
         _notice = null;
         LeaveDock();
         try
@@ -198,6 +259,9 @@ else
     {
         await LoadAsync();
         StateHasChanged();
+        // The person's own booking changes what is left on a shared membership.
+        if (_family is { Family: not null } family)
+            await family.ReloadAsync();
         try
         {
             for (var i = 0; awaitDebt && i < OrderAttempts && !InStep && _booked is { Payment: null or { DueKopecks: null, Mark: BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment } }; i++)
@@ -228,13 +292,13 @@ else
     private void EnterDock()
     {
         LeaveDock();
-        if (_saving || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
+        if (_covered || _saving || DatesShown || _booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
         var cancel = new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
                 VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null);
         var move = booked.CanMove && OnMoved.HasDelegate ? new DockKey(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenMoveAsync)) : null;
-        var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", OnPay, DockKeyKind.Primary) : null;
+        var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", EventCallback.Factory.Create(this, PayAsync), DockKeyKind.Primary) : null;
         // «Зберегти як · Перенести · Скасувати»; while money is owed there is no «Зберегти як», it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
         var owes = text.OwesOnline || text.OwesOnSite;
         var saveAs = owes || booked.InAlarm ? null : new DockKey(Localizer["Detail.Booked.SaveAs"].Value, "wallet", EventCallback.Factory.Create(this, OpenSaveAs));
@@ -242,6 +306,9 @@ else
 
         _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys));
     }
+
+    // The site opens the class at the choice of the way to pay for this booking (#14114).
+    private Task PayAsync() => _booked is { } mine ? OnPay.InvokeAsync($"/me/feed?event={mine.SlotId}&pay={mine.BookingId}") : Task.CompletedTask;
 
     private void LeaveDock()
     {

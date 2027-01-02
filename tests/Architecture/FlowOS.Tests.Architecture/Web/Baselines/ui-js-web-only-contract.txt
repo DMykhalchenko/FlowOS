@@ -7,3 +7,4 @@ file-download | downloadText
 poster-print | printSheet
 qr-download | downloadPng
 share | copyText, shareOrCopy
+story-card | contrast, layout, release, rgb, save, share, show, veilFor, wrap

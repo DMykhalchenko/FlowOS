@@ -42,7 +42,7 @@ public sealed class CrossFeedSearch(IServiceScopeFactory scopes, ILogger<CrossFe
 
     public async Task<IReadOnlyList<CrossFeedHit>> SearchAsync(
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, string query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int rowsPerCell = TopPerCell)
     {
         if (string.IsNullOrWhiteSpace(query))
             return [];
@@ -78,7 +78,7 @@ public sealed class CrossFeedSearch(IServiceScopeFactory scopes, ILogger<CrossFe
                 .OrderByDescending(i => i.FeedTime)
                 .ToList();
             if (matches.Count > 0)
-                hits.Add(new CrossFeedHit(cell.Id, cell.LabelKey, matches.Count, [.. matches.Take(TopPerCell)],
+                hits.Add(new CrossFeedHit(cell.Id, cell.LabelKey, matches.Count, [.. matches.Take(rowsPerCell)],
                     // The default sub-view is written as no ?view= at all (component-canon §6a-subview).
                     cell.HasSubViews && group != cell.SubViews![0] ? group.ViewId : null,
                     cell.HasSubViews ? group.LabelKey : null));
