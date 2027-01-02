@@ -165,6 +165,22 @@ public sealed class OpenClassClientTests
         Assert.Null((await Read(Class() with { MeetingProvider = "Zoom" }))!.MeetingProvider);
     }
 
+    // #14109 / DEC-233 — a full hall does not close a hybrid class: online is booked, there is no queue, an offered hall seat is gone; whoever already waits still does.
+    [Theory]
+    [InlineData(false, false, OpenClassAction.Book)]
+    [InlineData(true, false, OpenClassAction.Book)]
+    [InlineData(false, true, OpenClassAction.Waiting)]
+    public async Task AHybridClassWithAFullHall_IsStillBooked(bool offered, bool waits, OpenClassAction expected)
+    {
+        var model = Class() with { Format = "Hybrid", Booked = 10, HallBooked = 10 };
+        if (offered)
+            _events.GetMyOfferAsync(model.SlotId, _actor, Arg.Any<CancellationToken>()).Returns(new StudentSeatOfferDto(Guid.NewGuid(), _space, model.SlotId, Now.AddHours(1)));
+        if (waits)
+            _events.GetMyQueueEntryAsync(model.SlotId, _actor, Arg.Any<CancellationToken>()).Returns(new StudentQueuedEntryDto(Guid.NewGuid(), _space, "x", model.SlotId, "x", model.StartUtc, model.EndUtc, 2));
+
+        Assert.Equal(expected, (await Read(model))!.Action);
+    }
+
     // #14071 — a teacher with no space: one press, the money at the place, and the phone is the teacher's to see. Nothing is asked of a space there is not.
     [Theory]
     [InlineData(35_000L, OpenClassPayment.AtThePlace)]

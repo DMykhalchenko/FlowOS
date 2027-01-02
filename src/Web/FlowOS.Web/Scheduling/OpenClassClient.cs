@@ -65,7 +65,7 @@ internal sealed class OpenClassClient(
             return Plain(OpenClassAction.None);
 
         // An offer holds no seat (#7353): with the class full again there is nothing to take.
-        if (model is { IsFull: false, IsBookingOpen: true } && await events.GetMyOfferAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is { } offer)
+        if (model is { IsHallFull: false, IsBookingOpen: true } && await events.GetMyOfferAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is { } offer)
             return (OpenClassAction.TakeSeat, null, offer);
 
         if (await events.GetMyQueueEntryAsync(model.SlotId, actor, cancellationToken).ConfigureAwait(false) is { } queued)
