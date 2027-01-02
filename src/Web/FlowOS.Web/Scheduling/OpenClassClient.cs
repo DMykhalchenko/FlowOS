@@ -28,10 +28,13 @@ internal sealed class OpenClassClient(
             model.Disciplines, model.IsIndividual, model.Capacity, model.IsHybrid ? model.HallBooked : model.Booked, model.PriceKopecks,
             FreeCancelUntilUtc: model.CancellationWindow > TimeSpan.Zero ? model.StartUtc - model.CancellationWindow : null);
 
-        if (action != OpenClassAction.Book || model.TenantId is not { } space)
+        if (action != OpenClassAction.Book)
             return facts;
 
-        facts = await WithPaymentAsync(facts, actor, space, cancellationToken).ConfigureAwait(false);
+        // A teacher with no space takes the money at the place (board EventBook).
+        facts = model.TenantId is { } space
+            ? await WithPaymentAsync(facts, actor, space, cancellationToken).ConfigureAwait(false)
+            : facts with { Payment = model.PriceKopecks is > 0 ? OpenClassPayment.AtThePlace : OpenClassPayment.None };
         var phone = await PhoneAsync(actor, model, cancellationToken).ConfigureAwait(false);
         return phone.Show ? facts with { PhoneSeenBySpace = phone.SpaceName, PhoneSeenByTeacher = phone.TeacherName } : facts;
     }
@@ -42,9 +45,9 @@ internal sealed class OpenClassClient(
             || model.InstructorActorId == actor.Value || model.OwnerActorId == actor.Value || model.RentedOwnerActorId == actor.Value)
             return OpenClassAction.None;
 
-        // The class of an independent teacher has its own booking door on the web.
+        // The class of an independent teacher has no queue and asks nothing more (#14071).
         if (model.TenantId is null)
-            return model.IsFull ? OpenClassAction.None : OpenClassAction.BookOnWeb;
+            return model.IsFull || !model.IsBookingOpen ? OpenClassAction.None : OpenClassAction.Book;
 
         // Someone who runs the space is its host there, with the host's own keys.
         if ((await access.GetAsync(actor, model.SlotId, cancellationToken).ConfigureAwait(false)).Roles.HasFlag(PersonOccurrenceRoles.OwnSpace))

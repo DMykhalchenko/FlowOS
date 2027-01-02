@@ -115,6 +115,23 @@ public sealed class OpenClassTests : FlowOSTestContext
         Assert.Equal("Join the waitlist", Assert.Single(Dock!.Keys!).Label);
     }
 
+    // The line stands under the facts, behind the dock of a phone: each refusal is brought into view, the same one pressed again too.
+    [Fact]
+    public async Task ARefusal_IsBroughtIntoView_EachTime()
+    {
+        var reveal = JSInterop.SetupModule($"./js/reveal.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("reveal", _ => true);
+        reveal.SetVoidResult();
+        Answer(Open());
+        Register(RegisterOutcome.Failed);
+        var cut = Draw();
+        Assert.Empty(reveal.Invocations);
+
+        await Press(cut);
+        cut.WaitForAssertion(() => Assert.Single(reveal.Invocations));
+        await Press(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, reveal.Invocations.Count));
+    }
+
     [Fact]
     public async Task ABookingThatIsNotOpenYet_SaysWhen()
     {

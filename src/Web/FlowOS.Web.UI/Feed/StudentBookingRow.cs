@@ -32,7 +32,7 @@ internal static class StudentBookingRow
             InAlarm: b.SlotInAlarm,
             StudioAddress: b.StudioAddress,
             LeaderReplaced: b.LeaderReplaced,
-            SpaceId: b.TenantId,
+            SpaceId: b.TenantId == Guid.Empty ? null : b.TenantId,
             DisciplineKey: b.Discipline,
             SecondDisciplineKey: b.SecondDiscipline);
 }

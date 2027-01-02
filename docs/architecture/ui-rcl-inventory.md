@@ -731,3 +731,7 @@ So 8 files use `ErrorMessageResourceType` (the plan says 11). `DataAnnotationsVa
 - **The token is a credential.** `SecretPathRedactionEnricher` masks the segment after `invite`, on the site's own address too. Looks and presses spend the count of the site's page (60 in 10 minutes, 429 `invitation_lookups_spent`).
 - **A link that does not open** leads a signed-in person home, not to the sign-in.
 - **Signed out, an invitation is the site's** (`ShellTarget.DrawsFor`), as a gift is.
+
+### A refused booking in the app's class sheet (#14071)
+
+`FlowRevealedMessage` moved into the library: `EventStudentView` draws its `Notice` with it, and a host that counts its answers in `NoticeSequence` (`OpenClass`) has each one brought into view over the dock. The site's sheet passes no count and is as it was.

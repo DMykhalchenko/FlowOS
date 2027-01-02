@@ -12,7 +12,7 @@ public enum OpenClassAction
     /// <summary>One press books it (POST /api/me/bookings).</summary>
     Book = 1,
 
-    /// <summary>The booking asks for a choice only the web page has: the hall or online, for whom, a class with no space, a seat offered from the queue.</summary>
+    /// <summary>The booking asks for a choice only the web page has: the hall or online, for whom, a seat offered from the queue.</summary>
     BookOnWeb = 2,
 
     /// <summary>Full; the queue is joined on the web page.</summary>

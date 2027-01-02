@@ -44,7 +44,7 @@
             return;
 
         // The class a message is about: the same sheet its link from outside opens.
-        if (ShellTarget.InApp(target.PathAndQuery) is { } sheet)
+        if (ShellTarget.InApp(Identity.IsSignedIn, target.PathAndQuery) is { } sheet)
         {
             context.PreventNavigation();
             Navigation.NavigateTo(sheet);

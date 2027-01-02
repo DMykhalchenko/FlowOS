@@ -457,6 +457,10 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return RegisterOutcome.NotFound;
 
+        // #14071 — the class of an independent teacher goes through the door the site's page of it uses; it is paid at the place, so nothing is owed here.
+        if (detail.TenantId is null)
+            return await RegisterWithNoSpaceAsync(sp, slotId, actor, cancellationToken).ConfigureAwait(false);
+
         var tenantId = RequireTenantId(detail);
 
         // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio and none of
@@ -597,6 +601,19 @@ public sealed class EventDetailClient : IEventDetailClient
         var counts = await sp.GetRequiredService<IBookingRepository>()
             .CountConfirmedInPersonForSlotsAsync([id], cancellationToken).ConfigureAwait(false);
         return counts.GetValueOrDefault(id);
+    }
+
+    private static async Task<RegisterOutcome> RegisterWithNoSpaceAsync(IServiceProvider sp, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await sp.GetRequiredService<IVenuelessBookingClient>().BookAsync(slotId, actor, BookingAuthor.Person, attribution: null, cancellationToken).ConfigureAwait(false);
+            return RegisterOutcome.Booked;
+        }
+        catch (InvalidOperationException)
+        {
+            return RegisterOutcome.Failed;
+        }
     }
 
     private static async Task<RegisterOutcome> RegisterOnActorRouteAsync(
