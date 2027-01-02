@@ -112,7 +112,7 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
         Assert.Equal(2, rows.Count);
         Assert.Contains("Зала 1", rows[0].TextContent);
         Assert.Contains("6 of 12", rows[0].TextContent);
-        Assert.Contains("50", rows[1].TextContent);
+        Assert.Contains("50 ₴", rows[1].TextContent);
         Assert.Contains("other price", rows[1].TextContent);
         Assert.Contains("the payment moves with the booking", cut.Markup);
         Assert.Empty(cut.FindAll("[data-testid=move-late]"));
@@ -194,7 +194,41 @@ public sealed class BookedClassMoveAndNoteTests : FlowOSTestContext
 
         Assert.Contains("The answer did not come", cut.Markup);
         Assert.DoesNotContain("unchanged", cut.Markup);
-        await _client.Received(2).GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>());
+        await _client.Received(3).GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>());
+    }
+
+    // The answer was lost after the move was made: the booking stands at the other class, and that one is shown.
+    [Fact]
+    public async Task ALostAnswer_OfAMoveThatWasMade_ShowsTheNewClass()
+    {
+        _client.MoveAsync(default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("no network"));
+        var cut = await OpenMoveAsync();
+        PickFirst(cut);
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns((BookedClassDto?)null);
+        _client.GetAsync(new PlatformActorId(_actor), _near.SlotId, Arg.Any<CancellationToken>()).Returns(Booked() with { SlotId = _near.SlotId });
+
+        await Press(cut, "Reschedule here");
+
+        Assert.Equal([_near.SlotId], _shown);
+        Assert.Equal("Booking moved.", Services.GetRequiredService<ShellNotices>().Announcement);
+    }
+
+    // Neither class has the booking: what is drawn instead of it does not come without a word.
+    [Fact]
+    public async Task ALostAnswer_WithNoBookingLeft_IsSaidOverWhatIsDrawnInstead()
+    {
+        _client.MoveAsync(default, default, default, default).ThrowsAsyncForAnyArgs(new HttpRequestException("no network"));
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns(Booked());
+        var cut = Render<BookedClass>(p => p.Add(x => x.ActorId, _actor).Add(x => x.SlotId, _slot).Add(x => x.NotBooked, "<p>not booked</p>")
+            .Add(x => x.OnMoved, EventCallback.Factory.Create<Guid>(this, _shown.Add)));
+        await Press(cut, "Reschedule");
+        PickFirst(cut);
+        _client.GetAsync(new PlatformActorId(_actor), _slot, Arg.Any<CancellationToken>()).Returns((BookedClassDto?)null);
+
+        await Press(cut, "Reschedule here");
+
+        Assert.Contains("The answer did not come", cut.Find("[data-testid=move-unknown]").TextContent);
+        Assert.Contains("not booked", cut.Markup);
     }
 
     [Fact]

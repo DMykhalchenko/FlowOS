@@ -32,6 +32,10 @@ else if (_loading)
 }
 else if (_booked is null && NotBooked is not null)
 {
+    @if (_notice is not null)
+    {
+        <p class="bc-hint" role="status" data-testid="move-unknown">@_notice</p>
+    }
     @NotBooked
 }
 else if (_booked is not { } class_)
@@ -346,6 +350,12 @@ else
         if (_gone.IsCancellationRequested || from != _shown)
             return;
 
+        // The answer was lost: a booking that is at the other class now was moved, and is shown there.
+        if (outcome is null && await WasMovedAsync(from, to))
+            outcome = RescheduleOutcome.Rescheduled;
+        if (_gone.IsCancellationRequested || from != _shown)
+            return;
+
         switch (outcome)
         {
             case RescheduleOutcome.Rescheduled:
@@ -374,6 +384,24 @@ else
                 _notice = Localizer["Detail.RescheduleFailed"].Value;
                 EnterMoveDock();
                 return;
+        }
+    }
+
+    private async Task<bool> WasMovedAsync(Guid from, Guid to)
+    {
+        try
+        {
+            var person = new PlatformActorId(ActorId);
+            return await Booked.GetAsync(person, from, _gone.Token) is null && await Booked.GetAsync(person, to, _gone.Token) is { IsCancelled: false };
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Logger.LogWarning(e, "Whether the booking was moved could not be read.");
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
         }
     }
 
