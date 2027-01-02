@@ -46,6 +46,7 @@ public static class FirstPartyApiEndpoints
         app.MapPost("/api/me/classes/{slotId:guid}/queue", JoinQueueAsync).AllowAnonymous().DisableAntiforgery();
         app.MapDelete("/api/me/queue/{entryId:guid}", LeaveQueueAsync).AllowAnonymous();
         app.MapDelete("/api/me/classes/{slotId:guid}/offer/{entryId:guid}", DeclineOfferAsync).AllowAnonymous();
+        FirstPartyBookedClassEndpoints.Map(app);
         app.MapGet("/api/me/studios/{slug}/classes", ListStudioClassesAsync).AllowAnonymous();
         app.MapGet("/api/me/actions", ListActionsAsync).AllowAnonymous();
         app.MapGet("/api/me/calendar", ReadCalendarAsync).AllowAnonymous();

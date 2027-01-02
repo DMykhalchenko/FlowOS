@@ -1,14 +1,17 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The person's own booking of one class, as the sheet over the list (boards EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite, EventStudentBookedMembership, BookedCancel) — the app's half
    of what the web draws in EventDetail (net11 3.9b, #13825). The body is the same EventStudentView and the words are the same BookedClassText; the facts come through the client contract.
-   Keys and links of the boards that lead to what the app does not have yet (write, save as, move, the note) are not drawn. *@
+   The note for the teacher, writing and moving the booking are here too (#14101, boards BookedSheetNoteEdit, EventMoveOwn); «Зберегти як» and the other dates are not drawn. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Integrations.Application.PowerSchedule
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Scheduling
 @inject IBookedClassClient Booked
 @inject IEventDetailClient Events
 @inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -45,6 +48,11 @@ else if (_cancelling)
         <Consequences>@text.CancelConsequence</Consequences>
     </FlowConfirmStep>
 }
+else if (_moving)
+{
+    <MoveBookingStep Title="@class_.Title" StartUtc="@class_.StartUtc" Classes="_targets" Failed="_targetsFailed" OnRetry="LoadTargetsAsync" Chosen="_target" OnChoose="Choose" OnBack="LeaveStep"
+                     PaymentGoesAlong="@(class_.Payment?.Mark == BookingPaymentMark.Paid)" Late="@Text(class_).WithoutRefund" Notice="@_notice" />
+}
 else
 {
     var text = Text(class_);
@@ -58,12 +66,28 @@ else
                       AlarmLine="@(text.InAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@text.ShelterHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                       SpaceName="@class_.SpaceName" HallName="@class_.HallName" Address="@text.Address" RouteHref="@text.RouteHref" Conditions="@class_.Conditions"
                       BringLine="@class_.WhatToBring" Tags="@BookedClassText.Tags(class_.IsTrial, class_.TrialIsDiscounted, class_.Payment?.Mark, Localizer)"
+                      Note="@class_.Note" OnNoteEdit="OpenNote" WriteHref="@class_.WriteHref" Notice="@_notice"
                       TeacherName="@(class_.TeacherName ?? string.Empty)" OthersLine="@text.Others"
                       CancelLine="@text.CancelLine" CancelSub="@text.CancelSub" CancelLate="@text.BarredByLateMove"
                       MembershipLine="@text.Membership" LeaderLine="@text.Leader" PowerLine="@text.Power"
                       PowerSourceHref="@PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
 }
 </div>
+
+@if (_note is not null)
+{
+    <SpaceFieldSheet Title="@Localizer["EventStudent.NoteTitle"].Value" OnSave="SaveNoteAsync" OnClose="CloseNote" CanSave="!_noteSaving">
+        <FlowTextarea Label="" aria-label="@Localizer["EventStudent.NoteTitle"].Value" Name="booking-note" Rows="4" maxlength="500" Value="@_note"
+                      oninput="@(EventCallback.Factory.Create<ChangeEventArgs>(this, args => _note = args.Value?.ToString() ?? string.Empty))" />
+        <p class="bc-hint">@Localizer["EventStudent.NotePrivateLead"]</p>
+        <p class="bc-hint" data-testid="note-count">@Localizer["EventStudent.NoteCount", _note.Length, 500]</p>
+        <p class="bc-hint">@Localizer["EventStudent.NoteClearHint"]</p>
+        @if (_noteFailed)
+        {
+            <p class="bc-hint" role="alert">@Shared["Common.UnexpectedError"]</p>
+        }
+    </SpaceFieldSheet>
+}
 
 @code {
     [Parameter, EditorRequired] public Guid ActorId { get; set; }
@@ -79,6 +103,9 @@ else
     /// <summary>«Оплатити» of an unpaid booking (board EventStudentUnpaid). Unset = the key is not drawn.</summary>
     [Parameter] public EventCallback OnPay { get; set; }
 
+    /// <summary>The booking was moved: the class to show from now on, and the list behind it is out of date. Unset = «Перенести» is not drawn.</summary>
+    [Parameter] public EventCallback<Guid> OnMoved { get; set; }
+
     /// <summary>A failure the host answers itself (the app: the session has ended). True = answered, and no error is drawn.</summary>
     [Parameter] public Func<Exception, bool>? OnFailure { get; set; }
 
@@ -90,6 +117,17 @@ else
     private bool _cancelling;
     private string? _notice;
     private int? _dock;
+
+    private bool _moving;
+    private IReadOnlyList<BookingMoveTarget>? _targets;
+    private bool _targetsFailed;
+    private Guid? _target;
+    private bool _sending;
+
+    private string? _note;
+    private bool _noteClosed;
+    private bool _noteSaving;
+    private bool _noteFailed;
 
     private BookedClassText Text(BookedClassDto booked) => new(booked, StudioTime, Localizer, Clock.GetUtcNow());
 
@@ -108,6 +146,8 @@ else
         _failed = false;
         _loading = true;
         _cancelling = false;
+        _moving = false;
+        _note = null;
         _notice = null;
         LeaveDock();
         try
@@ -145,11 +185,11 @@ else
         StateHasChanged();
         try
         {
-            for (var i = 0; awaitDebt && i < OrderAttempts && !_cancelling && _booked is { Payment: null or { DueKopecks: null, Mark: BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment } }; i++)
+            for (var i = 0; awaitDebt && i < OrderAttempts && !InStep && _booked is { Payment: null or { DueKopecks: null, Mark: BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment } }; i++)
             {
                 await Task.Delay(OrderPollInterval, Clock, _gone.Token);
                 var (asked, again) = (_shown, await Booked.GetAsync(new PlatformActorId(ActorId), _shown, _gone.Token));
-                if (asked != _shown || _cancelling || again is null)
+                if (asked != _shown || InStep || again is null)
                     return;
 
                 _booked = again;
@@ -168,19 +208,21 @@ else
         }
     });
 
+    private bool InStep => _cancelling || _moving;
+
     private void EnterDock()
     {
         LeaveDock();
         if (_booked is not { IsCancelled: false } booked || Text(booked) is not { CanCancel: true } text)
             return;
 
-        var keys = new List<DockKey>
-        {
-            new(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
-                VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null),
-        };
-        if (text.OwesOnline && OnPay.HasDelegate)
-            keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", OnPay, DockKeyKind.Primary));
+        var cancel = new DockKey(text.CancelLabel, "cancel", EventCallback.Factory.Create(this, OpenStep), DockKeyKind.Destructive, Role: DockRoles.ConfirmOpener,
+                VisibleLabel: text.WithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null);
+        var move = booked.CanMove && OnMoved.HasDelegate ? new DockKey(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenMoveAsync)) : null;
+        var pay = text.OwesOnline && OnPay.HasDelegate ? new DockKey(Localizer["Detail.Pay"].Value, "hryvnia", OnPay, DockKeyKind.Primary) : null;
+        // «Перенести · Скасувати»; while money is owed it is the other way round, and «Оплатити» stands on the right (EventStudentBooked, EventStudentUnpaid, EventStudentBookedOnSite).
+        var owes = text.OwesOnline || text.OwesOnSite;
+        var keys = new[] { owes ? cancel : move, owes ? move : cancel, pay }.OfType<DockKey>().ToList();
 
         _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: keys));
     }
@@ -200,8 +242,187 @@ else
 
     private void LeaveStep()
     {
+        if (_sending)
+            return;
+
         _cancelling = false;
+        _moving = false;
+        _notice = null;
         EnterDock();
+    }
+
+    private async Task OpenMoveAsync()
+    {
+        _notice = null;
+        _target = null;
+        _moving = true;
+        EnterMoveDock();
+        await LoadTargetsAsync();
+    }
+
+    private void EnterMoveDock()
+    {
+        LeaveDock();
+        _dock = Dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys:
+            [new DockKey(Localizer["Detail.RescheduleHere"].Value, "check", EventCallback.Factory.Create(this, MoveAsync), DockKeyKind.Primary, Enabled: _target is not null && !_sending)]));
+    }
+
+    private async Task LoadTargetsAsync()
+    {
+        var asked = _shown;
+        _targets = null;
+        _targetsFailed = false;
+        try
+        {
+            var targets = await Booked.GetMoveTargetsAsync(new PlatformActorId(ActorId), asked, _gone.Token);
+            if (asked != _shown || !_moving)
+                return;
+
+            _targets = targets;
+            if (_target is { } chosen && targets.All(t => t.SlotId != chosen))
+                _target = null;
+            EnterMoveDock();
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            if (asked != _shown || OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The classes to move the booking to could not be read.");
+            _targetsFailed = true;
+        }
+    }
+
+    private void Choose(Guid slot)
+    {
+        if (_sending)
+            return;
+
+        _target = slot;
+        _notice = null;
+        EnterMoveDock();
+    }
+
+    private async Task MoveAsync()
+    {
+        if (_sending || _target is not { } to)
+            return;
+
+        var from = _shown;
+        _notice = null;
+        _sending = true;
+        EnterMoveDock();
+        RescheduleOutcome? outcome = null;
+        try
+        {
+            outcome = await Booked.MoveAsync(new PlatformActorId(ActorId), from, to, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The answer to the move of the booking did not come.");
+        }
+        finally
+        {
+            _sending = false;
+        }
+
+        if (_gone.IsCancellationRequested || from != _shown)
+            return;
+
+        switch (outcome)
+        {
+            case RescheduleOutcome.Rescheduled:
+                Notices.Announce(Localizer["Detail.RescheduleSuccess"].Value);
+                _moving = false;
+                _loading = true;   // the host gives the new class, and the one that was left is not shown in between
+                await OnMoved.InvokeAsync(to);
+                return;
+            case RescheduleOutcome.NewSlotFull:
+                _notice = Localizer["Detail.RescheduleNewSlotFull"].Value;
+                await LoadTargetsAsync();
+                return;
+            // Both are booked now, or the move may have been made without an answer: what stands is read again, and the sentence stays over it.
+            case RescheduleOutcome.OriginalNotReleased or RescheduleOutcome.NotFound or null:
+                await LoadAsync();
+                _notice = Localizer[outcome switch
+                {
+                    RescheduleOutcome.OriginalNotReleased => "Detail.RescheduleOriginalNotReleased",
+                    null => "Detail.RescheduleUnknown",
+                    _ => "Detail.RescheduleFailed",
+                }].Value;
+                StateHasChanged();
+                await OnMoved.InvokeAsync(from);
+                return;
+            default:
+                _notice = Localizer["Detail.RescheduleFailed"].Value;
+                EnterMoveDock();
+                return;
+        }
+    }
+
+    private void OpenNote()
+    {
+        _noteFailed = false;
+        _note = _booked?.Note ?? string.Empty;
+    }
+
+    private void CloseNote()
+    {
+        _note = null;
+        _noteClosed = true;
+    }
+
+    // The note's sheet takes the dock and leaves it empty when it goes, which is after this view has been drawn without it.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!_noteClosed)
+            return;
+
+        _noteClosed = false;
+        EnterDock();
+    }
+
+    private async Task SaveNoteAsync()
+    {
+        if (_noteSaving || _note is not { } note || _booked is not { } booked)
+            return;
+
+        _noteSaving = true;
+        _noteFailed = false;
+        try
+        {
+            if (await Booked.SetNoteAsync(new PlatformActorId(ActorId), booked.SlotId, note, CancellationToken.None))
+            {
+                if (_booked?.BookingId == booked.BookingId)
+                {
+                    _booked = _booked with { Note = note.Trim() };
+                    CloseNote();
+                }
+            }
+            else
+            {
+                _noteFailed = true;
+            }
+        }
+        catch (Exception e)
+        {
+            if (OnFailure?.Invoke(e) == true)
+                return;
+
+            Logger.LogWarning(e, "The note could not be saved.");
+            _noteFailed = true;
+        }
+        finally
+        {
+            _noteSaving = false;
+        }
     }
 
     private async Task<bool> CancelAsync()
